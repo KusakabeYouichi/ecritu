@@ -324,6 +324,175 @@ enum RawTouchLongPress {
     }
 }
 
+// 触れた瞬間のキーの緑(3943)。縦画面の下の段(ラテン文字の w〜n の段、かなの ま や ら の段から下)は、システム操作の
+// 門番が touch を約 0.75 秒握ってから SwiftUI へ配るので、軽く触れただけでは緑にならず、長押しになってから緑に
+// なっていた(ユーザ報告 3942)。素の認識器(RawTouchLongPressGestureRecognizer)は 30ms 以内に touch を見るので、
+// 触れた位置のキーに「押されている」印を立て、FlickKeyView が押している間と同じ見た目を描く。
+// 変えるのは見た目だけで、入力(字の確定・フリック・長押し)は今までどおり SwiftUI のジェスチャーが行なう。
+//
+// 印はキーごとの小さな監視オブジェクト(KeyState)に持つ。触れたキーの body だけが描き直され、全キーに購読(onReceive)を
+// 付けずに済む。枠は FlickKeyView が既存の onGeometryChange から登録する(.global = ホスティングビューの座標)。
+// 同じ字のキーが別の面や別の実体で登録されていても、キー側が自分の枠と一致するときだけ描くので、古い登録は見た目に出ない
+enum RawPressHighlight {
+    @Observable
+    final class KeyState {
+        // 押されているキーの枠(.global)。押されていなければ空。同じ字で枠の違う登録(古い登録)が重なることがあるので複数持つ
+        var pressedFrames: [CGRect] = []
+    }
+
+    struct Entry: Equatable {
+        let keyID: String
+        let frame: CGRect
+    }
+
+    private struct TrackedTouch {
+        let beganPoint: CGPoint
+        let entries: [Entry]
+    }
+
+    // キーの上端からこの幅は印を立てない。最上段では候補チップの当たり判定がキーの上端に重なっていて(3838)、
+    // そこに触れると候補が選ばれる。キーを緑にすると押したキーと起きたことが食い違う
+    static var topInset: CGFloat {
+        KeyboardRootView.candidateChipTapIntoKeyHeight
+    }
+
+    // SwiftUI のジェスチャーの開始位置と生タッチの開始位置が、これ以内なら同じ接触とみなす(yield)
+    static let sameTouchDistance: CGFloat = 12
+
+    private static var states: [String: KeyState] = [:]
+    // 登録は重複を許す(同じ枠を 2 つの実体が登録し、片方だけ外すことがある)
+    private static var entries: [Entry] = []
+    private static var touches: [ObjectIdentifier: TrackedTouch] = [:]
+
+    // キーの印。一度作ったものは捨てない(body が見ているものと別のものに差し替えると、描き直しが届かなくなる)
+    static func state(for keyID: String) -> KeyState {
+        if let state = states[keyID] {
+            return state
+        }
+        let state = KeyState()
+        states[keyID] = state
+        return state
+    }
+
+    // 同じキーが前に登録していたもの(枠は oldFrame。無ければ .zero)を外して、今の字と枠で登録する。
+    // 枠が同じで字だけが変わるキーがある(最下段の修飾キー ^_^→小→゛、修飾で行が替わるかなキー)。字が変わったときも呼ぶ。
+    // 前の字は呼び出し側に残っていない(旧値つきの onGeometryChange は iOS 18 から)ので、枠で探す
+    static func register(_ new: Entry, replacingFrame oldFrame: CGRect) {
+        if oldFrame == new.frame {
+            // 字だけが変わった: 同じ枠の、別の字の登録(このキーの前の字)を外す
+            if !oldFrame.isEmpty, let index = entries.firstIndex(where: { $0.frame == oldFrame && $0.keyID != new.keyID }) {
+                removeEntry(at: index)
+            }
+        } else {
+            unregister(Entry(keyID: new.keyID, frame: oldFrame))
+        }
+        if !new.keyID.isEmpty, !new.frame.isEmpty {
+            entries.append(new)
+        }
+    }
+
+    static func unregister(_ entry: Entry) {
+        guard !entry.frame.isEmpty else {
+            return
+        }
+        // 字まで一致する登録が無ければ、同じ枠の登録を外す(字と枠が同時に変わったキー、字が変わった直後に消えたキー。
+        // 古い登録を積もらせない)
+        guard let index = entries.firstIndex(of: entry) ?? entries.firstIndex(where: { $0.frame == entry.frame }) else {
+            return
+        }
+        removeEntry(at: index)
+    }
+
+    private static func removeEntry(at index: Int) {
+        let removed = entries.remove(at: index)
+        if !entries.contains(removed) {
+            clearPressed(removed)
+        }
+    }
+
+    // 接触の位置にあるキー(上端の topInset を除く)。古い登録が重なっていることがあるので全部返す
+    static func keys(at point: CGPoint, entries: [Entry]) -> [Entry] {
+        var seen: [Entry] = []
+        for entry in entries where !seen.contains(entry) {
+            let frame = entry.frame
+            guard point.x >= frame.minX, point.x < frame.maxX,
+                point.y >= frame.minY + topInset, point.y < frame.maxY else {
+                continue
+            }
+            seen.append(entry)
+        }
+        return seen
+    }
+
+    static func touchBegan(id: ObjectIdentifier, at point: CGPoint) {
+        // UITouch は UIKit が使い回すので、同じ id の前の接触が残っていたら先に下ろす
+        touchEnded(id: id)
+        let hits = keys(at: point, entries: entries)
+        guard !hits.isEmpty else {
+            return
+        }
+        touches[id] = TrackedTouch(beganPoint: point, entries: hits)
+        for entry in hits {
+            let state = state(for: entry.keyID)
+            if !state.pressedFrames.contains(entry.frame) {
+                state.pressedFrames.append(entry.frame)
+            }
+        }
+    }
+
+    static func touchEnded(id: ObjectIdentifier) {
+        guard let touch = touches.removeValue(forKey: id) else {
+            return
+        }
+        release(touch.entries)
+    }
+
+    // 認識器がリセットされた(接触の列が終わった)。終わりを取りこぼしても緑が残らないよう全部下ろす
+    static func reset() {
+        let released = touches.values.flatMap(\.entries)
+        touches = [:]
+        release(released)
+    }
+
+    // SwiftUI のジェスチャーがキーに届いたときに呼ぶ。同じ接触を生タッチが別のキーに割り当てていたら、そちらの印を下ろす
+    // (段の境目付近。RawTouchLongPress.yield と同じ事情)。どのキーかは SwiftUI のヒットテストを正とする。
+    // もう 1 本の指で別のキーを押しているときにその印まで下ろさないよう、開始位置が近い接触だけを見る
+    static func yield(toKeyID keyID: String, frame: CGRect, startPoint: CGPoint) {
+        let arrived = Entry(keyID: keyID, frame: frame)
+        for (id, touch) in touches {
+            let distance = hypot(touch.beganPoint.x - startPoint.x, touch.beganPoint.y - startPoint.y)
+            guard distance <= sameTouchDistance, !touch.entries.contains(arrived) else {
+                continue
+            }
+            touches[id] = nil
+            release(touch.entries)
+        }
+    }
+
+    // 他の接触が同じキーを押していなければ印を下ろす
+    private static func release(_ released: [Entry]) {
+        for entry in released where !touches.values.contains(where: { $0.entries.contains(entry) }) {
+            clearPressed(entry)
+        }
+    }
+
+    private static func clearPressed(_ entry: Entry) {
+        guard let state = states[entry.keyID], let index = state.pressedFrames.firstIndex(of: entry.frame) else {
+            return
+        }
+        state.pressedFrames.remove(at: index)
+    }
+
+    // テスト用: 状態を初期に戻す(印のオブジェクトは残し、押されていない状態にする)
+    static func resetForTesting() {
+        entries = []
+        touches = [:]
+        for state in states.values where !state.pressedFrames.isEmpty {
+            state.pressedFrames = []
+        }
+    }
+}
+
 // 対象のキーだけ RawTouchLongPress の合図を購読する(全キーに onReceive を付けると購読の分だけ SwiftUI 内部が太る)
 struct RawLongPressReceiver: ViewModifier {
     let enabled: Bool
@@ -353,12 +522,15 @@ final class RawTouchLongPressGestureRecognizer: UIGestureRecognizer {
             switch phase {
             case .began:
                 RawTouchLongPress.touchBegan(id: id, at: point, timestamp: touch.timestamp)
+                RawPressHighlight.touchBegan(id: id, at: point)
             case .moved:
                 RawTouchLongPress.touchMoved(id: id, to: point)
             case .ended:
                 RawTouchLongPress.touchEnded(id: id, at: point, cancelled: false)
+                RawPressHighlight.touchEnded(id: id)
             default:
                 RawTouchLongPress.touchEnded(id: id, at: point, cancelled: true)
+                RawPressHighlight.touchEnded(id: id)
             }
         }
     }
@@ -402,6 +574,7 @@ final class RawTouchLongPressGestureRecognizer: UIGestureRecognizer {
     override func reset() {
         super.reset()
         RawTouchLongPress.recognizerDidReset()
+        RawPressHighlight.reset()
     }
 
     static func install(on view: UIView, coordinateView: UIView) {
@@ -617,14 +790,14 @@ struct FlickKeyView: View {
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: Metrics.keyCornerRadius, style: .continuous)
-                .fill(isTouching ? accentColor.opacity(0.85) : KeyboardThemePalette.keyBackground)
+                .fill(showsPressedLook ? accentColor.opacity(0.85) : KeyboardThemePalette.keyBackground)
 
             RoundedRectangle(cornerRadius: Metrics.keyCornerRadius, style: .continuous)
                 .stroke(KeyboardThemePalette.keyBorder, lineWidth: 1)
 
             // キーの字とガイド文字。空白キーのトラックパッド中はまとめて消す(c10)。購読をキーごとに 1 つにするため 1 つの束にする
             ZStack {
-                if isTouching {
+                if showsPressedLook {
                     Text(displayText)
                         .font(
                             .system(
@@ -653,7 +826,7 @@ struct FlickKeyView: View {
                 // ガイド文字は「隠す」のではなく「作らない」(2686)。以前は .opacity(0) で
                 // 隠していたため、非表示のキーでも4方向ぶんの Text が常時生成され、
                 // SwiftUI の AttributeGraph(実機実測 7.9MB、PropertyList.Tracker 1446件)を
-                // 押し上げていた。押下中(isTouching)も非表示なので同じ条件で分岐する
+                // 押し上げていた。押下中(showsPressedLook)も非表示なので同じ条件で分岐する
                 if showsDirectionalHintTexts {
                     directionalHints
                 }
@@ -733,12 +906,15 @@ struct FlickKeyView: View {
         // キー枠の測定(横長の長押しパネルを画面端で寄せる計算に使う)。以前は GeometryReader+preference で、
         // キーごとに背景のビュー・preference の受け渡し・変更通知が AttributeGraph に常駐していた。
         // onGeometryChange は値が変わったときだけ呼ばれる軽い仕組み(3480。実機メモリグラフで SwiftUI 内部が約 2MB)
-        .onGeometryChange(for: CGRect.self) { proxy in
-            proxy.frame(in: .global)
+        // 枠といっしょにキーの字(生タッチの鍵)も測る(3943): 枠が同じで字だけが変わるキー(最下段の修飾キー、修飾で行が
+        // 替わるかなキー)でも、生タッチ側の登録を今の字に付け替える
+        .onGeometryChange(for: RawPressHighlight.Entry.self) { proxy in
+            RawPressHighlight.Entry(keyID: rawLongPressKeyID, frame: proxy.frame(in: .global))
         } action: { newValue in
-            keyFrameInGlobal = newValue
+            RawPressHighlight.register(newValue, replacingFrame: keyFrameInGlobal)
+            keyFrameInGlobal = newValue.frame
             if isRawLongPressDriven {
-                RawTouchLongPress.register(keyID: rawLongPressKeyID, frame: newValue)
+                RawTouchLongPress.register(keyID: newValue.keyID, frame: newValue.frame)
             }
         }
         .modifier(RawLongPressReceiver(enabled: isRawLongPressDriven, handler: handleRawLongPress))
@@ -749,6 +925,7 @@ struct FlickKeyView: View {
         }
         .onDisappear {
             finalizeTouchInteractionState()
+            RawPressHighlight.unregister(RawPressHighlight.Entry(keyID: rawLongPressKeyID, frame: keyFrameInGlobal))
             if isRawLongPressDriven {
                 RawTouchLongPress.unregister(keyID: rawLongPressKeyID, frame: keyFrameInGlobal)
             }
@@ -871,9 +1048,22 @@ struct FlickKeyView: View {
         .allowsHitTesting(false)
     }
 
+    // 押している間の見た目(緑の地・白い字)を描くか。SwiftUI のジェスチャーが届く前でも、生タッチが触れた瞬間に
+    // 印を立てたら描く(RawPressHighlight 3943)。押していないときは自分の枠を読まない(body の描き直しを増やさない)
+    private var showsPressedLook: Bool {
+        if isTouching {
+            return true
+        }
+        let pressedFrames = RawPressHighlight.state(for: rawLongPressKeyID).pressedFrames
+        guard !pressedFrames.isEmpty else {
+            return false
+        }
+        return pressedFrames.contains(keyFrameInGlobal)
+    }
+
     // 4方向ガイドを描くか(旧 .opacity 条件と同値)
     private var showsDirectionalHintTexts: Bool {
-        !isTouching
+        !showsPressedLook
             && showsGuideText
             && showsDirectionalHints
             && effectiveFlickGuideDisplayMode == .fourDirections
@@ -881,7 +1071,7 @@ struct FlickKeyView: View {
 
     // 下段まとめガイドを描くか(旧 .opacity 条件と同値)
     private var showsDownDirectionalHintTexts: Bool {
-        !isTouching && showsGuideText && effectiveFlickGuideDisplayMode == .down
+        !showsPressedLook && showsGuideText && effectiveFlickGuideDisplayMode == .down
     }
 
     private var downDirectionalHints: some View {
@@ -1119,6 +1309,14 @@ struct FlickKeyView: View {
                     if isRawLongPressDriven {
                         RawTouchLongPress.yield(toKeyID: rawLongPressKeyID)
                     }
+                    RawPressHighlight.yield(
+                        toKeyID: rawLongPressKeyID,
+                        frame: keyFrameInGlobal,
+                        startPoint: CGPoint(
+                            x: keyFrameInGlobal.minX + value.startLocation.x,
+                            y: keyFrameInGlobal.minY + value.startLocation.y
+                        )
+                    )
                     // 調査用ログ(長押しパネルの遅れ 3507): 接触の時刻と届いた時刻(差が配送遅れ)。接触開始の処理
                     // (onTouchStateChanged 等)より前に取り、OS の配送と自前の処理を切り分ける(3511)。
                     // 自前の処理の時間は「接触処理」として別に出す
