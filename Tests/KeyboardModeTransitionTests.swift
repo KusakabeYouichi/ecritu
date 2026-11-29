@@ -429,6 +429,37 @@ final class KeyboardModeTransitionTests: XCTestCase {
         }
     }
 
+    // 3951: ラテン文字の QWERTY/AZERTY と数字 clavier の記号キー @ / . - は、上フリックで ? & , + (ユーザ指定)
+    @MainActor
+    func testTypewriterSymbolKeysFlickUp() {
+        XCTAssertEqual(FlickKanaLayout.typewriterSymbolUpFlick(for: "@"), "?")
+        XCTAssertEqual(FlickKanaLayout.typewriterSymbolUpFlick(for: "/"), "&")
+        XCTAssertEqual(FlickKanaLayout.typewriterSymbolUpFlick(for: "."), ",")
+        XCTAssertEqual(FlickKanaLayout.typewriterSymbolUpFlick(for: "-"), "+")
+        // ほかの記号(横画面の _ と , 、数字 clavier のシフト中の ・ 〜 … ±)にはフリックが無い
+        for symbol in ["_", ",", "・", "〜", "…", "±", "'", ""] {
+            XCTAssertEqual(FlickKanaLayout.typewriterSymbolUpFlick(for: symbol), "", symbol)
+        }
+
+        let slash = FlickKanaLayout.typewriterSymbolKey("/")
+        XCTAssertEqual(slash.center, "/")
+        XCTAssertEqual(slash.output(for: .haut), "&")
+        XCTAssertEqual(slash.output(for: .bas), "")
+        XCTAssertEqual(slash.output(for: .gauche), "")
+        XCTAssertEqual(slash.output(for: .droite), "")
+        XCTAssertFalse(slash.usesProfileDependentGuideOrder, "上は物理的な上")
+        // フリックの向きの流儀で並べ替えても、上は上のまま
+        for profile in [FlickDirectionProfile.littlebear, .hanabi, .ecritu] {
+            XCTAssertEqual(slash.remapped(for: profile).output(for: .haut), "&", "\(profile)")
+        }
+
+        // 横画面のラテン文字の「/」(段のキー)も同じ。「,」はフリックなし、「'」は今までどおり左フリックで ’
+        let landscapeKeys = makeTestKeyboardRootView().landscapeLatinInlinePunctuationKeys
+        XCTAssertEqual(landscapeKeys.map(\.center), [",", "/", "'"])
+        XCTAssertEqual(landscapeKeys.map { $0.output(for: .haut) }, ["", "&", ""])
+        XCTAssertEqual(landscapeKeys.last?.output(for: .gauche), "’")
+    }
+
     // 3950: 長押しの候補を出すのは、ラテン文字の QWERTY/AZERTY(アクサン付き文字)と、数字の clavier(近い記号)だけ
     func testLongPressCandidatesDependOnInputModeAndLayout() {
         func candidates(

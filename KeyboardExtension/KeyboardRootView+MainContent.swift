@@ -181,13 +181,14 @@ extension KeyboardRootView {
                 }
 
                 if usesPortraitLatinInlineDeleteLayout {
-                    ActionKeyButton(
-                        title: portraitLatinDeleteReplacementSymbol,
+                    // 上フリックを持つ(3951)。段のキーと同じ部品で描く
+                    typewriterSymbolKeyView(
+                        portraitLatinDeleteReplacementSymbol,
                         fontSize: clavierInlineSymbolFontSize(for: portraitLatinDeleteReplacementSymbol),
-                        fixedWidth: portraitLatinInlineActionSymbolKeyWidth,
-                        action: { commitText(portraitLatinDeleteReplacementSymbol) }
+                        width: portraitLatinInlineActionSymbolKeyWidth,
+                        height: unifiedActionRowHeight,
+                        layerIndex: rows.count
                     )
-                        .frame(height: unifiedActionRowHeight)
                 } else if usesPortraitClavierInlineDeleteLayout {
                     // delete 自体は行3 右端に配置済み。AZERTY 行末の `@` と同じスロットには
                     // clavier の最初の記号(`@`/shift時 `・`)を置き、space 位置を AZERTY と
@@ -201,7 +202,8 @@ extension KeyboardRootView {
                 if usesPortraitLatinInlineDeleteLayout {
                     latinSpaceLeftActionButtons(
                         fixedWidth: portraitLatinInlineActionSymbolKeyWidth,
-                        keyHeight: unifiedActionRowHeight
+                        keyHeight: unifiedActionRowHeight,
+                        layerIndex: rows.count
                     )
                 } else if usesPortraitClavierInlineDeleteLayout {
                     // AZERTY の space-left 位置(`/`)に clavier の2番目の記号を置く。
@@ -215,7 +217,8 @@ extension KeyboardRootView {
                         fixedWidth: usesPortraitLatinInlineDeleteLayout
                             ? portraitLatinInlineActionSymbolKeyWidth
                             : nil,
-                        keyHeight: unifiedActionRowHeight
+                        keyHeight: unifiedActionRowHeight,
+                        layerIndex: rows.count
                     )
                 } else if usesPortraitClavierInlineDeleteLayout {
                     // AZERTY の space-right 位置(`.`/`-`)に clavier の3,4番目の記号を置く。

@@ -542,7 +542,8 @@ struct KeyboardRootView: View {
     private func latinActionButtons(
         symbols: [String],
         fixedWidth: CGFloat? = nil,
-        keyHeight: CGFloat? = nil
+        keyHeight: CGFloat? = nil,
+        layerIndex: Int
     ) -> some View {
         let resolvedKeyHeight = keyHeight ?? compactActionKeyHeight
         // 縦向きの QWERTY/AZERTY の / . - は数字 clavier と同じサイズ(定義コメント参照)。
@@ -551,37 +552,53 @@ struct KeyboardRootView: View {
             && usesTypewriterLatinLayout
 
         ForEach(symbols, id: \.self) { symbol in
-            ActionKeyButton(
-                title: symbol,
-                fontSize: usesClavierSymbolSizes ? clavierInlineSymbolFontSize(for: symbol) : 20,
-                fixedWidth: fixedWidth,
-                action: { commitText(symbol) }
-            )
-                .frame(height: resolvedKeyHeight)
+            if usesTypewriterLatinLayout {
+                // QWERTY/AZERTY: @ / . - は上フリックを持つ(3951)。段のキーと同じ部品で描く
+                typewriterSymbolKeyView(
+                    symbol,
+                    fontSize: usesClavierSymbolSizes ? clavierInlineSymbolFontSize(for: symbol) : 20,
+                    width: fixedWidth,
+                    height: resolvedKeyHeight,
+                    layerIndex: layerIndex
+                )
+            } else {
+                ActionKeyButton(
+                    title: symbol,
+                    fontSize: 20,
+                    fixedWidth: fixedWidth,
+                    action: { commitText(symbol) }
+                )
+                    .frame(height: resolvedKeyHeight)
+            }
         }
     }
 
+    // layerIndex: この行の重なり順の番号(フリックの吹き出しを上の段より前に出すのに使う)
     @ViewBuilder
     func latinSpaceLeftActionButtons(
         fixedWidth: CGFloat? = nil,
-        keyHeight: CGFloat? = nil
+        keyHeight: CGFloat? = nil,
+        layerIndex: Int
     ) -> some View {
         latinActionButtons(
             symbols: latinSpaceLeftActionSymbols,
             fixedWidth: fixedWidth,
-            keyHeight: keyHeight
+            keyHeight: keyHeight,
+            layerIndex: layerIndex
         )
     }
 
     @ViewBuilder
     func latinSpaceRightActionButtons(
         fixedWidth: CGFloat? = nil,
-        keyHeight: CGFloat? = nil
+        keyHeight: CGFloat? = nil,
+        layerIndex: Int
     ) -> some View {
         latinActionButtons(
             symbols: latinSpaceRightActionSymbols,
             fixedWidth: fixedWidth,
-            keyHeight: keyHeight
+            keyHeight: keyHeight,
+            layerIndex: layerIndex
         )
     }
 
@@ -743,7 +760,8 @@ struct KeyboardRootView: View {
             }
             return latinFlickGuideDisplayMode
         case .number:
-            // clavier はフリック方向を持たない単純キーなので、フリックガイドは常に off
+            // clavier はほぼフリック方向を持たない単純キー(持つのはアクション行の @ / . - の上だけ。3951)なので、
+            // フリックガイドは常に off
             // (これにより中央ラベルの上方オフセットがかからず、文字が中央表示になる)
             if effectiveNumberLayoutMode == .clavier {
                 return .off
@@ -1260,25 +1278,44 @@ struct KeyboardRootView: View {
         return symbols[index]
     }
 
-    // clavier のアクション行の記号キー(3950)。長押しの候補(/ . -)を出せるよう、段のキーと同じ部品(FlickKeyView)で描く。
-    // 3949 までは ActionKeyButton で、長押しの盤を持てなかった。字の大きさ・太さ・地の色は同じ。押している間は
-    // 段のキーと同じ緑になる。候補の無い記号(@、シフト中の ・ 〜 … ±)も、同じ行で見た目が割れないよう同じ部品にする
+    // clavier のアクション行の記号キー(3950)。候補の無い記号(@、シフト中の ・ 〜 … ±)も、同じ行で見た目が割れないよう
+    // 同じ部品にする
     func clavierInlineSymbolKey(at index: Int, height: CGFloat, layerIndex: Int) -> some View {
         let symbol = clavierInlineSymbol(at: index)
-        let kana = FlickKanaSet(label: symbol, center: symbol, up: "", right: "", down: "", left: "")
+        return typewriterSymbolKeyView(
+            symbol,
+            fontSize: clavierInlineSymbolFontSize(for: symbol),
+            width: portraitLatinInlineActionSymbolKeyWidth,
+            height: height,
+            layerIndex: layerIndex
+        )
+    }
+
+    // ラテン文字の QWERTY/AZERTY と数字 clavier の、アクション行の記号キー(@ / . - など)。長押しの候補(3950。数字 clavier の
+    // / . -)と上フリック(3951。@ / . - → ? & , +)を持てるよう、段のキーと同じ部品(FlickKeyView)で描く。
+    // 3949 までは ActionKeyButton で、盤もフリックも持てなかった。字の大きさ・太さ・地の色は同じ。違うのは、押している間が
+    // 段のキーと同じ緑になることと、指をキーの外へ滑らせて離しても確定すること(段のキーと同じ)
+    func typewriterSymbolKeyView(
+        _ symbol: String,
+        fontSize: CGFloat,
+        width: CGFloat?,
+        height: CGFloat,
+        layerIndex: Int
+    ) -> some View {
+        let kana = FlickKanaLayout.typewriterSymbolKey(symbol)
         return FlickKeyView(
             kana: kana,
             onCommit: commitText,
-            mainLabelFontSize: clavierInlineSymbolFontSize(for: symbol),
+            mainLabelFontSize: fontSize,
             mainLabelFontWeight: .semibold,
             showsDirectionalHints: false,
             longPressCandidates: longPressCandidates(for: kana),
-            allowsDirectionalFlick: false,
+            allowsDirectionalFlick: !kana.up.isEmpty,
             onTouchStateChanged: { isTouching in
                 updateActiveLayer(isTouching, layerIndex: layerIndex)
             }
         )
-            .frame(width: portraitLatinInlineActionSymbolKeyWidth, height: height)
+            .frame(width: width, height: height)
             // シフトで記号が替わったら別のキーとして作り直す。同じキーのまま字だけ替えると、長押しの候補を持つ記号(/)から
             // 持たない記号(〜)へ替わったときに、生タッチ側の / の登録(RawTouchLongPress)が外れずに残る
             // (登録を外すのは、候補を持つキーが消えるときだけ)。段のキーは字が id なので、もともと作り直される

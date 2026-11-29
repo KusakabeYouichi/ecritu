@@ -87,6 +87,16 @@ enum RawTouchLongPress {
     // 触れた瞬間に .press を流すキー(削除キー 3525)。それ以外は delay 後に .activate
     private static var touchDownKeyIDs: Set<String> = []
     private static var touchDownOutsets: [String: UIEdgeInsets] = [:]
+    // 盤を出す前に指がフリックの向きへ動いたら、長押しを取りやめるキー(3951。フリックを持つキー: 数字 clavier の / . -)。
+    // フリックの途中で盤を出さない。見るのは字が割り当てられた向きだけ(SwiftUI 側が向きを付けるのと同じ条件。
+    // 字の無い向きへ揺れただけでは取りやめない)。登録が無いキー(フリックを持たないラテン文字)は、動いても時間で盤を出す
+    struct FlickCancel: Equatable {
+        let threshold: CGFloat
+        let directions: Set<FlickDirection>
+    }
+
+    private static var flickCancels: [String: FlickCancel] = [:]
+    private static var pendingBeganPoint: CGPoint = .zero
     private static var trackedTouchID: ObjectIdentifier?
     private static var pendingKeyID: String?
     private static var pendingWorkItem: DispatchWorkItem?
@@ -108,11 +118,20 @@ enum RawTouchLongPress {
     // outsets: 触れた瞬間のキー(削除キー)だけ、枠の外側でも同じキーとして拾う幅(3923)。SwiftUI は枠の少し外の接触も
     // いちばん近いキーへ届けるが、生タッチは枠の中しか見ず、枠の縁より外の削除は約 0.1 秒遅い SwiftUI 経由になっていた
     // (実機ログ: 削除 64 回のうち 13 回。どれも枠の上端から 1〜20pt 上)
-    static func register(keyID: String, frame: CGRect, firesOnTouchDown: Bool = false, outsets: UIEdgeInsets = .zero) {
+    // flickCancel: 盤を出す前に指がこの向きへ動いたら長押しを取りやめる(フリックを持つキー。3951)
+    static func register(
+        keyID: String,
+        frame: CGRect,
+        firesOnTouchDown: Bool = false,
+        outsets: UIEdgeInsets = .zero,
+        flickCancel: FlickCancel? = nil
+    ) {
         if frame.isEmpty {
             frames[keyID] = nil
+            flickCancels[keyID] = nil
         } else {
             frames[keyID] = frame
+            flickCancels[keyID] = flickCancel
         }
         if firesOnTouchDown {
             touchDownKeyIDs.insert(keyID)
@@ -165,6 +184,7 @@ enum RawTouchLongPress {
         frames[keyID] = nil
         touchDownKeyIDs.remove(keyID)
         touchDownOutsets[keyID] = nil
+        flickCancels[keyID] = nil
     }
 
     // 調査用: 登録してある枠(削除キーの空振りの切り分け。3794)
@@ -220,6 +240,7 @@ enum RawTouchLongPress {
         KeyboardStuckTouchDiagnostics.longPressProbeRawBeganAt = Date()
         #endif
         pendingKeyID = keyID
+        pendingBeganPoint = point
         let workItem = DispatchWorkItem {
             guard let keyID = pendingKeyID else {
                 return
@@ -238,6 +259,16 @@ enum RawTouchLongPress {
             return
         }
         lastGlobalX = point.x
+        // フリックを持つキー: 盤を出す前に指が字のある向きへ動いたらフリックとみなし、長押しを取りやめる(3951)
+        if let pendingKeyID, let flickCancel = flickCancels[pendingKeyID] {
+            let direction = FlickGestureResolver.resolve(
+                translation: CGSize(width: point.x - pendingBeganPoint.x, height: point.y - pendingBeganPoint.y),
+                threshold: flickCancel.threshold
+            )
+            if flickCancel.directions.contains(direction) {
+                cancelPending()
+            }
+        }
         if let activeKeyID {
             events.send(Event(keyID: activeKeyID, globalX: point.x, kind: .move, globalY: point.y))
         }
@@ -316,6 +347,7 @@ enum RawTouchLongPress {
         frames = [:]
         touchDownKeyIDs = []
         touchDownOutsets = [:]
+        flickCancels = [:]
         trackedTouchID = nil
         cancelPending()
         activeKeyID = nil
@@ -955,7 +987,11 @@ struct FlickKeyView: View {
             RawPressHighlight.register(newValue, replacingFrame: keyFrameInGlobal)
             keyFrameInGlobal = newValue.frame
             if isRawLongPressDriven {
-                RawTouchLongPress.register(keyID: newValue.keyID, frame: newValue.frame)
+                RawTouchLongPress.register(
+                    keyID: newValue.keyID,
+                    frame: newValue.frame,
+                    flickCancel: rawLongPressFlickCancel
+                )
             }
         }
         .modifier(RawLongPressReceiver(enabled: isRawLongPressDriven, handler: handleRawLongPress))
@@ -1429,9 +1465,12 @@ struct FlickKeyView: View {
                 activeDirection = effectiveResolvedDirection
 
                 if effectiveResolvedDirection != .milieu,
-                    (onLongPress != nil && longPressCandidates.isEmpty) || longPressCandidateAxis == .vertical {
+                    (onLongPress != nil && longPressCandidates.isEmpty)
+                        || longPressCandidateAxis == .vertical
+                        || (onLongPress == nil && !longPressCandidates.isEmpty) {
                     // Do not let long-press override a deliberate directional flick.
-                    // 面選択のパレット(縦)のキーも同じ: 右フリックの途中で盤を出さない(3618)
+                    // 面選択のパレット(縦)のキーも同じ: 右フリックの途中で盤を出さない(3618)。
+                    // 横並びの候補と上フリックの両方を持つ記号キーも同じ(3951)
                     cancelLongPressTimer()
                 }
 
@@ -1600,9 +1639,24 @@ struct FlickKeyView: View {
     // 盤を出したまま何も選ばずに離したとき、これ以内なら「ただのタップ」とみなす(3174)
     static let paletteTapReleaseMaxMs = 400
 
-    // 生タッチ駆動の長押し(RawTouchLongPress 3516)の対象: アクサン候補を持ちフリックの効かないラテン文字キー
+    // 生タッチ駆動の長押し(RawTouchLongPress 3516)の対象: 横並びの候補の盤を持つキー。ラテン文字の QWERTY/AZERTY の
+    // アクサン候補のキーと、数字 clavier の記号キー(3950)。3950 まではフリックの効かないキーだけだったが、数字 clavier の
+    // / . - は候補と上フリックの両方を持つ(3951)。フリックを持つキーは、盤を出す前に指が動いたら長押しを取りやめる
+    // (登録の flickCancel)
     private var isRawLongPressDriven: Bool {
-        !allowsDirectionalFlick && !longPressCandidates.isEmpty && longPressCandidateAxis == .horizontal && onLongPress == nil
+        !longPressCandidates.isEmpty && longPressCandidateAxis == .horizontal && onLongPress == nil
+    }
+
+    // 生タッチ側が長押しを取りやめる向き: このキーで字が割り当てられたフリックの向き。フリックの効かないキーは nil
+    private var rawLongPressFlickCancel: RawTouchLongPress.FlickCancel? {
+        guard allowsDirectionalFlick else {
+            return nil
+        }
+        let directions = [FlickDirection.haut, .droite, .bas, .gauche].filter { !kana.output(for: $0).isEmpty }
+        guard !directions.isEmpty else {
+            return nil
+        }
+        return RawTouchLongPress.FlickCancel(threshold: directionalFlickThreshold, directions: Set(directions))
     }
 
     private var rawLongPressKeyID: String {
@@ -1618,7 +1672,8 @@ struct FlickKeyView: View {
         let localX = event.globalX - keyFrameInGlobal.minX
         switch event.kind {
         case .activate:
-            guard !longPressIsActive, !didTriggerLongPressAction else {
+            // SwiftUI のジェスチャーが先に届いてフリックの向きが付いていたら、盤を出さない(3951。フリックを持つ記号キー)
+            guard !longPressIsActive, !didTriggerLongPressAction, activeDirection == .milieu else {
                 return
             }
             cancelLongPressTimer()
@@ -1663,7 +1718,7 @@ struct FlickKeyView: View {
             }
             finalizeTouchInteractionState()
         case .press:
-            // 触れた瞬間の合図は削除キー(ActionKeyButton)向け。アクサン候補のキーには来ない
+            // 触れた瞬間の合図は削除キー(ActionKeyButton)向け。候補の盤を持つキーには来ない
             break
         }
     }
@@ -1711,8 +1766,9 @@ struct FlickKeyView: View {
             guard !longPressIsActive else {
                 return
             }
-            // 面選択のパレット(縦)のキーで既に指が動いている(右フリックの途中)なら盤を出さない(3618)
-            if longPressCandidateAxis == .vertical, activeDirection != .milieu {
+            // 既に指が動いている(フリックの途中)なら盤を出さない。面選択のパレット(縦)のキー(3618)と、候補と上フリックの
+            // 両方を持つ記号キー(3951)。フリックの効かないキーは向きが付かないので、ここでは止まらない
+            if activeDirection != .milieu {
                 return
             }
 

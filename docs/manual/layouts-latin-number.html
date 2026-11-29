@@ -42,7 +42,7 @@
 
   <!-- ================================================================ -->
   <h2 id="latin-qwerty">QWERTY</h2>
-  <p>一般的なローマ字圏の配列です。縦画面では次の行構成になります(フリックはなく、すべてタップ入力です)。</p>
+  <p>一般的なローマ字圏の配列です。縦画面では次の行構成になります(文字キーにフリックはなく、タップで入力します。アクション行の記号キーには<a href="#symbol-flick-up">上フリック</a>があります)。</p>
   <div class="tablewrap"><table class="spec">
     <tr><th>段</th><th>キー</th></tr>
     <tr><td>1段目</td><td><kbd>123</kbd> q w e r t y u i o p</td></tr>
@@ -51,6 +51,16 @@
     <tr><td>アクション行</td><td>面を切り替えるキー(初期設定は <kbd>⌘</kbd>。かなモードと同じ)@ / 空白 . - ⏎</td></tr>
   </table></div>
   <p>削除キー(⌫)は3段目の右端に入り、アクション行の ⌫ があった位置には <kbd>@</kbd> が入ります。空白の左に <kbd>/</kbd>、右に <kbd>.</kbd> <kbd>-</kbd> が並ぶのは AZERTY と共通です。アポストロフィ(')は3×3やアクセント長押しにあり、QWERTY の縦画面には専用キーがありません(横画面では2段目の右端に入ります — <a href="layouts-landscape.html#landscape-latin">横画面のページ</a>参照)。</p>
+
+  <h3 id="symbol-flick-up">記号キーの上フリック(QWERTY / AZERTY / 数字 clavier 共通)</h3>
+  <p>アクション行の記号キー <kbd>@</kbd> <kbd>/</kbd> <kbd>.</kbd> <kbd>-</kbd> は、<b>上フリック</b>で別の記号を入力できます。QWERTY・AZERTY と、<a href="#number-clavier">数字 clavier</a>(シフトオフ)で共通です。横画面の QWERTY・AZERTY でも同じです(横画面では <kbd>/</kbd> は下段にあります。横画面にある <kbd>_</kbd> と <kbd>,</kbd> には上フリックはありません)。</p>
+  <div class="tablewrap"><table class="spec">
+    <tr><th>キー</th><th>上フリック</th></tr>
+    <tr><td>@</td><td>?</td></tr>
+    <tr><td>/</td><td>&amp;</td></tr>
+    <tr><td>.</td><td>,</td></tr>
+    <tr><td>-</td><td>+</td></tr>
+  </table></div>
 
   <h3 id="latin-long-press">長押しアクセント(QWERTY / AZERTY 共通)</h3>
   <p>QWERTY・AZERTY では、文字キーを<b>長押し</b>するとアクセント付き文字の候補パネルが開きます(3×3にはありません)。指を離さず左右に滑らせて選びます。開いた直後は先頭(元の文字)が選ばれていて、指を動かすと指の真下の候補が選ばれます。シフト中は大文字の候補になります。対応キーと候補の全一覧です。</p>
@@ -125,7 +135,7 @@
     <tr><td>3段目</td><td><kbd>あい</kbd> ⇧ w x c v b n ⌫(右シフトの位置が縦画面では ⌫)</td></tr>
     <tr><td>アクション行</td><td>面を切り替えるキー(初期設定は <kbd>⌘</kbd>。かなモードと同じ)@ / 空白 . - ⏎</td></tr>
   </table></div>
-  <p>QWERTY と同じく、アクション行には <kbd>@</kbd> <kbd>/</kbd> <kbd>.</kbd> <kbd>-</kbd> の記号キーが入ります。<a href="#latin-long-press">長押しアクセント</a>と<a href="#latin-shift">シフトの3状態</a>も QWERTY と共通です。横画面では右シフトが復活し、下段に <kbd>,</kbd> <kbd>/</kbd> <kbd>'</kbd> が入るタイプライタ配置になります(<a href="layouts-landscape.html#landscape-latin">横画面のページ</a>)。</p>
+  <p>QWERTY と同じく、アクション行には <kbd>@</kbd> <kbd>/</kbd> <kbd>.</kbd> <kbd>-</kbd> の記号キーが入ります。<a href="#symbol-flick-up">記号キーの上フリック</a>、<a href="#latin-long-press">長押しアクセント</a>、<a href="#latin-shift">シフトの3状態</a>も QWERTY と共通です。横画面では右シフトが復活し、下段に <kbd>,</kbd> <kbd>/</kbd> <kbd>'</kbd> が入るタイプライタ配置になります(<a href="layouts-landscape.html#landscape-latin">横画面のページ</a>)。</p>
 
   <!-- ================================================================ -->
   <h2 id="number-calculette">数字 calculette(戦略的初期設定)</h2>
@@ -223,7 +233,7 @@
 
   <!-- ================================================================ -->
   <h2 id="number-clavier">数字 clavier(初期設定・縦画面専用)</h2>
-  <p>数字と記号をタイプライタ風に1文字1キーで並べた配列です。<b>フリックはなく、すべてタップ入力</b>で、シフトキーで第2セットに切り替わります。一部の記号キーは、<a href="#clavier-long-press">長押し</a>で近い記号を入力できます。3段+アクション行の4段構成です。</p>
+  <p>数字と記号をタイプライタ風に1文字1キーで並べた配列です。数字と記号は<b>タップで入力</b>し、シフトキーで第2セットに切り替わります。フリックがあるのは、アクション行の <kbd>@</kbd> <kbd>/</kbd> <kbd>.</kbd> <kbd>-</kbd> の<a href="#symbol-flick-up">上フリック</a>だけです。一部の記号キーは、<a href="#clavier-long-press">長押し</a>で近い記号を入力できます。3段+アクション行の4段構成です。</p>
   <figure>
     <div class="kb">
       <div class="cand"></div>

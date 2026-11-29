@@ -505,8 +505,8 @@ extension KeyboardRootView {
     }
 
     func allowsDirectionalFlick(for kana: FlickKanaSet) -> Bool {
-        // 数字 clavier の、長押しの候補を持つ記号キー(3950)。clavier のキーはフリックを持たない。フリック不可にすると
-        // 長押しが生タッチ駆動(RawTouchLongPress)になり、システム操作の門番に握られる下の段でも 0.35 秒で盤が出る
+        // 数字 clavier の段の、長押しの候補を持つ記号キー(3950)。段のキーはフリックを持たないので、フリック不可にする
+        // (上フリックを持つアクション行の @ / . - は、ここを通らず typewriterSymbolKeyView が決める。3951)
         if inputMode == .number, !longPressCandidates(for: kana).isEmpty {
             return false
         }

@@ -442,7 +442,8 @@ extension KeyboardLayoutMetricsTests {
             host.view.layoutIfNeeded()
             RunLoop.main.run(until: Date().addingTimeInterval(seconds))
         }
-        settle(0.15)
+        // 最初のレイアウト(枠の登録)を待つ。重い実行でも足りるよう長めに取る
+        settle(0.3)
         XCTAssertEqual(RawTouchLongPress.registeredKeyCount, 1, "長押しの候補つき・フリック不可のキーは生タッチ駆動で登録される")
 
         // キーはウインドウの中央
@@ -472,6 +473,147 @@ extension KeyboardLayoutMetricsTests {
         RawTouchLongPress.touchEnded(id: touch, at: farRight, cancelled: false)
         settle(0.1)
         XCTAssertEqual(committed, ["$", "£"])
+    }
+
+    // 3951: フリックを持つキー(数字 clavier の / . -)は、盤を出す前に指が動いたら長押しを取りやめる。
+    // フリックを持たないキー(ラテン文字)は今までどおり、動いても時間で盤を出す
+    @MainActor
+    func testRawTouchLongPressCancelsWhenAFlickKeyMovesBeforeActivation() {
+        RawTouchLongPress.resetForTesting()
+        defer { RawTouchLongPress.resetForTesting() }
+        RawTouchLongPress.register(
+            keyID: "/",
+            frame: CGRect(x: 100, y: 150, width: 36, height: 44),
+            flickCancel: RawTouchLongPress.FlickCancel(threshold: 18, directions: [.haut]))
+        RawTouchLongPress.register(keyID: "c", frame: CGRect(x: 200, y: 150, width: 30, height: 44))
+        let began = CGPoint(x: 118, y: 172)
+
+        // 字の無い向き(下・横)へ 20pt 動いただけでは取りやめない
+        for moved in [CGPoint(x: 118, y: 192), CGPoint(x: 98, y: 172), CGPoint(x: 138, y: 172)] {
+            let touch = ObjectIdentifier(NSObject())
+            let events = collectRawLongPressEvents(timeout: RawTouchLongPress.delay + 0.2) {
+                RawTouchLongPress.touchBegan(id: touch, at: began)
+                RawTouchLongPress.touchMoved(id: touch, to: moved)
+                DispatchQueue.main.asyncAfter(deadline: .now() + RawTouchLongPress.delay + 0.1) {
+                    RawTouchLongPress.touchEnded(id: touch, at: moved, cancelled: false)
+                }
+            }
+            XCTAssertEqual(events.map(\.kind), [.activate, .end], "\(moved)")
+        }
+
+        // 上へ 20pt 動いた → 起動しない(離しても合図は流れない)
+        var touch = ObjectIdentifier(NSObject())
+        var events = collectRawLongPressEvents(timeout: RawTouchLongPress.delay + 0.2) {
+            RawTouchLongPress.touchBegan(id: touch, at: began)
+            RawTouchLongPress.touchMoved(id: touch, to: CGPoint(x: 118, y: 152))
+            DispatchQueue.main.asyncAfter(deadline: .now() + RawTouchLongPress.delay + 0.1) {
+                RawTouchLongPress.touchEnded(id: touch, at: CGPoint(x: 118, y: 152), cancelled: false)
+            }
+        }
+        XCTAssertEqual(events.map(\.kind), [])
+
+        // 17pt までの揺れでは取りやめない
+        touch = ObjectIdentifier(NSObject())
+        events = collectRawLongPressEvents(timeout: RawTouchLongPress.delay + 0.2) {
+            RawTouchLongPress.touchBegan(id: touch, at: began)
+            RawTouchLongPress.touchMoved(id: touch, to: CGPoint(x: 118, y: 155))
+            DispatchQueue.main.asyncAfter(deadline: .now() + RawTouchLongPress.delay + 0.1) {
+                RawTouchLongPress.touchEnded(id: touch, at: CGPoint(x: 118, y: 155), cancelled: false)
+            }
+        }
+        XCTAssertEqual(events.map(\.kind), [.activate, .end])
+        XCTAssertEqual(events.map(\.keyID), ["/", "/"])
+
+        // フリックを持たないキーは、20pt 動いても起動する
+        touch = ObjectIdentifier(NSObject())
+        events = collectRawLongPressEvents(timeout: RawTouchLongPress.delay + 0.2) {
+            RawTouchLongPress.touchBegan(id: touch, at: CGPoint(x: 215, y: 172))
+            RawTouchLongPress.touchMoved(id: touch, to: CGPoint(x: 215, y: 152))
+            DispatchQueue.main.asyncAfter(deadline: .now() + RawTouchLongPress.delay + 0.1) {
+                RawTouchLongPress.touchEnded(id: touch, at: CGPoint(x: 215, y: 152), cancelled: false)
+            }
+        }
+        XCTAssertEqual(events.map(\.kind), [.activate, .end])
+        XCTAssertEqual(events.map(\.keyID), ["c", "c"])
+
+        // 登録を外して登録し直すと、動いたら取りやめる指定も付け替わる
+        RawTouchLongPress.unregister(keyID: "/")
+        RawTouchLongPress.register(keyID: "/", frame: CGRect(x: 100, y: 150, width: 36, height: 44))
+        touch = ObjectIdentifier(NSObject())
+        events = collectRawLongPressEvents(timeout: RawTouchLongPress.delay + 0.2) {
+            RawTouchLongPress.touchBegan(id: touch, at: began)
+            RawTouchLongPress.touchMoved(id: touch, to: CGPoint(x: 118, y: 152))
+            DispatchQueue.main.asyncAfter(deadline: .now() + RawTouchLongPress.delay + 0.1) {
+                RawTouchLongPress.touchEnded(id: touch, at: CGPoint(x: 118, y: 152), cancelled: false)
+            }
+        }
+        XCTAssertEqual(events.map(\.kind), [.activate, .end])
+    }
+
+    // 3951: 候補と上フリックの両方を持つ記号キー(数字 clavier の /)を本物の FlickKeyView で描く。フリックを持っていても
+    // 長押しは生タッチ駆動のままで、動かさずに長押しすると盤が開いて元の記号が確定する。盤が出る前に上へ動かすと
+    // 生タッチ側は何も確定しない(上フリックの確定は SwiftUI のジェスチャーの仕事)
+    @MainActor
+    func testSymbolKeyWithFlickAndCandidatesKeepsRawLongPress() {
+        RawTouchLongPress.resetForTesting()
+        RawPressHighlight.resetForTesting()
+        defer {
+            RawTouchLongPress.resetForTesting()
+            RawPressHighlight.resetForTesting()
+        }
+        let kana = FlickKanaLayout.typewriterSymbolKey("/")
+        var committed: [String] = []
+        let size = CGSize(width: 393, height: 200)
+        let key = FlickKeyView(
+            kana: kana,
+            onCommit: { committed.append($0) },
+            longPressCandidates: FlickKanaLayout.clavierLongPressCandidates(for: "/"),
+            allowsDirectionalFlick: true
+        )
+            .frame(width: 36, height: 46)
+            .frame(width: size.width, height: size.height)
+        let host = UIHostingController(rootView: key)
+        host.safeAreaRegions = []
+        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        func settle(_ seconds: TimeInterval) {
+            host.view.setNeedsLayout()
+            host.view.layoutIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(seconds))
+        }
+        settle(0.3)
+        XCTAssertEqual(RawTouchLongPress.registeredKeyCount, 1, "フリックを持っていても、横並びの候補のキーは生タッチ駆動で登録される")
+
+        let center = CGPoint(x: size.width / 2, y: size.height / 2)
+        let finger = NSObject()
+        let touch = ObjectIdentifier(finger)
+
+        // 盤が出る前に上へ 24pt 動かして、そのまま長く押す → 盤は出ず、生タッチ側は確定しない
+        RawTouchLongPress.touchBegan(id: touch, at: center)
+        RawTouchLongPress.touchMoved(id: touch, to: CGPoint(x: center.x, y: center.y - 24))
+        settle(RawTouchLongPress.delay + 0.2)
+        RawTouchLongPress.touchEnded(id: touch, at: CGPoint(x: center.x, y: center.y - 24), cancelled: false)
+        settle(0.1)
+        XCTAssertEqual(committed, [])
+
+        // 動かさずに長押しして離す → 元の記号
+        RawTouchLongPress.touchBegan(id: touch, at: center)
+        settle(RawTouchLongPress.delay + 0.2)
+        RawTouchLongPress.touchEnded(id: touch, at: center, cancelled: false)
+        settle(0.1)
+        XCTAssertEqual(committed, ["/"])
+
+        // 長押しして盤が出たあと、右端まで滑らせて離す → 最後の候補
+        RawTouchLongPress.touchBegan(id: touch, at: center)
+        settle(RawTouchLongPress.delay + 0.2)
+        let farRight = CGPoint(x: size.width - 4, y: center.y)
+        RawTouchLongPress.touchMoved(id: touch, to: farRight)
+        settle(0.05)
+        RawTouchLongPress.touchEnded(id: touch, at: farRight, cancelled: false)
+        settle(0.1)
+        XCTAssertEqual(committed, ["/", "\\"])
     }
 
     @MainActor
