@@ -33833,4 +33833,17 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3953: ゆうはんのしたく が 雄藩の支度 だった(夕食の支度 と同じ形)
+    func testYuuhanNoShitaku3953() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("ゆうはんのしたく", "夕飯の支度"), ("ゆうはんのしたくをしている", "夕飯の支度をしている"),
+            ("ゆうはんのしたくにとりかかる", "夕飯の支度にとりかかる"), ("ゆうはんのしたくてつだって", "夕飯の支度手伝って"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }
