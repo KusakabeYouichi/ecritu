@@ -722,32 +722,11 @@ extension KeyboardLayoutMetricsTests {
         // キーの地の色を見る点。キー(64×58、中央)の左下寄りで、字にもガイド文字にも角の丸みにも掛からない
         let sample = CGPoint(x: size.width / 2 - 22, y: size.height / 2 + 18)
         let touchPoint = CGPoint(x: size.width / 2, y: size.height / 2)
-        func settle() {
-            host.view.setNeedsLayout()
-            host.view.layoutIfNeeded()
-            CATransaction.flush()
-            // 描き直しを待つ。重い実行でも足りるよう長めに取る
-            RunLoop.main.run(until: Date().addingTimeInterval(0.15))
-        }
         func sampleColor() throws -> [UInt8] {
-            settle()
-            let format = UIGraphicsImageRendererFormat()
-            format.scale = 1
-            let image = UIGraphicsImageRenderer(bounds: CGRect(origin: .zero, size: size), format: format).image { context in
-                window.layer.render(in: context.cgContext)
-            }
-            let width = Int(size.width), height = Int(size.height)
-            var buffer = [UInt8](repeating: 0, count: width * height * 4)
-            let context = try XCTUnwrap(CGContext(
-                data: &buffer, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
-            context.draw(try XCTUnwrap(image.cgImage), in: CGRect(origin: .zero, size: size))
-            // バッファの先頭の行が画像の上端
-            let offset = (Int(sample.y) * width + Int(sample.x)) * 4
-            return Array(buffer[offset..<offset + 4])
+            try renderedPixel(of: window, settling: host.view, at: sample)
         }
         func distance(_ a: [UInt8], _ b: [UInt8]) -> Int {
-            zip(a, b).prefix(3).map { abs(Int($0) - Int($1)) }.max() ?? 0
+            colorDistance(a, b)
         }
 
         let idle = try sampleColor()
@@ -773,19 +752,82 @@ extension KeyboardLayoutMetricsTests {
         RawPressHighlight.touchEnded(id: touch)
     }
 
+    // 3945: 生タッチの位置は SwiftUI の .global と同じウインドウの座標で取る。実機の縦画面と同じく、面(ホスティング
+    // ビュー)をルートの view の 17pt 下に置き、キーの上の方(上端から 7pt)に触れる。3518〜3944 はホスティングビューの
+    // 座標で取っていて、この位置はキーの外(17pt 上)と判定され緑にならなかった(実機の集計 3944: 216 回のうち、生タッチが
+    // SwiftUI の開始位置の 12pt 以内にあったのは 7 回)。ウインドウも画面の中でずらし、画面の座標でないことも確かめる
+    @MainActor
+    func testRawTouchPointUsesTheWindowCoordinatesOfSwiftUIGlobal() throws {
+        RawPressHighlight.resetForTesting()
+        defer { RawPressHighlight.resetForTesting() }
+        let surfaceSize = CGSize(width: 120, height: 90)
+        let bandHeight: CGFloat = 17
+        let windowSize = CGSize(width: surfaceSize.width, height: surfaceSize.height + bandHeight)
+        let host = UIHostingController(
+            rootView: RawPressHighlightProbeView(model: RawPressHighlightProbeModel())
+                .frame(width: surfaceSize.width, height: surfaceSize.height))
+        host.safeAreaRegions = []
+        let root = UIViewController()
+        let window = UIWindow(frame: CGRect(origin: CGPoint(x: 10, y: 30), size: windowSize))
+        window.rootViewController = root
+        root.addChild(host)
+        root.view.addSubview(host.view)
+        host.view.frame = CGRect(origin: CGPoint(x: 0, y: bandHeight), size: surfaceSize)
+        host.didMove(toParent: root)
+        let previousSurfaceView = RawTouchLongPress.surfaceView
+        defer { RawTouchLongPress.surfaceView = previousSurfaceView }
+        // ウインドウの原点に無い view(面)に付けて、付けた view の中の位置がウインドウの位置へ直ることを確かめる
+        // (本番はルートの view に付ける。ルートはウインドウの原点にあるので、そこでは変換が恒等になり確かめにならない)
+        RawTouchLongPressGestureRecognizer.install(on: host.view, surfaceView: host.view)
+        let surfaceRecognizer = try XCTUnwrap(
+            host.view.gestureRecognizers?.compactMap { $0 as? RawTouchLongPressGestureRecognizer }.first)
+        window.isHidden = false
+        defer { window.isHidden = true }
+
+        // キー(64×58)は面の中央。ウインドウの中では (28, 33)。色を見る点はキーの左下寄り
+        let sample = CGPoint(x: 38, y: 80)
+        func sampleColor() throws -> [UInt8] {
+            try renderedPixel(of: window, settling: host.view, at: sample)
+        }
+        let idle = try sampleColor()
+        let fingers = [NSObject()]
+        let touch = ObjectIdentifier(fingers[0])
+
+        // キーの上端から 7pt。面の中の位置は、帯の分だけ下のウインドウの位置になる
+        let touchInSurface = CGPoint(x: 60, y: 23)
+        let touchInWindow = surfaceRecognizer.globalPoint(forLocationInView: touchInSurface)
+        XCTAssertEqual(touchInWindow, CGPoint(x: 60, y: 23 + bandHeight))
+
+        RawPressHighlight.touchBegan(id: touch, at: touchInWindow)
+        XCTAssertGreaterThan(colorDistance(idle, try sampleColor()), 40, "キーの上の方に触れた瞬間に緑になる")
+        RawPressHighlight.touchEnded(id: touch)
+        XCTAssertLessThanOrEqual(colorDistance(idle, try sampleColor()), 4)
+
+        // 面の座標のまま(3944 まで)では、同じ接触がキーの上端より上と判定されて緑にならない
+        RawPressHighlight.touchBegan(id: touch, at: touchInSurface)
+        XCTAssertLessThanOrEqual(colorDistance(idle, try sampleColor()), 4)
+        RawPressHighlight.touchEnded(id: touch)
+    }
+
     // 3923: 削除キーは枠の少し外の接触も触れた瞬間に拾う。実機ログの値(枠 {{301,53},{84,47}}、面の幅 393)。
-    // 枠の上 20pt(指 y=33)も .press、枠の外側の幅より先と、ほかのキーの枠の中は拾わない
+    // 枠の外側の幅より先と、ほかのキーの枠の中は拾わない。
+    // 3945: 上へ拾う幅は 22 から 5 へ。3923 のログの「枠の上 20pt(指 y=33)」は生タッチの位置が 17pt 上にずれていた
+    // 見かけで、実際の指は枠の上 3pt(y=50)。座標を直したあとも同じ指が届くよう、ずれの分だけ詰めた
     @MainActor
     func testRawTouchPressReachesOutsideDeleteKeyFrame() {
         RawTouchLongPress.resetForTesting()
         defer { RawTouchLongPress.resetForTesting() }
         let frame = CGRect(x: 301, y: 53, width: 84, height: 47)
-        let outsets = RawTouchDownReach.outsets(frame: frame, topReach: 22, surfaceWidth: 393)
-        XCTAssertEqual(outsets, UIEdgeInsets(top: 22, left: 2, bottom: 2, right: 8), "右は面の端まで、隣にキーがある左と下は隙間の半分")
+        let outsets = RawTouchDownReach.outsets(
+            frame: frame, topReach: RawTouchDownReach.freeHeaderTopReachLimit, surfaceWidth: 393)
+        XCTAssertEqual(outsets, UIEdgeInsets(top: 5, left: 2, bottom: 2, right: 8), "右は面の端まで、隣にキーがある左と下は隙間の半分")
         RawTouchLongPress.register(keyID: "⌫", frame: frame, firesOnTouchDown: true, outsets: outsets)
         RawTouchLongPress.register(keyID: "は", frame: CGRect(x: 212, y: 53, width: 84, height: 47))
 
-        for point in [CGPoint(x: 328, y: 33), CGPoint(x: 342, y: 52), CGPoint(x: 390, y: 60), CGPoint(x: 300, y: 70)] {
+        // 上は枠の上 5pt(y=48)まで
+        for point in [
+            CGPoint(x: 328, y: 50), CGPoint(x: 328, y: 48), CGPoint(x: 342, y: 52), CGPoint(x: 390, y: 60), CGPoint(x: 300, y: 70)
+        ] {
             let touch = ObjectIdentifier(NSObject())
             let events = collectRawLongPressEvents(timeout: 0.15) {
                 RawTouchLongPress.touchBegan(id: touch, at: point)
@@ -794,7 +836,8 @@ extension KeyboardLayoutMetricsTests {
             XCTAssertEqual(events.map(\.kind), [.press, .end], "\(point)")
             XCTAssertEqual(RawTouchLongPress.lastBeganSkipReason, "")
         }
-        for point in [CGPoint(x: 328, y: 28), CGPoint(x: 297, y: 70), CGPoint(x: 328, y: 104)] {
+        // 候補欄の中(枠の上 20pt。3944 までは届いていた見かけの位置)はもう拾わない
+        for point in [CGPoint(x: 328, y: 47), CGPoint(x: 328, y: 33), CGPoint(x: 297, y: 70), CGPoint(x: 328, y: 104)] {
             let touch = ObjectIdentifier(NSObject())
             let events = collectRawLongPressEvents(timeout: 0.15) {
                 RawTouchLongPress.touchBegan(id: touch, at: point)
@@ -927,6 +970,35 @@ private struct RawPressHighlightProbeView: View {
         FlickKeyView(kana: model.kana) { _ in }
             .frame(width: 64, height: 58)
     }
+}
+
+// テスト補助(3945): ウインドウを描いて 1 点の色(RGBA)を取る。描き直しを待ってから描く
+@MainActor
+private func renderedPixel(of window: UIWindow, settling view: UIView, at sample: CGPoint) throws -> [UInt8] {
+    view.setNeedsLayout()
+    view.layoutIfNeeded()
+    CATransaction.flush()
+    // 描き直しを待つ。重い実行でも足りるよう長めに取る
+    RunLoop.main.run(until: Date().addingTimeInterval(0.15))
+    let size = window.bounds.size
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    let image = UIGraphicsImageRenderer(bounds: CGRect(origin: .zero, size: size), format: format).image { context in
+        window.layer.render(in: context.cgContext)
+    }
+    let width = Int(size.width), height = Int(size.height)
+    var buffer = [UInt8](repeating: 0, count: width * height * 4)
+    let context = try XCTUnwrap(CGContext(
+        data: &buffer, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+    context.draw(try XCTUnwrap(image.cgImage), in: CGRect(origin: .zero, size: size))
+    // バッファの先頭の行が画像の上端
+    let offset = (Int(sample.y) * width + Int(sample.x)) * 4
+    return Array(buffer[offset..<offset + 4])
+}
+
+private func colorDistance(_ a: [UInt8], _ b: [UInt8]) -> Int {
+    zip(a, b).prefix(3).map { abs(Int($0) - Int($1)) }.max() ?? 0
 }
 
 // テスト補助(3943): 字と枠を別々に渡す書き方

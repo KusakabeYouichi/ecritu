@@ -51,7 +51,7 @@ enum KeyboardStuckTouchDiagnostics {
 // 盤の表示・候補の選択・確定は受け手の FlickKeyView が今までどおり行なう。遅れて届いた SwiftUI の
 // ジェスチャーは、盤が出ていればそのまま引き継ぎ(選択と確定は SwiftUI 側)、生タッチ側で既に確定して
 // いれば何もしない(takeConsumed)。キーの枠は FlickKeyView が onGeometryChange で登録する(SwiftUI の
-// .global = ホスティングビューの座標。認識器は位置だけその座標で取る)
+// .global = ウインドウの座標。認識器も位置をその座標で取る。3945)
 //
 // 削除キー(3525): 同じ門番で AZERTY の削除キーの 1 文字めが約 0.75 秒遅れ、連続削除の出だしも
 // その分ずれていた(実測 3524: かな 106ms / AZERTY 780ms)。firesOnTouchDown で登録したキーには待たずに
@@ -76,8 +76,9 @@ enum RawTouchLongPress {
     }
 
     static let events = PassthroughSubject<Event, Never>()
-    // 生タッチの位置の座標系(ホスティングビュー)。UIKit の受け手(国旗の一覧 3699)が自分の座標へ直すのに使う
-    static weak var coordinateView: UIView?
+    // 面(ホスティングビュー)。面の幅を見るのに使う。生タッチの位置と枠の座標はウインドウ(SwiftUI の .global)で、
+    // この view の座標ではない(3945)
+    static weak var surfaceView: UIView?
     static let delay: TimeInterval = 0.35
     // 生タッチ側で確定した押しの印は、SwiftUI の判定が届かないまま残っても次の接触で捨てる。念のため期限も置く
     static let consumedLifetime: TimeInterval = 1.5
@@ -331,7 +332,7 @@ enum RawTouchLongPress {
 // 変えるのは見た目だけで、入力(字の確定・フリック・長押し)は今までどおり SwiftUI のジェスチャーが行なう。
 //
 // 印はキーごとの小さな監視オブジェクト(KeyState)に持つ。触れたキーの body だけが描き直され、全キーに購読(onReceive)を
-// 付けずに済む。枠は FlickKeyView が既存の onGeometryChange から登録する(.global = ホスティングビューの座標)。
+// 付けずに済む。枠は FlickKeyView が既存の onGeometryChange から登録する(.global = ウインドウの座標)。
 // 同じ字のキーが別の面や別の実体で登録されていても、キー側が自分の枠と一致するときだけ描くので、古い登録は見た目に出ない
 enum RawPressHighlight {
     @Observable
@@ -663,16 +664,22 @@ struct RawLongPressReceiver: ViewModifier {
 
 // 生タッチを RawTouchLongPress へ流すだけの認識器。状態を変えない(.possible のまま)ので他の操作を邪魔しない
 final class RawTouchLongPressGestureRecognizer: UIGestureRecognizer {
-    // 位置を取る座標系(SwiftUI の .global = ホスティングビュー)。認識器自体はルートの view に付ける
-    weak var coordinateView: UIView?
+    // 認識器を付けた view の中の位置を、SwiftUI の .global と同じ座標(ウインドウ)へ直す(3945)。
+    // .global はウインドウの座標で、ホスティングビューの座標ではない(テストで確認)。3518〜3944 はホスティングビューの
+    // 座標で取っていて、縦画面ではホスティングビューが透明な帯(17pt。3264)の分だけ下にあるので、生タッチの位置が
+    // 枠より 17pt 上に見えていた。キーの上から 17pt に触れると、上の段のキーか隙間と判定されていた
+    // (3590 の「段の境目付近」の食い違い、3923 の「枠の上 1〜20pt」の削除、3943 の緑が出ないキー)
+    func globalPoint(forLocationInView point: CGPoint) -> CGPoint {
+        view?.convert(point, to: nil) ?? point
+    }
 
     private func forward(_ touches: Set<UITouch>, phase: UITouch.Phase) {
-        guard let view = coordinateView ?? view else {
+        guard let view else {
             return
         }
         for touch in touches {
             let id = ObjectIdentifier(touch)
-            let point = touch.location(in: view)
+            let point = globalPoint(forLocationInView: touch.location(in: view))
             switch phase {
             case .began:
                 RawTouchLongPress.touchBegan(id: id, at: point, timestamp: touch.timestamp)
@@ -739,10 +746,9 @@ final class RawTouchLongPressGestureRecognizer: UIGestureRecognizer {
         RawPressHighlight.reset()
     }
 
-    static func install(on view: UIView, coordinateView: UIView) {
+    static func install(on view: UIView, surfaceView: UIView) {
         let recognizer = RawTouchLongPressGestureRecognizer(target: nil, action: nil)
-        recognizer.coordinateView = coordinateView
-        RawTouchLongPress.coordinateView = coordinateView
+        RawTouchLongPress.surfaceView = surfaceView
         recognizer.cancelsTouchesInView = false
         recognizer.delaysTouchesBegan = false
         recognizer.delaysTouchesEnded = false

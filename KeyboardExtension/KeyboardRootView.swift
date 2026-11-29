@@ -1411,7 +1411,8 @@ struct KeyboardRootView: View {
     }
 
     // 最上段の削除キーの、生タッチで枠の上へ拾う幅(3923)。候補欄に押せるもの(候補・案内)があるときは、候補欄の枠の
-    // 下端までの隙間だけ。何も無いとき(入力していない)は、候補欄の中まで(SwiftUI もそこの接触を削除キーへ届ける)
+    // 下端までの隙間だけ。何も無いとき(入力していない)も、上限 freeHeaderTopReachLimit(5pt)までで、差は 1pt ほど。
+    // 3923 の「候補欄の中 20pt まで」は生タッチの位置のずれによる見かけで、3945 で座標を直して上限を詰めた
     var deleteKeyRawTouchTopReachBelowHeader: CGFloat {
         let headerIsFree = !showsKanaConversionCandidates && !showsLatinSuggestionCandidates
             && !isSystemDictionaryFallback && !showsFullAccessNotice && inputMode != .emoji
