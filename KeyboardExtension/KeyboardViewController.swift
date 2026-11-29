@@ -1151,12 +1151,6 @@ final class KeyboardViewController: UIInputViewController {
         recentLearnedCommit = nil
         attachStateFollowUpAppearedAt = 0
         recordDisappearanceKindIfNeeded(animated: animated)
-        // 調査用ログ(触れた瞬間の緑 3944): キーごとの集計を流す。原因判明後に外す
-        #if DEBUG
-        for line in RawPressHighlightProbe.takeSummaryLines() {
-            appendKeyboardDiagnosticsLog("緑の計測 \(line)")
-        }
-        #endif
         updateKeyboardDiagnosticsHeartbeat(event: "viewWillDisappear", appendLog: true)
         persistBufferedKeyboardDiagnostics()
 
