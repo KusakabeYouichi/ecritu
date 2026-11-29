@@ -896,6 +896,12 @@ extension KanaKanjiConverter {
                         += Self.multiClauseNakaBeforeGaBonus
                 }
 
+                // か が前に無い 否(いな)+か は減点する(定数コメント参照。3953)
+                if segmentReading == "いな", end < n, chars[end] == "か", start == 0 || chars[start - 1] != "か" {
+                    seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-否", default: 0]
+                        -= Self.multiClauseInaWithoutPrecedingKaPenalty
+                }
+
                 // したく の直後が する+たい に決まる形(ない/なる/て)のとき、支度 のノードを減点する(定数コメント参照。3953)
                 if segmentReading == "したく", end < n {
                     let rest = Self.spanString(chars, end..<n)

@@ -1510,6 +1510,9 @@ extension KanaKanjiConverter {
     static let multiClauseNakaRelationshipPredicatePrefixes: [String] = [
         "いい", "よい", "よくて", "よくな", "よかっ", "よさそ", "わるい", "わるく", "わるか", "わるそ", "ふかま", "こじれ", "けんあく",
     ]
+    // 否(いな)+か は 〜か否か の形だけ(するか否か/賛成か否か)。か が前に無い いな+か は減点する(いなかがすき が 否かが好き、
+    // いなかのくらし が 否かの暮らし だった。否 5831+否→か 47 が 田舎 6294 より安く、田舎→が/は の記録も無い。ユーザ報告 3953)
+    static let multiClauseInaWithoutPrecedingKaPenalty = 2500
     // する+たい の連用形(〜したく)の直後に する の活用は来ない(破約したく+しなさい)。したく で終わる区間の派生ノードは、
     // 後ろが する の活用のとき減点する(はやくしたくしなさい が 破約したくしなさい だった。派生の定額 7200 が 早く+支度 より安い。3953)
     static let multiClauseTaiContinuativeBeforeSuruPenalty = 3500
