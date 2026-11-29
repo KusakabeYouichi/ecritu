@@ -52,6 +52,47 @@ extension KanaKanjiConverter {
         return false
     }
 
+    // 読みを脱活用した基底の読みが、seed でかな先頭に固定された用言か(やりたくない→やる、できれば→できる)。
+    // かな先頭の根拠(L393)と、単文節の最終整列(否定の形でかなを先頭に置く。3956)の両方が使う
+    func inflectionBaseHasKanaLeadingSeed(_ normalized: String) -> Bool {
+        guard let lastCharacter = normalized.last,
+            let ruleIndices = Self.deinflectionRulesByReadingLastCharacter[lastCharacter] else {
+            return false
+        }
+        for index in ruleIndices {
+            let rule = Self.allInflectionRules[index]
+            guard !rule.readingSuffix.isEmpty, normalized.hasSuffix(rule.readingSuffix) else { continue }
+            let stem = normalized.dropLast(rule.readingSuffix.count)
+            guard !stem.isEmpty else { continue }
+            let baseReading = String(stem) + rule.baseReadingSuffix
+            if KanaKanjiSeedDictionary.seed[baseReading]?.first == baseReading {
+                return true
+            }
+        }
+        return false
+    }
+
+    // 否定の形(〜ない/〜なかった、後ろに終助詞などの決まった語が付いてもよい。たく+は/も+ない も)で、基底の読みが seed で
+    // かな先頭の用言か(やりたくない/やりたくないよ/やりたくもない→やる)。単文節の最終整列でかなを先頭に置く判定に使う(3956、3957)。
+    // 後ろの語は表で限る(いないに/いないで=以内に/以内で のような、否定と同じ形の名詞+助詞を巻き込まない)
+    func negativeFormBaseHasKanaLeadingSeed(_ normalized: String) -> Bool {
+        for negative in ["なかった", "ない"] {
+            guard let range = normalized.range(of: negative, options: .backwards),
+                CandidateScore.kanaLeadingNegativeTails.contains(String(normalized[range.upperBound...])) else {
+                continue
+            }
+            var core = String(normalized[..<range.upperBound])
+            // 末尾の たく+は/も+ない(なかった)だけ たく+ない に直して脱活用する
+            for particle in ["は", "も"] where core.hasSuffix("たく" + particle + negative) {
+                core = String(core.dropLast(negative.count + 1)) + negative
+            }
+            if inflectionBaseHasKanaLeadingSeed(core) {
+                return true
+            }
+        }
+        return false
+    }
+
     public func shouldKeepKanaIdentityLeading(for reading: String) -> Bool {
         let normalized = KanaTextNormalizer.normalizedReading(reading)
         guard !normalized.isEmpty else {
@@ -419,18 +460,8 @@ extension KanaKanjiConverter {
         // 活用形の基底読みが seed でかな先頭に固定された用言(できる/なる 等)なら、その活用形も
         // かなが正書。できれば は提示層が 出来れば をかな版の下へ回す(demotingDekiKanjiBelowKana)
         // 一方で、かな識別に根拠が無いと除去してしまい 出来れば が先頭に残っていた(2467)。
-        if let lastCharacter = normalized.last,
-            let ruleIndices = Self.deinflectionRulesByReadingLastCharacter[lastCharacter] {
-            for index in ruleIndices {
-                let rule = Self.allInflectionRules[index]
-                guard !rule.readingSuffix.isEmpty, normalized.hasSuffix(rule.readingSuffix) else { continue }
-                let stem = normalized.dropLast(rule.readingSuffix.count)
-                guard !stem.isEmpty else { continue }
-                let baseReading = String(stem) + rule.baseReadingSuffix
-                if KanaKanjiSeedDictionary.seed[baseReading]?.first == baseReading {
-                    return keepKanaGround("L393")
-                }
-            }
+        if inflectionBaseHasKanaLeadingSeed(normalized) {
+            return keepKanaGround("L393")
         }
         // 引用の という/といって 等はかなが正書(などという/とかというのは)。前に立つのがかな正書の
         // 副助詞・並立助詞のときだけ維持する — 語幹を再帰判定にすると 図鑑(ずかん、辞書にかな

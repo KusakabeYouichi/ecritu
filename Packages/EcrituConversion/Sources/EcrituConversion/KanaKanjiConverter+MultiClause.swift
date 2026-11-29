@@ -887,6 +887,93 @@ extension KanaKanjiConverter {
                     }
                 }
 
+                // なか+が は 中、後ろが間柄の述語(いい/悪い/深まる)のときだけ 仲(定数コメント参照。3952)。
+                // 文頭か の/は の直後の なか だけ(よなか/いなか/やまなか の中の なか に掛けると 夜中が怖い が 四中が怖い になった)。
+                // は の直後(へやはなかがくらい)と、は/も/を が続く形(なかはくらい/なかをみる/ふたりのなかはいい)は 3953 で足した。
+                // 場所・入れ物+の+なか は、後ろが いい/悪い でも 中(いえのなかがいい)
+                if segmentReading == "なか", end < n, start == 0 || chars[start - 1] == "の" || chars[start - 1] == "は" {
+                    let particle = chars[end]
+                    if particle == "が" || particle == "は" || particle == "も" || particle == "を" {
+                        let rest = Self.spanString(chars, (end + 1)..<n)
+                        let predicatePrefixes = particle == "を"
+                            ? Self.multiClauseNakaRelationshipObjectVerbPrefixes
+                            : Self.multiClauseNakaRelationshipPredicatePrefixes
+                        var isRelationship = predicatePrefixes.contains(where: { rest.hasPrefix($0) })
+                        if isRelationship, start >= 2, chars[start - 1] == "の" {
+                            let before = Self.spanString(chars, 0..<(start - 1))
+                            if Self.multiClauseNakaContainerReadingSuffixes.contains(where: { before.hasSuffix($0) }) {
+                                isRelationship = false
+                            }
+                        }
+                        let bonus = isRelationship || particle == "が"
+                            ? Self.multiClauseNakaBeforeGaBonus
+                            : Self.multiClauseNakaBeforeOtherParticleBonus
+                        // も は 仲 の向きだけ(中 に足すと なかもみたい が 中+揉みたい になった)
+                        if isRelationship || particle != "も" {
+                            seedOrderNounNodeBonuses[spanKeyByStart[start][end] + (isRelationship ? "-仲" : "-中"), default: 0] += bonus
+                        }
+                    }
+                }
+
+                // か が前に無い 否(いな)+か は減点する(定数コメント参照。3953)
+                if segmentReading == "いな", end < n, chars[end] == "か", start == 0 || chars[start - 1] != "か" {
+                    seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-否", default: 0]
+                        -= Self.multiClauseInaWithoutPrecedingKaPenalty
+                }
+
+                // したく の直後が する+たい に決まる形(ない/なる/て)のとき、支度 のノードを減点する(定数コメント参照。3953)
+                if segmentReading == "したく", end < n {
+                    let rest = Self.spanString(chars, end..<n)
+                    if rest == "て" || Self.multiClauseShitakuTaiTailPrefixes.contains(where: { rest.hasPrefix($0) }) {
+                        seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-支度", default: 0]
+                            -= Self.multiClauseShitakuBeforeTaiTailPenalty
+                    }
+                    // したく+も+できる/整う は 支度(定数コメント参照。3954)
+                    if start == 0 || chars[start - 1] == "の",
+                        Self.multiClauseShitakuMoVerbPrefixes.contains(where: { rest.hasPrefix($0) }) {
+                        seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-支度", default: 0]
+                            += Self.multiClauseShitakuBeforeMoVerbBonus
+                    }
+                }
+
+                // 文頭の しないで+(終わり/ください/ね/ほしい/おく…)は する の否定(定数コメント参照。3958)。
+                // しないで のかなのノードを上げ、同じ形のとき しない の区間の名詞(市内/竹刀)を下げる
+                // (市+内+で の 2 語の経路が最良だったので、し の区間の 市 も下げる)
+                if start == 0, segmentReading == "しないで" || segmentReading == "しない" || segmentReading == "し",
+                    prefixReadingByStart[min(4, n)] == "しないで" {
+                    let rest = Self.spanString(chars, 4..<n)
+                    if rest.isEmpty || Self.multiClauseShinaideExactFollowers.contains(rest)
+                        || Self.multiClauseShinaideFollowerPrefixes.contains(where: { rest.hasPrefix($0) }) {
+                        if segmentReading == "しないで" {
+                            seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-しないで", default: 0]
+                                += Self.multiClauseSentenceInitialShinaideBonus
+                        } else {
+                            let surfaces = segmentReading == "し" ? Self.multiClauseShiNounSurfacesBeforeNai : Self.multiClauseShinaiNounSurfaces
+                            for surface in surfaces {
+                                seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                                    -= Self.multiClauseSentenceInitialShinaiNounPenalty
+                            }
+                        }
+                    }
+                }
+
+                // 文頭の いか+も は 以下(定数コメント参照。3954)
+                if segmentReading == "いか", start == 0, end < n, chars[end] == "も" {
+                    seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-以下", default: 0]
+                        += Self.multiClauseSentenceInitialIkaBeforeMoBonus
+                }
+
+                // した の直後が形式名詞(したこと/したとき)のとき、下/舌 を減点する(定数コメント参照。3954)
+                if segmentReading == "した", end < n {
+                    let rest = Self.spanString(chars, end..<n)
+                    if Self.multiClauseShitaFormalNounPrefixes.contains(where: { rest.hasPrefix($0) }) {
+                        for surface in Self.multiClauseShitaNounSurfaces {
+                            seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                                -= Self.multiClauseShitaBeforeFormalNounPenalty
+                        }
+                    }
+                }
+
                 // 目的語+助詞+同音動詞の連語(責任を取る/頭角を現す 等。表と方針は +ObjectVerbCollocations.swift。3774)。
                 // 名詞の表記は縛らず、動詞側の表記選好だけを記録する。同じ動詞位置に複数の名詞区間が掛かるときは
                 // 先に処理される長い名詞(年間に 対 間に)と、上の個別指定の連語を優先する(既に記録があれば触らない)。
@@ -1081,6 +1168,34 @@ extension KanaKanjiConverter {
                     }
                 }
 
+                // 語の直後の にほん+を+(本に掛かる動詞)は に+本+を(机に本を置く)。日本 のノードを減点する(定数コメント参照。3959)。
+                // 上の seed 順の加点(にほん は 日本 に代入で 800)の後ろに置く(前に置くと代入で消える)
+                // 数の 2本/二本(と 二+本 の 2 語の経路の 二)は、本にしか掛からない動詞(読む/広げる)の前か、入れ物・置き場所の語の直後
+                // (かばんにほんをいれる)のときだけ下げる(ビールにほんをおく=ビール2本を置く のような数え方は変えない。3960)
+                if segmentReading == "にほん" || segmentReading == "に", start > 0, start + 3 < n,
+                    chars[start] == "に", chars[start + 1] == "ほ", chars[start + 2] == "ん", chars[start + 3] == "を" {
+                    let before = prefixReadingByStart[start]
+                    // 直前の 1 字が助詞のときは対象外。その字で終わる語(母/兄)の直後は対象(ははにほんをよむ が 母日本を読む だった)
+                    let afterParticle = Self.multiClauseParticleCharactersBeforeNihon.contains(chars[start - 1])
+                        && !Self.multiClauseNounReadingsEndingInParticleKana.contains(where: { before.hasSuffix($0) })
+                    let rest = Self.spanString(chars, (start + 4)..<n)
+                    let bookOnly = Self.multiClauseBookOnlyVerbPrefixes.contains(where: { rest.hasPrefix($0) })
+                    let placement = Self.multiClauseBookObjectVerbExactReadings.contains(rest)
+                        || Self.multiClauseBookObjectVerbPrefixes.contains(where: { rest.hasPrefix($0) })
+                    if !afterParticle, bookOnly || placement {
+                        if segmentReading == "にほん" {
+                            seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-日本", default: 0]
+                                -= Self.multiClauseNihonBeforeBookVerbPenalty
+                        }
+                        if bookOnly || Self.multiClauseBookContainerReadingSuffixes.contains(where: { before.hasSuffix($0) }) {
+                            for surface in segmentReading == "にほん" ? ["2本", "二本"] : ["2", "二"] {
+                                seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                                    -= Self.multiClauseNihonBeforeBookVerbPenalty
+                            }
+                        }
+                    }
+                }
+
                 // 文の中の候補の順を表で決める読み(定数コメント参照。3787)。ノードがどの経路で立っても効くよう、区間に対して付ける
                 if len >= 4, let order = Self.multiClauseSentenceOrderBonusesByReading[segmentReading] {
                     for (surface, bonus) in order {
@@ -1234,6 +1349,84 @@ extension KanaKanjiConverter {
                     let inflected = cachedInflectedCandidates()
                     // 「直前ノード+て」が連用形接続かの判定に使う(定数コメント参照)
                     inflectedSurfacesBySpan[spanKeyByStart[start][end]] = Set(inflected)
+                    // する+たい の連用形の直後に する の活用は来ない(破約したく+しなさい)。派生ノードを減点する(定数コメント参照。3953)。
+                    // かなの派生(したく で終わるかな)も文法に合わないので同じく減点する
+                    if len > 3, segmentReading.hasSuffix("したく"), end < n {
+                        let rest = Self.spanString(chars, end..<n)
+                        if Self.multiClauseSuruFormReadingPrefixes.contains(where: { rest.hasPrefix($0) }) {
+                            for surface in inflected {
+                                seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                                    -= Self.multiClauseTaiContinuativeBeforeSuruPenalty
+                            }
+                        }
+                    }
+                    // 動詞の未然形の直後の ないで は否定で、凪ぐ/薙ぐ の て形ではない(しないでおく が し凪いでおく、たべないでおく が
+                    // 食べ凪いでおく だった)。ないでおく のように補助動詞まで 1 ノードの形も同じ。凪ぐ/薙ぐ の前に立つ が/は/も/を/に/く の
+                    // 直後と文頭(海が凪いで/草を薙いで/静かに凪いで)は対象外。ないです/ないでしょう(無い の丁寧)も対象外。
+                    // 漢字の派生ノードを減点する(定数コメント参照。3958)
+                    if start > 0, segmentReading.hasPrefix("ないで"),
+                        !segmentReading.hasPrefix("ないです"), !segmentReading.hasPrefix("ないでし"),
+                        !"がはもをにく".contains(chars[start - 1]) {
+                        for surface in inflected where surface != segmentReading {
+                            seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                                -= Self.multiClauseNegativeTeFormHomophoneVerbPenalty
+                        }
+                    }
+                    // て の直後・ないで の直後の はいられ〜 は は+いられ〜 で、入る の受身ではない(しないではいられない が
+                    // しないで入られない、わらわないではいられない が 笑わない出入られない だった)。名詞+で+入られ〜(土足で入られると困る)は
+                    // 対象外。ではいられ〜 で始まる区間の 出入られ〜(出入る の受身)は前を問わず減点する(どそくではいられるとこまる が
+                    // 土足出入られると困る だった)。漢字の派生ノードを減点する(定数コメント参照。3958)
+                    // で の直後の否定の形(はいられない/はいられません)も は+いられ〜(ここではいられない が ここで入られない だった。3959)。
+                    // に の直後(部屋に入られない/泥棒に入られなかった/お風呂に入られませんでした=受身・尊敬の否定)と肯定の形は対象外
+                    if start > 0,
+                        (segmentReading.hasPrefix("はいられ")
+                            && (chars[start - 1] == "て" || prefixReadingByStart[start].hasSuffix("ないで")))
+                            || segmentReading.hasPrefix("ではいられ")
+                            || (chars[start - 1] == "で"
+                                && (segmentReading.hasPrefix("はいられな") || segmentReading.hasPrefix("はいられませ"))) {
+                        for surface in inflected where surface != segmentReading {
+                            seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                                -= Self.multiClauseHaIrareHomophoneVerbPenalty
+                        }
+                    }
+                    // ないで の直後の 補助動詞 おく の活用(おいて/おきます)は、漢字の派生(置いて/老いて/起きます)を減点する
+                    // (しないでおいて が しないで置いて だった。し+ない+で の 3 語の経路では、助詞 で の直後の 置いて が派生の定額で
+                    // かなの おいて より安い。3959)。読みが おく の活用に決まる形だけ(定数コメント参照。起きて/怒られた/送った/
+                    // 行なわれた は対象外)
+                    // て の直後も同じ(そのままにしておいた が そのままにして置いた だった。DP 側の減点 2500 が seed 順の加点 3000 に
+                    // 負けていた。3960)。で だけの直後(ここで置いた)は格助詞なので対象外。て は して の て に限る(おい+て+おく の
+                    // て に掛けると ここにおいておく が全部かなになり、ここに置いておく が先頭から落ちた)
+                    if start > 0, prefixReadingByStart[start].hasSuffix("ないで") || prefixReadingByStart[start].hasSuffix("して"),
+                        segmentReading == "おく" || Self.multiClauseOkuAuxiliaryFormReadingPrefixes.contains(where: { segmentReading.hasPrefix($0) }) {
+                        // seed 順で 置いた に付いた加点(おいた 3000)も打ち消す(みないでおいた が 見ないで置いた のままだった。3960)
+                        let seedBonus = Self.multiClauseSeedOrderNounBonusesByReading[segmentReading] ?? 0
+                        for surface in inflected where surface != segmentReading {
+                            seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                                -= Self.multiClauseOkuAuxiliaryKanjiPenalty + seedBonus
+                        }
+                        // かなが辞書の語としても立つ読み(おいた)は、派生のかなノードが先着の辞書語に吸われて未知語の値(8700)に
+                        // なり、漢字に届かない。助詞の直後の派生の値(5000)まで下げる(3960)
+                        if costMap[segmentReading] != nil {
+                            seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + segmentReading, default: 0]
+                                += Self.multiClauseOkuAuxiliaryKanaAfterNaideBonus
+                        }
+                    }
+                    // 〜出る の裸の連用形(抜き出/突き出)は減点する(定数コメント参照。3958)。辞書にある語(申し出/届け出)は対象外
+                    if len >= 3, segmentReading.hasSuffix("で") {
+                        for surface in inflected where surface.hasSuffix("出") && costMap[surface] == nil {
+                            seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                                -= Self.multiClauseBareDeruContinuativePenalty
+                        }
+                    }
+                    // のす+たい は を の後ろか文頭だけ(彼+伸したくない)。漢字の派生ノードを減点する(定数コメント参照。3953)。
+                    // かな(の+したくない と同じ字面)は減点しない
+                    if start > 0, chars[start - 1] != "を",
+                        segmentReading.hasPrefix("のしたい") || segmentReading.hasPrefix("のしたく") || segmentReading.hasPrefix("のしたか") {
+                        for surface in inflected where surface != segmentReading {
+                            seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                                -= Self.multiClauseNosuTaiWithoutObjectPenalty
+                        }
+                    }
                     // このスパンを脱活用した基底読みが seed順ボーナス allowlist に含まれるか。
                     // (つかえた/つかえ→つかえる 等。含まれる時だけ先頭活用形にボーナス)
                     // 同じ走査で、かなの活用形も載せる基底の読み(繋がる。定数コメント参照。3799)かも見る
@@ -2389,6 +2582,26 @@ extension KanaKanjiConverter {
                 }
             }
         }
+        // 追加語彙の語(店名の なか川)と同じ区間に立つ名字(中川)は、人を指す文脈で上げる(定数コメント参照。3954)
+        do {
+            // 漢字だけの表記(登録した名字)は除く。かな・ラテン文字が混ざる表記(なか川)だけを店名などと見る
+            let curatedNonPersonSpans = Set(nodes.filter { node in
+                node.isCurated && !node.isKanaIdentity && personNameKindByNodeKey[node.key] == nil
+                    && !node.surface.allSatisfy { containsKanji(String($0)) }
+            }.map(\.spanKey))
+            if !curatedNonPersonSpans.isEmpty {
+                for node in nodes where personNameKindByNodeKey[node.key] == "姓" && !node.isKanaIdentity
+                    && curatedNonPersonSpans.contains(node.spanKey) && node.end < n {
+                    let rest = Self.spanString(chars, node.end..<n)
+                    let beforeHonorific = Self.multiClausePersonNameHonorificReadings.contains(where: { rest.hasPrefix($0) })
+                    let selfIntroduction = (rest == "だ" || Self.multiClauseSelfIntroductionTailPrefixes.contains(where: { rest.hasPrefix($0) }))
+                        && Self.multiClauseFirstPersonTopicReadings.contains(where: { prefixReadingByStart[node.start].hasSuffix($0) })
+                    if beforeHonorific || selfIntroduction {
+                        seedOrderNounNodeBonuses[node.key, default: 0] += Self.multiClauseSurnameOverCuratedHomophoneBonus
+                    }
+                }
+            }
+        }
         // ほとんど使わない形容詞の活用(酸く/酸かった)を下げる(定数コメント参照。3653)
         for node in nodes where node.isInflectionDerived && node.surface.first == "酸"
             && Self.multiClauseRareAdjectiveInflectionPrefixes.contains(where: { node.surface.hasPrefix($0) }) {
@@ -3293,6 +3506,10 @@ extension KanaKanjiConverter {
                 let head = surface.unicodeScalars.first, (0x4E00...0x9FFF).contains(head.value),
                 surface.unicodeScalars.dropFirst().allSatisfy({ (0x3041...0x3096).contains($0.value) }),
                 // 一字のサ変・す動詞の形(派しない/破した/課す)だけ。取って/払って/入った 等の普通の動詞は除く
+                // 文頭の和語の 〜す の動詞(話す/外す/戻す)は対象外。頭の は/も が助詞ではないのに減点され、はなしなさい が
+                // は+成しなさい だった(3954)。漢字の読みの長さでは分けられない(博す=はく+す は一字のサ変で、白紙に戻って が
+                // 博しに戻って になった)。名詞の直後(砂糖+話しで)は元のまま減点する
+                let surfaceHead = surface.first, !(prevIsBOS && Self.multiClauseNativeSuVerbHeads.contains(surfaceHead)),
                 let second = surface.dropFirst().first, Self.multiClauseSuruVerbSecondCharacters.contains(second),
                 let readingHead = reading.first, Self.multiClauseParticleHeadCharacters.contains(readingHead),
                 let prevTail = prev.unicodeScalars.last, !(0x3041...0x3096).contains(prevTail.value) {
@@ -3983,6 +4200,12 @@ extension KanaKanjiConverter {
             if isKanaIdentity, readingID == SID.よ || readingID == SID.ね || readingID == SID.な,
                 prevIsInflectionDerived,
                 let prevLast = prev.last, prevLast == "て" || prevLast == "で" {
+                base = min(base, Self.multiClauseFinalParticleAfterPredicateCost)
+            }
+            // 丁寧な命令(〜なさい)+終助詞 よ/ね も同じ(話しなさいよ/食べなさいね)。話しなさい→よ が未観測で、花+し+なさい+よ に負けて
+            // はなしなさいよ が 花しなさいよ だった(3955、ユーザ指定)
+            if isKanaIdentity, readingID == SID.よ || readingID == SID.ね,
+                prevIsInflectionDerived, prev.hasSuffix("なさい") {
                 base = min(base, Self.multiClauseFinalParticleAfterPredicateCost)
             }
             // て形+よかった(作らなくてよかった/来てよかった)は かな。単文節の seed(よかった→かな先頭)と同じ向きにそろえる。
@@ -5196,7 +5419,11 @@ extension KanaKanjiConverter {
                         if !node.isKanaIdentity,
                             let head = node.surface.first,
                             prevNode.surface.hasSuffix("て") || prevNode.surface.hasSuffix("で"),
-                            (node.isInflectionDerived
+                            // 辞書形の 置く も、て の直後と ないで の直後は同じ(しないでおく が しないで置く だった。活用派生の 置いて/置き しか
+                            // 見ていなかった。3958)。格助詞の で の直後(両手で置く)は本動詞なので広げない
+                            ((node.isInflectionDerived
+                                || (node.isDictionaryFormPredicate
+                                    && (prevNode.surface.hasSuffix("て") || prevNode.surface.hasSuffix("ないで"))))
                                 && (Self.multiClauseOkuKanjiHeads.contains(head)
                                     // 起きなさい(〜て起きなさい は まれ。覚えて起きなさい。3812、ユーザ指摘)。寝て起きたら は触らない
                                     || (head == "起" && node.reading.hasSuffix("なさい")))
@@ -5605,6 +5832,22 @@ extension KanaKanjiConverter {
                                 where: { prefixReadingByStart[prevNode.start].hasSuffix($0) }),
                             !node.isKanaIdentity {
                             cost += Self.multiClauseFinalParticleBeforeContentWordPenalty
+                        }
+                        // 漢字の名詞の直後の 話(はなし)+で は は+無し+で の取り違え(定数コメント参照。3955)
+                        // 指示語(それ/これ)と敬称(さん/くん)の直後も同じ(それはなしで が それ話で、さとうさんはなしで が 佐藤さん話で だった。3956)
+                        // で+き(話できる)は助詞の で ではないので外す
+                        if node.end < n, chars[node.end] == "で", !(node.end + 1 < n && chars[node.end + 1] == "き"),
+                            node.surface == "話" || node.surface == "話し", node.reading == "はなし",
+                            (!prevNode.isKanaIdentity && !prevNode.isInflectionDerived && !prevNode.isDictionaryFormPredicate
+                                && Self.isAllKanjiSurface(prevNode.surface))
+                                || Self.multiClauseNounLikeKanaSurfacesBeforeHanashi.contains(prevNode.surface) {
+                            cost += Self.multiClauseHanashiDirectlyAfterNounPenalty
+                        }
+                        // 終助詞 かも+漢字の内容語 は語の切り違い(衣+かも+全部。定数コメント参照。3954)
+                        if prevNode.isKanaIdentity, prevNode.readingID == Self.multiClauseKamoReadingID,
+                            !node.isKanaIdentity, containsKanji(node.surface),
+                            !Self.multiClauseKamoFollowerReadingPrefixes.contains(where: { node.reading.hasPrefix($0) }) {
+                            cost += Self.multiClauseKamoBeforeContentWordPenalty
                         }
                         // 文頭の だ+漢字名詞 は非文(定数コメント参照。2910)
                         if prevNode.start == 0, prevNode.surfaceID == SID.だ, prevNode.readingID == SID.だ,
@@ -6999,6 +7242,19 @@ extension KanaKanjiConverter {
                 if node.surfaceID == SID.しよう {
                     continue
                 }
+                // 連用形の語尾(い段・え段のかな)の直後の たく は助動詞 たい の連用形で、seed の たく(炊く が先頭)とは別の語なので
+                // 非正書と見なさない(したくもなる が全かなとして捨てられ、したくも成る が先頭だった。3955)。
+                // 助詞の後ろの たく(これをたく=炊く)は元のまま
+                if node.start > 0, node.surfaceID == Self.multiClauseTaiContinuativeSurfaceID,
+                    let before = prefixReadingByStart[node.start].last, Self.multiClausePpanashiPrevTailCharacters.contains(before) {
+                    continue
+                }
+                // て/で の直後の おく(補助動詞 ておく)はかなが正書で、seed の おく(置く が先頭)とは別の使い方なので非正書と見なさない
+                // (しないでおく が全かなとして捨てられ、しないで置く が先頭だった。3958)
+                if node.start > 0, Self.multiClauseOkuAuxiliaryKanaEchoReadings.contains(node.reading),
+                    let before = prefixReadingByStart[node.start].last, before == "て" || before == "で" {
+                    continue
+                }
                 // seed 宣言のある読みは人手の並びが正。かなが先頭でなければ非正書(ちかく=近く が先頭)。
                 // ちかく は 近い の連用形でもあるため活用派生ノードとして立つ ─ 派生を一律に見逃すと素通りする
                 if let seeded = KanaKanjiSeedDictionary.seed[node.reading] {
@@ -7033,6 +7289,17 @@ extension KanaKanjiConverter {
             // 先頭に出ていた。提示層は「かな先頭の維持」しかしないため、エンジンが
             // かなを返さないと漢字が先頭のままになる
             && !shouldKeepKanaIdentityLeading(for: normalized)
+            // て/で の直後の 補助動詞 おく のかな(しないでおいた)を選んだ全かなは、かなが正書。おいた のかなは辞書語でなく
+            // 素通りのノードで立つので、上の「全ノードが辞書語」の免除に入らず、しないでおいた が捨てられて しないで尾板 が
+            // 先頭になった(3960)
+            && !pathIndices.contains(where: { index in
+                let node = nodes[index]
+                // 手前が ないで/して のときだけ(ここに+おい+て+おく の全かなまで残すと ここに置いておく が先頭から落ちた)
+                guard node.start > 0, node.isKanaIdentity,
+                    Self.multiClauseOkuAuxiliaryKanaEchoReadings.contains(node.reading) else { return false }
+                let before = prefixReadingByStart[node.start]
+                return before.hasSuffix("ないで") || before.hasSuffix("して")
+            })
             // 動詞の辞書形+かなの まい(あるまいし/するまい)を選んだ全かなは、かなが正書(うどんじゃあるまいし が捨てられ、
             // 饂飩じゃあるまいし が先頭になる。3851、ユーザ指定)
             && !pathIndices.indices.contains(where: { position in

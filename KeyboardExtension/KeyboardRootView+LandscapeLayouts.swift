@@ -40,14 +40,8 @@ extension KeyboardRootView {
             if mark == "'" {
                 return Self.latinApostropheKey
             }
-            return FlickKanaSet(
-                label: mark,
-                center: mark,
-                up: "",
-                right: "",
-                down: "",
-                left: ""
-            )
+            // 「/」は縦向きと同じく上フリックで & (3951)。「,」はフリックなし
+            return FlickKanaLayout.typewriterSymbolKey(mark)
         }
     }
 
@@ -1062,11 +1056,11 @@ extension KeyboardRootView {
                             .frame(height: mainFlickKeyHeight)
                     }
 
-                    latinSpaceLeftActionButtons(fixedWidth: 44, keyHeight: mainFlickKeyHeight)
+                    latinSpaceLeftActionButtons(fixedWidth: 44, keyHeight: mainFlickKeyHeight, layerIndex: rows.count)
 
                     spaceKeyButton(fixedWidth: nil, keyHeight: mainFlickKeyHeight)
 
-                    latinSpaceRightActionButtons(fixedWidth: 44, keyHeight: mainFlickKeyHeight)
+                    latinSpaceRightActionButtons(fixedWidth: 44, keyHeight: mainFlickKeyHeight, layerIndex: rows.count)
                 }
                 .zIndex(zIndex(for: rows.count))
             }

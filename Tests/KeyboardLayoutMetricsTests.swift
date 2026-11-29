@@ -409,6 +409,213 @@ extension KeyboardLayoutMetricsTests {
         XCTAssertEqual(events.map(\.kind), [.activate, .end])
     }
 
+    // 3950: 数字 clavier の記号キー(長押しの候補つき・フリック不可)を本物の FlickKeyView で描く。生タッチの長押しで盤が
+    // 開き、動かさずに離すと元の記号、右端まで滑らせて離すと最後の候補が確定する(SwiftUI のジェスチャーは届いていない)
+    @MainActor
+    func testClavierSymbolKeyCommitsLongPressCandidateFromRawTouch() {
+        RawTouchLongPress.resetForTesting()
+        RawPressHighlight.resetForTesting()
+        defer {
+            RawTouchLongPress.resetForTesting()
+            RawPressHighlight.resetForTesting()
+        }
+        let candidates = FlickKanaLayout.clavierLongPressCandidates(for: "$")
+        XCTAssertEqual(candidates.count, 6)
+        var committed: [String] = []
+        let size = CGSize(width: 393, height: 200)
+        let key = FlickKeyView(
+            kana: FlickKanaSet(label: "$", center: "$", up: "", right: "", down: "", left: ""),
+            onCommit: { committed.append($0) },
+            longPressCandidates: candidates,
+            allowsDirectionalFlick: false
+        )
+            .frame(width: 36, height: 46)
+            .frame(width: size.width, height: size.height)
+        let host = UIHostingController(rootView: key)
+        host.safeAreaRegions = []
+        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        func settle(_ seconds: TimeInterval) {
+            host.view.setNeedsLayout()
+            host.view.layoutIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(seconds))
+        }
+        // 最初のレイアウト(枠の登録)を待つ。重い実行でも足りるよう長めに取る
+        settle(0.3)
+        XCTAssertEqual(RawTouchLongPress.registeredKeyCount, 1, "長押しの候補つき・フリック不可のキーは生タッチ駆動で登録される")
+
+        // キーはウインドウの中央
+        let center = CGPoint(x: size.width / 2, y: size.height / 2)
+        let finger = NSObject()
+        let touch = ObjectIdentifier(finger)
+
+        // 短いタップでは盤が開かず、生タッチ側は確定しない(確定は SwiftUI のジェスチャーの仕事)
+        RawTouchLongPress.touchBegan(id: touch, at: center)
+        RawTouchLongPress.touchEnded(id: touch, at: center, cancelled: false)
+        settle(0.1)
+        XCTAssertEqual(committed, [])
+
+        // 長押しして、動かさずに離す → 元の記号
+        RawTouchLongPress.touchBegan(id: touch, at: center)
+        settle(RawTouchLongPress.delay + 0.2)
+        RawTouchLongPress.touchEnded(id: touch, at: center, cancelled: false)
+        settle(0.1)
+        XCTAssertEqual(committed, ["$"])
+
+        // 長押しして、右端まで滑らせて離す → 最後の候補
+        RawTouchLongPress.touchBegan(id: touch, at: center)
+        settle(RawTouchLongPress.delay + 0.2)
+        let farRight = CGPoint(x: size.width - 4, y: center.y)
+        RawTouchLongPress.touchMoved(id: touch, to: farRight)
+        settle(0.05)
+        RawTouchLongPress.touchEnded(id: touch, at: farRight, cancelled: false)
+        settle(0.1)
+        XCTAssertEqual(committed, ["$", "£"])
+    }
+
+    // 3951: フリックを持つキー(数字 clavier の / . -)は、盤を出す前に指が動いたら長押しを取りやめる。
+    // フリックを持たないキー(ラテン文字)は今までどおり、動いても時間で盤を出す
+    @MainActor
+    func testRawTouchLongPressCancelsWhenAFlickKeyMovesBeforeActivation() {
+        RawTouchLongPress.resetForTesting()
+        defer { RawTouchLongPress.resetForTesting() }
+        RawTouchLongPress.register(
+            keyID: "/",
+            frame: CGRect(x: 100, y: 150, width: 36, height: 44),
+            flickCancel: RawTouchLongPress.FlickCancel(threshold: 18, directions: [.haut]))
+        RawTouchLongPress.register(keyID: "c", frame: CGRect(x: 200, y: 150, width: 30, height: 44))
+        let began = CGPoint(x: 118, y: 172)
+
+        // 字の無い向き(下・横)へ 20pt 動いただけでは取りやめない
+        for moved in [CGPoint(x: 118, y: 192), CGPoint(x: 98, y: 172), CGPoint(x: 138, y: 172)] {
+            let touch = ObjectIdentifier(NSObject())
+            let events = collectRawLongPressEvents(timeout: RawTouchLongPress.delay + 0.2) {
+                RawTouchLongPress.touchBegan(id: touch, at: began)
+                RawTouchLongPress.touchMoved(id: touch, to: moved)
+                DispatchQueue.main.asyncAfter(deadline: .now() + RawTouchLongPress.delay + 0.1) {
+                    RawTouchLongPress.touchEnded(id: touch, at: moved, cancelled: false)
+                }
+            }
+            XCTAssertEqual(events.map(\.kind), [.activate, .end], "\(moved)")
+        }
+
+        // 上へ 20pt 動いた → 起動しない(離しても合図は流れない)
+        var touch = ObjectIdentifier(NSObject())
+        var events = collectRawLongPressEvents(timeout: RawTouchLongPress.delay + 0.2) {
+            RawTouchLongPress.touchBegan(id: touch, at: began)
+            RawTouchLongPress.touchMoved(id: touch, to: CGPoint(x: 118, y: 152))
+            DispatchQueue.main.asyncAfter(deadline: .now() + RawTouchLongPress.delay + 0.1) {
+                RawTouchLongPress.touchEnded(id: touch, at: CGPoint(x: 118, y: 152), cancelled: false)
+            }
+        }
+        XCTAssertEqual(events.map(\.kind), [])
+
+        // 17pt までの揺れでは取りやめない
+        touch = ObjectIdentifier(NSObject())
+        events = collectRawLongPressEvents(timeout: RawTouchLongPress.delay + 0.2) {
+            RawTouchLongPress.touchBegan(id: touch, at: began)
+            RawTouchLongPress.touchMoved(id: touch, to: CGPoint(x: 118, y: 155))
+            DispatchQueue.main.asyncAfter(deadline: .now() + RawTouchLongPress.delay + 0.1) {
+                RawTouchLongPress.touchEnded(id: touch, at: CGPoint(x: 118, y: 155), cancelled: false)
+            }
+        }
+        XCTAssertEqual(events.map(\.kind), [.activate, .end])
+        XCTAssertEqual(events.map(\.keyID), ["/", "/"])
+
+        // フリックを持たないキーは、20pt 動いても起動する
+        touch = ObjectIdentifier(NSObject())
+        events = collectRawLongPressEvents(timeout: RawTouchLongPress.delay + 0.2) {
+            RawTouchLongPress.touchBegan(id: touch, at: CGPoint(x: 215, y: 172))
+            RawTouchLongPress.touchMoved(id: touch, to: CGPoint(x: 215, y: 152))
+            DispatchQueue.main.asyncAfter(deadline: .now() + RawTouchLongPress.delay + 0.1) {
+                RawTouchLongPress.touchEnded(id: touch, at: CGPoint(x: 215, y: 152), cancelled: false)
+            }
+        }
+        XCTAssertEqual(events.map(\.kind), [.activate, .end])
+        XCTAssertEqual(events.map(\.keyID), ["c", "c"])
+
+        // 登録を外して登録し直すと、動いたら取りやめる指定も付け替わる
+        RawTouchLongPress.unregister(keyID: "/")
+        RawTouchLongPress.register(keyID: "/", frame: CGRect(x: 100, y: 150, width: 36, height: 44))
+        touch = ObjectIdentifier(NSObject())
+        events = collectRawLongPressEvents(timeout: RawTouchLongPress.delay + 0.2) {
+            RawTouchLongPress.touchBegan(id: touch, at: began)
+            RawTouchLongPress.touchMoved(id: touch, to: CGPoint(x: 118, y: 152))
+            DispatchQueue.main.asyncAfter(deadline: .now() + RawTouchLongPress.delay + 0.1) {
+                RawTouchLongPress.touchEnded(id: touch, at: CGPoint(x: 118, y: 152), cancelled: false)
+            }
+        }
+        XCTAssertEqual(events.map(\.kind), [.activate, .end])
+    }
+
+    // 3951: 候補と上フリックの両方を持つ記号キー(数字 clavier の /)を本物の FlickKeyView で描く。フリックを持っていても
+    // 長押しは生タッチ駆動のままで、動かさずに長押しすると盤が開いて元の記号が確定する。盤が出る前に上へ動かすと
+    // 生タッチ側は何も確定しない(上フリックの確定は SwiftUI のジェスチャーの仕事)
+    @MainActor
+    func testSymbolKeyWithFlickAndCandidatesKeepsRawLongPress() {
+        RawTouchLongPress.resetForTesting()
+        RawPressHighlight.resetForTesting()
+        defer {
+            RawTouchLongPress.resetForTesting()
+            RawPressHighlight.resetForTesting()
+        }
+        let kana = FlickKanaLayout.typewriterSymbolKey("/")
+        var committed: [String] = []
+        let size = CGSize(width: 393, height: 200)
+        let key = FlickKeyView(
+            kana: kana,
+            onCommit: { committed.append($0) },
+            longPressCandidates: FlickKanaLayout.clavierLongPressCandidates(for: "/"),
+            allowsDirectionalFlick: true
+        )
+            .frame(width: 36, height: 46)
+            .frame(width: size.width, height: size.height)
+        let host = UIHostingController(rootView: key)
+        host.safeAreaRegions = []
+        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        func settle(_ seconds: TimeInterval) {
+            host.view.setNeedsLayout()
+            host.view.layoutIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(seconds))
+        }
+        settle(0.3)
+        XCTAssertEqual(RawTouchLongPress.registeredKeyCount, 1, "フリックを持っていても、横並びの候補のキーは生タッチ駆動で登録される")
+
+        let center = CGPoint(x: size.width / 2, y: size.height / 2)
+        let finger = NSObject()
+        let touch = ObjectIdentifier(finger)
+
+        // 盤が出る前に上へ 24pt 動かして、そのまま長く押す → 盤は出ず、生タッチ側は確定しない
+        RawTouchLongPress.touchBegan(id: touch, at: center)
+        RawTouchLongPress.touchMoved(id: touch, to: CGPoint(x: center.x, y: center.y - 24))
+        settle(RawTouchLongPress.delay + 0.2)
+        RawTouchLongPress.touchEnded(id: touch, at: CGPoint(x: center.x, y: center.y - 24), cancelled: false)
+        settle(0.1)
+        XCTAssertEqual(committed, [])
+
+        // 動かさずに長押しして離す → 元の記号
+        RawTouchLongPress.touchBegan(id: touch, at: center)
+        settle(RawTouchLongPress.delay + 0.2)
+        RawTouchLongPress.touchEnded(id: touch, at: center, cancelled: false)
+        settle(0.1)
+        XCTAssertEqual(committed, ["/"])
+
+        // 長押しして盤が出たあと、右端まで滑らせて離す → 最後の候補
+        RawTouchLongPress.touchBegan(id: touch, at: center)
+        settle(RawTouchLongPress.delay + 0.2)
+        let farRight = CGPoint(x: size.width - 4, y: center.y)
+        RawTouchLongPress.touchMoved(id: touch, to: farRight)
+        settle(0.05)
+        RawTouchLongPress.touchEnded(id: touch, at: farRight, cancelled: false)
+        settle(0.1)
+        XCTAssertEqual(committed, ["/", "\\"])
+    }
+
     @MainActor
     func testRawTouchLongPressDoesNotActivateForShortTapOrOutsideKeys() {
         RawTouchLongPress.resetForTesting()
@@ -465,19 +672,433 @@ extension KeyboardLayoutMetricsTests {
         XCTAssertEqual(RawTouchLongPress.registeredKeyCount, 1)
     }
 
+    // 3943: 下の段のキーは、軽く触れただけでは緑にならなかった(SwiftUI のジェスチャーが約 0.75 秒遅れて届く)。
+    // 生タッチが触れた瞬間に、触れた位置のキーへ「押されている」印を立て、離したら下ろす
+    @MainActor
+    func testRawPressHighlightMarksTheTouchedKeyFromTouchDownToRelease() {
+        RawPressHighlight.resetForTesting()
+        defer { RawPressHighlight.resetForTesting() }
+        let maFrame = CGRect(x: 60, y: 160, width: 80, height: 47)
+        let yaFrame = CGRect(x: 146, y: 160, width: 80, height: 47)
+        RawPressHighlight.register(keyID: "ま", frame: maFrame, replacing: .zero)
+        RawPressHighlight.register(keyID: "や", frame: yaFrame, replacing: .zero)
+        XCTAssertNil(RawPressHighlight.state(for: "ま").pressedFrame)
+
+        let touch = ObjectIdentifier(NSObject())
+        RawPressHighlight.touchBegan(id: touch, at: CGPoint(x: 100, y: 185))
+        XCTAssertEqual(RawPressHighlight.state(for: "ま").pressedFrame, maFrame)
+        XCTAssertNil(RawPressHighlight.state(for: "や").pressedFrame, "隣のキーは緑にしない")
+
+        RawPressHighlight.touchEnded(id: touch)
+        XCTAssertNil(RawPressHighlight.state(for: "ま").pressedFrame)
+
+        // キーの間の隙間と、キーの外では印を立てない
+        RawPressHighlight.touchBegan(id: touch, at: CGPoint(x: 143, y: 185))
+        XCTAssertNil(RawPressHighlight.state(for: "ま").pressedFrame)
+        XCTAssertNil(RawPressHighlight.state(for: "や").pressedFrame)
+        RawPressHighlight.touchEnded(id: touch)
+
+        // 終わりを取りこぼしても、認識器のリセットで下ろす(緑が残らない)
+        RawPressHighlight.touchBegan(id: touch, at: CGPoint(x: 180, y: 185))
+        XCTAssertEqual(RawPressHighlight.state(for: "や").pressedFrame, yaFrame)
+        RawPressHighlight.reset()
+        XCTAssertNil(RawPressHighlight.state(for: "や").pressedFrame)
+    }
+
+    // 3943: 最上段のキーの上端には候補チップの当たり判定が重なっている(3838)。そこに触れると候補が選ばれるので、
+    // キーは緑にしない。その幅より下は緑にする
+    @MainActor
+    func testRawPressHighlightSkipsTheKeyTopEdgeUnderCandidateChips() {
+        RawPressHighlight.resetForTesting()
+        defer { RawPressHighlight.resetForTesting() }
+        let frame = CGRect(x: 60, y: 60, width: 80, height: 47)
+        let entries = [RawPressHighlight.Entry(keyID: "あ", frame: frame)]
+        let inset = KeyboardRootView.candidateChipTapIntoKeyHeight
+        XCTAssertTrue(RawPressHighlight.keys(at: CGPoint(x: 100, y: frame.minY + inset - 0.5), entries: entries).isEmpty)
+        XCTAssertEqual(RawPressHighlight.keys(at: CGPoint(x: 100, y: frame.minY + inset), entries: entries), entries)
+        XCTAssertEqual(RawPressHighlight.keys(at: CGPoint(x: 100, y: frame.maxY - 0.5), entries: entries), entries)
+        XCTAssertTrue(RawPressHighlight.keys(at: CGPoint(x: 100, y: frame.maxY), entries: entries).isEmpty)
+    }
+
+    // 3943: 両手の親指で 2 つのキーを続けて押したとき、片方を離してももう片方の印は残す。
+    // 遅れて届いた SwiftUI のジェスチャーが別のキーなら、同じ接触(開始位置が近い)の印だけを下ろす
+    @MainActor
+    func testRawPressHighlightTracksEachTouchAndYieldsToTheKeySwiftUIHit() {
+        RawPressHighlight.resetForTesting()
+        defer { RawPressHighlight.resetForTesting() }
+        let gFrame = CGRect(x: 180, y: 100, width: 30, height: 44)
+        let cFrame = CGRect(x: 100, y: 150, width: 30, height: 44)
+        let nFrame = CGRect(x: 250, y: 150, width: 30, height: 44)
+        RawPressHighlight.register(keyID: "g", frame: gFrame, replacing: .zero)
+        RawPressHighlight.register(keyID: "c", frame: cFrame, replacing: .zero)
+        RawPressHighlight.register(keyID: "n", frame: nFrame, replacing: .zero)
+
+        // 2 本の指の ID。元のオブジェクトを生かしておく(すぐ解放されると同じアドレスが使い回され、同じ ID になる)
+        let fingers = [NSObject(), NSObject()]
+        let left = ObjectIdentifier(fingers[0])
+        let right = ObjectIdentifier(fingers[1])
+        XCTAssertNotEqual(left, right)
+        RawPressHighlight.touchBegan(id: left, at: CGPoint(x: 110, y: 170))
+        RawPressHighlight.touchBegan(id: right, at: CGPoint(x: 260, y: 170))
+        XCTAssertEqual(RawPressHighlight.state(for: "c").pressedFrame, cFrame)
+        XCTAssertEqual(RawPressHighlight.state(for: "n").pressedFrame, nFrame)
+        RawPressHighlight.touchEnded(id: left)
+        XCTAssertNil(RawPressHighlight.state(for: "c").pressedFrame)
+        XCTAssertEqual(RawPressHighlight.state(for: "n").pressedFrame, nFrame, "もう 1 本の指のキーは緑のまま")
+
+        // SwiftUI が同じキーに届いた: 印はそのまま
+        RawPressHighlight.yield(toKeyID: "n", frame: nFrame, startPoint: CGPoint(x: 261, y: 171))
+        XCTAssertEqual(RawPressHighlight.state(for: "n").pressedFrame, nFrame)
+        // SwiftUI が離れた所の別のキー(別の指)に届いた: n の印は下ろさない
+        RawPressHighlight.yield(toKeyID: "c", frame: cFrame, startPoint: CGPoint(x: 110, y: 170))
+        XCTAssertEqual(RawPressHighlight.state(for: "n").pressedFrame, nFrame)
+        // SwiftUI が同じ接触を別のキーに割り当てた(段の境目): 生タッチ側の印を下ろす
+        RawPressHighlight.yield(toKeyID: "g", frame: gFrame, startPoint: CGPoint(x: 258, y: 168))
+        XCTAssertNil(RawPressHighlight.state(for: "n").pressedFrame)
+    }
+
+    // 3943: 枠の登録。同じキーが動いたら古い枠を外す。同じ枠を 2 つの実体が登録していたら、片方が消えても残す。
+    // 面の切り替えで残った古い登録が重なっていても、今のキーにも印が立つ(描くかどうかはキー側が自分の枠で決める)
+    @MainActor
+    func testRawPressHighlightRegistrationFollowsFrameChangesAndSurvivesStaleEntries() {
+        RawPressHighlight.resetForTesting()
+        defer { RawPressHighlight.resetForTesting() }
+        let oldFrame = CGRect(x: 60, y: 160, width: 80, height: 47)
+        let newFrame = CGRect(x: 60, y: 210, width: 80, height: 47)
+        let touch = ObjectIdentifier(NSObject())
+
+        RawPressHighlight.register(keyID: "ま", frame: oldFrame, replacing: .zero)
+        RawPressHighlight.register(keyID: "ま", frame: newFrame, replacing: oldFrame)
+        RawPressHighlight.touchBegan(id: touch, at: CGPoint(x: 100, y: 185))
+        XCTAssertNil(RawPressHighlight.state(for: "ま").pressedFrame, "動く前の枠では拾わない")
+        RawPressHighlight.touchBegan(id: touch, at: CGPoint(x: 100, y: 235))
+        XCTAssertEqual(RawPressHighlight.state(for: "ま").pressedFrame, newFrame)
+
+        // 押している間にキーが消えたら印を下ろす
+        RawPressHighlight.unregister(keyID: "ま", frame: newFrame)
+        XCTAssertNil(RawPressHighlight.state(for: "ま").pressedFrame)
+        RawPressHighlight.touchEnded(id: touch)
+
+        // 2 つの実体が同じ枠を登録し、古い方だけが消える
+        RawPressHighlight.register(keyID: "ま", frame: newFrame, replacing: .zero)
+        RawPressHighlight.register(keyID: "ま", frame: newFrame, replacing: .zero)
+        RawPressHighlight.unregister(keyID: "ま", frame: newFrame)
+        RawPressHighlight.touchBegan(id: touch, at: CGPoint(x: 100, y: 235))
+        XCTAssertEqual(RawPressHighlight.state(for: "ま").pressedFrame, newFrame)
+        RawPressHighlight.touchEnded(id: touch)
+
+        // 別の面の古い登録(同じ位置の別のキー)が残っていても、今のキーに印が立つ
+        RawPressHighlight.register(keyID: "w", frame: CGRect(x: 50, y: 205, width: 60, height: 50), replacing: .zero)
+        RawPressHighlight.touchBegan(id: touch, at: CGPoint(x: 100, y: 235))
+        XCTAssertEqual(RawPressHighlight.state(for: "ま").pressedFrame, newFrame)
+        RawPressHighlight.touchEnded(id: touch)
+        XCTAssertNil(RawPressHighlight.state(for: "ま").pressedFrame)
+        XCTAssertNil(RawPressHighlight.state(for: "w").pressedFrame)
+    }
+
+    // 3943: 枠が同じで字だけが変わるキー(最下段の修飾キー ^_^→小→゛、修飾で行が替わるかなキー)。登録を今の字に付け替え、
+    // 古い字の登録は残さない。字が変わった直後に消えたキーも、同じ枠の登録を外す(古い登録を積もらせない)
+    @MainActor
+    func testRawPressHighlightFollowsAKeyWhoseLabelChangesInPlace() {
+        RawPressHighlight.resetForTesting()
+        defer { RawPressHighlight.resetForTesting() }
+        let frame = CGRect(x: 6, y: 210, width: 60, height: 47)
+        let point = CGPoint(x: 30, y: 235)
+        let touch = ObjectIdentifier(NSObject())
+        let face = RawPressHighlight.Entry(keyID: "^_^", frame: frame)
+        let small = RawPressHighlight.Entry(keyID: "小", frame: frame)
+
+        RawPressHighlight.register(face, replacingFrame: .zero)
+        RawPressHighlight.register(small, replacingFrame: frame)
+        RawPressHighlight.touchBegan(id: touch, at: point)
+        XCTAssertEqual(RawPressHighlight.state(for: "小").pressedFrames, [frame], "今の字のキーに印が立つ")
+        XCTAssertEqual(RawPressHighlight.state(for: "^_^").pressedFrames, [], "前の字の登録は残さない")
+        RawPressHighlight.touchEnded(id: touch)
+
+        // 字が変わったことが届く前に消えた: 今の字では登録が見つからないので、同じ枠の登録を外す
+        RawPressHighlight.unregister(RawPressHighlight.Entry(keyID: "゛", frame: frame))
+        XCTAssertTrue(RawPressHighlight.keys(at: point, entries: [small]).contains(small), "点はこの枠の中")
+        RawPressHighlight.touchBegan(id: touch, at: point)
+        XCTAssertEqual(RawPressHighlight.state(for: "小").pressedFrames, [], "外した登録には印が立たない")
+        RawPressHighlight.touchEnded(id: touch)
+    }
+
+    // 3943: 同じキーを 2 本の指で押して片方を離しても、もう片方が離れるまで緑のまま。認識器のリセットは 2 本とも下ろす。
+    // 同じ字で枠の違う古い登録が重なっていても、今の枠の印を消さない(キー側は自分の枠が含まれるかを見る)
+    @MainActor
+    func testRawPressHighlightKeepsTheMarkWhileAnyFingerHoldsTheKey() {
+        RawPressHighlight.resetForTesting()
+        defer { RawPressHighlight.resetForTesting() }
+        let frame = CGRect(x: 60, y: 160, width: 80, height: 47)
+        let staleFrame = CGRect(x: 58, y: 158, width: 80, height: 47)
+        RawPressHighlight.register(keyID: "ま", frame: frame, replacing: .zero)
+        RawPressHighlight.register(keyID: "や", frame: CGRect(x: 146, y: 160, width: 80, height: 47), replacing: .zero)
+        let fingers = [NSObject(), NSObject()]
+        let first = ObjectIdentifier(fingers[0])
+        let second = ObjectIdentifier(fingers[1])
+
+        RawPressHighlight.touchBegan(id: first, at: CGPoint(x: 90, y: 185))
+        RawPressHighlight.touchBegan(id: second, at: CGPoint(x: 110, y: 190))
+        XCTAssertEqual(RawPressHighlight.state(for: "ま").pressedFrames, [frame], "同じ枠を 2 回は積まない")
+        RawPressHighlight.touchEnded(id: first)
+        XCTAssertEqual(RawPressHighlight.state(for: "ま").pressedFrames, [frame], "もう 1 本が押している間は緑のまま")
+        RawPressHighlight.touchEnded(id: second)
+        XCTAssertEqual(RawPressHighlight.state(for: "ま").pressedFrames, [])
+
+        RawPressHighlight.touchBegan(id: first, at: CGPoint(x: 90, y: 185))
+        RawPressHighlight.touchBegan(id: second, at: CGPoint(x: 180, y: 185))
+        RawPressHighlight.reset()
+        XCTAssertEqual(RawPressHighlight.state(for: "ま").pressedFrames, [])
+        XCTAssertEqual(RawPressHighlight.state(for: "や").pressedFrames, [])
+
+        // 同じ字の古い登録(少しずれた枠)が後ろに重なっている
+        RawPressHighlight.register(keyID: "ま", frame: staleFrame, replacing: .zero)
+        RawPressHighlight.touchBegan(id: first, at: CGPoint(x: 90, y: 185))
+        XCTAssertTrue(RawPressHighlight.state(for: "ま").pressedFrames.contains(frame), "今のキーの枠の印が残る")
+        RawPressHighlight.touchEnded(id: first)
+        XCTAssertEqual(RawPressHighlight.state(for: "ま").pressedFrames, [])
+    }
+
+    // 3943: 本物の FlickKeyView を描いて色で確かめる。生タッチが触れた瞬間に緑になり(SwiftUI のジェスチャーは届いて
+    // いない)、離すと戻る。同じビューのまま字だけが変わったあとも緑になる(登録が今の字に付け替わる)
+    @MainActor
+    func testFlickKeyViewDrawsThePressedLookFromRawTouchDown() throws {
+        RawPressHighlight.resetForTesting()
+        defer { RawPressHighlight.resetForTesting() }
+        let size = CGSize(width: 120, height: 90)
+        let model = RawPressHighlightProbeModel()
+        let host = UIHostingController(rootView: RawPressHighlightProbeView(model: model).frame(width: size.width, height: size.height))
+        // 安全領域(ステータスバー)の分だけ下へずれないようにする。キーをウインドウの中央に置く
+        host.safeAreaRegions = []
+        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        // キーの地の色を見る点。キー(64×58、中央)の左下寄りで、字にもガイド文字にも角の丸みにも掛からない
+        let sample = CGPoint(x: size.width / 2 - 22, y: size.height / 2 + 18)
+        let touchPoint = CGPoint(x: size.width / 2, y: size.height / 2)
+        func sampleColor() throws -> [UInt8] {
+            try renderedPixel(of: window, settling: host.view, at: sample)
+        }
+        func distance(_ a: [UInt8], _ b: [UInt8]) -> Int {
+            colorDistance(a, b)
+        }
+
+        let idle = try sampleColor()
+        let fingers = [NSObject()]
+        let touch = ObjectIdentifier(fingers[0])
+        RawPressHighlight.touchBegan(id: touch, at: touchPoint)
+        let pressed = try sampleColor()
+        XCTAssertGreaterThan(distance(idle, pressed), 40, "触れた瞬間に地の色が変わる idle=\(idle) pressed=\(pressed)")
+        RawPressHighlight.touchEnded(id: touch)
+        XCTAssertLessThanOrEqual(distance(idle, try sampleColor()), 4, "離すと戻る")
+
+        // 同じビューのまま字だけを変える(枠は変わらない)
+        model.kana = FlickKanaSet(label: "や", center: "や", up: "ゆ", right: "", down: "よ", left: "")
+        XCTAssertLessThanOrEqual(distance(idle, try sampleColor()), 4)
+        RawPressHighlight.touchBegan(id: touch, at: touchPoint)
+        XCTAssertLessThanOrEqual(distance(pressed, try sampleColor()), 4, "字が変わったあとも触れた瞬間に緑になる")
+        RawPressHighlight.touchEnded(id: touch)
+        XCTAssertLessThanOrEqual(distance(idle, try sampleColor()), 4)
+
+        // キーの外に触れても変わらない
+        RawPressHighlight.touchBegan(id: touch, at: CGPoint(x: 4, y: 4))
+        XCTAssertLessThanOrEqual(distance(idle, try sampleColor()), 4)
+        RawPressHighlight.touchEnded(id: touch)
+    }
+
+    // 3948: 押している間に同じキーの枠が動いても、印は新しい枠へ移る(下ろさない)。キーの幅が端数のとき、緑になると
+    // 枠が浮動小数の末尾だけ動き、3943〜3947 はそこで印を下ろしていた
+    @MainActor
+    func testRawPressHighlightFollowsTheKeyWhenItsFrameMoves() {
+        RawPressHighlight.resetForTesting()
+        defer { RawPressHighlight.resetForTesting() }
+        let frame = CGRect(x: 72, y: 40.5, width: 238.0 / 3, height: 47)
+        let nudged = CGRect(x: 72, y: 40.5, width: (238.0 / 3).nextUp, height: 47)
+        XCTAssertNotEqual(frame, nudged)
+        let state = RawPressHighlight.state(for: "あ")
+        let fingers = [NSObject(), NSObject()]
+        let touch = ObjectIdentifier(fingers[0])
+
+        RawPressHighlight.register(keyID: "あ", frame: frame, replacing: .zero)
+        RawPressHighlight.touchBegan(id: touch, at: CGPoint(x: 100, y: 70))
+        XCTAssertEqual(state.pressedFrames, [frame])
+        // 緑になって枠が動いた → 印は新しい枠に付く。元に戻っても付いたまま
+        RawPressHighlight.register(keyID: "あ", frame: nudged, replacing: frame)
+        XCTAssertEqual(state.pressedFrames, [nudged])
+        RawPressHighlight.register(keyID: "あ", frame: frame, replacing: nudged)
+        XCTAssertEqual(state.pressedFrames, [frame])
+        // SwiftUI のジェスチャーが今の枠で届いても、同じキーなので印は残る。離すと下りる
+        RawPressHighlight.yield(toKeyID: "あ", frame: frame, startPoint: CGPoint(x: 101, y: 70))
+        XCTAssertEqual(state.pressedFrames, [frame])
+        RawPressHighlight.touchEnded(id: touch)
+        XCTAssertEqual(state.pressedFrames, [])
+
+        // 動いたあとの枠で、次の接触も印が立つ(登録が新しい枠に付け替わっている)
+        RawPressHighlight.register(keyID: "あ", frame: nudged, replacing: frame)
+        RawPressHighlight.touchBegan(id: touch, at: CGPoint(x: 100, y: 70))
+        XCTAssertEqual(state.pressedFrames, [nudged])
+        RawPressHighlight.touchEnded(id: touch)
+        XCTAssertEqual(state.pressedFrames, [])
+
+        // 同じ枠を 2 つの実体が登録している(重複)とき、片方だけが動いたら、古い枠の印はもう片方のために残す
+        RawPressHighlight.register(keyID: "あ", frame: nudged, replacing: .zero)
+        RawPressHighlight.touchBegan(id: touch, at: CGPoint(x: 100, y: 70))
+        RawPressHighlight.register(keyID: "あ", frame: frame, replacing: nudged)
+        XCTAssertEqual(state.pressedFrames, [nudged, frame])
+        RawPressHighlight.touchEnded(id: touch)
+        XCTAssertEqual(state.pressedFrames, [])
+
+        // 押されていないキーが動いても印は立たない。消えた(枠が空の)キーは今までどおり登録を外す
+        RawPressHighlight.resetForTesting()
+        RawPressHighlight.register(keyID: "あ", frame: frame, replacing: .zero)
+        RawPressHighlight.register(keyID: "あ", frame: nudged, replacing: frame)
+        XCTAssertEqual(state.pressedFrames, [])
+        RawPressHighlight.touchBegan(id: touch, at: CGPoint(x: 100, y: 70))
+        RawPressHighlight.register(keyID: "あ", frame: .zero, replacing: nudged)
+        XCTAssertEqual(state.pressedFrames, [])
+        RawPressHighlight.touchEnded(id: touch)
+
+        // 2 本の指が同じキーを押している間に枠が動いた: 片方を離しても印は残り、両方離すと下りる
+        RawPressHighlight.resetForTesting()
+        let second = ObjectIdentifier(fingers[1])
+        RawPressHighlight.register(keyID: "あ", frame: frame, replacing: .zero)
+        RawPressHighlight.touchBegan(id: touch, at: CGPoint(x: 100, y: 70))
+        RawPressHighlight.touchBegan(id: second, at: CGPoint(x: 130, y: 70))
+        RawPressHighlight.register(keyID: "あ", frame: nudged, replacing: frame)
+        RawPressHighlight.touchEnded(id: touch)
+        XCTAssertEqual(state.pressedFrames, [nudged])
+        RawPressHighlight.touchEnded(id: second)
+        XCTAssertEqual(state.pressedFrames, [])
+
+        // 枠が動いたあとに認識器がリセットされても、キーが消えても、緑は残らない
+        RawPressHighlight.touchBegan(id: touch, at: CGPoint(x: 100, y: 70))
+        RawPressHighlight.register(keyID: "あ", frame: frame, replacing: nudged)
+        XCTAssertEqual(state.pressedFrames, [frame])
+        RawPressHighlight.reset()
+        XCTAssertEqual(state.pressedFrames, [])
+        RawPressHighlight.touchBegan(id: touch, at: CGPoint(x: 100, y: 70))
+        RawPressHighlight.register(keyID: "あ", frame: nudged, replacing: frame)
+        RawPressHighlight.unregister(keyID: "あ", frame: nudged)
+        XCTAssertEqual(state.pressedFrames, [])
+        RawPressHighlight.touchEnded(id: touch)
+    }
+
+    // 3948: 本物の面(かなの 3×3+わ)を描き、12個のキーのどれも、生タッチが触れると画面の上で緑になることを色で確かめる。
+    // 面の幅 394・395 ではキーの幅が端数(79.33・79.67)になる。3943〜3947 は、緑になった瞬間に枠が浮動小数の末尾だけ
+    // 動いて印が下り、緑が出ないキーがあった(このテストでは左列。実機 393pt では中列と右列)
+    @MainActor
+    func testEveryKanaKeyOnTheRealSurfaceTurnsGreenOnRawTouchDown() throws {
+        for surfaceWidth in [CGFloat(393), 394, 395] {
+            RawPressHighlight.resetForTesting()
+            defer { RawPressHighlight.resetForTesting() }
+            let size = CGSize(width: surfaceWidth, height: 263)
+            // 背の低いウインドウは縦の size class が compact になり横画面の配置になるので、縦画面と明示する
+            let host = UIHostingController(
+                rootView: makeTestKeyboardRootView()
+                    .environment(\.verticalSizeClass, .regular)
+                    .frame(width: size.width, height: size.height))
+            host.safeAreaRegions = []
+            let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+            window.rootViewController = host
+            window.isHidden = false
+            defer { window.isHidden = true }
+            XCTAssertNil(try renderedGreenBounds(of: window, settling: host.view), "幅\(surfaceWidth): 触れる前は緑が無い")
+
+            let finger = NSObject()
+            let touch = ObjectIdentifier(finger)
+            // キーの中ほど(列の幅 85・段の高さ 53 の格子。左列 72〜、1 段め 40.5〜)
+            for y in [CGFloat(64), 117, 170, 223] {
+                for x in [CGFloat(111), 196, 281] {
+                    RawPressHighlight.touchBegan(id: touch, at: CGPoint(x: x, y: y))
+                    let green = try renderedGreenBounds(of: window, settling: host.view)
+                    RawPressHighlight.touchEnded(id: touch)
+                    let bounds = try XCTUnwrap(green, "幅\(surfaceWidth) 点\(x),\(y): 触れたキーが緑になる")
+                    XCTAssertTrue(bounds.contains(CGPoint(x: x, y: y)), "幅\(surfaceWidth) 点\(x),\(y) 緑=\(bounds)")
+                    XCTAssertLessThan(bounds.width, 90, "幅\(surfaceWidth) 点\(x),\(y): 緑は 1 つのキーだけ 緑=\(bounds)")
+                    XCTAssertLessThan(bounds.height, 56, "幅\(surfaceWidth) 点\(x),\(y): 緑は 1 つのキーだけ 緑=\(bounds)")
+                }
+            }
+            XCTAssertNil(try renderedGreenBounds(of: window, settling: host.view), "幅\(surfaceWidth): 離すと戻る")
+        }
+    }
+
+    // 3945: 生タッチの位置は SwiftUI の .global と同じウインドウの座標で取る。実機の縦画面と同じく、面(ホスティング
+    // ビュー)をルートの view の 17pt 下に置き、キーの上の方(上端から 7pt)に触れる。3518〜3944 はホスティングビューの
+    // 座標で取っていて、この位置はキーの外(17pt 上)と判定され緑にならなかった(実機の集計 3944: 216 回のうち、生タッチが
+    // SwiftUI の開始位置の 12pt 以内にあったのは 7 回)。ウインドウも画面の中でずらし、画面の座標でないことも確かめる
+    @MainActor
+    func testRawTouchPointUsesTheWindowCoordinatesOfSwiftUIGlobal() throws {
+        RawPressHighlight.resetForTesting()
+        defer { RawPressHighlight.resetForTesting() }
+        let surfaceSize = CGSize(width: 120, height: 90)
+        let bandHeight: CGFloat = 17
+        let windowSize = CGSize(width: surfaceSize.width, height: surfaceSize.height + bandHeight)
+        let host = UIHostingController(
+            rootView: RawPressHighlightProbeView(model: RawPressHighlightProbeModel())
+                .frame(width: surfaceSize.width, height: surfaceSize.height))
+        host.safeAreaRegions = []
+        let root = UIViewController()
+        let window = UIWindow(frame: CGRect(origin: CGPoint(x: 10, y: 30), size: windowSize))
+        window.rootViewController = root
+        root.addChild(host)
+        root.view.addSubview(host.view)
+        host.view.frame = CGRect(origin: CGPoint(x: 0, y: bandHeight), size: surfaceSize)
+        host.didMove(toParent: root)
+        let previousSurfaceView = RawTouchLongPress.surfaceView
+        defer { RawTouchLongPress.surfaceView = previousSurfaceView }
+        // ウインドウの原点に無い view(面)に付けて、付けた view の中の位置がウインドウの位置へ直ることを確かめる
+        // (本番はルートの view に付ける。ルートはウインドウの原点にあるので、そこでは変換が恒等になり確かめにならない)
+        RawTouchLongPressGestureRecognizer.install(on: host.view, surfaceView: host.view)
+        let surfaceRecognizer = try XCTUnwrap(
+            host.view.gestureRecognizers?.compactMap { $0 as? RawTouchLongPressGestureRecognizer }.first)
+        window.isHidden = false
+        defer { window.isHidden = true }
+
+        // キー(64×58)は面の中央。ウインドウの中では (28, 33)。色を見る点はキーの左下寄り
+        let sample = CGPoint(x: 38, y: 80)
+        func sampleColor() throws -> [UInt8] {
+            try renderedPixel(of: window, settling: host.view, at: sample)
+        }
+        let idle = try sampleColor()
+        let fingers = [NSObject()]
+        let touch = ObjectIdentifier(fingers[0])
+
+        // キーの上端から 7pt。面の中の位置は、帯の分だけ下のウインドウの位置になる
+        let touchInSurface = CGPoint(x: 60, y: 23)
+        let touchInWindow = surfaceRecognizer.globalPoint(forLocationInView: touchInSurface)
+        XCTAssertEqual(touchInWindow, CGPoint(x: 60, y: 23 + bandHeight))
+
+        RawPressHighlight.touchBegan(id: touch, at: touchInWindow)
+        XCTAssertGreaterThan(colorDistance(idle, try sampleColor()), 40, "キーの上の方に触れた瞬間に緑になる")
+        RawPressHighlight.touchEnded(id: touch)
+        XCTAssertLessThanOrEqual(colorDistance(idle, try sampleColor()), 4)
+
+        // 面の座標のまま(3944 まで)では、同じ接触がキーの上端より上と判定されて緑にならない
+        RawPressHighlight.touchBegan(id: touch, at: touchInSurface)
+        XCTAssertLessThanOrEqual(colorDistance(idle, try sampleColor()), 4)
+        RawPressHighlight.touchEnded(id: touch)
+    }
+
     // 3923: 削除キーは枠の少し外の接触も触れた瞬間に拾う。実機ログの値(枠 {{301,53},{84,47}}、面の幅 393)。
-    // 枠の上 20pt(指 y=33)も .press、枠の外側の幅より先と、ほかのキーの枠の中は拾わない
+    // 枠の外側の幅より先と、ほかのキーの枠の中は拾わない。
+    // 3945: 上へ拾う幅は 22 から 5 へ。3923 のログの「枠の上 20pt(指 y=33)」は生タッチの位置が 17pt 上にずれていた
+    // 見かけで、実際の指は枠の上 3pt(y=50)。座標を直したあとも同じ指が届くよう、ずれの分だけ詰めた
     @MainActor
     func testRawTouchPressReachesOutsideDeleteKeyFrame() {
         RawTouchLongPress.resetForTesting()
         defer { RawTouchLongPress.resetForTesting() }
         let frame = CGRect(x: 301, y: 53, width: 84, height: 47)
-        let outsets = RawTouchDownReach.outsets(frame: frame, topReach: 22, surfaceWidth: 393)
-        XCTAssertEqual(outsets, UIEdgeInsets(top: 22, left: 2, bottom: 2, right: 8), "右は面の端まで、隣にキーがある左と下は隙間の半分")
+        let outsets = RawTouchDownReach.outsets(
+            frame: frame, topReach: RawTouchDownReach.freeHeaderTopReachLimit, surfaceWidth: 393)
+        XCTAssertEqual(outsets, UIEdgeInsets(top: 5, left: 2, bottom: 2, right: 8), "右は面の端まで、隣にキーがある左と下は隙間の半分")
         RawTouchLongPress.register(keyID: "⌫", frame: frame, firesOnTouchDown: true, outsets: outsets)
         RawTouchLongPress.register(keyID: "は", frame: CGRect(x: 212, y: 53, width: 84, height: 47))
 
-        for point in [CGPoint(x: 328, y: 33), CGPoint(x: 342, y: 52), CGPoint(x: 390, y: 60), CGPoint(x: 300, y: 70)] {
+        // 上は枠の上 5pt(y=48)まで
+        for point in [
+            CGPoint(x: 328, y: 50), CGPoint(x: 328, y: 48), CGPoint(x: 342, y: 52), CGPoint(x: 390, y: 60), CGPoint(x: 300, y: 70)
+        ] {
             let touch = ObjectIdentifier(NSObject())
             let events = collectRawLongPressEvents(timeout: 0.15) {
                 RawTouchLongPress.touchBegan(id: touch, at: point)
@@ -486,7 +1107,8 @@ extension KeyboardLayoutMetricsTests {
             XCTAssertEqual(events.map(\.kind), [.press, .end], "\(point)")
             XCTAssertEqual(RawTouchLongPress.lastBeganSkipReason, "")
         }
-        for point in [CGPoint(x: 328, y: 28), CGPoint(x: 297, y: 70), CGPoint(x: 328, y: 104)] {
+        // 候補欄の中(枠の上 20pt。3944 までは届いていた見かけの位置)はもう拾わない
+        for point in [CGPoint(x: 328, y: 47), CGPoint(x: 328, y: 33), CGPoint(x: 297, y: 70), CGPoint(x: 328, y: 104)] {
             let touch = ObjectIdentifier(NSObject())
             let events = collectRawLongPressEvents(timeout: 0.15) {
                 RawTouchLongPress.touchBegan(id: touch, at: point)
@@ -603,5 +1225,98 @@ extension KeyboardLayoutMetricsTests {
     @MainActor
     private func makeRootView(containerWidth: CGFloat) -> KeyboardRootView {
         makeTestKeyboardRootView(containerFrame: CGRect(x: 0, y: 0, width: containerWidth, height: 203))
+    }
+}
+
+// テスト補助(3943): 触れた瞬間の緑を、本物の FlickKeyView を描いて確かめるための入れ物。字だけを差し替えられる
+@Observable
+private final class RawPressHighlightProbeModel {
+    var kana = FlickKanaSet(label: "ま", center: "ま", up: "む", right: "め", down: "も", left: "み")
+}
+
+private struct RawPressHighlightProbeView: View {
+    let model: RawPressHighlightProbeModel
+
+    var body: some View {
+        FlickKeyView(kana: model.kana) { _ in }
+            .frame(width: 64, height: 58)
+    }
+}
+
+// テスト補助(3945): ウインドウを描いて 1 点の色(RGBA)を取る。描き直しを待ってから描く
+@MainActor
+private func renderedPixel(of window: UIWindow, settling view: UIView, at sample: CGPoint) throws -> [UInt8] {
+    let (buffer, width, _) = try renderedPixels(of: window, settling: view)
+    // バッファの先頭の行が画像の上端
+    let offset = (Int(sample.y) * width + Int(sample.x)) * 4
+    return Array(buffer[offset..<offset + 4])
+}
+
+// ウインドウを描いた RGBA の画素(1pt = 1 画素)
+private func renderedPixels(of window: UIWindow, settling view: UIView) throws -> (buffer: [UInt8], width: Int, height: Int) {
+    view.setNeedsLayout()
+    view.layoutIfNeeded()
+    CATransaction.flush()
+    // 描き直しを待つ。重い実行でも足りるよう長めに取る
+    RunLoop.main.run(until: Date().addingTimeInterval(0.15))
+    let size = window.bounds.size
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    let image = UIGraphicsImageRenderer(bounds: CGRect(origin: .zero, size: size), format: format).image { context in
+        window.layer.render(in: context.cgContext)
+    }
+    let width = Int(size.width), height = Int(size.height)
+    var buffer = [UInt8](repeating: 0, count: width * height * 4)
+    let context = try XCTUnwrap(CGContext(
+        data: &buffer, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+    context.draw(try XCTUnwrap(image.cgImage), in: CGRect(origin: .zero, size: size))
+    return (buffer, width, height)
+}
+
+// ウインドウを描いて、緑の画素(押している間のキーの地の色)を囲む枠を返す。緑がまとまって無ければ nil
+private func renderedGreenBounds(of window: UIWindow, settling view: UIView) throws -> CGRect? {
+    let (buffer, width, height) = try renderedPixels(of: window, settling: view)
+    var count = 0
+    var minX = Int.max, minY = Int.max, maxX = -1, maxY = -1
+    for y in 0..<height {
+        for x in 0..<width {
+            let offset = (y * width + x) * 4
+            let red = Int(buffer[offset]), green = Int(buffer[offset + 1]), blue = Int(buffer[offset + 2])
+            guard green > 110, green - red > 45, green - blue > 25 else {
+                continue
+            }
+            count += 1
+            minX = min(minX, x)
+            maxX = max(maxX, x)
+            minY = min(minY, y)
+            maxY = max(maxY, y)
+        }
+    }
+    guard count > 1000 else {
+        return nil
+    }
+    return CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
+}
+
+private func colorDistance(_ a: [UInt8], _ b: [UInt8]) -> Int {
+    zip(a, b).prefix(3).map { abs(Int($0) - Int($1)) }.max() ?? 0
+}
+
+// テスト補助(3943): 字と枠を別々に渡す書き方
+private extension RawPressHighlight {
+    static func register(keyID: String, frame: CGRect, replacing oldFrame: CGRect) {
+        register(Entry(keyID: keyID, frame: frame), replacingFrame: oldFrame)
+    }
+
+    static func unregister(keyID: String, frame: CGRect) {
+        unregister(Entry(keyID: keyID, frame: frame))
+    }
+}
+
+private extension RawPressHighlight.KeyState {
+    // 押されている枠(1 つだけのときの確認用)
+    var pressedFrame: CGRect? {
+        pressedFrames.first
     }
 }

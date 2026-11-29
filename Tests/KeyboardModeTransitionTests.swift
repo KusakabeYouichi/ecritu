@@ -390,6 +390,106 @@ final class KeyboardModeTransitionTests: XCTestCase {
         XCTAssertEqual(appleYaKey.down, "よ")
     }
 
+    // 3950: 数字 clavier の記号キーの長押しの候補(ユーザ指定の割り当て)。先頭は元の記号
+    func testClavierSymbolLongPressCandidates() {
+        let expected: [String: [String]] = [
+            "$": ["$", "€", "¥", "₽", "₩", "£"],
+            "%": ["%", "‰"],
+            "&": ["&", "§"],
+            "=": ["=", "≈", "≠"],
+            "/": ["/", "\\"],
+            ".": [".", "…"],
+            "-": ["-", "–", "—", "•"],
+            "!": ["!", "¡"],
+            "?": ["?", "¿"],
+            "'": ["'", "`", "‘", "’"],
+            "\"": ["\"", "«", "»", "„", "“"]
+        ]
+        for (key, candidates) in expected {
+            XCTAssertEqual(FlickKanaLayout.clavierLongPressCandidates(for: key), candidates, key)
+            XCTAssertEqual(candidates.first, key)
+            XCTAssertEqual(Set(candidates).count, candidates.count, "\(key): 重複なし")
+            // U+FF00〜U+FFEF の字(いわゆる全角の記号など)は使わない
+            for scalar in candidates.joined().unicodeScalars {
+                XCTAssertFalse((0xFF00...0xFFEF).contains(scalar.value), "\(key): U+\(String(scalar.value, radix: 16))")
+            }
+        }
+        for key in ["#", "*", "+", ":", ";", ",", "@", "1", "(", "~", "・", "…", ""] {
+            XCTAssertEqual(FlickKanaLayout.clavierLongPressCandidates(for: key), [], key)
+        }
+
+        // 候補を持つ記号は、clavier の面に実際に並んでいる(アクション行の / . - は段の表に無いので除く)
+        let plain = FlickKanaLayout.numberRows(for: .littlebear, layoutMode: .clavier).flatMap { $0 }.map(\.center)
+        let shifted = FlickKanaLayout.numberRows(for: .littlebear, layoutMode: .clavier, isShifted: true).flatMap { $0 }.map(\.center)
+        for key in ["$", "%", "&", "="] {
+            XCTAssertTrue(plain.contains(key), key)
+        }
+        for key in ["!", "?", "'", "\""] {
+            XCTAssertTrue(shifted.contains(key), key)
+        }
+    }
+
+    // 3951: ラテン文字の QWERTY/AZERTY と数字 clavier の記号キー @ / . - は、上フリックで ? & , + (ユーザ指定)
+    @MainActor
+    func testTypewriterSymbolKeysFlickUp() {
+        XCTAssertEqual(FlickKanaLayout.typewriterSymbolUpFlick(for: "@"), "?")
+        XCTAssertEqual(FlickKanaLayout.typewriterSymbolUpFlick(for: "/"), "&")
+        XCTAssertEqual(FlickKanaLayout.typewriterSymbolUpFlick(for: "."), ",")
+        XCTAssertEqual(FlickKanaLayout.typewriterSymbolUpFlick(for: "-"), "+")
+        // ほかの記号(横画面の _ と , 、数字 clavier のシフト中の ・ 〜 … ±)にはフリックが無い
+        for symbol in ["_", ",", "・", "〜", "…", "±", "'", ""] {
+            XCTAssertEqual(FlickKanaLayout.typewriterSymbolUpFlick(for: symbol), "", symbol)
+        }
+
+        let slash = FlickKanaLayout.typewriterSymbolKey("/")
+        XCTAssertEqual(slash.center, "/")
+        XCTAssertEqual(slash.output(for: .haut), "&")
+        XCTAssertEqual(slash.output(for: .bas), "")
+        XCTAssertEqual(slash.output(for: .gauche), "")
+        XCTAssertEqual(slash.output(for: .droite), "")
+        XCTAssertFalse(slash.usesProfileDependentGuideOrder, "上は物理的な上")
+        // フリックの向きの流儀で並べ替えても、上は上のまま
+        for profile in [FlickDirectionProfile.littlebear, .hanabi, .ecritu] {
+            XCTAssertEqual(slash.remapped(for: profile).output(for: .haut), "&", "\(profile)")
+        }
+
+        // 横画面のラテン文字の「/」(段のキー)も同じ。「,」はフリックなし、「'」は今までどおり左フリックで ’
+        let landscapeKeys = makeTestKeyboardRootView().landscapeLatinInlinePunctuationKeys
+        XCTAssertEqual(landscapeKeys.map(\.center), [",", "/", "'"])
+        XCTAssertEqual(landscapeKeys.map { $0.output(for: .haut) }, ["", "&", ""])
+        XCTAssertEqual(landscapeKeys.last?.output(for: .gauche), "’")
+    }
+
+    // 3950: 長押しの候補を出すのは、ラテン文字の QWERTY/AZERTY(アクサン付き文字)と、数字の clavier(近い記号)だけ
+    func testLongPressCandidatesDependOnInputModeAndLayout() {
+        func candidates(
+            _ center: String,
+            _ inputMode: KeyboardInputMode,
+            latin: LatinLayoutMode = .azerty,
+            number: NumberLayoutMode = .clavier,
+            shifted: Bool = false
+        ) -> [String] {
+            KeyboardRootView.longPressCandidates(
+                center: center, inputMode: inputMode, latinLayoutMode: latin, numberLayoutMode: number, isShifted: shifted)
+        }
+        XCTAssertEqual(candidates("$", .number), ["$", "€", "¥", "₽", "₩", "£"])
+        XCTAssertEqual(candidates("-", .number), ["-", "–", "—", "•"])
+        // シフト中の面の記号はそのまま(大文字にしない)
+        XCTAssertEqual(candidates("'", .number, shifted: true), ["'", "`", "‘", "’"])
+        // calculette / téléphone(clavier を選んでいても横画面や数字専用欄ではこちらになる)では出さない
+        XCTAssertEqual(candidates("$", .number, number: .calculette), [])
+        XCTAssertEqual(candidates("-", .number, number: .telephone), [])
+        // ラテン文字・かなの面の同じ記号には出さない
+        XCTAssertEqual(candidates("-", .latin), [])
+        XCTAssertEqual(candidates("'", .latin, latin: .qwerty), [])
+        XCTAssertEqual(candidates("!", .kana), [])
+        // ラテン文字のアクサン付き文字は今までどおり(シフト中は大文字、3×3 には無い)
+        XCTAssertEqual(candidates("n", .latin), ["n", "ñ", "ń", "ň", "ņ"])
+        XCTAssertEqual(candidates("n", .latin, shifted: true), ["N", "Ñ", "Ń", "Ň", "Ņ"])
+        XCTAssertEqual(candidates("n", .latin, latin: .flick), [])
+        XCTAssertEqual(candidates("n", .number), [])
+    }
+
     func testNumberOneDirectionalArrowsAreSameAcrossProfiles() {
         let appleOne = FlickKanaLayout.numberRows(for: .littlebear, layoutMode: .telephone)[0][0]
         let ecrituOne = FlickKanaLayout.numberRows(for: .ecritu, layoutMode: .telephone)[0][0]

@@ -1696,10 +1696,10 @@ final class KeyboardViewController: UIInputViewController {
 
         view.addSubview(host.view)
         // 下の段の touch を門番が握っている間に長押しの盤を出すための素の認識器(RawTouchLongPress 3516)。
-        // 3150 の計測で touch が 30ms 以内に届いたのはルートの view に付けた認識器だったので同じ場所に付け、
-        // 位置だけ SwiftUI の .global と同じホスティングビューの座標で取る(3518。3517 のホスティングビュー付けは
-        // 実機で一度も起動しなかった)
-        RawTouchLongPressGestureRecognizer.install(on: view, coordinateView: host.view)
+        // 3150 の計測で touch が 30ms 以内に届いたのはルートの view に付けた認識器だったので同じ場所に付ける
+        // (3517 のホスティングビュー付けは実機で一度も起動しなかった)。位置は SwiftUI の .global と同じウインドウの
+        // 座標で取る(3945。3518〜3944 はホスティングビューの座標で、縦画面では 17pt 上にずれていた)
+        RawTouchLongPressGestureRecognizer.install(on: view, surfaceView: host.view)
 
         // 面は窓の下端に中身の高さで固定する(3265)。上端の制約(補正ぶん下げる)は優先度を下げて残し、中身の高さが
         // 決まる前(0)だけ効かせる。窓が中身より低いあいだは上端を越えないよう >= で抑える

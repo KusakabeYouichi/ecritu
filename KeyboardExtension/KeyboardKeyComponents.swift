@@ -163,8 +163,10 @@ enum RawTouchDownReach {
     static let neighborSide: CGFloat = 2
     // 面の端までの残りがこの幅以下なら、端まで拾う(右端の削除キーの外側の余白)
     static let edgeSnapLimit: CGFloat = 16
-    // 上が候補欄で、そこに押せるものが無いときに上へ拾う幅の上限(実機ログでは枠の上 20pt までが削除キーへ届いていた)
-    static let freeHeaderTopReachLimit: CGFloat = 22
+    // 上が候補欄で、そこに押せるものが無いときに上へ拾う幅の上限。3923 では 22 だった(実機ログで枠の上 20pt までが
+    // 削除キーへ届いていた)が、その 20pt は生タッチの位置が 17pt 上にずれていた分を含む(3945 で座標を直した)。
+    // 実際の指は枠の上 3pt まで。ずれを除いた同じ届き方(22 - 17)にする
+    static let freeHeaderTopReachLimit: CGFloat = 5
 
     static func outsets(frame: CGRect, topReach: CGFloat, surfaceWidth: CGFloat) -> UIEdgeInsets {
         let rightGap = surfaceWidth - frame.maxX
@@ -186,14 +188,17 @@ private struct RawTouchDownKeyModifier: ViewModifier {
     @State private var frameInGlobal: CGRect = .zero
 
     private func register(keyID: String, frame: CGRect) {
+        // 枠はウインドウの座標。面の端までの残りは、面のウインドウの中の位置から求める(3945。面がウインドウの左端に
+        // 無い配置でも狂わない)
+        let surfaceFrame = RawTouchLongPress.surfaceView.map { $0.convert($0.bounds, to: nil) } ?? .zero
         RawTouchLongPress.register(
             keyID: keyID,
             frame: frame,
             firesOnTouchDown: true,
             outsets: RawTouchDownReach.outsets(
-                frame: frame,
+                frame: frame.offsetBy(dx: -surfaceFrame.minX, dy: 0),
                 topReach: topReach,
-                surfaceWidth: RawTouchLongPress.coordinateView?.bounds.width ?? 0
+                surfaceWidth: surfaceFrame.width
             )
         )
     }
@@ -537,7 +542,8 @@ struct ActionKeyButton: View {
             let actionMs = Int(((CFAbsoluteTimeGetCurrent() - actionStartedAt) * 1000).rounded())
             KeyboardStuckTouchDiagnostics.onTouchForensics?(
                 "削除キー計測 面=\(touchProbeLabel) 経路=\(route) 配送遅れ=\(deliveryMs)ms 生タッチから=\(rawMs)ms 実行=\(actionMs)ms"
-                    + String(format: " 指y=%.0f(面の上端から)", fingerY)
+                    // 3945 からウインドウの座標(枠と同じ)。3944 までは面の上端からで、縦画面では枠より 17 小さく出ていた
+                    + String(format: " 指y=%.0f(ウインドウの上端から)", fingerY)
                     + (route == "SwiftUI"
                         ? String(format: " 生タッチ見送り=%@ 指x=%.0f 枠=%@",
                             RawTouchLongPress.lastBeganSkipReason.isEmpty ? "なし" : RawTouchLongPress.lastBeganSkipReason,
@@ -1945,12 +1951,12 @@ struct EmojiGridCollectionView: UIViewRepresentable {
         // 同じ枠の登録を消しても、次のレイアウトで戻る
         func updateRawTouchRegistration() {
             guard !parent.longPressLabels.isEmpty,
-                let collectionView, collectionView.window != nil,
-                let coordinateView = RawTouchLongPress.coordinateView else {
+                let collectionView, collectionView.window != nil else {
                 unregisterRawTouch()
                 return
             }
-            let frame = collectionView.convert(collectionView.bounds, to: coordinateView)
+            // 生タッチの位置と同じウインドウの座標で登録する(3945)
+            let frame = collectionView.convert(collectionView.bounds, to: nil)
             RawTouchLongPress.register(keyID: Self.rawTouchKeyID, frame: frame, firesOnTouchDown: true)
             registeredFrame = frame
         }
@@ -1971,11 +1977,10 @@ struct EmojiGridCollectionView: UIViewRepresentable {
             switch event.kind {
             case .press:
                 // 慣性で流れている最中の接触は止めるだけ(UIKit も強調表示しない)
-                guard let collectionView, !collectionView.isDecelerating,
-                    let coordinateView = RawTouchLongPress.coordinateView else {
+                guard let collectionView, !collectionView.isDecelerating, collectionView.window != nil else {
                     return
                 }
-                let point = collectionView.convert(CGPoint(x: event.globalX, y: event.globalY), from: coordinateView)
+                let point = collectionView.convert(CGPoint(x: event.globalX, y: event.globalY), from: nil)
                 guard let indexPath = collectionView.indexPathForItem(at: point),
                     indexPath.section < parent.sections.count,
                     indexPath.item < parent.sections[indexPath.section].emojis.count else {

@@ -51,7 +51,7 @@ enum KeyboardStuckTouchDiagnostics {
 // 盤の表示・候補の選択・確定は受け手の FlickKeyView が今までどおり行なう。遅れて届いた SwiftUI の
 // ジェスチャーは、盤が出ていればそのまま引き継ぎ(選択と確定は SwiftUI 側)、生タッチ側で既に確定して
 // いれば何もしない(takeConsumed)。キーの枠は FlickKeyView が onGeometryChange で登録する(SwiftUI の
-// .global = ホスティングビューの座標。認識器は位置だけその座標で取る)
+// .global = ウインドウの座標。認識器も位置をその座標で取る。3945)
 //
 // 削除キー(3525): 同じ門番で AZERTY の削除キーの 1 文字めが約 0.75 秒遅れ、連続削除の出だしも
 // その分ずれていた(実測 3524: かな 106ms / AZERTY 780ms)。firesOnTouchDown で登録したキーには待たずに
@@ -76,8 +76,9 @@ enum RawTouchLongPress {
     }
 
     static let events = PassthroughSubject<Event, Never>()
-    // 生タッチの位置の座標系(ホスティングビュー)。UIKit の受け手(国旗の一覧 3699)が自分の座標へ直すのに使う
-    static weak var coordinateView: UIView?
+    // 面(ホスティングビュー)。面の幅を見るのに使う。生タッチの位置と枠の座標はウインドウ(SwiftUI の .global)で、
+    // この view の座標ではない(3945)
+    static weak var surfaceView: UIView?
     static let delay: TimeInterval = 0.35
     // 生タッチ側で確定した押しの印は、SwiftUI の判定が届かないまま残っても次の接触で捨てる。念のため期限も置く
     static let consumedLifetime: TimeInterval = 1.5
@@ -86,6 +87,16 @@ enum RawTouchLongPress {
     // 触れた瞬間に .press を流すキー(削除キー 3525)。それ以外は delay 後に .activate
     private static var touchDownKeyIDs: Set<String> = []
     private static var touchDownOutsets: [String: UIEdgeInsets] = [:]
+    // 盤を出す前に指がフリックの向きへ動いたら、長押しを取りやめるキー(3951。フリックを持つキー: 数字 clavier の / . -)。
+    // フリックの途中で盤を出さない。見るのは字が割り当てられた向きだけ(SwiftUI 側が向きを付けるのと同じ条件。
+    // 字の無い向きへ揺れただけでは取りやめない)。登録が無いキー(フリックを持たないラテン文字)は、動いても時間で盤を出す
+    struct FlickCancel: Equatable {
+        let threshold: CGFloat
+        let directions: Set<FlickDirection>
+    }
+
+    private static var flickCancels: [String: FlickCancel] = [:]
+    private static var pendingBeganPoint: CGPoint = .zero
     private static var trackedTouchID: ObjectIdentifier?
     private static var pendingKeyID: String?
     private static var pendingWorkItem: DispatchWorkItem?
@@ -107,11 +118,20 @@ enum RawTouchLongPress {
     // outsets: 触れた瞬間のキー(削除キー)だけ、枠の外側でも同じキーとして拾う幅(3923)。SwiftUI は枠の少し外の接触も
     // いちばん近いキーへ届けるが、生タッチは枠の中しか見ず、枠の縁より外の削除は約 0.1 秒遅い SwiftUI 経由になっていた
     // (実機ログ: 削除 64 回のうち 13 回。どれも枠の上端から 1〜20pt 上)
-    static func register(keyID: String, frame: CGRect, firesOnTouchDown: Bool = false, outsets: UIEdgeInsets = .zero) {
+    // flickCancel: 盤を出す前に指がこの向きへ動いたら長押しを取りやめる(フリックを持つキー。3951)
+    static func register(
+        keyID: String,
+        frame: CGRect,
+        firesOnTouchDown: Bool = false,
+        outsets: UIEdgeInsets = .zero,
+        flickCancel: FlickCancel? = nil
+    ) {
         if frame.isEmpty {
             frames[keyID] = nil
+            flickCancels[keyID] = nil
         } else {
             frames[keyID] = frame
+            flickCancels[keyID] = flickCancel
         }
         if firesOnTouchDown {
             touchDownKeyIDs.insert(keyID)
@@ -164,6 +184,7 @@ enum RawTouchLongPress {
         frames[keyID] = nil
         touchDownKeyIDs.remove(keyID)
         touchDownOutsets[keyID] = nil
+        flickCancels[keyID] = nil
     }
 
     // 調査用: 登録してある枠(削除キーの空振りの切り分け。3794)
@@ -219,6 +240,7 @@ enum RawTouchLongPress {
         KeyboardStuckTouchDiagnostics.longPressProbeRawBeganAt = Date()
         #endif
         pendingKeyID = keyID
+        pendingBeganPoint = point
         let workItem = DispatchWorkItem {
             guard let keyID = pendingKeyID else {
                 return
@@ -237,6 +259,16 @@ enum RawTouchLongPress {
             return
         }
         lastGlobalX = point.x
+        // フリックを持つキー: 盤を出す前に指が字のある向きへ動いたらフリックとみなし、長押しを取りやめる(3951)
+        if let pendingKeyID, let flickCancel = flickCancels[pendingKeyID] {
+            let direction = FlickGestureResolver.resolve(
+                translation: CGSize(width: point.x - pendingBeganPoint.x, height: point.y - pendingBeganPoint.y),
+                threshold: flickCancel.threshold
+            )
+            if flickCancel.directions.contains(direction) {
+                cancelPending()
+            }
+        }
         if let activeKeyID {
             events.send(Event(keyID: activeKeyID, globalX: point.x, kind: .move, globalY: point.y))
         }
@@ -315,12 +347,217 @@ enum RawTouchLongPress {
         frames = [:]
         touchDownKeyIDs = []
         touchDownOutsets = [:]
+        flickCancels = [:]
         trackedTouchID = nil
         cancelPending()
         activeKeyID = nil
         lastGlobalX = 0
         consumedKeyID = nil
         consumedAt = nil
+    }
+}
+
+// 触れた瞬間のキーの緑(3943)。縦画面の下の段(ラテン文字の w〜n の段、かなの ま や ら の段から下)は、システム操作の
+// 門番が touch を約 0.75 秒握ってから SwiftUI へ配るので、軽く触れただけでは緑にならず、長押しになってから緑に
+// なっていた(ユーザ報告 3942)。素の認識器(RawTouchLongPressGestureRecognizer)は 30ms 以内に touch を見るので、
+// 触れた位置のキーに「押されている」印を立て、FlickKeyView が押している間と同じ見た目を描く。
+// 変えるのは見た目だけで、入力(字の確定・フリック・長押し)は今までどおり SwiftUI のジェスチャーが行なう。
+//
+// 印はキーごとの小さな監視オブジェクト(KeyState)に持つ。触れたキーの body だけが描き直され、全キーに購読(onReceive)を
+// 付けずに済む。枠は FlickKeyView が既存の onGeometryChange から登録する(.global = ウインドウの座標)。
+// 同じ字のキーが別の面や別の実体で登録されていても、キー側が自分の枠と一致するときだけ描くので、古い登録は見た目に出ない
+enum RawPressHighlight {
+    @Observable
+    final class KeyState {
+        // 押されているキーの枠(.global)。押されていなければ空。同じ字で枠の違う登録(古い登録)が重なることがあるので複数持つ
+        var pressedFrames: [CGRect] = []
+    }
+
+    struct Entry: Equatable {
+        let keyID: String
+        let frame: CGRect
+    }
+
+    private struct TrackedTouch {
+        let beganPoint: CGPoint
+        let entries: [Entry]
+    }
+
+    // キーの上端からこの幅は印を立てない。最上段では候補チップの当たり判定がキーの上端に重なっていて(3838)、
+    // そこに触れると候補が選ばれる。キーを緑にすると押したキーと起きたことが食い違う
+    static var topInset: CGFloat {
+        KeyboardRootView.candidateChipTapIntoKeyHeight
+    }
+
+    // SwiftUI のジェスチャーの開始位置と生タッチの開始位置が、これ以内なら同じ接触とみなす(yield)
+    static let sameTouchDistance: CGFloat = 12
+
+    private static var states: [String: KeyState] = [:]
+    // 登録は重複を許す(同じ枠を 2 つの実体が登録し、片方だけ外すことがある)
+    private static var entries: [Entry] = []
+    private static var touches: [ObjectIdentifier: TrackedTouch] = [:]
+
+    // キーの印。一度作ったものは捨てない(body が見ているものと別のものに差し替えると、描き直しが届かなくなる)
+    static func state(for keyID: String) -> KeyState {
+        if let state = states[keyID] {
+            return state
+        }
+        let state = KeyState()
+        states[keyID] = state
+        return state
+    }
+
+    // 同じキーが前に登録していたもの(枠は oldFrame。無ければ .zero)を外して、今の字と枠で登録する。
+    // 枠が同じで字だけが変わるキーがある(最下段の修飾キー ^_^→小→゛、修飾で行が替わるかなキー)。字が変わったときも呼ぶ。
+    // 前の字は呼び出し側に残っていない(旧値つきの onGeometryChange は iOS 18 から)ので、枠で探す
+    static func register(_ new: Entry, replacingFrame oldFrame: CGRect) {
+        if oldFrame == new.frame {
+            // 字だけが変わった: 同じ枠の、別の字の登録(このキーの前の字)を外す
+            if !oldFrame.isEmpty, let index = entries.firstIndex(where: { $0.frame == oldFrame && $0.keyID != new.keyID }) {
+                removeEntry(at: index)
+            }
+        } else if moveEntry(from: Entry(keyID: new.keyID, frame: oldFrame), to: new) {
+            return
+        } else {
+            unregister(Entry(keyID: new.keyID, frame: oldFrame))
+        }
+        if !new.keyID.isEmpty, !new.frame.isEmpty {
+            entries.append(new)
+        }
+    }
+
+    // 同じ字のまま枠だけが動いた: 登録を付け替え、押されている印と接触の追跡も新しい枠へ移す(3948)。
+    // キーの幅が端数(79.33pt など)のとき、キーが緑になる(字が太字になりガイド文字が消える)と、同じ段のキーの幅や位置が
+    // 浮動小数の末尾だけ変わる。3943〜3947 は枠が変わるたびに登録を外して印も下ろしていたので、緑の body が評価された
+    // 直後に印が消え、画面には 1コマも緑が出なかった(実機の画面収録 3947: 『や』『ら』は 0コマ、中列と右列は SwiftUI の
+    // ジェスチャーが届いてからの 1〜3コマだけ。テストでは面の幅 394 で左列が出ない)。
+    // 同じ枠を別の実体も登録していたら(重複)、古い枠の登録と印はそちらのために残す
+    private static func moveEntry(from old: Entry, to new: Entry) -> Bool {
+        guard !new.keyID.isEmpty, !new.frame.isEmpty, let index = entries.firstIndex(of: old) else {
+            return false
+        }
+        entries[index] = new
+        let oldIsStillRegistered = entries.contains(old)
+        var isPressed = false
+        for (id, touch) in touches where touch.entries.contains(old) {
+            var moved = oldIsStillRegistered ? touch.entries : touch.entries.filter { $0 != old }
+            if !moved.contains(new) {
+                moved.append(new)
+            }
+            touches[id] = TrackedTouch(beganPoint: touch.beganPoint, entries: moved)
+            isPressed = true
+        }
+        guard isPressed else {
+            return true
+        }
+        let state = state(for: new.keyID)
+        var pressedFrames = oldIsStillRegistered ? state.pressedFrames : state.pressedFrames.filter { $0 != old.frame }
+        if !pressedFrames.contains(new.frame) {
+            pressedFrames.append(new.frame)
+        }
+        state.pressedFrames = pressedFrames
+        return true
+    }
+
+    static func unregister(_ entry: Entry) {
+        guard !entry.frame.isEmpty else {
+            return
+        }
+        // 字まで一致する登録が無ければ、同じ枠の登録を外す(字と枠が同時に変わったキー、字が変わった直後に消えたキー。
+        // 古い登録を積もらせない)
+        guard let index = entries.firstIndex(of: entry) ?? entries.firstIndex(where: { $0.frame == entry.frame }) else {
+            return
+        }
+        removeEntry(at: index)
+    }
+
+    private static func removeEntry(at index: Int) {
+        let removed = entries.remove(at: index)
+        if !entries.contains(removed) {
+            clearPressed(removed)
+        }
+    }
+
+    // 接触の位置にあるキー(上端の topInset を除く)。古い登録が重なっていることがあるので全部返す
+    static func keys(at point: CGPoint, entries: [Entry]) -> [Entry] {
+        var seen: [Entry] = []
+        for entry in entries where !seen.contains(entry) {
+            let frame = entry.frame
+            guard point.x >= frame.minX, point.x < frame.maxX,
+                point.y >= frame.minY + topInset, point.y < frame.maxY else {
+                continue
+            }
+            seen.append(entry)
+        }
+        return seen
+    }
+
+    static func touchBegan(id: ObjectIdentifier, at point: CGPoint) {
+        // UITouch は UIKit が使い回すので、同じ id の前の接触が残っていたら先に下ろす
+        touchEnded(id: id)
+        let hits = keys(at: point, entries: entries)
+        guard !hits.isEmpty else {
+            return
+        }
+        touches[id] = TrackedTouch(beganPoint: point, entries: hits)
+        for entry in hits {
+            let state = state(for: entry.keyID)
+            if !state.pressedFrames.contains(entry.frame) {
+                state.pressedFrames.append(entry.frame)
+            }
+        }
+    }
+
+    static func touchEnded(id: ObjectIdentifier) {
+        guard let touch = touches.removeValue(forKey: id) else {
+            return
+        }
+        release(touch.entries)
+    }
+
+    // 認識器がリセットされた(接触の列が終わった)。終わりを取りこぼしても緑が残らないよう全部下ろす
+    static func reset() {
+        let released = touches.values.flatMap(\.entries)
+        touches = [:]
+        release(released)
+    }
+
+    // SwiftUI のジェスチャーがキーに届いたときに呼ぶ。同じ接触を生タッチが別のキーに割り当てていたら、そちらの印を下ろす
+    // (段の境目付近。RawTouchLongPress.yield と同じ事情)。どのキーかは SwiftUI のヒットテストを正とする。
+    // もう 1 本の指で別のキーを押しているときにその印まで下ろさないよう、開始位置が近い接触だけを見る
+    static func yield(toKeyID keyID: String, frame: CGRect, startPoint: CGPoint) {
+        let arrived = Entry(keyID: keyID, frame: frame)
+        for (id, touch) in touches {
+            let distance = hypot(touch.beganPoint.x - startPoint.x, touch.beganPoint.y - startPoint.y)
+            guard distance <= sameTouchDistance, !touch.entries.contains(arrived) else {
+                continue
+            }
+            touches[id] = nil
+            release(touch.entries)
+        }
+    }
+
+    // 他の接触が同じキーを押していなければ印を下ろす
+    private static func release(_ released: [Entry]) {
+        for entry in released where !touches.values.contains(where: { $0.entries.contains(entry) }) {
+            clearPressed(entry)
+        }
+    }
+
+    private static func clearPressed(_ entry: Entry) {
+        guard let state = states[entry.keyID], let index = state.pressedFrames.firstIndex(of: entry.frame) else {
+            return
+        }
+        state.pressedFrames.remove(at: index)
+    }
+
+    // テスト用: 状態を初期に戻す(印のオブジェクトは残し、押されていない状態にする)
+    static func resetForTesting() {
+        entries = []
+        touches = [:]
+        for state in states.values where !state.pressedFrames.isEmpty {
+            state.pressedFrames = []
+        }
     }
 }
 
@@ -340,25 +577,34 @@ struct RawLongPressReceiver: ViewModifier {
 
 // 生タッチを RawTouchLongPress へ流すだけの認識器。状態を変えない(.possible のまま)ので他の操作を邪魔しない
 final class RawTouchLongPressGestureRecognizer: UIGestureRecognizer {
-    // 位置を取る座標系(SwiftUI の .global = ホスティングビュー)。認識器自体はルートの view に付ける
-    weak var coordinateView: UIView?
+    // 認識器を付けた view の中の位置を、SwiftUI の .global と同じ座標(ウインドウ)へ直す(3945)。
+    // .global はウインドウの座標で、ホスティングビューの座標ではない(テストで確認)。3518〜3944 はホスティングビューの
+    // 座標で取っていて、縦画面ではホスティングビューが透明な帯(17pt。3264)の分だけ下にあるので、生タッチの位置が
+    // 枠より 17pt 上に見えていた。キーの上から 17pt に触れると、上の段のキーか隙間と判定されていた
+    // (3590 の「段の境目付近」の食い違い、3923 の「枠の上 1〜20pt」の削除、3943 の緑が出ないキー)
+    func globalPoint(forLocationInView point: CGPoint) -> CGPoint {
+        view?.convert(point, to: nil) ?? point
+    }
 
     private func forward(_ touches: Set<UITouch>, phase: UITouch.Phase) {
-        guard let view = coordinateView ?? view else {
+        guard let view else {
             return
         }
         for touch in touches {
             let id = ObjectIdentifier(touch)
-            let point = touch.location(in: view)
+            let point = globalPoint(forLocationInView: touch.location(in: view))
             switch phase {
             case .began:
                 RawTouchLongPress.touchBegan(id: id, at: point, timestamp: touch.timestamp)
+                RawPressHighlight.touchBegan(id: id, at: point)
             case .moved:
                 RawTouchLongPress.touchMoved(id: id, to: point)
             case .ended:
                 RawTouchLongPress.touchEnded(id: id, at: point, cancelled: false)
+                RawPressHighlight.touchEnded(id: id)
             default:
                 RawTouchLongPress.touchEnded(id: id, at: point, cancelled: true)
+                RawPressHighlight.touchEnded(id: id)
             }
         }
     }
@@ -402,12 +648,12 @@ final class RawTouchLongPressGestureRecognizer: UIGestureRecognizer {
     override func reset() {
         super.reset()
         RawTouchLongPress.recognizerDidReset()
+        RawPressHighlight.reset()
     }
 
-    static func install(on view: UIView, coordinateView: UIView) {
+    static func install(on view: UIView, surfaceView: UIView) {
         let recognizer = RawTouchLongPressGestureRecognizer(target: nil, action: nil)
-        recognizer.coordinateView = coordinateView
-        RawTouchLongPress.coordinateView = coordinateView
+        RawTouchLongPress.surfaceView = surfaceView
         recognizer.cancelsTouchesInView = false
         recognizer.delaysTouchesBegan = false
         recognizer.delaysTouchesEnded = false
@@ -617,14 +863,14 @@ struct FlickKeyView: View {
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: Metrics.keyCornerRadius, style: .continuous)
-                .fill(isTouching ? accentColor.opacity(0.85) : KeyboardThemePalette.keyBackground)
+                .fill(showsPressedLook ? accentColor.opacity(0.85) : KeyboardThemePalette.keyBackground)
 
             RoundedRectangle(cornerRadius: Metrics.keyCornerRadius, style: .continuous)
                 .stroke(KeyboardThemePalette.keyBorder, lineWidth: 1)
 
             // キーの字とガイド文字。空白キーのトラックパッド中はまとめて消す(c10)。購読をキーごとに 1 つにするため 1 つの束にする
             ZStack {
-                if isTouching {
+                if showsPressedLook {
                     Text(displayText)
                         .font(
                             .system(
@@ -653,7 +899,7 @@ struct FlickKeyView: View {
                 // ガイド文字は「隠す」のではなく「作らない」(2686)。以前は .opacity(0) で
                 // 隠していたため、非表示のキーでも4方向ぶんの Text が常時生成され、
                 // SwiftUI の AttributeGraph(実機実測 7.9MB、PropertyList.Tracker 1446件)を
-                // 押し上げていた。押下中(isTouching)も非表示なので同じ条件で分岐する
+                // 押し上げていた。押下中(showsPressedLook)も非表示なので同じ条件で分岐する
                 if showsDirectionalHintTexts {
                     directionalHints
                 }
@@ -733,12 +979,19 @@ struct FlickKeyView: View {
         // キー枠の測定(横長の長押しパネルを画面端で寄せる計算に使う)。以前は GeometryReader+preference で、
         // キーごとに背景のビュー・preference の受け渡し・変更通知が AttributeGraph に常駐していた。
         // onGeometryChange は値が変わったときだけ呼ばれる軽い仕組み(3480。実機メモリグラフで SwiftUI 内部が約 2MB)
-        .onGeometryChange(for: CGRect.self) { proxy in
-            proxy.frame(in: .global)
+        // 枠といっしょにキーの字(生タッチの鍵)も測る(3943): 枠が同じで字だけが変わるキー(最下段の修飾キー、修飾で行が
+        // 替わるかなキー)でも、生タッチ側の登録を今の字に付け替える
+        .onGeometryChange(for: RawPressHighlight.Entry.self) { proxy in
+            RawPressHighlight.Entry(keyID: rawLongPressKeyID, frame: proxy.frame(in: .global))
         } action: { newValue in
-            keyFrameInGlobal = newValue
+            RawPressHighlight.register(newValue, replacingFrame: keyFrameInGlobal)
+            keyFrameInGlobal = newValue.frame
             if isRawLongPressDriven {
-                RawTouchLongPress.register(keyID: rawLongPressKeyID, frame: newValue)
+                RawTouchLongPress.register(
+                    keyID: newValue.keyID,
+                    frame: newValue.frame,
+                    flickCancel: rawLongPressFlickCancel
+                )
             }
         }
         .modifier(RawLongPressReceiver(enabled: isRawLongPressDriven, handler: handleRawLongPress))
@@ -749,6 +1002,7 @@ struct FlickKeyView: View {
         }
         .onDisappear {
             finalizeTouchInteractionState()
+            RawPressHighlight.unregister(RawPressHighlight.Entry(keyID: rawLongPressKeyID, frame: keyFrameInGlobal))
             if isRawLongPressDriven {
                 RawTouchLongPress.unregister(keyID: rawLongPressKeyID, frame: keyFrameInGlobal)
             }
@@ -871,9 +1125,22 @@ struct FlickKeyView: View {
         .allowsHitTesting(false)
     }
 
+    // 押している間の見た目(緑の地・白い字)を描くか。SwiftUI のジェスチャーが届く前でも、生タッチが触れた瞬間に
+    // 印を立てたら描く(RawPressHighlight 3943)。押していないときは自分の枠を読まない(body の描き直しを増やさない)
+    private var showsPressedLook: Bool {
+        if isTouching {
+            return true
+        }
+        let pressedFrames = RawPressHighlight.state(for: rawLongPressKeyID).pressedFrames
+        guard !pressedFrames.isEmpty else {
+            return false
+        }
+        return pressedFrames.contains(keyFrameInGlobal)
+    }
+
     // 4方向ガイドを描くか(旧 .opacity 条件と同値)
     private var showsDirectionalHintTexts: Bool {
-        !isTouching
+        !showsPressedLook
             && showsGuideText
             && showsDirectionalHints
             && effectiveFlickGuideDisplayMode == .fourDirections
@@ -881,7 +1148,7 @@ struct FlickKeyView: View {
 
     // 下段まとめガイドを描くか(旧 .opacity 条件と同値)
     private var showsDownDirectionalHintTexts: Bool {
-        !isTouching && showsGuideText && effectiveFlickGuideDisplayMode == .down
+        !showsPressedLook && showsGuideText && effectiveFlickGuideDisplayMode == .down
     }
 
     private var downDirectionalHints: some View {
@@ -1119,6 +1386,15 @@ struct FlickKeyView: View {
                     if isRawLongPressDriven {
                         RawTouchLongPress.yield(toKeyID: rawLongPressKeyID)
                     }
+                    let gestureStartPoint = CGPoint(
+                        x: keyFrameInGlobal.minX + value.startLocation.x,
+                        y: keyFrameInGlobal.minY + value.startLocation.y
+                    )
+                    RawPressHighlight.yield(
+                        toKeyID: rawLongPressKeyID,
+                        frame: keyFrameInGlobal,
+                        startPoint: gestureStartPoint
+                    )
                     // 調査用ログ(長押しパネルの遅れ 3507): 接触の時刻と届いた時刻(差が配送遅れ)。接触開始の処理
                     // (onTouchStateChanged 等)より前に取り、OS の配送と自前の処理を切り分ける(3511)。
                     // 自前の処理の時間は「接触処理」として別に出す
@@ -1189,9 +1465,12 @@ struct FlickKeyView: View {
                 activeDirection = effectiveResolvedDirection
 
                 if effectiveResolvedDirection != .milieu,
-                    (onLongPress != nil && longPressCandidates.isEmpty) || longPressCandidateAxis == .vertical {
+                    (onLongPress != nil && longPressCandidates.isEmpty)
+                        || longPressCandidateAxis == .vertical
+                        || (onLongPress == nil && !longPressCandidates.isEmpty) {
                     // Do not let long-press override a deliberate directional flick.
-                    // 面選択のパレット(縦)のキーも同じ: 右フリックの途中で盤を出さない(3618)
+                    // 面選択のパレット(縦)のキーも同じ: 右フリックの途中で盤を出さない(3618)。
+                    // 横並びの候補と上フリックの両方を持つ記号キーも同じ(3951)
                     cancelLongPressTimer()
                 }
 
@@ -1360,9 +1639,24 @@ struct FlickKeyView: View {
     // 盤を出したまま何も選ばずに離したとき、これ以内なら「ただのタップ」とみなす(3174)
     static let paletteTapReleaseMaxMs = 400
 
-    // 生タッチ駆動の長押し(RawTouchLongPress 3516)の対象: アクサン候補を持ちフリックの効かないラテン文字キー
+    // 生タッチ駆動の長押し(RawTouchLongPress 3516)の対象: 横並びの候補の盤を持つキー。ラテン文字の QWERTY/AZERTY の
+    // アクサン候補のキーと、数字 clavier の記号キー(3950)。3950 まではフリックの効かないキーだけだったが、数字 clavier の
+    // / . - は候補と上フリックの両方を持つ(3951)。フリックを持つキーは、盤を出す前に指が動いたら長押しを取りやめる
+    // (登録の flickCancel)
     private var isRawLongPressDriven: Bool {
-        !allowsDirectionalFlick && !longPressCandidates.isEmpty && longPressCandidateAxis == .horizontal && onLongPress == nil
+        !longPressCandidates.isEmpty && longPressCandidateAxis == .horizontal && onLongPress == nil
+    }
+
+    // 生タッチ側が長押しを取りやめる向き: このキーで字が割り当てられたフリックの向き。フリックの効かないキーは nil
+    private var rawLongPressFlickCancel: RawTouchLongPress.FlickCancel? {
+        guard allowsDirectionalFlick else {
+            return nil
+        }
+        let directions = [FlickDirection.haut, .droite, .bas, .gauche].filter { !kana.output(for: $0).isEmpty }
+        guard !directions.isEmpty else {
+            return nil
+        }
+        return RawTouchLongPress.FlickCancel(threshold: directionalFlickThreshold, directions: Set(directions))
     }
 
     private var rawLongPressKeyID: String {
@@ -1378,7 +1672,8 @@ struct FlickKeyView: View {
         let localX = event.globalX - keyFrameInGlobal.minX
         switch event.kind {
         case .activate:
-            guard !longPressIsActive, !didTriggerLongPressAction else {
+            // SwiftUI のジェスチャーが先に届いてフリックの向きが付いていたら、盤を出さない(3951。フリックを持つ記号キー)
+            guard !longPressIsActive, !didTriggerLongPressAction, activeDirection == .milieu else {
                 return
             }
             cancelLongPressTimer()
@@ -1423,7 +1718,7 @@ struct FlickKeyView: View {
             }
             finalizeTouchInteractionState()
         case .press:
-            // 触れた瞬間の合図は削除キー(ActionKeyButton)向け。アクサン候補のキーには来ない
+            // 触れた瞬間の合図は削除キー(ActionKeyButton)向け。候補の盤を持つキーには来ない
             break
         }
     }
@@ -1471,8 +1766,9 @@ struct FlickKeyView: View {
             guard !longPressIsActive else {
                 return
             }
-            // 面選択のパレット(縦)のキーで既に指が動いている(右フリックの途中)なら盤を出さない(3618)
-            if longPressCandidateAxis == .vertical, activeDirection != .milieu {
+            // 既に指が動いている(フリックの途中)なら盤を出さない。面選択のパレット(縦)のキー(3618)と、候補と上フリックの
+            // 両方を持つ記号キー(3951)。フリックの効かないキーは向きが付かないので、ここでは止まらない
+            if activeDirection != .milieu {
                 return
             }
 

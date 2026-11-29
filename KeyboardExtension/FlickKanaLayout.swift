@@ -332,6 +332,55 @@ enum FlickKanaLayout {
         return latinLongPressCandidateMap[first] ?? []
     }
 
+    // ラテン文字の QWERTY/AZERTY と数字 clavier にある記号キー @ / . - の上フリック(3951。割り当てはユーザ指定)。
+    // ほかの記号は空
+    static func typewriterSymbolUpFlick(for center: String) -> String {
+        typewriterSymbolUpFlickMap[center] ?? ""
+    }
+
+    private static let typewriterSymbolUpFlickMap: [String: String] = [
+        "@": "?",
+        "/": "&",
+        ".": ",",
+        "-": "+"
+    ]
+
+    // 上の記号キーの字。上は物理的な上(フリック方向の流儀で並べ替えない)
+    static func typewriterSymbolKey(_ symbol: String) -> FlickKanaSet {
+        FlickKanaSet(
+            label: symbol,
+            center: symbol,
+            up: typewriterSymbolUpFlick(for: symbol),
+            right: "",
+            down: "",
+            left: "",
+            usesProfileDependentGuideOrder: false
+        )
+    }
+
+    // 数字 clavier 配列の記号キーを長押ししたときの候補(3950。Apple のキーボードと同じく、近い記号を上に並べる)。
+    // 先頭は元の記号。割り当てはユーザ指定
+    static func clavierLongPressCandidates(for center: String) -> [String] {
+        clavierLongPressCandidateMap[center] ?? []
+    }
+
+    private static let clavierLongPressCandidateMap: [String: [String]] = [
+        // 2 段め(シフトなし)
+        "$": ["$", "€", "¥", "₽", "₩", "£"],
+        "%": ["%", "‰"],
+        "&": ["&", "§"],
+        "=": ["=", "≈", "≠"],
+        // アクション行(シフトなし)
+        "/": ["/", "\\"],
+        ".": [".", "…"],
+        "-": ["-", "–", "—", "•"],
+        // 2 段め(シフト中)
+        "!": ["!", "¡"],
+        "?": ["?", "¿"],
+        "'": ["'", "`", "‘", "’"],
+        "\"": ["\"", "«", "»", "„", "“"]
+    ]
+
     private static let dakutenMap: [Character: Character] = [
         "か": "が", "き": "ぎ", "く": "ぐ", "け": "げ", "こ": "ご",
         "さ": "ざ", "し": "じ", "す": "ず", "せ": "ぜ", "そ": "ぞ",

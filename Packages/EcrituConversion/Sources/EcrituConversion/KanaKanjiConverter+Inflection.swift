@@ -95,6 +95,12 @@ extension KanaKanjiConverter {
                 // 従来位置(other側)のまま既存規則に委ねる
                 preferredDerived.append(contentsOf: items.filter { $0 != reading })
                 otherDerived.append(contentsOf: items.filter { $0 == reading })
+            } else if KanaKanjiConverter.inflectionFamilyLeadPreferenceByReadingPrefix[baseReading].map({ reading.hasPrefix($0) }) == true,
+                let lead = items.first(where: { $0 != reading }) {
+                // 族の先頭の表記だけを前に出す(行きたくない)。残り(逝き/往き/去き)は元の位置のままにして、
+                // 別の族の常用の表記(生きたくない)を 2 番めに残す(定数コメント参照。3957)
+                preferredDerived.append(lead)
+                otherDerived.append(contentsOf: items.filter { $0 != lead })
             } else if isRareBaseReading {
                 rareBaseDerived.append(contentsOf: items)
             } else {
