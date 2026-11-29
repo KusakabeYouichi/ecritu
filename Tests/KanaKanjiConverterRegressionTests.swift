@@ -34244,4 +34244,21 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3958(ユーザ指定): しないでおく が しないで置く だった(て/で の直後の 補助動詞 おく の減点が辞書形の 置く に掛かっていなかった。
+    // 全かなの結果も捨てられていた)
+    func testAuxiliaryOkuAfterNegativeTe3958() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("しないでおく", "しないでおく"), ("たべないでおく", "食べないでおく"), ("いわないでおく", "言わないでおく"),
+            ("しておく", "しておく"),
+            // 置く のまま
+            ("ほんをおく", "本を置く"), ("にもつをへやにおく", "荷物を部屋に置く"), ("ここにおいておく", "ここに置いておく"),
+            ("あさおきておく", "朝起きておく"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }

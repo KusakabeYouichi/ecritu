@@ -5365,7 +5365,11 @@ extension KanaKanjiConverter {
                         if !node.isKanaIdentity,
                             let head = node.surface.first,
                             prevNode.surface.hasSuffix("て") || prevNode.surface.hasSuffix("で"),
-                            (node.isInflectionDerived
+                            // 辞書形の 置く も、て の直後と ないで の直後は同じ(しないでおく が しないで置く だった。活用派生の 置いて/置き しか
+                            // 見ていなかった。3958)。格助詞の で の直後(両手で置く)は本動詞なので広げない
+                            ((node.isInflectionDerived
+                                || (node.isDictionaryFormPredicate
+                                    && (prevNode.surface.hasSuffix("て") || prevNode.surface.hasSuffix("ないで"))))
                                 && (Self.multiClauseOkuKanjiHeads.contains(head)
                                     // 起きなさい(〜て起きなさい は まれ。覚えて起きなさい。3812、ユーザ指摘)。寝て起きたら は触らない
                                     || (head == "起" && node.reading.hasSuffix("なさい")))
@@ -7189,6 +7193,12 @@ extension KanaKanjiConverter {
                 // 助詞の後ろの たく(これをたく=炊く)は元のまま
                 if node.start > 0, node.surfaceID == Self.multiClauseTaiContinuativeSurfaceID,
                     let before = prefixReadingByStart[node.start].last, Self.multiClausePpanashiPrevTailCharacters.contains(before) {
+                    continue
+                }
+                // て/で の直後の おく(補助動詞 ておく)はかなが正書で、seed の おく(置く が先頭)とは別の使い方なので非正書と見なさない
+                // (しないでおく が全かなとして捨てられ、しないで置く が先頭だった。3958)
+                if node.start > 0, Self.multiClauseOkuAuxiliaryKanaEchoReadings.contains(node.reading),
+                    let before = prefixReadingByStart[node.start].last, before == "て" || before == "で" {
                     continue
                 }
                 // seed 宣言のある読みは人手の並びが正。かなが先頭でなければ非正書(ちかく=近く が先頭)。
