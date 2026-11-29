@@ -887,6 +887,15 @@ extension KanaKanjiConverter {
                     }
                 }
 
+                // なか+が は 中、後ろが間柄の述語(いい/悪い/深まる)のときだけ 仲(定数コメント参照。3952)。
+                // 文頭か の の直後の なか だけ(よなか/いなか/やまなか の中の なか に掛けると 夜中が怖い が 四中が怖い になった)
+                if segmentReading == "なか", end < n, chars[end] == "が", start == 0 || chars[start - 1] == "の" {
+                    let rest = Self.spanString(chars, (end + 1)..<n)
+                    let isRelationship = Self.multiClauseNakaRelationshipPredicatePrefixes.contains(where: { rest.hasPrefix($0) })
+                    seedOrderNounNodeBonuses[spanKeyByStart[start][end] + (isRelationship ? "-仲" : "-中"), default: 0]
+                        += Self.multiClauseNakaBeforeGaBonus
+                }
+
                 // 目的語+助詞+同音動詞の連語(責任を取る/頭角を現す 等。表と方針は +ObjectVerbCollocations.swift。3774)。
                 // 名詞の表記は縛らず、動詞側の表記選好だけを記録する。同じ動詞位置に複数の名詞区間が掛かるときは
                 // 先に処理される長い名詞(年間に 対 間に)と、上の個別指定の連語を優先する(既に記録があれば触らない)。
