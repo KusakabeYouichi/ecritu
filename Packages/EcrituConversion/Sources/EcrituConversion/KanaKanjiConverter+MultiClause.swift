@@ -888,12 +888,31 @@ extension KanaKanjiConverter {
                 }
 
                 // なか+が は 中、後ろが間柄の述語(いい/悪い/深まる)のときだけ 仲(定数コメント参照。3952)。
-                // 文頭か の の直後の なか だけ(よなか/いなか/やまなか の中の なか に掛けると 夜中が怖い が 四中が怖い になった)
-                if segmentReading == "なか", end < n, chars[end] == "が", start == 0 || chars[start - 1] == "の" {
-                    let rest = Self.spanString(chars, (end + 1)..<n)
-                    let isRelationship = Self.multiClauseNakaRelationshipPredicatePrefixes.contains(where: { rest.hasPrefix($0) })
-                    seedOrderNounNodeBonuses[spanKeyByStart[start][end] + (isRelationship ? "-仲" : "-中"), default: 0]
-                        += Self.multiClauseNakaBeforeGaBonus
+                // 文頭か の/は の直後の なか だけ(よなか/いなか/やまなか の中の なか に掛けると 夜中が怖い が 四中が怖い になった)。
+                // は の直後(へやはなかがくらい)と、は/も/を が続く形(なかはくらい/なかをみる/ふたりのなかはいい)は 3953 で足した。
+                // 場所・入れ物+の+なか は、後ろが いい/悪い でも 中(いえのなかがいい)
+                if segmentReading == "なか", end < n, start == 0 || chars[start - 1] == "の" || chars[start - 1] == "は" {
+                    let particle = chars[end]
+                    if particle == "が" || particle == "は" || particle == "も" || particle == "を" {
+                        let rest = Self.spanString(chars, (end + 1)..<n)
+                        let predicatePrefixes = particle == "を"
+                            ? Self.multiClauseNakaRelationshipObjectVerbPrefixes
+                            : Self.multiClauseNakaRelationshipPredicatePrefixes
+                        var isRelationship = predicatePrefixes.contains(where: { rest.hasPrefix($0) })
+                        if isRelationship, start >= 2, chars[start - 1] == "の" {
+                            let before = Self.spanString(chars, 0..<(start - 1))
+                            if Self.multiClauseNakaContainerReadingSuffixes.contains(where: { before.hasSuffix($0) }) {
+                                isRelationship = false
+                            }
+                        }
+                        let bonus = isRelationship || particle == "が"
+                            ? Self.multiClauseNakaBeforeGaBonus
+                            : Self.multiClauseNakaBeforeOtherParticleBonus
+                        // も は 仲 の向きだけ(中 に足すと なかもみたい が 中+揉みたい になった)
+                        if isRelationship || particle != "も" {
+                            seedOrderNounNodeBonuses[spanKeyByStart[start][end] + (isRelationship ? "-仲" : "-中"), default: 0] += bonus
+                        }
+                    }
                 }
 
                 // か が前に無い 否(いな)+か は減点する(定数コメント参照。3953)
