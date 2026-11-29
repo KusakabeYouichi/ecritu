@@ -33914,4 +33914,19 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(leadingCandidates3879("かくしたくない").first, "隠したくない")
     }
 
+    // 3954(ユーザ指定): なかもくらい が 仲も暗い、なかもみたい が 仲も見たい だった。中+も の連接を上げる(中 のノードに足すと 中+揉みたい)
+    func testNakaBeforeMo3954() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("なかもくらい", "中も暗い"), ("なかもみたい", "中も見たい"), ("こうじちゅうもはいれる", "工事中も入れる"),
+            // 仲、なか で始まる名前、ちゅうも で始まる語
+            ("なかもいい", "仲もいい"), ("ふたりのなかもいい", "2人の仲もいい"), ("なかもとさん", "中本さん"), ("なかもりさん", "中森さん"),
+            ("なかもずえき", "中百舌鳥駅"), ("ちゅうもんする", "注文する"), ("いちにちじゅうもんくをいう", "1日中文句をいう"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }
