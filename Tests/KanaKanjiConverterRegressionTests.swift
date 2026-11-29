@@ -33719,4 +33719,13 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3952(ユーザ指定): おーるどふぁっしょんど で オールド・ファッションド、オールドファッションド の順に出す(カクテルの名前。vin に登録)
+    func testOldFashionedCocktail3952() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(Array(leadingCandidates3879("おーるどふぁっしょんど").prefix(2)), ["オールド・ファッションド", "オールドファッションド"])
+        XCTAssertEqual(leadingCandidates3879("おーるどふぁっしょんどをのむ").first, "オールド・ファッションドを飲む")
+        XCTAssertEqual(leadingCandidates3879("おーるどふぁっしょん").first, "オールドファッション")
+    }
+
 }

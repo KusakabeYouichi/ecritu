@@ -8906,6 +8906,8 @@
 	<dict><key>phrase</key><string>オーセンティック・カクテル</string><key>shortcut</key><string>おーせんてぃっくかくてる</string></dict>
 	<dict><key>phrase</key><string>ウオッカ・マティーニ</string><key>shortcut</key><string>うおっかまてぃーに</string></dict>
 	<dict><key>phrase</key><string>モヒート</string><key>shortcut</key><string>もひーと</string></dict>
+	<dict><key>phrase</key><string>オールド・ファッションド</string><key>shortcut</key><string>おーるどふぁっしょんど</string></dict>
+	<dict><key>phrase</key><string>オールドファッションド</string><key>shortcut</key><string>おーるどふぁっしょんど</string></dict>
 	<dict><key>phrase</key><string>Kir</string><key>shortcut</key><string>きーる</string></dict>
 	<dict><key>phrase</key><string>Salty Dog</string><key>shortcut</key><string>そるてぃどっぐ</string></dict>
 	<dict><key>phrase</key><string>Sangria</string><key>shortcut</key><string>さんぐりあ</string></dict>
