@@ -1311,6 +1311,13 @@ extension KanaKanjiConverter {
                             }
                         }
                     }
+                    // 〜出る の裸の連用形(抜き出/突き出)は減点する(定数コメント参照。3958)。辞書にある語(申し出/届け出)は対象外
+                    if len >= 3, segmentReading.hasSuffix("で") {
+                        for surface in inflected where surface.hasSuffix("出") && costMap[surface] == nil {
+                            seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                                -= Self.multiClauseBareDeruContinuativePenalty
+                        }
+                    }
                     // のす+たい は を の後ろか文頭だけ(彼+伸したくない)。漢字の派生ノードを減点する(定数コメント参照。3953)。
                     // かな(の+したくない と同じ字面)は減点しない
                     if start > 0, chars[start - 1] != "を",

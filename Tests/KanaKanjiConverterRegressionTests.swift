@@ -34185,4 +34185,22 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3958(ユーザ指定): じょうだんはぬきで が 上段は抜き出 だった。〜出る の裸の連用形(抜き出)を下げ、は+抜き を上げ、
+    // じょうだん+は+抜き は 冗談 にする。わさびはぬきで/あいさつはぬきにして(挨拶歯抜きにして だった)も
+    func testNukiAfterWa3958() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("じょうだんはぬきで", "冗談は抜きで"), ("じょうだんはぬきにして", "冗談は抜きにして"), ("わさびはぬきで", "ワサビは抜きで"),
+            ("さとうはぬきで", "砂糖は抜きで"), ("それはぬきで", "それは抜きで"), ("あいさつはぬきにして", "挨拶は抜きにして"),
+            // 上段、歯抜き、〜出る の名詞と活用形はそのまま
+            ("じょうだんのわざ", "上段の技"), ("じょうだんにかまえる", "上段に構える"), ("はぬき", "歯抜き"), ("はぬきのこども", "歯抜きの子供"),
+            ("もうしで", "申し出"), ("もうしでをうける", "申し出を受ける"), ("つきでた", "突き出た"), ("ぬきでる", "抜き出る"),
+            ("てつきで", "手付きで"), ("みぎむきで", "右向きで"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }
