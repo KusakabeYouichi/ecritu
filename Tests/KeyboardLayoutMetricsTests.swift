@@ -409,6 +409,71 @@ extension KeyboardLayoutMetricsTests {
         XCTAssertEqual(events.map(\.kind), [.activate, .end])
     }
 
+    // 3950: 数字 clavier の記号キー(長押しの候補つき・フリック不可)を本物の FlickKeyView で描く。生タッチの長押しで盤が
+    // 開き、動かさずに離すと元の記号、右端まで滑らせて離すと最後の候補が確定する(SwiftUI のジェスチャーは届いていない)
+    @MainActor
+    func testClavierSymbolKeyCommitsLongPressCandidateFromRawTouch() {
+        RawTouchLongPress.resetForTesting()
+        RawPressHighlight.resetForTesting()
+        defer {
+            RawTouchLongPress.resetForTesting()
+            RawPressHighlight.resetForTesting()
+        }
+        let candidates = FlickKanaLayout.clavierLongPressCandidates(for: "$")
+        XCTAssertEqual(candidates.count, 6)
+        var committed: [String] = []
+        let size = CGSize(width: 393, height: 200)
+        let key = FlickKeyView(
+            kana: FlickKanaSet(label: "$", center: "$", up: "", right: "", down: "", left: ""),
+            onCommit: { committed.append($0) },
+            longPressCandidates: candidates,
+            allowsDirectionalFlick: false
+        )
+            .frame(width: 36, height: 46)
+            .frame(width: size.width, height: size.height)
+        let host = UIHostingController(rootView: key)
+        host.safeAreaRegions = []
+        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        func settle(_ seconds: TimeInterval) {
+            host.view.setNeedsLayout()
+            host.view.layoutIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(seconds))
+        }
+        settle(0.15)
+        XCTAssertEqual(RawTouchLongPress.registeredKeyCount, 1, "長押しの候補つき・フリック不可のキーは生タッチ駆動で登録される")
+
+        // キーはウインドウの中央
+        let center = CGPoint(x: size.width / 2, y: size.height / 2)
+        let finger = NSObject()
+        let touch = ObjectIdentifier(finger)
+
+        // 短いタップでは盤が開かず、生タッチ側は確定しない(確定は SwiftUI のジェスチャーの仕事)
+        RawTouchLongPress.touchBegan(id: touch, at: center)
+        RawTouchLongPress.touchEnded(id: touch, at: center, cancelled: false)
+        settle(0.1)
+        XCTAssertEqual(committed, [])
+
+        // 長押しして、動かさずに離す → 元の記号
+        RawTouchLongPress.touchBegan(id: touch, at: center)
+        settle(RawTouchLongPress.delay + 0.2)
+        RawTouchLongPress.touchEnded(id: touch, at: center, cancelled: false)
+        settle(0.1)
+        XCTAssertEqual(committed, ["$"])
+
+        // 長押しして、右端まで滑らせて離す → 最後の候補
+        RawTouchLongPress.touchBegan(id: touch, at: center)
+        settle(RawTouchLongPress.delay + 0.2)
+        let farRight = CGPoint(x: size.width - 4, y: center.y)
+        RawTouchLongPress.touchMoved(id: touch, to: farRight)
+        settle(0.05)
+        RawTouchLongPress.touchEnded(id: touch, at: farRight, cancelled: false)
+        settle(0.1)
+        XCTAssertEqual(committed, ["$", "£"])
+    }
+
     @MainActor
     func testRawTouchLongPressDoesNotActivateForShortTapOrOutsideKeys() {
         RawTouchLongPress.resetForTesting()

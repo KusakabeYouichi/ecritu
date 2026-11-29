@@ -332,6 +332,29 @@ enum FlickKanaLayout {
         return latinLongPressCandidateMap[first] ?? []
     }
 
+    // 数字 clavier 配列の記号キーを長押ししたときの候補(3950。Apple のキーボードと同じく、近い記号を上に並べる)。
+    // 先頭は元の記号。割り当てはユーザ指定
+    static func clavierLongPressCandidates(for center: String) -> [String] {
+        clavierLongPressCandidateMap[center] ?? []
+    }
+
+    private static let clavierLongPressCandidateMap: [String: [String]] = [
+        // 2 段め(シフトなし)
+        "$": ["$", "€", "¥", "₽", "₩", "£"],
+        "%": ["%", "‰"],
+        "&": ["&", "§"],
+        "=": ["=", "≈", "≠"],
+        // アクション行(シフトなし)
+        "/": ["/", "\\"],
+        ".": [".", "…"],
+        "-": ["-", "–", "—", "•"],
+        // 2 段め(シフト中)
+        "!": ["!", "¡"],
+        "?": ["?", "¿"],
+        "'": ["'", "`", "‘", "’"],
+        "\"": ["\"", "«", "»", "„", "“"]
+    ]
+
     private static let dakutenMap: [Character: Character] = [
         "か": "が", "き": "ぎ", "く": "ぐ", "け": "げ", "こ": "ご",
         "さ": "ざ", "し": "じ", "す": "ず", "せ": "ぜ", "そ": "ぞ",

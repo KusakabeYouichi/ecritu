@@ -1260,6 +1260,31 @@ struct KeyboardRootView: View {
         return symbols[index]
     }
 
+    // clavier のアクション行の記号キー(3950)。長押しの候補(/ . -)を出せるよう、段のキーと同じ部品(FlickKeyView)で描く。
+    // 3949 までは ActionKeyButton で、長押しの盤を持てなかった。字の大きさ・太さ・地の色は同じ。押している間は
+    // 段のキーと同じ緑になる。候補の無い記号(@、シフト中の ・ 〜 … ±)も、同じ行で見た目が割れないよう同じ部品にする
+    func clavierInlineSymbolKey(at index: Int, height: CGFloat, layerIndex: Int) -> some View {
+        let symbol = clavierInlineSymbol(at: index)
+        let kana = FlickKanaSet(label: symbol, center: symbol, up: "", right: "", down: "", left: "")
+        return FlickKeyView(
+            kana: kana,
+            onCommit: commitText,
+            mainLabelFontSize: clavierInlineSymbolFontSize(for: symbol),
+            mainLabelFontWeight: .semibold,
+            showsDirectionalHints: false,
+            longPressCandidates: longPressCandidates(for: kana),
+            allowsDirectionalFlick: false,
+            onTouchStateChanged: { isTouching in
+                updateActiveLayer(isTouching, layerIndex: layerIndex)
+            }
+        )
+            .frame(width: portraitLatinInlineActionSymbolKeyWidth, height: height)
+            // シフトで記号が替わったら別のキーとして作り直す。同じキーのまま字だけ替えると、長押しの候補を持つ記号(/)から
+            // 持たない記号(〜)へ替わったときに、生タッチ側の / の登録(RawTouchLongPress)が外れずに残る
+            // (登録を外すのは、候補を持つキーが消えるときだけ)。段のキーは字が id なので、もともと作り直される
+            .id(symbol)
+    }
+
     var usesWideLeftModeSwitchButtons: Bool {
         if isLandscapeLayout {
             return true

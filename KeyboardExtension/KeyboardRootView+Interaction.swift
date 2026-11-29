@@ -457,17 +457,33 @@ extension KeyboardRootView {
     }
 
     func longPressCandidates(for kana: FlickKanaSet) -> [String] {
-        guard inputMode == .latin else {
+        Self.longPressCandidates(
+            center: kana.center,
+            inputMode: inputMode,
+            latinLayoutMode: latinLayoutMode,
+            numberLayoutMode: effectiveNumberLayoutMode,
+            isShifted: latinShiftState != .off
+        )
+    }
+
+    // 長押しで出す候補。ラテン文字の QWERTY/AZERTY はアクサン付き文字(シフト中は大文字)。
+    // 数字の clavier は近い記号(3950)。シフト中の面の記号はそのまま引き、大文字にはしない
+    static func longPressCandidates(
+        center: String,
+        inputMode: KeyboardInputMode,
+        latinLayoutMode: LatinLayoutMode,
+        numberLayoutMode: NumberLayoutMode,
+        isShifted: Bool
+    ) -> [String] {
+        switch inputMode {
+        case .latin:
+            let candidates = FlickKanaLayout.latinLongPressCandidates(for: center, layoutMode: latinLayoutMode)
+            return isShifted ? candidates.map(uppercasedLongPressCandidate) : candidates
+        case .number:
+            return numberLayoutMode == .clavier ? FlickKanaLayout.clavierLongPressCandidates(for: center) : []
+        case .kana, .emoji, .formattedNumber:
             return []
         }
-
-        let candidates = FlickKanaLayout.latinLongPressCandidates(for: kana.center, layoutMode: latinLayoutMode)
-
-        guard latinShiftState != .off else {
-            return candidates
-        }
-
-        return candidates.map(uppercasedLongPressCandidate)
     }
 
     func longPressCandidatePanelPlacement(forRowIndex rowIndex: Int) -> LongPressCandidatePanelPlacement {
@@ -480,7 +496,7 @@ extension KeyboardRootView {
         return .above
     }
 
-    func uppercasedLongPressCandidate(_ candidate: String) -> String {
+    static func uppercasedLongPressCandidate(_ candidate: String) -> String {
         if candidate == "ß" {
             return "ẞ"
         }
@@ -489,6 +505,12 @@ extension KeyboardRootView {
     }
 
     func allowsDirectionalFlick(for kana: FlickKanaSet) -> Bool {
+        // 数字 clavier の、長押しの候補を持つ記号キー(3950)。clavier のキーはフリックを持たない。フリック不可にすると
+        // 長押しが生タッチ駆動(RawTouchLongPress)になり、システム操作の門番に握られる下の段でも 0.35 秒で盤が出る
+        if inputMode == .number, !longPressCandidates(for: kana).isEmpty {
+            return false
+        }
+
         guard inputMode == .latin,
                 latinLayoutMode != .flick,
                 isLatinAlphabetKey(kana.center) else {

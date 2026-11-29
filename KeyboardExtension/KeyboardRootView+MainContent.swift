@@ -192,13 +192,7 @@ extension KeyboardRootView {
                     // delete 自体は行3 右端に配置済み。AZERTY 行末の `@` と同じスロットには
                     // clavier の最初の記号(`@`/shift時 `・`)を置き、space 位置を AZERTY と
                     // 揃える。フォントサイズは記号ごと(clavierInlineSymbolFontSize)。
-                    ActionKeyButton(
-                        title: clavierInlineSymbol(at: 0),
-                        fontSize: clavierInlineSymbolFontSize(for: clavierInlineSymbol(at: 0)),
-                        fixedWidth: portraitLatinInlineActionSymbolKeyWidth,
-                        action: { commitText(clavierInlineSymbol(at: 0)) }
-                    )
-                        .frame(height: unifiedActionRowHeight)
+                    clavierInlineSymbolKey(at: 0, height: unifiedActionRowHeight, layerIndex: rows.count)
                 } else {
                     deleteActionKey(fixedWidth: bottomActionRowDeleteKeyWidth)
                         .frame(height: unifiedActionRowHeight)
@@ -211,13 +205,7 @@ extension KeyboardRootView {
                     )
                 } else if usesPortraitClavierInlineDeleteLayout {
                     // AZERTY の space-left 位置(`/`)に clavier の2番目の記号を置く。
-                    ActionKeyButton(
-                        title: clavierInlineSymbol(at: 1),
-                        fontSize: clavierInlineSymbolFontSize(for: clavierInlineSymbol(at: 1)),
-                        fixedWidth: portraitLatinInlineActionSymbolKeyWidth,
-                        action: { commitText(clavierInlineSymbol(at: 1)) }
-                    )
-                        .frame(height: unifiedActionRowHeight)
+                    clavierInlineSymbolKey(at: 1, height: unifiedActionRowHeight, layerIndex: rows.count)
                 }
 
                 spaceKeyButton(fixedWidth: nil, keyHeight: unifiedActionRowHeight)
@@ -232,13 +220,7 @@ extension KeyboardRootView {
                 } else if usesPortraitClavierInlineDeleteLayout {
                     // AZERTY の space-right 位置(`.`/`-`)に clavier の3,4番目の記号を置く。
                     ForEach([2, 3], id: \.self) { index in
-                        ActionKeyButton(
-                            title: clavierInlineSymbol(at: index),
-                            fontSize: clavierInlineSymbolFontSize(for: clavierInlineSymbol(at: index)),
-                            fixedWidth: portraitLatinInlineActionSymbolKeyWidth,
-                            action: { commitText(clavierInlineSymbol(at: index)) }
-                        )
-                            .frame(height: unifiedActionRowHeight)
+                        clavierInlineSymbolKey(at: index, height: unifiedActionRowHeight, layerIndex: rows.count)
                     }
                 }
 
