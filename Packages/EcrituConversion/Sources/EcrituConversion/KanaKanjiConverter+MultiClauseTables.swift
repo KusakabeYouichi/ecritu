@@ -1542,6 +1542,16 @@ extension KanaKanjiConverter {
         "はない", "はなかっ", "はなく", "もない", "もなかっ", "もなく",
     ]
     static let multiClauseShitakuBeforeTaiTailPenalty = 2000
+    // 終助詞の かも の直後に漢字の内容語が続く並びの減点(いかもぜんぶ が 衣+かも+全部 だった。名詞+かも は 1200 で立ち、
+    // 以下+も+全部 に 1410 勝っていた。ユーザ報告 3954)。かも は節の終わり(かも/かもね/かもしれない)に来る。
+    // かも知れない/かも分からない は漢字でも続くので読みの頭で外す
+    static let multiClauseKamoBeforeContentWordPenalty = 2000
+    static let multiClauseKamoFollowerReadingPrefixes: [String] = ["しれ", "しん", "しら", "わか"]
+    // 文頭の いか+も は 以下(単文節の いかも は 以下も が先頭なのに、後ろに語が続くと イカも〜 になる。以下 は読み別の値 7303 に
+    // 床上げされ、文頭の イカ 7023 に 312 負ける。3954)。も の前だけ(いかがすき/いかをいためる の イカ は変えない)。
+    // いかもたべる は連語表の イカ+も+食べる で出す
+    static let multiClauseSentenceInitialIkaBeforeMoBonus = 800
+    static let multiClauseKamoReadingID = MultiClauseSymbols.id("かも")
     // その分/この分(ぶん)の直後の形容動詞・形容詞(その分楽だよね/その分安い)。LM は 分→楽 の観測が無く 楽 の unigram(5449)で、
     // その+文楽(6831)+だよね に 900 差で負けて そのぶんらくだよね が その文楽だよね だった(3726、ユーザ報告)。
     // 幅は 1700〜2020 の間: になる/です は直前の語を見ない定額なので 楽 が 文楽 より安くなるまで(1700 超)要り、

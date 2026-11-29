@@ -930,6 +930,12 @@ extension KanaKanjiConverter {
                     }
                 }
 
+                // 文頭の いか+も は 以下(定数コメント参照。3954)
+                if segmentReading == "いか", start == 0, end < n, chars[end] == "も" {
+                    seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-以下", default: 0]
+                        += Self.multiClauseSentenceInitialIkaBeforeMoBonus
+                }
+
                 // 目的語+助詞+同音動詞の連語(責任を取る/頭角を現す 等。表と方針は +ObjectVerbCollocations.swift。3774)。
                 // 名詞の表記は縛らず、動詞側の表記選好だけを記録する。同じ動詞位置に複数の名詞区間が掛かるときは
                 // 先に処理される長い名詞(年間に 対 間に)と、上の個別指定の連語を優先する(既に記録があれば触らない)。
@@ -5668,6 +5674,12 @@ extension KanaKanjiConverter {
                                 where: { prefixReadingByStart[prevNode.start].hasSuffix($0) }),
                             !node.isKanaIdentity {
                             cost += Self.multiClauseFinalParticleBeforeContentWordPenalty
+                        }
+                        // 終助詞 かも+漢字の内容語 は語の切り違い(衣+かも+全部。定数コメント参照。3954)
+                        if prevNode.isKanaIdentity, prevNode.readingID == Self.multiClauseKamoReadingID,
+                            !node.isKanaIdentity, containsKanji(node.surface),
+                            !Self.multiClauseKamoFollowerReadingPrefixes.contains(where: { node.reading.hasPrefix($0) }) {
+                            cost += Self.multiClauseKamoBeforeContentWordPenalty
                         }
                         // 文頭の だ+漢字名詞 は非文(定数コメント参照。2910)
                         if prevNode.start == 0, prevNode.surfaceID == SID.だ, prevNode.readingID == SID.だ,
