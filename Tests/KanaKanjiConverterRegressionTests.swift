@@ -34110,4 +34110,17 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3956(ユーザ指定): さとうぬきで が 砂糖抜き出 だった(抜き出る の連用形に 197 負け)。抜き+で を上げる
+    func testNukiDe3956() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("さとうぬきで", "砂糖抜きで"), ("わさびぬきで", "山葵抜きで"), ("ぬきでる", "抜き出る"), ("てぬきで", "手抜きで"),
+            ("いきぬきで", "息抜きで"), ("ぬきでた", "抜き出た"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }
