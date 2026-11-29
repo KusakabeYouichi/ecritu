@@ -1548,6 +1548,13 @@ extension KanaKanjiConverter {
         "はない", "はなかっ", "はなく", "もない", "もなかっ", "もなく",
     ]
     static let multiClauseShitakuBeforeTaiTailPenalty = 2000
+    // した の直後が形式名詞(したこと/したもの/したとき)のとき、した は する の過去で、下/舌 ではない(かれのしたこと が 彼の下こと
+    // だった。の→下 が安く、の+し+た+こと に 269 勝っていた。机の下に/橋の下を は後ろが助詞なので変わらない。ユーザ報告 3954)
+    static let multiClauseShitaBeforeFormalNounPenalty = 1500
+    static let multiClauseShitaFormalNounPrefixes: [String] = [
+        "こと", "もの", "とき", "ところ", "あと", "ため", "わけ", "はず", "つもり", "まま", "とおり", "ほう", "けっか", "ばあい", "ひと",
+    ]
+    static let multiClauseShitaNounSurfaces: [String] = ["下", "舌"]
     // 終助詞の かも の直後に漢字の内容語が続く並びの減点(いかもぜんぶ が 衣+かも+全部 だった。名詞+かも は 1200 で立ち、
     // 以下+も+全部 に 1410 勝っていた。ユーザ報告 3954)。かも は節の終わり(かも/かもね/かもしれない)に来る。
     // かも知れない/かも分からない は漢字でも続くので読みの頭で外す

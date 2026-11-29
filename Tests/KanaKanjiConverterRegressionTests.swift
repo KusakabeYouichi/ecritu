@@ -33943,4 +33943,20 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3954(ユーザ指定): かれのしたこと が 彼の下こと だった(の→下 が安い)。した+形式名詞 の した は する の過去
+    func testShitaBeforeFormalNoun3954() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("かれのしたこと", "彼のしたこと"), ("かれのしたことはただしい", "彼のしたことは正しい"),
+            ("じぶんのしたことをはんせいする", "自分のしたことを反省する"), ("したこと", "したこと"),
+            // 下 のまま
+            ("つくえのしたにある", "机の下にある"), ("はしのしたをとおる", "橋の下を通る"), ("めのしたのくま", "目の下のくま"),
+            ("きのしたのひと", "木下の人"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }

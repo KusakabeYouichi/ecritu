@@ -936,6 +936,17 @@ extension KanaKanjiConverter {
                         += Self.multiClauseSentenceInitialIkaBeforeMoBonus
                 }
 
+                // した の直後が形式名詞(したこと/したとき)のとき、下/舌 を減点する(定数コメント参照。3954)
+                if segmentReading == "した", end < n {
+                    let rest = Self.spanString(chars, end..<n)
+                    if Self.multiClauseShitaFormalNounPrefixes.contains(where: { rest.hasPrefix($0) }) {
+                        for surface in Self.multiClauseShitaNounSurfaces {
+                            seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                                -= Self.multiClauseShitaBeforeFormalNounPenalty
+                        }
+                    }
+                }
+
                 // 目的語+助詞+同音動詞の連語(責任を取る/頭角を現す 等。表と方針は +ObjectVerbCollocations.swift。3774)。
                 // 名詞の表記は縛らず、動詞側の表記選好だけを記録する。同じ動詞位置に複数の名詞区間が掛かるときは
                 // 先に処理される長い名詞(年間に 対 間に)と、上の個別指定の連語を優先する(既に記録があれば触らない)。
