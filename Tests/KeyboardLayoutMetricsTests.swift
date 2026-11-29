@@ -652,6 +652,58 @@ extension KeyboardLayoutMetricsTests {
         XCTAssertEqual(RawPressHighlight.state(for: "ま").pressedFrames, [])
     }
 
+    // 3944: 調査用の集計(RawPressHighlightProbe)。SwiftUI のジェスチャーが届いたキーごとに、開始位置の近い生タッチと
+    // 突き合わせて数える。出すのは回数と時間だけで、接触 1 回ごとの行(打った順)は出さない
+    @MainActor
+    func testRawPressHighlightProbeAggregatesPerKeyWithoutPerTouchLines() {
+        _ = RawPressHighlightProbe.takeSummaryLines()
+        defer { _ = RawPressHighlightProbe.takeSummaryLines() }
+        let ya = CGRect(x: 100, y: 200, width: 64, height: 47)
+        let ra = CGRect(x: 170, y: 200, width: 64, height: 47)
+
+        // 同じキー: 生タッチ 20ms、body 30ms、次の run loop 40ms、SwiftUI 760ms
+        for index in 0..<5 {
+            let touchedAt = TimeInterval(100 + index)
+            let point = CGPoint(x: 130, y: 220)
+            RawPressHighlightProbe.rawBegan(at: point, touchTimestamp: touchedAt, now: touchedAt + 0.02, hitFrames: [ya])
+            XCTAssertEqual(RawPressHighlightProbe.bodyShowedPressed(frame: ya, now: touchedAt + 0.03), touchedAt)
+            XCTAssertNil(RawPressHighlightProbe.bodyShowedPressed(frame: ya, now: touchedAt + 0.5), "接触ごとに最初の 1 回だけ")
+            RawPressHighlightProbe.nextTurn(touchTimestamp: touchedAt, now: touchedAt + 0.04)
+            RawPressHighlightProbe.gestureArrived(
+                frame: ya, startPoint: CGPoint(x: 132, y: 221), gestureTime: touchedAt, now: touchedAt + 0.76)
+        }
+        // 生タッチは隣のキーに印を立てた/どのキーにも入らなかった/生タッチが無い
+        RawPressHighlightProbe.rawBegan(at: CGPoint(x: 168, y: 220), touchTimestamp: 200, now: 200.01, hitFrames: [ya])
+        RawPressHighlightProbe.gestureArrived(frame: ra, startPoint: CGPoint(x: 169, y: 220), gestureTime: 200, now: 200.1)
+        RawPressHighlightProbe.rawBegan(at: CGPoint(x: 200, y: 198), touchTimestamp: 201, now: 201.01, hitFrames: [])
+        RawPressHighlightProbe.gestureArrived(frame: ra, startPoint: CGPoint(x: 200, y: 198), gestureTime: 201, now: 201.1)
+        RawPressHighlightProbe.gestureArrived(frame: ra, startPoint: CGPoint(x: 220, y: 230), gestureTime: 202, now: 202.1)
+
+        let yaBucket = RawPressHighlightProbe.buckets[RawPressHighlightProbe.bucketKey(for: ya)]
+        XCTAssertEqual(yaBucket?.gestures, 5)
+        XCTAssertEqual(yaBucket?.rawSameKey, 5)
+        XCTAssertEqual(yaBucket?.rawDelay.text, "平均20/最大20ms(5回)")
+        XCTAssertEqual(yaBucket?.bodyDelay.text, "平均30/最大30ms(5回)")
+        XCTAssertEqual(yaBucket?.nextTurnDelay.text, "平均40/最大40ms(5回)")
+        XCTAssertEqual(yaBucket?.gestureDelay.text, "平均760/最大760ms(5回)")
+        let raBucket = RawPressHighlightProbe.buckets[RawPressHighlightProbe.bucketKey(for: ra)]
+        XCTAssertEqual(raBucket?.gestures, 3)
+        XCTAssertEqual(raBucket?.rawOtherKey, 1)
+        XCTAssertEqual(raBucket?.rawNoKey, 1)
+        XCTAssertEqual(raBucket?.rawUnseen, 1)
+        XCTAssertEqual(raBucket?.bodyDelay.text, "-", "同じキーに印が立たなかった接触は描画の時間を数えない")
+
+        // 回数の少ないキーは出さない。出すのはキーごとに 1 行で、流したら空になる
+        let lines = RawPressHighlightProbe.takeSummaryLines()
+        XCTAssertEqual(lines.count, 1)
+        XCTAssertEqual(
+            lines.first,
+            "枠100,200 回数=5 同じキー=5 別のキー=0 枠外=0 生タッチなし=0 生=平均20/最大20ms(5回)"
+                + " 描=平均30/最大30ms(5回) 次周=平均40/最大40ms(5回) SwiftUI=平均760/最大760ms(5回)"
+        )
+        XCTAssertEqual(RawPressHighlightProbe.takeSummaryLines(), [])
+    }
+
     // 3943: 本物の FlickKeyView を描いて色で確かめる。生タッチが触れた瞬間に緑になり(SwiftUI のジェスチャーは届いて
     // いない)、離すと戻る。同じビューのまま字だけが変わったあとも緑になる(登録が今の字に付け替わる)
     @MainActor
