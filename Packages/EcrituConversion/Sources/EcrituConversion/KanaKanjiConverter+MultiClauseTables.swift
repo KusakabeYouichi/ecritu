@@ -1565,6 +1565,14 @@ extension KanaKanjiConverter {
     // いかもたべる は連語表の イカ+も+食べる で出す
     static let multiClauseSentenceInitialIkaBeforeMoBonus = 800
     static let multiClauseKamoReadingID = MultiClauseSymbols.id("かも")
+    // 追加語彙の語(sacoche の店名 なか川、床 1500)と同じ区間に立つ名字(中川)は、敬称の前(なかがわさんにあう)と、
+    // 一人称+は の後ろの名乗り(わたしはなかがわです)で上げる(私はなか川です/なか川さんに会う だった。は→中川 と なか川 の差 3819 を
+    // 越える幅。ユーザ報告 3954)。店の話(なかがわにいく/きょうのひるはなかがわです)は変えない。
+    // 追加語彙の語が漢字だけの表記(登録した名字 仲河)のときは対象外(登録語を負けさせない)
+    static let multiClauseSurnameOverCuratedHomophoneBonus = 4500
+    static let multiClauseFirstPersonTopicReadings: [String] = ["わたしは", "わたくしは", "ぼくは", "おれは", "あたしは"]
+    // 名乗りの尾。だ は読みの終わりだけ(だいすき/だけ に当てない)
+    static let multiClauseSelfIntroductionTailPrefixes: [String] = ["です", "といいます", "ともうします"]
     // その分/この分(ぶん)の直後の形容動詞・形容詞(その分楽だよね/その分安い)。LM は 分→楽 の観測が無く 楽 の unigram(5449)で、
     // その+文楽(6831)+だよね に 900 差で負けて そのぶんらくだよね が その文楽だよね だった(3726、ユーザ報告)。
     // 幅は 1700〜2020 の間: になる/です は直前の語を見ない定額なので 楽 が 文楽 より安くなるまで(1700 超)要り、

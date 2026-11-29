@@ -33975,4 +33975,20 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3954(ユーザ指定): わたしはなかがわです が 私はなか川です だった(sacoche の店名 なか川 が名字の 中川 より安い)。
+    // 敬称の前と、一人称+は の後ろの名乗りでは名字を上げる。店の話は変えない
+    func testSurnameOverCuratedShopName3954() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("わたしはなかがわです", "私は中川です"), ("ぼくはなかがわといいます", "僕は中川といいます"), ("なかがわさんにあう", "中川さんに会う"),
+            ("なかがわさん", "中川さん"),
+            // 店
+            ("なかがわにいく", "なか川に行く"), ("きょうのひるはなかがわです", "今日の昼はなか川です"), ("なかがわです", "なか川です"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }

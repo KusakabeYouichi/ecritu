@@ -2469,6 +2469,26 @@ extension KanaKanjiConverter {
                 }
             }
         }
+        // 追加語彙の語(店名の なか川)と同じ区間に立つ名字(中川)は、人を指す文脈で上げる(定数コメント参照。3954)
+        do {
+            // 漢字だけの表記(登録した名字)は除く。かな・ラテン文字が混ざる表記(なか川)だけを店名などと見る
+            let curatedNonPersonSpans = Set(nodes.filter { node in
+                node.isCurated && !node.isKanaIdentity && personNameKindByNodeKey[node.key] == nil
+                    && !node.surface.allSatisfy { containsKanji(String($0)) }
+            }.map(\.spanKey))
+            if !curatedNonPersonSpans.isEmpty {
+                for node in nodes where personNameKindByNodeKey[node.key] == "姓" && !node.isKanaIdentity
+                    && curatedNonPersonSpans.contains(node.spanKey) && node.end < n {
+                    let rest = Self.spanString(chars, node.end..<n)
+                    let beforeHonorific = Self.multiClausePersonNameHonorificReadings.contains(where: { rest.hasPrefix($0) })
+                    let selfIntroduction = (rest == "だ" || Self.multiClauseSelfIntroductionTailPrefixes.contains(where: { rest.hasPrefix($0) }))
+                        && Self.multiClauseFirstPersonTopicReadings.contains(where: { prefixReadingByStart[node.start].hasSuffix($0) })
+                    if beforeHonorific || selfIntroduction {
+                        seedOrderNounNodeBonuses[node.key, default: 0] += Self.multiClauseSurnameOverCuratedHomophoneBonus
+                    }
+                }
+            }
+        }
         // ほとんど使わない形容詞の活用(酸く/酸かった)を下げる(定数コメント参照。3653)
         for node in nodes where node.isInflectionDerived && node.surface.first == "酸"
             && Self.multiClauseRareAdjectiveInflectionPrefixes.contains(where: { node.surface.hasPrefix($0) }) {
