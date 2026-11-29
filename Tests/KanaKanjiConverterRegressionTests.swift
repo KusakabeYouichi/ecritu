@@ -34136,4 +34136,28 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3957(ユーザ指定): やりたくないよ/やりたくないけど/やりたくもない も、語幹が候補キャッシュにあるかどうかで単文節の先頭が
+    // 入れ替わっていた(3956 は ない/なかった で終わる形だけ)。否定の形の後ろに短い語が付く形と たく+は/も+ない にも広げる
+    func testKanaLeadingNegativeWithTailDoesNotDependOnStemCache3957() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for reading in ["やりたくないよ", "やりたくないけど", "やりたくないです", "やりたくなかったよ", "やめたくないよ", "やりたくもない", "やりたくはない"] {
+            converter.invalidateCandidateCache()
+            let cold = converter.candidates(for: reading, limit: 12, systemCandidateMode: .surface)
+            XCTAssertEqual(cold.first, reading, "cold \(reading): \(cold.prefix(4))")
+            converter.invalidateCandidateCache()
+            for length in 2..<reading.count {
+                _ = converter.candidates(for: String(reading.prefix(length)), limit: 12, systemCandidateMode: .surface)
+            }
+            let warm = converter.candidates(for: reading, limit: 12, systemCandidateMode: .surface)
+            XCTAssertEqual(warm.first, reading, "warm \(reading): \(warm.prefix(4))")
+        }
+        converter.invalidateCandidateCache()
+        // seed がかな先頭でない用言はそのまま
+        XCTAssertEqual(converter.candidates(for: "かきたくないよ", limit: 12, systemCandidateMode: .surface).first, "書きたくないよ")
+        // 否定と同じ形の名詞+助詞(以内に)と、の が続く形(居ないのかな。testRegression3730To3735)は対象外
+        XCTAssertEqual(leadingCandidates3879("いないに").first, "以内に")
+        XCTAssertEqual(converter.candidates(for: "いないのかな", limit: 12, systemCandidateMode: .surface).first, "居ないのかな")
+    }
+
 }

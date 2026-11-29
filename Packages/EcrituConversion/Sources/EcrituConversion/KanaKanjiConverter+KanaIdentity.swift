@@ -72,6 +72,27 @@ extension KanaKanjiConverter {
         return false
     }
 
+    // 否定の形(〜ない/〜なかった、後ろに終助詞などの決まった語が付いてもよい。たく+は/も+ない も)で、基底の読みが seed で
+    // かな先頭の用言か(やりたくない/やりたくないよ/やりたくもない→やる)。単文節の最終整列でかなを先頭に置く判定に使う(3956、3957)。
+    // 後ろの語は表で限る(いないに/いないで=以内に/以内で のような、否定と同じ形の名詞+助詞を巻き込まない)
+    func negativeFormBaseHasKanaLeadingSeed(_ normalized: String) -> Bool {
+        for negative in ["なかった", "ない"] {
+            guard let range = normalized.range(of: negative, options: .backwards),
+                CandidateScore.kanaLeadingNegativeTails.contains(String(normalized[range.upperBound...])) else {
+                continue
+            }
+            var core = String(normalized[..<range.upperBound])
+            // 末尾の たく+は/も+ない(なかった)だけ たく+ない に直して脱活用する
+            for particle in ["は", "も"] where core.hasSuffix("たく" + particle + negative) {
+                core = String(core.dropLast(negative.count + 1)) + negative
+            }
+            if inflectionBaseHasKanaLeadingSeed(core) {
+                return true
+            }
+        }
+        return false
+    }
+
     public func shouldKeepKanaIdentityLeading(for reading: String) -> Bool {
         let normalized = KanaTextNormalizer.normalizedReading(reading)
         guard !normalized.isEmpty else {

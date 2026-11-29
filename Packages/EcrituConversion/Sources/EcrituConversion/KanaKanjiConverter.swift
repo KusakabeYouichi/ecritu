@@ -312,7 +312,10 @@ public final class KanaKanjiConverter {
         static let quickPostfix = bfsPostfix    // postfix(語幹キャッシュ利用)
         // かな先頭の用言の活用形で、かなを先頭に置く点差の上限(同じ経路の候補は並び順で 1〜2 点ずつ下がる。経路の違いは 40 点以上。3956)
         static let kanaLeadingNearTieMargin = 8
-        static let kanaLeadingNearTieSuffixes: [String] = ["ない", "なかった"]
+        // 否定の形の後ろに付いてよい語(空=否定で終わる形)。の/に/で は入れない(以内の/以内に/以内で)
+        static let kanaLeadingNegativeTails: Set<String> = [
+            "", "よ", "ね", "な", "わ", "ぞ", "よね", "けど", "から", "し", "です", "ですよ", "ですね", "って", "んだ", "んです", "かな", "かも",
+        ]
         static let nounKanjiAffix = 1000        // 名詞+漢字接辞(課/可/別 等)
         static let inflection = 980             // 活用形派生
         // 五段の裸の連用形(複合動詞 誘い出し/思い出し)への加点。点数は経路ごとに加算されるため、
@@ -1638,14 +1641,14 @@ public final class KanaKanjiConverter {
         // 基底の seed がかな先頭の用言(やる/やめる)の否定の形(やりたくない/やりたくなかった)は、かなが先頭と僅差(同じ経路の中の
         // 並び順の刻み)なら先頭に置く。語幹(やりたく)が候補キャッシュにあるかどうかで合成の経路が変わり、やりたくない の先頭が
         // やりたくない(2520)と 演りたくない(2519。かなは 2516 で 3 番め)で入れ替わっていた(実機では打つ速さで変わる。3956、ユーザ指定)。
-        // 入れ替わりを確認した ない/なかった で終わる読みに限る(やり/なり/でき のような短い活用形には広げない)。
+        // 入れ替わりを確認した否定の形に限る(やり/なり/でき のような短い活用形には広げない)。ない/なかった の後ろに終助詞などが付く形
+        // (やりたくないよ/やりたくないけど)と、たく+は/も+ない(やりたくもない)も同じ入れ替わりがあった(3957)。
         // 判定は診断用の根拠ラベルでなく、読みから直接見る
         if keepsKanaLeading,
-            CandidateScore.kanaLeadingNearTieSuffixes.contains(where: { context.reading.hasSuffix($0) }),
             let kanaIndex = sortedCandidates.firstIndex(of: context.reading), kanaIndex > 0,
             let top = sortedCandidates.first,
             scores[top, default: 0] - scores[context.reading, default: 0] <= CandidateScore.kanaLeadingNearTieMargin,
-            inflectionBaseHasKanaLeadingSeed(KanaTextNormalizer.normalizedReading(context.reading)) {
+            negativeFormBaseHasKanaLeadingSeed(KanaTextNormalizer.normalizedReading(context.reading)) {
             sortedCandidates.remove(at: kanaIndex)
             sortedCandidates.insert(context.reading, at: 0)
         }
