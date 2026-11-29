@@ -1168,6 +1168,19 @@ extension KanaKanjiConverter {
                     }
                 }
 
+                // 語の直後の にほん+を+(本に掛かる動詞)は に+本+を(机に本を置く)。日本 のノードを減点する(定数コメント参照。3959)。
+                // 上の seed 順の加点(にほん は 日本 に代入で 800)の後ろに置く(前に置くと代入で消える)
+                if segmentReading == "にほん", start > 0, end < n, chars[end] == "を",
+                    !Self.multiClauseParticleCharactersBeforeNihon.contains(chars[start - 1]) {
+                    let rest = Self.spanString(chars, (end + 1)..<n)
+                    if Self.multiClauseBookObjectVerbExactReadings.contains(rest)
+                        || Self.multiClauseBookObjectVerbPrefixes.contains(where: { rest.hasPrefix($0) }) {
+                        // 2本/二本 は下げない(ビールにほんをおく=ビール2本を置く のような数え方がある)
+                        seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-日本", default: 0]
+                            -= Self.multiClauseNihonBeforeBookVerbPenalty
+                    }
+                }
+
                 // 文の中の候補の順を表で決める読み(定数コメント参照。3787)。ノードがどの経路で立っても効くよう、区間に対して付ける
                 if len >= 4, let order = Self.multiClauseSentenceOrderBonusesByReading[segmentReading] {
                     for (surface, bonus) in order {
