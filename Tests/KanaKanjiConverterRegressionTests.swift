@@ -34094,4 +34094,20 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(leadingCandidates3879("なにもやりたくない").first, "何もやりたくない")
     }
 
+    // 3956(ユーザ指定): それはなしで が それ話で、さとうさんはなしで が 佐藤さん話で だった。指示語と敬称の直後の 話+で も下げる
+    func testPronounThenWaNashi3956() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("それはなしで", "それは無しで"), ("これはなしで", "これは無しで"), ("さとうさんはなしで", "佐藤さんは無しで"),
+            ("たなかくんはなしで", "田中くんは無しで"),
+            // 話 のまま
+            ("そのはなしで", "その話で"), ("このはなしではない", "この話ではない"), ("きょうはなした", "今日話した"),
+            ("きょうはなして", "今日話して"), ("さとうさんとはなしできる", "佐藤さんと話しできる"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }

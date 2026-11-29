@@ -5723,9 +5723,13 @@ extension KanaKanjiConverter {
                             cost += Self.multiClauseFinalParticleBeforeContentWordPenalty
                         }
                         // 漢字の名詞の直後の 話(はなし)+で は は+無し+で の取り違え(定数コメント参照。3955)
-                        if node.end < n, chars[node.end] == "で", node.surface == "話" || node.surface == "話し", node.reading == "はなし",
-                            !prevNode.isKanaIdentity, !prevNode.isInflectionDerived, !prevNode.isDictionaryFormPredicate,
-                            Self.isAllKanjiSurface(prevNode.surface) {
+                        // 指示語(それ/これ)と敬称(さん/くん)の直後も同じ(それはなしで が それ話で、さとうさんはなしで が 佐藤さん話で だった。3956)
+                        // で+き(話できる)は助詞の で ではないので外す
+                        if node.end < n, chars[node.end] == "で", !(node.end + 1 < n && chars[node.end + 1] == "き"),
+                            node.surface == "話" || node.surface == "話し", node.reading == "はなし",
+                            (!prevNode.isKanaIdentity && !prevNode.isInflectionDerived && !prevNode.isDictionaryFormPredicate
+                                && Self.isAllKanjiSurface(prevNode.surface))
+                                || Self.multiClauseNounLikeKanaSurfacesBeforeHanashi.contains(prevNode.surface) {
                             cost += Self.multiClauseHanashiDirectlyAfterNounPenalty
                         }
                         // 終助詞 かも+漢字の内容語 は語の切り違い(衣+かも+全部。定数コメント参照。3954)

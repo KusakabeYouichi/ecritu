@@ -3792,6 +3792,8 @@ extension KanaKanjiConverter {
     // 2076 勝つ。ユーザ指定 3955)。名詞+話 の複合は連濁して ばなし(昔話/世間話/土産話)で 1 語になる。で が続く形だけ
     // (全然話にならない/今日話がある/直接話をする の 話 は変えない)。かなの語・連体詞・述語の後ろ(その話で/聞いた話で/という話で)も対象外
     static let multiClauseHanashiDirectlyAfterNounPenalty = 2500
+    // 上の減点を、かなの指示語と敬称の直後にも掛ける(それ話で/佐藤さん話で。3956)。その/この は連体詞(その話で)なので入れない
+    static let multiClauseNounLikeKanaSurfacesBeforeHanashi: Set<String> = ["それ", "これ", "あれ", "さん", "くん", "ちゃん", "さま"]
     // 助動詞 たい の連用形のかな(全かなの結果を残す判定で使う。適用箇所のコメント参照。3955)
     static let multiClauseTaiContinuativeSurfaceID = MultiClauseSymbols.id("たく")
     // 読みが助詞と同じかなで始まる和語の 〜す の動詞の頭(話す/離す/放す/外す/戻す/催す/通す/灯す/濁す。主なもの)。
