@@ -33706,4 +33706,17 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3952(ユーザ報告): ななころびやおき が 七頃ビヤ沖 だった(句として辞書に無く、八起き という語も無い)。語彙に登録
+    func testNanakorobiYaokiIsRegistered3952() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("ななころびやおき", "七転び八起き"), ("ななころびやおきのせいしん", "七転び八起きの精神"), ("じんせいはななころびやおきだ", "人生は七転び八起きだ"),
+            ("ななころび", "七転び"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }
