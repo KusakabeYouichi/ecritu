@@ -33863,7 +33863,7 @@ extension KanaKanjiConverterRegressionTests {
             XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
         }
         XCTAssertTrue(leadingCandidates3879("はやくしたい").contains("破約したい"))
-        // はやくしたくない は 破約したくない が先頭のまま(同じ値の派生どうしで並びが変わらない)。早くしたくない は 2 番めに並ぶ
+        // はやくしたくない の先頭は 3954 で seed に載せて 早くしたくない にした(testHayakuShitakunaiOrder3954)
         XCTAssertTrue(leadingCandidates3879("はやくしたくない").prefix(2).contains("早くしたくない"))
     }
 
@@ -33903,6 +33903,15 @@ extension KanaKanjiConverterRegressionTests {
             let list = leadingCandidates3879(reading)
             XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
         }
+    }
+
+    // 3954(ユーザ指定): はやくしたくない は 破約したくない が先頭だった(はやくしたい は 早くしたい が先頭)。seed で はやく と同じ順に
+    func testHayakuShitakunaiOrder3954() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(Array(leadingCandidates3879("はやくしたくない").prefix(3)), ["早くしたくない", "速くしたくない", "破約したくない"])
+        XCTAssertEqual(leadingCandidates3879("やすくしたくない").first, "安くしたくない")
+        XCTAssertEqual(leadingCandidates3879("かくしたくない").first, "隠したくない")
     }
 
 }
