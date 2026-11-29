@@ -34326,4 +34326,38 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3960(ユーザ指定): ははにほんをよむ が 母日本を読む、かばんにほんをいれる が 鞄二本を入れる だった。助詞と同じかなで終わる語
+    // (母/兄)の直後も対象にし、数の 2本/二本 は本にしか掛からない動詞の前と入れ物の語の直後で下げる
+    func testNiHonWoAfterKinAndContainer3960() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("ははにほんをよむ", "母に本を読む"), ("ちちにほんをわたす", "父に本を渡す"), ("あににほんをかす", "兄に本を貸す"),
+            ("かばんにほんをいれる", "かばんに本を入れる"),
+            // 日本 のまま
+            ("かれはにほんをよむ", "彼は日本を読む"), ("にほんをよむ", "日本を読む"), ("しゅしょうにほんをほうもん", "首相日本を訪問"),
+            ("ちずににほんをのせる", "地図に日本を載せる"), ("つくえにほんをおく", "机に本を置く"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
+    // 3960(ユーザ指定): みないでおいた が 見ないで置いた、しないでおいた が し凪いでおいた だった(おいた は seed 順で 置いた に
+    // 加点があり、かなは素通りのノードで高い)。て/ないで の直後の 補助動詞 おく はかなにする
+    func testAuxiliaryOitaAfterTeAndNaide3960() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("みないでおいた", "見ないでおいた"), ("いわないでおいた", "言わないでおいた"), ("しないでおいた", "しないでおいた"),
+            ("たべないでおいた", "食べないでおいた"), ("そのままにしておいた", "そのままにしておいた"), ("しないでおいて", "しないでおいて"),
+            // 置いた/起きている のまま
+            ("つくえにおいた", "机に置いた"), ("ここでおいた", "ここで置いた"), ("ねないでおきている", "寝ないで起きている"),
+            ("かっておいた", "買っておいた"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }

@@ -1170,14 +1170,29 @@ extension KanaKanjiConverter {
 
                 // 語の直後の にほん+を+(本に掛かる動詞)は に+本+を(机に本を置く)。日本 のノードを減点する(定数コメント参照。3959)。
                 // 上の seed 順の加点(にほん は 日本 に代入で 800)の後ろに置く(前に置くと代入で消える)
-                if segmentReading == "にほん", start > 0, end < n, chars[end] == "を",
-                    !Self.multiClauseParticleCharactersBeforeNihon.contains(chars[start - 1]) {
-                    let rest = Self.spanString(chars, (end + 1)..<n)
-                    if Self.multiClauseBookObjectVerbExactReadings.contains(rest)
-                        || Self.multiClauseBookObjectVerbPrefixes.contains(where: { rest.hasPrefix($0) }) {
-                        // 2本/二本 は下げない(ビールにほんをおく=ビール2本を置く のような数え方がある)
-                        seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-日本", default: 0]
-                            -= Self.multiClauseNihonBeforeBookVerbPenalty
+                // 数の 2本/二本(と 二+本 の 2 語の経路の 二)は、本にしか掛からない動詞(読む/広げる)の前か、入れ物・置き場所の語の直後
+                // (かばんにほんをいれる)のときだけ下げる(ビールにほんをおく=ビール2本を置く のような数え方は変えない。3960)
+                if segmentReading == "にほん" || segmentReading == "に", start > 0, start + 3 < n,
+                    chars[start] == "に", chars[start + 1] == "ほ", chars[start + 2] == "ん", chars[start + 3] == "を" {
+                    let before = prefixReadingByStart[start]
+                    // 直前の 1 字が助詞のときは対象外。その字で終わる語(母/兄)の直後は対象(ははにほんをよむ が 母日本を読む だった)
+                    let afterParticle = Self.multiClauseParticleCharactersBeforeNihon.contains(chars[start - 1])
+                        && !Self.multiClauseNounReadingsEndingInParticleKana.contains(where: { before.hasSuffix($0) })
+                    let rest = Self.spanString(chars, (start + 4)..<n)
+                    let bookOnly = Self.multiClauseBookOnlyVerbPrefixes.contains(where: { rest.hasPrefix($0) })
+                    let placement = Self.multiClauseBookObjectVerbExactReadings.contains(rest)
+                        || Self.multiClauseBookObjectVerbPrefixes.contains(where: { rest.hasPrefix($0) })
+                    if !afterParticle, bookOnly || placement {
+                        if segmentReading == "にほん" {
+                            seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-日本", default: 0]
+                                -= Self.multiClauseNihonBeforeBookVerbPenalty
+                        }
+                        if bookOnly || Self.multiClauseBookContainerReadingSuffixes.contains(where: { before.hasSuffix($0) }) {
+                            for surface in segmentReading == "にほん" ? ["2本", "二本"] : ["2", "二"] {
+                                seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                                    -= Self.multiClauseNihonBeforeBookVerbPenalty
+                            }
+                        }
                     }
                 }
 
@@ -1378,11 +1393,22 @@ extension KanaKanjiConverter {
                     // (しないでおいて が しないで置いて だった。し+ない+で の 3 語の経路では、助詞 で の直後の 置いて が派生の定額で
                     // かなの おいて より安い。3959)。読みが おく の活用に決まる形だけ(定数コメント参照。起きて/怒られた/送った/
                     // 行なわれた は対象外)
-                    if start > 0, prefixReadingByStart[start].hasSuffix("ないで"),
+                    // て の直後も同じ(そのままにしておいた が そのままにして置いた だった。DP 側の減点 2500 が seed 順の加点 3000 に
+                    // 負けていた。3960)。で だけの直後(ここで置いた)は格助詞なので対象外。て は して の て に限る(おい+て+おく の
+                    // て に掛けると ここにおいておく が全部かなになり、ここに置いておく が先頭から落ちた)
+                    if start > 0, prefixReadingByStart[start].hasSuffix("ないで") || prefixReadingByStart[start].hasSuffix("して"),
                         segmentReading == "おく" || Self.multiClauseOkuAuxiliaryFormReadingPrefixes.contains(where: { segmentReading.hasPrefix($0) }) {
+                        // seed 順で 置いた に付いた加点(おいた 3000)も打ち消す(みないでおいた が 見ないで置いた のままだった。3960)
+                        let seedBonus = Self.multiClauseSeedOrderNounBonusesByReading[segmentReading] ?? 0
                         for surface in inflected where surface != segmentReading {
                             seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
-                                -= Self.multiClauseOkuAuxiliaryKanjiPenalty
+                                -= Self.multiClauseOkuAuxiliaryKanjiPenalty + seedBonus
+                        }
+                        // かなが辞書の語としても立つ読み(おいた)は、派生のかなノードが先着の辞書語に吸われて未知語の値(8700)に
+                        // なり、漢字に届かない。助詞の直後の派生の値(5000)まで下げる(3960)
+                        if costMap[segmentReading] != nil {
+                            seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + segmentReading, default: 0]
+                                += Self.multiClauseOkuAuxiliaryKanaAfterNaideBonus
                         }
                     }
                     // 〜出る の裸の連用形(抜き出/突き出)は減点する(定数コメント参照。3958)。辞書にある語(申し出/届け出)は対象外
@@ -7263,6 +7289,17 @@ extension KanaKanjiConverter {
             // 先頭に出ていた。提示層は「かな先頭の維持」しかしないため、エンジンが
             // かなを返さないと漢字が先頭のままになる
             && !shouldKeepKanaIdentityLeading(for: normalized)
+            // て/で の直後の 補助動詞 おく のかな(しないでおいた)を選んだ全かなは、かなが正書。おいた のかなは辞書語でなく
+            // 素通りのノードで立つので、上の「全ノードが辞書語」の免除に入らず、しないでおいた が捨てられて しないで尾板 が
+            // 先頭になった(3960)
+            && !pathIndices.contains(where: { index in
+                let node = nodes[index]
+                // 手前が ないで/して のときだけ(ここに+おい+て+おく の全かなまで残すと ここに置いておく が先頭から落ちた)
+                guard node.start > 0, node.isKanaIdentity,
+                    Self.multiClauseOkuAuxiliaryKanaEchoReadings.contains(node.reading) else { return false }
+                let before = prefixReadingByStart[node.start]
+                return before.hasSuffix("ないで") || before.hasSuffix("して")
+            })
             // 動詞の辞書形+かなの まい(あるまいし/するまい)を選んだ全かなは、かなが正書(うどんじゃあるまいし が捨てられ、
             // 饂飩じゃあるまいし が先頭になる。3851、ユーザ指定)
             && !pathIndices.indices.contains(where: { position in
