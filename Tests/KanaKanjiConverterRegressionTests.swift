@@ -34069,4 +34069,29 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3956(ユーザ指定): やりたくない の先頭が、語幹(やりたく)が候補キャッシュにあるかどうかで やりたくない/演りたくない と入れ替わっていた
+    // (実機では打つ速さで変わる)。基底の seed がかな先頭の用言の活用形は、僅差ならかなを先頭に置く
+    func testKanaLeadingDoesNotDependOnStemCache3956() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for reading in ["やりたくない", "やりたくなかった", "やめたくない", "やめたくなかった"] {
+            // 語幹がキャッシュに無い状態
+            converter.invalidateCandidateCache()
+            let cold = converter.candidates(for: reading, limit: 12, systemCandidateMode: .surface)
+            XCTAssertEqual(cold.first, reading, "cold \(reading): \(cold.prefix(4))")
+            // 語幹を先に変換した状態(逐次入力)
+            converter.invalidateCandidateCache()
+            for length in 2..<reading.count {
+                _ = converter.candidates(for: String(reading.prefix(length)), limit: 12, systemCandidateMode: .surface)
+            }
+            let warm = converter.candidates(for: reading, limit: 12, systemCandidateMode: .surface)
+            XCTAssertEqual(warm.first, reading, "warm \(reading): \(warm.prefix(4))")
+        }
+        converter.invalidateCandidateCache()
+        // seed がかな先頭でない用言はそのまま
+        XCTAssertEqual(leadingCandidates3879("かきたくない").first, "書きたくない")
+        XCTAssertEqual(leadingCandidates3879("よみたくない").first, "読みたくない")
+        XCTAssertEqual(leadingCandidates3879("なにもやりたくない").first, "何もやりたくない")
+    }
+
 }
