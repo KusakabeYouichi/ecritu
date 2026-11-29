@@ -1072,6 +1072,7 @@
 	        <dict><key>phrase</key><string>タニタ</string><key>shortcut</key><string>たにた</string></dict><!-- 単独でもない!! -->
 	        <dict><key>phrase</key><string>TANITA</string><key>shortcut</key><string>たにた</string></dict><!-- 単独でもない!! -->
 	        <dict><key>phrase</key><string>ウリハムシ</string><key>shortcut</key><string>うりはむし</string></dict><!-- 単独でもない!! -->
+	        <dict><key>phrase</key><string>ウリミバエ</string><key>shortcut</key><string>うりみばえ</string></dict><!-- 辞書に無く、うりみばえ が 売り見栄え だった(ミバエ は辞書にある。ユーザ指定 3959) -->
 	        <dict><key>phrase</key><string>Buy&amp;Ship</string><key>shortcut</key><string>ばいあんどしっぷ</string></dict><!-- 単独でもない!! -->
 	        <dict><key>phrase</key><string>MaxValu</string><key>shortcut</key><string>まっくすばりゅ</string></dict><!-- 単独でもない!! -->
 	        <dict><key>phrase</key><string>ボタンインコ</string><key>shortcut</key><string>ぼたんいんこ</string></dict><!-- 単独でもない!! -->

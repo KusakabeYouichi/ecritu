@@ -34261,4 +34261,17 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3959(ユーザ指定): うりみばえ で ウリミバエ を出す(辞書に無かった。ミバエ/ウリハムシ はある)。語彙に登録
+    func testUrimibaeIsRegistered3959() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("うりみばえ", "ウリミバエ"), ("うりみばえのこんぜつ", "ウリミバエの根絶"), ("うりみばえがふえた", "ウリミバエが増えた"),
+            ("うりはむし", "ウリハムシ"), ("みばえがいい", "見栄えがいい"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }
