@@ -34291,4 +34291,20 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3959: ここではいられない が ここで入られない だった。で の直後の否定の はいられない/はいられません は は+いられ〜。
+    // に の直後(受身・尊敬の否定)と肯定の受身は変えない
+    func testNegativeHaIrarenaiAfterDe3959() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("ここではいられない", "ここではいられない"), ("こうしてはいられない", "こうしてはいられない"),
+            // 入られる のまま
+            ("どろぼうにはいられた", "泥棒に入られた"), ("へやにはいられる", "部屋に入られる"), ("へやにはいられない", "部屋に入られない"),
+            ("どろぼうにはいられなかった", "泥棒に入られなかった"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }

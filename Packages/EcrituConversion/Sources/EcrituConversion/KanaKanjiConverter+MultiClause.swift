@@ -1348,10 +1348,14 @@ extension KanaKanjiConverter {
                     // しないで入られない、わらわないではいられない が 笑わない出入られない だった)。名詞+で+入られ〜(土足で入られると困る)は
                     // 対象外。ではいられ〜 で始まる区間の 出入られ〜(出入る の受身)は前を問わず減点する(どそくではいられるとこまる が
                     // 土足出入られると困る だった)。漢字の派生ノードを減点する(定数コメント参照。3958)
+                    // で の直後の否定の形(はいられない/はいられません)も は+いられ〜(ここではいられない が ここで入られない だった。3959)。
+                    // に の直後(部屋に入られない/泥棒に入られなかった/お風呂に入られませんでした=受身・尊敬の否定)と肯定の形は対象外
                     if start > 0,
                         (segmentReading.hasPrefix("はいられ")
                             && (chars[start - 1] == "て" || prefixReadingByStart[start].hasSuffix("ないで")))
-                            || segmentReading.hasPrefix("ではいられ") {
+                            || segmentReading.hasPrefix("ではいられ")
+                            || (chars[start - 1] == "で"
+                                && (segmentReading.hasPrefix("はいられな") || segmentReading.hasPrefix("はいられませ"))) {
                         for surface in inflected where surface != segmentReading {
                             seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
                                 -= Self.multiClauseHaIrareHomophoneVerbPenalty
