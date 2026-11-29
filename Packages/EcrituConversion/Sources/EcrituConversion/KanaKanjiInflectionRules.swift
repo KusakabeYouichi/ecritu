@@ -215,6 +215,11 @@ extension KanaKanjiConverter {
         InflectionRule(readingSuffix: "くして", baseReadingSuffix: "い", allowedClasses: .adjectiveI),
         InflectionRule(readingSuffix: "くしても", baseReadingSuffix: "い", allowedClasses: .adjectiveI),
         InflectionRule(readingSuffix: "くしない", baseReadingSuffix: "い", allowedClasses: .adjectiveI),
+        // くしたい/くしたくない/くしたくて/くしなさい も(はやくしたい が 破約したい、はやくしなさい が は+訳しなさい だった。3953)
+        InflectionRule(readingSuffix: "くしたい", baseReadingSuffix: "い", allowedClasses: .adjectiveI),
+        InflectionRule(readingSuffix: "くしたくない", baseReadingSuffix: "い", allowedClasses: .adjectiveI),
+        InflectionRule(readingSuffix: "くしたくて", baseReadingSuffix: "い", allowedClasses: .adjectiveI),
+        InflectionRule(readingSuffix: "くしなさい", baseReadingSuffix: "い", allowedClasses: .adjectiveI),
         InflectionRule(readingSuffix: "くなり", baseReadingSuffix: "い", allowedClasses: .adjectiveI),
         InflectionRule(readingSuffix: "くなる", baseReadingSuffix: "い", allowedClasses: .adjectiveI),
         InflectionRule(readingSuffix: "くなります", baseReadingSuffix: "い", allowedClasses: .adjectiveI),

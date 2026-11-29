@@ -33846,4 +33846,25 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3953: はやくしたい が 破約したい、はやくしなさい が は訳しなさい だった(形容詞の連用形+する の活用に したい/しなさい が無かった)
+    func testAdjectiveKuShitai3953() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("はやくしたい", "早くしたい"), ("はやくしなさい", "早くしなさい"), ("もっとはやくしたい", "もっと早くしたい"),
+            ("はやくしたいとおもう", "早くしたいと思う"), ("はやくしたくて", "早くしたくて"),
+            ("やすくしたい", "安くしたい"), ("おおきくしたい", "大きくしたい"), ("あかるくしなさい", "明るくしなさい"),
+            ("やさしくしなさい", "優しくしなさい"), ("おとなしくしなさい", "大人しくしなさい"), ("はやくして", "早くして"),
+            // 〜くす の動詞
+            ("かくしたい", "隠したい"), ("つくしたい", "尽くしたい"), ("かくしなさい", "隠しなさい"), ("つくしなさい", "尽くしなさい"),
+            ("やすくしたくない", "安くしたくない"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+        XCTAssertTrue(leadingCandidates3879("はやくしたい").contains("破約したい"))
+        // はやくしたくない は 破約したくない が先頭のまま(同じ値の派生どうしで並びが変わらない)。早くしたくない は 2 番めに並ぶ
+        XCTAssertTrue(leadingCandidates3879("はやくしたくない").prefix(2).contains("早くしたくない"))
+    }
+
 }
