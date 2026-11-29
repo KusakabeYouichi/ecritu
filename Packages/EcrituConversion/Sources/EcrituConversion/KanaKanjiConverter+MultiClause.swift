@@ -896,6 +896,15 @@ extension KanaKanjiConverter {
                         += Self.multiClauseNakaBeforeGaBonus
                 }
 
+                // したく の直後が する+たい に決まる形(ない/なる/て)のとき、支度 のノードを減点する(定数コメント参照。3953)
+                if segmentReading == "したく", end < n {
+                    let rest = Self.spanString(chars, end..<n)
+                    if rest == "て" || Self.multiClauseShitakuTaiTailPrefixes.contains(where: { rest.hasPrefix($0) }) {
+                        seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-支度", default: 0]
+                            -= Self.multiClauseShitakuBeforeTaiTailPenalty
+                    }
+                }
+
                 // 目的語+助詞+同音動詞の連語(責任を取る/頭角を現す 等。表と方針は +ObjectVerbCollocations.swift。3774)。
                 // 名詞の表記は縛らず、動詞側の表記選好だけを記録する。同じ動詞位置に複数の名詞区間が掛かるときは
                 // 先に処理される長い名詞(年間に 対 間に)と、上の個別指定の連語を優先する(既に記録があれば触らない)。
@@ -1252,6 +1261,15 @@ extension KanaKanjiConverter {
                                 seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
                                     -= Self.multiClauseTaiContinuativeBeforeSuruPenalty
                             }
+                        }
+                    }
+                    // のす+たい は を の後ろか文頭だけ(彼+伸したくない)。漢字の派生ノードを減点する(定数コメント参照。3953)。
+                    // かな(の+したくない と同じ字面)は減点しない
+                    if start > 0, chars[start - 1] != "を",
+                        segmentReading.hasPrefix("のしたい") || segmentReading.hasPrefix("のしたく") || segmentReading.hasPrefix("のしたか") {
+                        for surface in inflected where surface != segmentReading {
+                            seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                                -= Self.multiClauseNosuTaiWithoutObjectPenalty
                         }
                     }
                     // このスパンを脱活用した基底読みが seed順ボーナス allowlist に含まれるか。
