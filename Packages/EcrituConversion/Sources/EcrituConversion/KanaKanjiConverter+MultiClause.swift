@@ -7121,6 +7121,13 @@ extension KanaKanjiConverter {
                 if node.surfaceID == SID.しよう {
                     continue
                 }
+                // 連用形の語尾(い段・え段のかな)の直後の たく は助動詞 たい の連用形で、seed の たく(炊く が先頭)とは別の語なので
+                // 非正書と見なさない(したくもなる が全かなとして捨てられ、したくも成る が先頭だった。3955)。
+                // 助詞の後ろの たく(これをたく=炊く)は元のまま
+                if node.start > 0, node.surfaceID == Self.multiClauseTaiContinuativeSurfaceID,
+                    let before = prefixReadingByStart[node.start].last, Self.multiClausePpanashiPrevTailCharacters.contains(before) {
+                    continue
+                }
                 // seed 宣言のある読みは人手の並びが正。かなが先頭でなければ非正書(ちかく=近く が先頭)。
                 // ちかく は 近い の連用形でもあるため活用派生ノードとして立つ ─ 派生を一律に見逃すと素通りする
                 if let seeded = KanaKanjiSeedDictionary.seed[node.reading] {

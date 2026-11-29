@@ -2510,6 +2510,9 @@ extension KanaKanjiConverter {
         // 中 のノードに足すと 中+揉みたい が先に出る(中+も+見たい より 258 安い)ので、も への連接に足す。
         // 間柄の述語が続く なか+も(ふたりのなかもいい)は 仲 のノードへの加点(2800)が上回る
         "中\tも": 1000,
+        // たく+も(したくもなる が した雲なる だった。し+たく+も+なる が し+た+雲+なる に 110 負けていた。たく→も 2195。ユーザ指定 3955)。
+        // したくもない/行きたくもない と同じ向き。支度+も+できる は 支度 への加点(2800)が上回る
+        "たく\tも": 600,
         // の+席(となりのせき/まどがわのせき): Wikipedia LM は数学の 積 を優遇し
         // (unigram 積5090<席5494、bigram の→積4238<の→席4776)、日常語の 席 が3例とも
         // 2位だった。Sudachi word_costs は 席6983<積8131 で語感どおり。差 約540+400 を
@@ -3777,6 +3780,8 @@ extension KanaKanjiConverter {
     static let multiClauseParticleSwallowingKanjiVerbPenalty = 3000
     static let multiClauseParticleHeadCharacters: Set<Character> = ["は", "が", "を", "に", "も", "で", "と", "へ"]
     static let multiClauseSuruVerbSecondCharacters: Set<Character> = ["し", "さ", "す", "せ"]
+    // 助動詞 たい の連用形のかな(全かなの結果を残す判定で使う。適用箇所のコメント参照。3955)
+    static let multiClauseTaiContinuativeSurfaceID = MultiClauseSymbols.id("たく")
     // 読みが助詞と同じかなで始まる和語の 〜す の動詞の頭(話す/離す/放す/外す/戻す/催す/通す/灯す/濁す。主なもの)。
     // 文頭では上の減点の対象外(3954)。名詞の直後(砂糖+話しで/先生+通した)は元のまま減点する
     static let multiClauseNativeSuVerbHeads: Set<Character> = ["話", "離", "放", "外", "戻", "催", "通", "灯", "濁"]

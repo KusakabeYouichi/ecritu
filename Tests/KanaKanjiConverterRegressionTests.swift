@@ -34033,4 +34033,20 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3955(ユーザ指定): したくもなる が した雲なる だった(し+たく+も+なる が し+た+雲+なる に 110 負け)。たく+も を上げ、
+    // 全かなの結果を残す(助動詞の たく は seed の たく=炊く とは別の語)
+    func testTakuMoNaru3955() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("したくもなる", "したくもなる"), ("やりたくもなる", "やりたくもなる"), ("したくもない", "したくもない"),
+            ("たべたくもない", "食べたくもない"), ("みたくもない", "見たくもない"), ("したくはない", "したくはない"),
+            // 支度+も
+            ("したくもできた", "支度も出来た"), ("ゆうはんのしたくもできた", "夕飯の支度も出来た"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }
