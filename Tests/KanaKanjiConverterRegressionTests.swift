@@ -34020,4 +34020,17 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3955(ユーザ指定): はなしなさいよ が 花しなさいよ だった(〜なさい の後ろの終助詞 よ が未観測で高い)。て形+よ と同じ扱いにする
+    func testNasaiBeforeFinalParticle3955() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("はなしなさいよ", "話しなさいよ"), ("はなしなさいね", "話しなさいね"), ("たべなさいよ", "食べなさいよ"),
+            ("はやくしなさいよ", "早くしなさいよ"), ("やめなさいよ", "やめなさいよ"), ("はなしなさい", "話しなさい"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }

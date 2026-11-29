@@ -4095,6 +4095,12 @@ extension KanaKanjiConverter {
                 let prevLast = prev.last, prevLast == "て" || prevLast == "で" {
                 base = min(base, Self.multiClauseFinalParticleAfterPredicateCost)
             }
+            // 丁寧な命令(〜なさい)+終助詞 よ/ね も同じ(話しなさいよ/食べなさいね)。話しなさい→よ が未観測で、花+し+なさい+よ に負けて
+            // はなしなさいよ が 花しなさいよ だった(3955、ユーザ指定)
+            if isKanaIdentity, readingID == SID.よ || readingID == SID.ね,
+                prevIsInflectionDerived, prev.hasSuffix("なさい") {
+                base = min(base, Self.multiClauseFinalParticleAfterPredicateCost)
+            }
             // て形+よかった(作らなくてよかった/来てよかった)は かな。単文節の seed(よかった→かな先頭)と同じ向きにそろえる。
             // 活用派生の 良かった(定額)が かな識別より 800 安く、つくらなくてよかった が 作らなくて良かった だった(ユーザ指定)
             if isKanaIdentity, reading.hasPrefix("よかっ"),
