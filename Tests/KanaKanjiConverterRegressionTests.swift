@@ -34049,4 +34049,24 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3955(ユーザ指定): さとうはなしで が 佐藤話で だった。漢字の名詞の直後の 話(はなし)を下げ(名詞+話 の複合は ばなし)、
+    // さとう+は+なし/抜き/少なめ は 砂糖
+    func testNounThenWaNashi3955() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("さとうはなしで", "砂糖は無しで"), ("さとうなしで", "砂糖なしで"), ("さとうはすくなめで", "砂糖は少なめで"),
+            ("きょうはなしで", "今日は無しで"),
+            // 話 のまま、佐藤 のまま
+            ("そのはなしで", "その話で"), ("かれのはなしでは", "彼の話では"), ("きいたはなしで", "聞いた話で"), ("というはなしで", "という話で"),
+            ("むかしばなし", "昔話"), ("でんわではなしをした", "電話で話をした"), ("さとうがきた", "佐藤が来た"),
+            ("さとうさんとはなした", "佐藤さんと話した"), ("さとうをいれる", "砂糖を入れる"),
+            ("ぜんぜんはなしにならない", "ぜんぜん話にならない"), ("きょうはなしがある", "今日話がある"), ("ちょくせつはなしをする", "直接話をする"),
+            ("きょうはなして", "今日話して"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }

@@ -5722,6 +5722,12 @@ extension KanaKanjiConverter {
                             !node.isKanaIdentity {
                             cost += Self.multiClauseFinalParticleBeforeContentWordPenalty
                         }
+                        // 漢字の名詞の直後の 話(はなし)+で は は+無し+で の取り違え(定数コメント参照。3955)
+                        if node.end < n, chars[node.end] == "で", node.surface == "話" || node.surface == "話し", node.reading == "はなし",
+                            !prevNode.isKanaIdentity, !prevNode.isInflectionDerived, !prevNode.isDictionaryFormPredicate,
+                            Self.isAllKanjiSurface(prevNode.surface) {
+                            cost += Self.multiClauseHanashiDirectlyAfterNounPenalty
+                        }
                         // 終助詞 かも+漢字の内容語 は語の切り違い(衣+かも+全部。定数コメント参照。3954)
                         if prevNode.isKanaIdentity, prevNode.readingID == Self.multiClauseKamoReadingID,
                             !node.isKanaIdentity, containsKanji(node.surface),

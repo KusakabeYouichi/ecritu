@@ -2017,6 +2017,14 @@ extension KanaKanjiConverter {
             preferredVerbSurfacePrefixes: [],
             demotedSurfaces: []
         ),
+        // さとう+(は/が/を/に、助詞なし)なしで/抜きで/少なめ/控えめ は 砂糖(さとうはなしで が 佐藤は無しで にならないように。
+        // 文頭は 佐藤 5228/砂糖 6575。ユーザ指定 3955)。なし だけ・おおめ・ひかえ は入れない(佐藤は成した/大目に見る/控えに回る に当たる)
+        "さとう": (
+            surface: "砂糖",
+            verbPrefixes: ["なしで", "なしに", "なしだ", "なしです", "ぬきで", "ぬきに", "すくなめ", "ひかえめ"],
+            preferredVerbSurfacePrefixes: [],
+            demotedSurfaces: []
+        ),
         // したく+(は/が/を/に、助詞なし)できる/整う は 支度(したくはできた)。は の後ろは する+たい の したく(したくはない)と僅差で、
         // 支度 の上限(6800)は したくはない をかなに残す値なので、できる/整う が続くときだけ 支度 に決める(3952)
         // する の活用が続く したく も 支度(したくする/したくして/はやくしたくしなさい。する+たい の したく の後ろに する は来ない。3953)。
@@ -3780,6 +3788,10 @@ extension KanaKanjiConverter {
     static let multiClauseParticleSwallowingKanjiVerbPenalty = 3000
     static let multiClauseParticleHeadCharacters: Set<Character> = ["は", "が", "を", "に", "も", "で", "と", "へ"]
     static let multiClauseSuruVerbSecondCharacters: Set<Character> = ["し", "さ", "す", "せ"]
+    // 漢字の名詞の直後に助詞なしで立つ 話(はなし)+で の減点(さとうはなしで が 佐藤話で だった。佐藤+話+で が 佐藤+は+無し+で に
+    // 2076 勝つ。ユーザ指定 3955)。名詞+話 の複合は連濁して ばなし(昔話/世間話/土産話)で 1 語になる。で が続く形だけ
+    // (全然話にならない/今日話がある/直接話をする の 話 は変えない)。かなの語・連体詞・述語の後ろ(その話で/聞いた話で/という話で)も対象外
+    static let multiClauseHanashiDirectlyAfterNounPenalty = 2500
     // 助動詞 たい の連用形のかな(全かなの結果を残す判定で使う。適用箇所のコメント参照。3955)
     static let multiClauseTaiContinuativeSurfaceID = MultiClauseSymbols.id("たく")
     // 読みが助詞と同じかなで始まる和語の 〜す の動詞の頭(話す/離す/放す/外す/戻す/催す/通す/灯す/濁す。主なもの)。
