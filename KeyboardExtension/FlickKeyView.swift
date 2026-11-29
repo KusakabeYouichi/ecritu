@@ -384,12 +384,50 @@ enum RawPressHighlight {
             if !oldFrame.isEmpty, let index = entries.firstIndex(where: { $0.frame == oldFrame && $0.keyID != new.keyID }) {
                 removeEntry(at: index)
             }
+        } else if moveEntry(from: Entry(keyID: new.keyID, frame: oldFrame), to: new) {
+            return
         } else {
             unregister(Entry(keyID: new.keyID, frame: oldFrame))
         }
         if !new.keyID.isEmpty, !new.frame.isEmpty {
             entries.append(new)
         }
+    }
+
+    // 同じ字のまま枠だけが動いた: 登録を付け替え、押されている印と接触の追跡も新しい枠へ移す(3948)。
+    // キーの幅が端数(79.33pt など)のとき、キーが緑になる(字が太字になりガイド文字が消える)と、同じ段のキーの幅や位置が
+    // 浮動小数の末尾だけ変わる。3943〜3947 は枠が変わるたびに登録を外して印も下ろしていたので、緑の body が評価された
+    // 直後に印が消え、画面には 1コマも緑が出なかった(実機の画面収録 3947: 『や』『ら』は 0コマ、中列と右列は SwiftUI の
+    // ジェスチャーが届いてからの 1〜3コマだけ。テストでは面の幅 394 で左列が出ない)。
+    // 同じ枠を別の実体も登録していたら(重複)、古い枠の登録と印はそちらのために残す
+    private static func moveEntry(from old: Entry, to new: Entry) -> Bool {
+        guard !new.keyID.isEmpty, !new.frame.isEmpty, let index = entries.firstIndex(of: old) else {
+            return false
+        }
+        entries[index] = new
+        let oldIsStillRegistered = entries.contains(old)
+        var isPressed = false
+        for (id, touch) in touches where touch.entries.contains(old) {
+            var moved = oldIsStillRegistered ? touch.entries : touch.entries.filter { $0 != old }
+            if !moved.contains(new) {
+                moved.append(new)
+            }
+            touches[id] = TrackedTouch(beganPoint: touch.beganPoint, entries: moved)
+            isPressed = true
+        }
+        guard isPressed else {
+            return true
+        }
+        let state = state(for: new.keyID)
+        var pressedFrames = oldIsStillRegistered ? state.pressedFrames : state.pressedFrames.filter { $0 != old.frame }
+        if !pressedFrames.contains(new.frame) {
+            pressedFrames.append(new.frame)
+        }
+        state.pressedFrames = pressedFrames
+        #if DEBUG
+        RawPressHighlightProbe.frameMoved(from: old.frame, to: new.frame)
+        #endif
+        return true
     }
 
     static func unregister(_ entry: Entry) {
@@ -546,6 +584,8 @@ enum RawPressHighlightProbe {
         var touchDuration = Stat()
         // 生タッチの緑が出ていた時間(body が緑で評価されてから離すまで)
         var rawGreenDuration = Stat()
+        // 押している間に、そのキーの枠が動いた回数(3948。緑になるとレイアウトの端数が変わる)
+        var frameMoves = 0
     }
 
     private struct Pending {
@@ -553,7 +593,8 @@ enum RawPressHighlightProbe {
         let touchTimestamp: TimeInterval
         let point: CGPoint
         let rawDelayMs: Int
-        let hitFrames: [CGRect]
+        var hitFrames: [CGRect]
+        var frameMoves = 0
         var bodyDelayMs: Int?
         var nextTurnDelayMs: Int?
         var releasedDelayMs: Int?
@@ -608,6 +649,18 @@ enum RawPressHighlightProbe {
         pendings[index].releasedDelayMs = milliseconds(now - pendings[index].touchTimestamp)
         if pendings[index].gestureFrame != nil {
             settle(pendings.remove(at: index))
+        }
+    }
+
+    // 押している間に、印を立てたキーの枠が動いた(RawPressHighlight が印を新しい枠へ移した)。あとの突き合わせが
+    // 新しい枠でできるよう、覚えている枠も付け替える
+    static func frameMoved(from old: CGRect, to new: CGRect) {
+        for index in pendings.indices where pendings[index].releasedDelayMs == nil {
+            guard let hit = pendings[index].hitFrames.firstIndex(of: old) else {
+                continue
+            }
+            pendings[index].hitFrames[hit] = new
+            pendings[index].frameMoves += 1
         }
     }
 
@@ -668,6 +721,7 @@ enum RawPressHighlightProbe {
         }
         update(bucketKey(for: frame)) { bucket in
             bucket.rawDelay.add(pending.rawDelayMs)
+            bucket.frameMoves += pending.frameMoves
             if let releasedDelayMs = pending.releasedDelayMs {
                 bucket.touchDuration.add(releasedDelayMs)
             }
@@ -719,7 +773,7 @@ enum RawPressHighlightProbe {
                 + " 枠外=\(bucket.rawNoKey) 生タッチなし=\(bucket.rawUnseen) 届かず=\(bucket.rawOnly)"
                 + " 離した後=\(bucket.gestureAfterRelease) 生=\(bucket.rawDelay.text)"
                 + " 描=\(bucket.bodyDelay.text) 次周=\(bucket.nextTurnDelay.text) SwiftUI=\(bucket.gestureDelay.text)"
-                + " 接触=\(bucket.touchDuration.text) 緑=\(bucket.rawGreenDuration.text)"
+                + " 接触=\(bucket.touchDuration.text) 緑=\(bucket.rawGreenDuration.text) 枠の動き=\(bucket.frameMoves)"
         }
     }
 }
