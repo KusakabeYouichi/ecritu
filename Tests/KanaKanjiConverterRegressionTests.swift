@@ -33728,4 +33728,20 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(leadingCandidates3879("おーるどふぁっしょん").first, "オールドファッション")
     }
 
+    // 3953(ユーザ報告): したくにじかんがかかる が した国時間がかかる だった(支度 は後ろの連接の記録も無く、した+国 に負ける)。支度+に を上げる
+    func testShitakuBeforeNi3953() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("したくにじかんがかかる", "支度に時間がかかる"), ("でかけるしたくにじかんがかかる", "出かける支度に時間がかかる"),
+            ("あさのしたくにじかんがかかる", "朝の支度に時間がかかる"), ("したくにてまどる", "支度に手間取る"), ("したくには", "支度には"),
+            ("したくにいそがしい", "支度に忙しい"), ("したくにかかる", "支度にかかる"),
+            // した+国 のまま
+            ("あしたくにへかえる", "明日国へ帰る"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }
