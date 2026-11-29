@@ -33929,4 +33929,18 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3954(ユーザ指定): がっこうのなかがいい が 学校の仲がいい だった(場所・入れ物の表に無い語)。表の語を増やす
+    func testNakaAfterMorePlaces3954() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("がっこうのなかがいい", "学校の中がいい"), ("かいしゃのなかがわるい", "会社の中が悪い"), ("いえのなかがいい", "家の中がいい"),
+            // 人(名字の末尾が場所の語と同じ読みでも)と人の集まりは 仲
+            ("すぎやまのなかがわるい", "杉山の仲が悪い"), ("かぞくのなかがいい", "家族の仲がいい"), ("ふうふのなかがいい", "夫婦の仲がいい"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }
