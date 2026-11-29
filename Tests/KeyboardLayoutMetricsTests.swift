@@ -652,6 +652,81 @@ extension KeyboardLayoutMetricsTests {
         XCTAssertEqual(RawPressHighlight.state(for: "ま").pressedFrames, [])
     }
 
+    // 3947: 下の段では SwiftUI のジェスチャーが指を離したあとに届くので、緑は指が触れている間しか出ず、指の下に隠れて
+    // 見えなかった(『や』『ら』)。押している間にジェスチャーが届かなかった接触は、離したあとも少しの間 印を残す。
+    // 押している間に届いた接触(上の段)は今までどおり、離した瞬間に印を下ろす(見た目は SwiftUI 側が持つ)
+    @MainActor
+    func testRawPressHighlightLingersAfterLiftWhenSwiftUIGestureHasNotArrived() {
+        RawPressHighlight.resetForTesting()
+        let originalScheduler = RawPressHighlight.scheduleLingerEnd
+        var scheduled: [(delay: TimeInterval, work: () -> Void)] = []
+        RawPressHighlight.scheduleLingerEnd = { delay, work in
+            scheduled.append((delay, work))
+        }
+        defer {
+            RawPressHighlight.scheduleLingerEnd = originalScheduler
+            RawPressHighlight.resetForTesting()
+        }
+        let maFrame = CGRect(x: 45, y: 157, width: 80, height: 47)
+        let yaFrame = CGRect(x: 130, y: 157, width: 80, height: 47)
+        RawPressHighlight.register(keyID: "ま", frame: maFrame, replacing: .zero)
+        RawPressHighlight.register(keyID: "や", frame: yaFrame, replacing: .zero)
+        let fingers = (0..<6).map { _ in NSObject() }
+        let ids = fingers.map { ObjectIdentifier($0) }
+        let yaPoint = CGPoint(x: 170, y: 180)
+        let yaState = RawPressHighlight.state(for: "や")
+        let maState = RawPressHighlight.state(for: "ま")
+
+        // ジェスチャーが届かないまま離した: 印は残り、予約の時間が来たら下りる
+        RawPressHighlight.touchBegan(id: ids[0], at: yaPoint)
+        RawPressHighlight.touchLifted(id: ids[0])
+        XCTAssertEqual(yaState.pressedFrame, yaFrame, "離したあとも緑のまま")
+        XCTAssertEqual(scheduled.count, 1)
+        XCTAssertEqual(scheduled.first?.delay, RawPressHighlight.lingerAfterLift)
+        // 認識器のリセット(指を離すたびに来る)でも、残している印は下ろさない
+        RawPressHighlight.reset()
+        XCTAssertEqual(yaState.pressedFrame, yaFrame)
+        // 離したあとに SwiftUI のジェスチャーが同じキーに届いても、印はそのまま
+        RawPressHighlight.yield(toKeyID: "や", frame: yaFrame, startPoint: yaPoint)
+        XCTAssertEqual(yaState.pressedFrame, yaFrame)
+        scheduled.removeFirst().work()
+        XCTAssertNil(yaState.pressedFrame, "予約の時間で下りる")
+
+        // 押している間にジェスチャーが届いた: 離した瞬間に下ろす(予約しない)
+        RawPressHighlight.touchBegan(id: ids[1], at: yaPoint)
+        RawPressHighlight.yield(toKeyID: "や", frame: yaFrame, startPoint: CGPoint(x: 171, y: 181))
+        RawPressHighlight.touchLifted(id: ids[1])
+        XCTAssertNil(yaState.pressedFrame)
+        XCTAssertTrue(scheduled.isEmpty)
+
+        // 残している間に同じキーをもう一度押した: 前の予約が来ても、押している間は緑のまま
+        RawPressHighlight.touchBegan(id: ids[2], at: yaPoint)
+        RawPressHighlight.touchLifted(id: ids[2])
+        RawPressHighlight.touchBegan(id: ids[3], at: yaPoint)
+        scheduled.removeFirst().work()
+        XCTAssertEqual(yaState.pressedFrames, [yaFrame], "2 回めの接触が押している")
+        RawPressHighlight.touchLifted(id: ids[3])
+        XCTAssertEqual(yaState.pressedFrame, yaFrame)
+        scheduled.removeFirst().work()
+        XCTAssertNil(yaState.pressedFrame)
+
+        // 離したあとに、SwiftUI が同じ接触を別のキーに割り当てた(段や列の境目): 残していた印をすぐ下ろす
+        RawPressHighlight.touchBegan(id: ids[4], at: CGPoint(x: 131, y: 180))
+        RawPressHighlight.touchLifted(id: ids[4])
+        XCTAssertEqual(yaState.pressedFrame, yaFrame)
+        RawPressHighlight.yield(toKeyID: "ま", frame: maFrame, startPoint: CGPoint(x: 129, y: 180))
+        XCTAssertNil(yaState.pressedFrame)
+        XCTAssertNil(maState.pressedFrame, "生タッチが印を立てていないキーは緑にしない")
+        scheduled.removeFirst().work()
+        XCTAssertNil(yaState.pressedFrame, "下ろしたあとに予約が来ても何も起きない")
+
+        // 取り消された接触(touchEnded)は残さない
+        RawPressHighlight.touchBegan(id: ids[5], at: yaPoint)
+        RawPressHighlight.touchEnded(id: ids[5])
+        XCTAssertNil(yaState.pressedFrame)
+        XCTAssertTrue(scheduled.isEmpty)
+    }
+
     // 3944/3946: 調査用の集計(RawPressHighlightProbe)。接触 1 回ごとに、生タッチ・離した時刻・SwiftUI のジェスチャーを
     // 突き合わせて、キーごとに数える。出すのは回数と時間だけで、接触 1 回ごとの行(打った順)は出さない
     @MainActor
@@ -732,12 +807,12 @@ extension KeyboardLayoutMetricsTests {
             lines.first,
             "枠100,200 回数=5 同じキー=5 別のキー=0 枠外=0 生タッチなし=0 届かず=0 離した後=2 生=平均20/最大20ms(5回)"
                 + " 描=平均30/最大30ms(5回) 次周=平均40/最大40ms(5回) SwiftUI=平均346/最大760ms(5回)"
-                + " 接触=平均84/最大100ms(5回) 緑=平均54/最大70ms(5回)"
+                + " 接触=平均84/最大100ms(5回) 離すまでの緑=平均54/最大70ms(5回)"
         )
         XCTAssertEqual(
             lines.last,
             "枠30,200 回数=0 同じキー=0 別のキー=0 枠外=0 生タッチなし=0 届かず=3 離した後=0 生=平均20/最大20ms(3回)"
-                + " 描=平均30/最大30ms(3回) 次周=- SwiftUI=- 接触=平均50/最大50ms(3回) 緑=平均20/最大20ms(3回)"
+                + " 描=平均30/最大30ms(3回) 次周=- SwiftUI=- 接触=平均50/最大50ms(3回) 離すまでの緑=平均20/最大20ms(3回)"
         )
         XCTAssertEqual(RawPressHighlightProbe.takeSummaryLines(), [])
     }

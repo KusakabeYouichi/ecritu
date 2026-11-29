@@ -349,6 +349,18 @@ enum RawPressHighlight {
     private struct TrackedTouch {
         let beganPoint: CGPoint
         let entries: [Entry]
+        // SwiftUI のジェスチャーが、押している間に同じキーへ届いた(離したあとの見た目は SwiftUI 側が持つ)
+        var gestureArrived = false
+    }
+
+    // 指を離したあとも緑を残す時間(3947)。下の段では SwiftUI のジェスチャーが指を離したあとに届く(実機 3946:
+    // 『ま』『や』『ら』は 10回中 10回)ので、緑は指が触れている間(約 100ms)しか出ず、指の下に隠れて見えなかった
+    // (ユーザ報告: 『や』『ら』では緑は見えません)。上の段は離したあとも、字の確定が済むまで SwiftUI 側の緑が残る。
+    // 押している間にジェスチャーが届かなかった接触だけ、離したあとこの時間だけ印を残す
+    static let lingerAfterLift: TimeInterval = 0.1
+    // 残している印を下ろす予約。テストでは差し替えて、時間を待たずに進める
+    static var scheduleLingerEnd: (TimeInterval, @escaping () -> Void) -> Void = { delay, work in
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
     // キーの上端からこの幅は印を立てない。最上段では候補チップの当たり判定がキーの上端に重なっていて(3838)、
@@ -364,6 +376,9 @@ enum RawPressHighlight {
     // 登録は重複を許す(同じ枠を 2 つの実体が登録し、片方だけ外すことがある)
     private static var entries: [Entry] = []
     private static var touches: [ObjectIdentifier: TrackedTouch] = [:]
+    // 指を離したあと、印を残している接触(lingerAfterLift)
+    private static var lingering: [Int: TrackedTouch] = [:]
+    private static var nextLingerToken = 0
 
     // キーの印。一度作ったものは捨てない(body が見ているものと別のものに差し替えると、描き直しが届かなくなる)
     static func state(for keyID: String) -> KeyState {
@@ -448,7 +463,29 @@ enum RawPressHighlight {
         release(touch.entries)
     }
 
-    // 認識器がリセットされた(接触の列が終わった)。終わりを取りこぼしても緑が残らないよう全部下ろす
+    // 指が離れた。押している間に SwiftUI のジェスチャーが届いていれば、すぐ印を下ろす(見た目は SwiftUI 側が持つ)。
+    // 届いていなければ、離したあとも lingerAfterLift だけ印を残す
+    static func touchLifted(id: ObjectIdentifier) {
+        guard let touch = touches.removeValue(forKey: id) else {
+            return
+        }
+        guard !touch.gestureArrived else {
+            release(touch.entries)
+            return
+        }
+        nextLingerToken += 1
+        let token = nextLingerToken
+        lingering[token] = touch
+        scheduleLingerEnd(lingerAfterLift) {
+            guard let lingered = lingering.removeValue(forKey: token) else {
+                return
+            }
+            release(lingered.entries)
+        }
+    }
+
+    // 認識器がリセットされた(接触の列が終わった)。終わりを取りこぼしても緑が残らないよう、押している接触の印を
+    // 全部下ろす。離したあと残している印(lingering)は予約どおりに下ろす(リセットは指を離すたびに来る)
     static func reset() {
         let released = touches.values.flatMap(\.entries)
         touches = [:]
@@ -457,22 +494,33 @@ enum RawPressHighlight {
 
     // SwiftUI のジェスチャーがキーに届いたときに呼ぶ。同じ接触を生タッチが別のキーに割り当てていたら、そちらの印を下ろす
     // (段の境目付近。RawTouchLongPress.yield と同じ事情)。どのキーかは SwiftUI のヒットテストを正とする。
-    // もう 1 本の指で別のキーを押しているときにその印まで下ろさないよう、開始位置が近い接触だけを見る
+    // もう 1 本の指で別のキーを押しているときにその印まで下ろさないよう、開始位置が近い接触だけを見る。
+    // 同じキーに割り当てていたら、ジェスチャーが届いたことを覚える(離したあと印を残さない)。
+    // 離したあと残している印も、別のキーのものなら下ろす
     static func yield(toKeyID keyID: String, frame: CGRect, startPoint: CGPoint) {
         let arrived = Entry(keyID: keyID, frame: frame)
-        for (id, touch) in touches {
-            let distance = hypot(touch.beganPoint.x - startPoint.x, touch.beganPoint.y - startPoint.y)
-            guard distance <= sameTouchDistance, !touch.entries.contains(arrived) else {
-                continue
+        func isSameTouch(_ touch: TrackedTouch) -> Bool {
+            hypot(touch.beganPoint.x - startPoint.x, touch.beganPoint.y - startPoint.y) <= sameTouchDistance
+        }
+        for (id, touch) in touches where isSameTouch(touch) {
+            if touch.entries.contains(arrived) {
+                touches[id]?.gestureArrived = true
+            } else {
+                touches[id] = nil
+                release(touch.entries)
             }
-            touches[id] = nil
+        }
+        for (token, touch) in lingering where isSameTouch(touch) && !touch.entries.contains(arrived) {
+            lingering[token] = nil
             release(touch.entries)
         }
     }
 
-    // 他の接触が同じキーを押していなければ印を下ろす
+    // 他の接触(押しているもの、離したあと残しているもの)が同じキーに印を立てていなければ、印を下ろす
     private static func release(_ released: [Entry]) {
-        for entry in released where !touches.values.contains(where: { $0.entries.contains(entry) }) {
+        for entry in released
+        where !touches.values.contains(where: { $0.entries.contains(entry) })
+            && !lingering.values.contains(where: { $0.entries.contains(entry) }) {
             clearPressed(entry)
         }
     }
@@ -488,6 +536,7 @@ enum RawPressHighlight {
     static func resetForTesting() {
         entries = []
         touches = [:]
+        lingering = [:]
         for state in states.values where !state.pressedFrames.isEmpty {
             state.pressedFrames = []
         }
@@ -719,7 +768,7 @@ enum RawPressHighlightProbe {
                 + " 枠外=\(bucket.rawNoKey) 生タッチなし=\(bucket.rawUnseen) 届かず=\(bucket.rawOnly)"
                 + " 離した後=\(bucket.gestureAfterRelease) 生=\(bucket.rawDelay.text)"
                 + " 描=\(bucket.bodyDelay.text) 次周=\(bucket.nextTurnDelay.text) SwiftUI=\(bucket.gestureDelay.text)"
-                + " 接触=\(bucket.touchDuration.text) 緑=\(bucket.rawGreenDuration.text)"
+                + " 接触=\(bucket.touchDuration.text) 離すまでの緑=\(bucket.rawGreenDuration.text)"
         }
     }
 }
@@ -775,7 +824,7 @@ final class RawTouchLongPressGestureRecognizer: UIGestureRecognizer {
                 RawTouchLongPress.touchMoved(id: id, to: point)
             case .ended:
                 RawTouchLongPress.touchEnded(id: id, at: point, cancelled: false)
-                RawPressHighlight.touchEnded(id: id)
+                RawPressHighlight.touchLifted(id: id)
                 #if DEBUG
                 RawPressHighlightProbe.rawEnded(id: id, now: RawTouchLongPress.uptimeNow())
                 #endif
