@@ -1243,6 +1243,17 @@ extension KanaKanjiConverter {
                     let inflected = cachedInflectedCandidates()
                     // 「直前ノード+て」が連用形接続かの判定に使う(定数コメント参照)
                     inflectedSurfacesBySpan[spanKeyByStart[start][end]] = Set(inflected)
+                    // する+たい の連用形の直後に する の活用は来ない(破約したく+しなさい)。派生ノードを減点する(定数コメント参照。3953)。
+                    // かなの派生(したく で終わるかな)も文法に合わないので同じく減点する
+                    if len > 3, segmentReading.hasSuffix("したく"), end < n {
+                        let rest = Self.spanString(chars, end..<n)
+                        if Self.multiClauseSuruFormReadingPrefixes.contains(where: { rest.hasPrefix($0) }) {
+                            for surface in inflected {
+                                seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                                    -= Self.multiClauseTaiContinuativeBeforeSuruPenalty
+                            }
+                        }
+                    }
                     // このスパンを脱活用した基底読みが seed順ボーナス allowlist に含まれるか。
                     // (つかえた/つかえ→つかえる 等。含まれる時だけ先頭活用形にボーナス)
                     // 同じ走査で、かなの活用形も載せる基底の読み(繋がる。定数コメント参照。3799)かも見る
