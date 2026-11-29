@@ -34000,4 +34000,24 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(leadingCandidates3879("したくもない").first, "したくもない")
     }
 
+    // 3954(ユーザ報告): わかってないのがまぬけすぎる が 分かってないのガマ抜けすぎる だった(間抜け は LM で高く連接の記録も無い)。
+    // 値の上限を置く。間抜け を先、マヌケ を次に
+    func testManukeAfterNoGa3954() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(
+            Array(leadingCandidates3879("わかってないのがまぬけすぎる").prefix(2)),
+            ["分かってないのが間抜けすぎる", "分かってないのがマヌケすぎる"]
+        )
+        for (reading, expected) in [
+            ("それがまぬけすぎる", "それが間抜けすぎる"), ("かれはまぬけだ", "彼は間抜けだ"), ("まぬけなやつ", "間抜けなやつ"),
+            ("あのひとはまぬけすぎる", "あの人は間抜けすぎる"), ("まぬけ", "間抜け"),
+            // まぬけ を含む別の語、ガマ
+            ("いまぬけた", "今抜けた"), ("いまぬけだした", "今抜け出した"), ("やまぬけ", "山抜け"), ("がまのあぶら", "蝦蟇の油"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }
