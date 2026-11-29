@@ -34360,4 +34360,25 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3960(ユーザ指定): むりしないでください の単文節の候補が 無利子+ないでください だけだった(ないで は動詞の未然形にだけ付く)
+    func testNaidePostfixNeedsVerbStem3960() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        converter.invalidateCandidateCache()
+        let single = converter.candidates(for: "むりしないでください", limit: 12, systemCandidateMode: .surface)
+        XCTAssertFalse(single.contains("無利子ないでください"), "\(single.prefix(5))")
+        XCTAssertEqual(leadingCandidates3879("むりしないでください").first, "無理しないでください")
+        XCTAssertEqual(leadingCandidates3879("しんぱいしないでください").first, "心配しないでください")
+        XCTAssertEqual(leadingCandidates3879("もんだいないで").first, "問題ないで")
+        XCTAssertEqual(leadingCandidates3879("たべないでください").first, "食べないでください")
+        // 名詞+ないです/ないでしょう(無い の丁寧)は単文節の先頭にも残る
+        // (しかたないでしょう は単文節の候補が元から空で、連文節で出る)
+        XCTAssertEqual(leadingCandidates3879("しかたないでしょう").first, "仕方ないでしょう")
+        for (reading, expected) in [("もんだいないです", "問題ないです"), ("かんけいないです", "関係ないです")] {
+            converter.invalidateCandidateCache()
+            let list = converter.candidates(for: reading, limit: 12, systemCandidateMode: .surface)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(4))")
+        }
+    }
+
 }
