@@ -34123,4 +34123,17 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3957(ユーザ指定): じょうだんぬきで が 上段抜きで だった(上段 が 冗談 より安い)。冗談抜き を語彙に登録
+    func testJoudanNukiIsRegistered3957() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("じょうだんぬきで", "冗談抜きで"), ("じょうだんぬき", "冗談抜き"), ("じょうだんぬきではなす", "冗談抜きで話す"),
+            ("じょうだん", "冗談"), ("じょうだんをいう", "冗談をいう"), ("じょうだんのわざ", "上段の技"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }
