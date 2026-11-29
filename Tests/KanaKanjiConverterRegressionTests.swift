@@ -34274,4 +34274,21 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3959: しないでおいて が しないで置いて だった(し+ない+で の 3 語の経路では、助詞 で の直後の 置いて がかなより安い)。
+    // ないで の直後の 補助動詞 おく の活用は漢字を下げる
+    func testAuxiliaryOiteAfterNaide3959() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("しないでおいて", "しないでおいて"), ("たべないでおいて", "食べないでおいて"), ("いわないでおきます", "言わないでおきます"),
+            // ないで の後ろでも 置く 以外の動詞はそのまま、〜内で もそのまま
+            ("ねないでおきている", "寝ないで起きている"), ("こくないでおこなわれた", "国内で行なわれた"), ("しないでおくった", "市内で送った"),
+            // ないで の後ろでない おいた
+            ("つくえにおいた", "机に置いた"), ("かっておいた", "買っておいた"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }

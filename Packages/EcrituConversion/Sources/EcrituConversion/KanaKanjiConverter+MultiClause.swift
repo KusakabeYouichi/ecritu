@@ -1357,6 +1357,17 @@ extension KanaKanjiConverter {
                                 -= Self.multiClauseHaIrareHomophoneVerbPenalty
                         }
                     }
+                    // ないで の直後の 補助動詞 おく の活用(おいて/おきます)は、漢字の派生(置いて/老いて/起きます)を減点する
+                    // (しないでおいて が しないで置いて だった。し+ない+で の 3 語の経路では、助詞 で の直後の 置いて が派生の定額で
+                    // かなの おいて より安い。3959)。読みが おく の活用に決まる形だけ(定数コメント参照。起きて/怒られた/送った/
+                    // 行なわれた は対象外)
+                    if start > 0, prefixReadingByStart[start].hasSuffix("ないで"),
+                        segmentReading == "おく" || Self.multiClauseOkuAuxiliaryFormReadingPrefixes.contains(where: { segmentReading.hasPrefix($0) }) {
+                        for surface in inflected where surface != segmentReading {
+                            seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                                -= Self.multiClauseOkuAuxiliaryKanjiPenalty
+                        }
+                    }
                     // 〜出る の裸の連用形(抜き出/突き出)は減点する(定数コメント参照。3958)。辞書にある語(申し出/届け出)は対象外
                     if len >= 3, segmentReading.hasSuffix("で") {
                         for surface in inflected where surface.hasSuffix("出") && costMap[surface] == nil {
