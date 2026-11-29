@@ -34160,4 +34160,29 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(converter.candidates(for: "いないのかな", limit: 12, systemCandidateMode: .surface).first, "居ないのかな")
     }
 
+    // 3957(ユーザ指定): いきたくない が 生きたくない 先頭で 行きたくない が 4 番めだった(いきたい は 行きたい が先頭)。
+    // いきた で始まる活用は 行き〜 を先頭に出し、生き〜/活き〜 を次に残す
+    func testIkitakunaiPrefersGo3957() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, head) in [
+            ("いきたくない", "行きたくない"), ("いきたくなかった", "行きたくなかった"), ("いきたくて", "行きたくて"),
+            ("いきたかった", "行きたかった"), ("いきたければ", "行きたければ"), ("いきたくありません", "行きたくありません"),
+            ("いきたい", "行きたい"), ("いきたくなる", "行きたくなる"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            let tail = String(head.dropFirst(1))
+            XCTAssertEqual(Array(list.prefix(3)), [head, "生" + tail, "活" + tail], "\(reading): \(list.prefix(5))")
+        }
+        for (reading, expected) in [
+            ("がっこうにいきたくない", "学校に行きたくない"), ("いきたくないよ", "行きたくないよ"),
+            // 生きる のまま
+            ("いきたさかな", "生きた魚"), ("いきたここち", "生きた心地"), ("いきている", "生きている"), ("いきる", "生きる"),
+            ("いきた", "生きた"), ("いきたえる", "息絶える"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }
