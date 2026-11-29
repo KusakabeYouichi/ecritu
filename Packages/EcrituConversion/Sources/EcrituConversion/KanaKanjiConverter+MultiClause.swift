@@ -928,6 +928,12 @@ extension KanaKanjiConverter {
                         seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-支度", default: 0]
                             -= Self.multiClauseShitakuBeforeTaiTailPenalty
                     }
+                    // したく+も+できる/整う は 支度(定数コメント参照。3954)
+                    if start == 0 || chars[start - 1] == "の",
+                        Self.multiClauseShitakuMoVerbPrefixes.contains(where: { rest.hasPrefix($0) }) {
+                        seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-支度", default: 0]
+                            += Self.multiClauseShitakuBeforeMoVerbBonus
+                    }
                 }
 
                 // 文頭の いか+も は 以下(定数コメント参照。3954)

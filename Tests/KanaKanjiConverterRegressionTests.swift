@@ -33991,4 +33991,13 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3954(ユーザ指定): したくもできた が したくも出来た だった(動詞で決まる名詞の表 は も を飛ばさない)
+    func testShitakuMoDekita3954() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(leadingCandidates3879("したくもできた").first, "支度も出来た")
+        XCTAssertEqual(leadingCandidates3879("したくもととのった").first, "支度も整った")
+        XCTAssertEqual(leadingCandidates3879("したくもない").first, "したくもない")
+    }
+
 }

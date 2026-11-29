@@ -1548,6 +1548,10 @@ extension KanaKanjiConverter {
         "はない", "はなかっ", "はなく", "もない", "もなかっ", "もなく",
     ]
     static let multiClauseShitakuBeforeTaiTailPenalty = 2000
+    // したく+も+できる/整う は 支度(したくもできた が したくも出来た だった。動詞で決まる名詞の表 は も を飛ばさないので別に見る。
+    // 支度 を表の選好と同じ水準(4000)にする幅。3954)。文頭か の の直後だけ(べんきょうしたくもできない の する+たく+も に当てない)
+    static let multiClauseShitakuBeforeMoVerbBonus = 2800
+    static let multiClauseShitakuMoVerbPrefixes: [String] = ["もでき", "もととの"]
     // した の直後が形式名詞(したこと/したもの/したとき)のとき、した は する の過去で、下/舌 ではない(かれのしたこと が 彼の下こと
     // だった。の→下 が安く、の+し+た+こと に 269 勝っていた。机の下に/橋の下を は後ろが助詞なので変わらない。ユーザ報告 3954)
     static let multiClauseShitaBeforeFormalNounPenalty = 1500
