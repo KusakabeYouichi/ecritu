@@ -3765,6 +3765,9 @@ extension KanaKanjiConverter {
     static let multiClauseParticleSwallowingKanjiVerbPenalty = 3000
     static let multiClauseParticleHeadCharacters: Set<Character> = ["は", "が", "を", "に", "も", "で", "と", "へ"]
     static let multiClauseSuruVerbSecondCharacters: Set<Character> = ["し", "さ", "す", "せ"]
+    // 読みが助詞と同じかなで始まる和語の 〜す の動詞の頭(話す/離す/放す/外す/戻す/催す/通す/灯す/濁す。主なもの)。
+    // 文頭では上の減点の対象外(3954)。名詞の直後(砂糖+話しで/先生+通した)は元のまま減点する
+    static let multiClauseNativeSuVerbHeads: Set<Character> = ["話", "離", "放", "外", "戻", "催", "通", "灯", "濁"]
     // 数+助数詞 ノードのボーナス(3274)。数門(数+門 の分割)に勝たせる
     static let multiClauseSuuCounterCompoundBonus = 1500
     // 到着の 着く が立つ直前の助詞(3270)

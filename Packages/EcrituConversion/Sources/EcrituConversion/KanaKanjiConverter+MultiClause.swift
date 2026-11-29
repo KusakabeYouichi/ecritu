@@ -3373,6 +3373,10 @@ extension KanaKanjiConverter {
                 let head = surface.unicodeScalars.first, (0x4E00...0x9FFF).contains(head.value),
                 surface.unicodeScalars.dropFirst().allSatisfy({ (0x3041...0x3096).contains($0.value) }),
                 // 一字のサ変・す動詞の形(派しない/破した/課す)だけ。取って/払って/入った 等の普通の動詞は除く
+                // 文頭の和語の 〜す の動詞(話す/外す/戻す)は対象外。頭の は/も が助詞ではないのに減点され、はなしなさい が
+                // は+成しなさい だった(3954)。漢字の読みの長さでは分けられない(博す=はく+す は一字のサ変で、白紙に戻って が
+                // 博しに戻って になった)。名詞の直後(砂糖+話しで)は元のまま減点する
+                let surfaceHead = surface.first, !(prevIsBOS && Self.multiClauseNativeSuVerbHeads.contains(surfaceHead)),
                 let second = surface.dropFirst().first, Self.multiClauseSuruVerbSecondCharacters.contains(second),
                 let readingHead = reading.first, Self.multiClauseParticleHeadCharacters.contains(readingHead),
                 let prevTail = prev.unicodeScalars.last, !(0x3041...0x3096).contains(prevTail.value) {

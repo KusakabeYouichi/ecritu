@@ -33959,4 +33959,20 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3954(ユーザ指定): はなしなさい が は成しなさい だった。助詞を飲み込む一字漢字の動詞(派しなくて)の減点が、
+    // 漢字の読みが 2 字の 話す/外す にも掛かっていた
+    func testHanashinasaiIsSpeak3954() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("はなしなさい", "話しなさい"), ("はなしたい", "話したい"), ("はなして", "話して"), ("かれとはなした", "彼と話した"),
+            ("めがねをはずした", "眼鏡を外した"),
+            // 減点の元の対象(テスト+派しなくて)
+            ("てすとはしなくて", "テストはしなくて"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }
