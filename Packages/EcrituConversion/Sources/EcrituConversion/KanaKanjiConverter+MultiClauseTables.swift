@@ -3819,6 +3819,27 @@ extension KanaKanjiConverter {
     // 派生は定額 5000 で、は+抜き+で に 1800 勝つ。ユーザ指定 3958)。〜出る の連用形で文が切れることはまず無く、読みが で で終わる
     // 名詞+で(抜きで/付きで/向きで)の取り違え。辞書に名詞として載る 申し出/届け出/願い出 は対象外
     static let multiClauseBareDeruContinuativePenalty = 2500
+    // 文頭の しないで は する の否定(しないで が 市内で、しないでください が 市内でください だった。文頭の 市内 5103+で が
+    // 派生の しないで 7200 に 390 勝つ。ユーザ指定 3958)。後ろが終わりか、依頼・願望・補助動詞の決まった形のときだけ
+    // (しないでかいものする=市内で買い物する/しないでおこなわれた=市内で行なわれた/しないではたらく=市内で働く は変えない)
+    static let multiClauseSentenceInitialShinaideBonus = 1000
+    // しないで の後ろがちょうどこの読みのとき(1〜2 字の ね/よ/いい/おく は、ねる/よく/いいみせ/おくった に当てないよう全体で見る)
+    static let multiClauseShinaideExactFollowers: Set<String> = [
+        "ね", "よ", "よね", "ねー", "よー", "おく", "おいて", "おいた", "おこう", "おきます", "おきたい", "いい", "いいよ", "いいです", "いいの",
+        "いる", "いた", "いて",
+    ]
+    // しないで の後ろがこの読みで始まるとき
+    static let multiClauseShinaideFollowerPrefixes: [String] = [
+        "くださ", "くれ", "ほしい", "ほしく", "ほしか", "もらえま", "もらいた", "ちょうだい", "はいられ", "もいい", "もよい", "もかまわ",
+        "すむ", "すんだ", "すみま",
+    ]
+    // 同じ形のとき下げる しない の名詞(しないでください は し+ない+で+ください が 市+内+で+ください に 244 負ける)と、
+    // し の区間の 市(市+内 の 2 語の経路)、その減点
+    static let multiClauseShinaiNounSurfaces: [String] = ["市内", "品居", "竹刀", "撓い"]
+    static let multiClauseShiNounSurfacesBeforeNai: [String] = ["市"]
+    static let multiClauseSentenceInitialShinaiNounPenalty = 1500
+    // 否定の ないで と同じ読みの動詞の て形(凪いで/薙いで)の減点(3958)。凪ぐ/薙ぐ の前に立つ が/は/も/を/に/く の直後と文頭は対象外
+    static let multiClauseNegativeTeFormHomophoneVerbPenalty = 2500
     // 読みが助詞と同じかなで始まる和語の 〜す の動詞の頭(話す/離す/放す/外す/戻す/催す/通す/灯す/濁す。主なもの)。
     // 文頭では上の減点の対象外(3954)。名詞の直後(砂糖+話しで/先生+通した)は元のまま減点する
     static let multiClauseNativeSuVerbHeads: Set<Character> = ["話", "離", "放", "外", "戻", "催", "通", "灯", "濁"]

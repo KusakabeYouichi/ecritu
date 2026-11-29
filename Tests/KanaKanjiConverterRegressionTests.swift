@@ -34203,4 +34203,28 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3958(ユーザ指定): しないで が 市内で、しないでください が 市内でください だった。文頭の しないで+(終わり/依頼/願望/補助動詞)は
+    // する の否定。動詞の未然形の直後の ないで を 凪いで にしない(し凪いでおく/食べ凪いでおく だった)
+    func testShinaideAtSentenceStart3958() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("しないで", "しないで"), ("しないでください", "しないでください"), ("しないでね", "しないでね"), ("しないでよ", "しないでよ"),
+            ("しないでほしい", "しないでほしい"), ("しないでいい", "しないでいい"), ("しないでくれ", "しないでくれ"),
+            ("しないでもらえますか", "しないでもらえますか"), ("しないでもいい", "しないでもいい"),
+            // 市内 のまま、文中の しないで
+            ("しないでかいものする", "市内で買い物する"), ("しないにすむ", "市内に住む"), ("しないでまつ", "市内で待つ"),
+            ("しないではたらく", "市内で働く"), ("しないでもっともたかい", "市内でもっとも高い"), ("しないでねる", "市内で寝る"),
+            ("しないでおくった", "市内で送った"),
+            ("なにもしないで", "何もしないで"), ("しんぱいしないで", "心配しないで"), ("むりしないでください", "無理しないでください"),
+            // 凪ぐ のまま
+            ("うみがないでいる", "海が凪いでいる"), ("かぜはないでいる", "風は凪いでいる"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+        XCTAssertFalse(leadingCandidates3879("しないでおく").first?.contains("凪") ?? true)
+        XCTAssertFalse(leadingCandidates3879("たべないでおく").first?.contains("凪") ?? true)
+    }
+
 }

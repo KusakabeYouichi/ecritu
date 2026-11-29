@@ -936,6 +936,27 @@ extension KanaKanjiConverter {
                     }
                 }
 
+                // 文頭の しないで+(終わり/ください/ね/ほしい/おく…)は する の否定(定数コメント参照。3958)。
+                // しないで のかなのノードを上げ、同じ形のとき しない の区間の名詞(市内/竹刀)を下げる
+                // (市+内+で の 2 語の経路が最良だったので、し の区間の 市 も下げる)
+                if start == 0, segmentReading == "しないで" || segmentReading == "しない" || segmentReading == "し",
+                    prefixReadingByStart[min(4, n)] == "しないで" {
+                    let rest = Self.spanString(chars, 4..<n)
+                    if rest.isEmpty || Self.multiClauseShinaideExactFollowers.contains(rest)
+                        || Self.multiClauseShinaideFollowerPrefixes.contains(where: { rest.hasPrefix($0) }) {
+                        if segmentReading == "しないで" {
+                            seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-しないで", default: 0]
+                                += Self.multiClauseSentenceInitialShinaideBonus
+                        } else {
+                            let surfaces = segmentReading == "し" ? Self.multiClauseShiNounSurfacesBeforeNai : Self.multiClauseShinaiNounSurfaces
+                            for surface in surfaces {
+                                seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                                    -= Self.multiClauseSentenceInitialShinaiNounPenalty
+                            }
+                        }
+                    }
+                }
+
                 // 文頭の いか+も は 以下(定数コメント参照。3954)
                 if segmentReading == "いか", start == 0, end < n, chars[end] == "も" {
                     seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-以下", default: 0]
@@ -1309,6 +1330,18 @@ extension KanaKanjiConverter {
                                 seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
                                     -= Self.multiClauseTaiContinuativeBeforeSuruPenalty
                             }
+                        }
+                    }
+                    // 動詞の未然形の直後の ないで は否定で、凪ぐ/薙ぐ の て形ではない(しないでおく が し凪いでおく、たべないでおく が
+                    // 食べ凪いでおく だった)。ないでおく のように補助動詞まで 1 ノードの形も同じ。凪ぐ/薙ぐ の前に立つ が/は/も/を/に/く の
+                    // 直後と文頭(海が凪いで/草を薙いで/静かに凪いで)は対象外。ないです/ないでしょう(無い の丁寧)も対象外。
+                    // 漢字の派生ノードを減点する(定数コメント参照。3958)
+                    if start > 0, segmentReading.hasPrefix("ないで"),
+                        !segmentReading.hasPrefix("ないです"), !segmentReading.hasPrefix("ないでし"),
+                        !"がはもをにく".contains(chars[start - 1]) {
+                        for surface in inflected where surface != segmentReading {
+                            seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                                -= Self.multiClauseNegativeTeFormHomophoneVerbPenalty
                         }
                     }
                     // 〜出る の裸の連用形(抜き出/突き出)は減点する(定数コメント参照。3958)。辞書にある語(申し出/届け出)は対象外
