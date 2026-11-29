@@ -3840,6 +3840,9 @@ extension KanaKanjiConverter {
     static let multiClauseSentenceInitialShinaiNounPenalty = 1500
     // 否定の ないで と同じ読みの動詞の て形(凪いで/薙いで)の減点(3958)。凪ぐ/薙ぐ の前に立つ が/は/も/を/に/く の直後と文頭は対象外
     static let multiClauseNegativeTeFormHomophoneVerbPenalty = 2500
+    // 〜てはいられない/〜ないではいられない の はいられ〜 と同じ読みの 入られ〜/出入られ〜 の減点(3958)。
+    // て の直後か、ないで の直後だけ(土足で入られると困る/部屋に入られない は対象外)
+    static let multiClauseHaIrareHomophoneVerbPenalty = 2500
     // 読みが助詞と同じかなで始まる和語の 〜す の動詞の頭(話す/離す/放す/外す/戻す/催す/通す/灯す/濁す。主なもの)。
     // 文頭では上の減点の対象外(3954)。名詞の直後(砂糖+話しで/先生+通した)は元のまま減点する
     static let multiClauseNativeSuVerbHeads: Set<Character> = ["話", "離", "放", "外", "戻", "催", "通", "灯", "濁"]

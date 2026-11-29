@@ -34227,4 +34227,21 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(leadingCandidates3879("たべないでおく").first?.contains("凪") ?? true)
     }
 
+    // 3958(ユーザ指定): しないではいられない が しないで入られない、わらわないではいられない が 笑わない出入られない だった。
+    // て/で の直後の はいられ〜 は は+いられ〜
+    func testTeWaIrarenai3958() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("しないではいられない", "しないではいられない"), ("わらわないではいられない", "笑わないではいられない"),
+            ("じっとしてはいられない", "じっとしてはいられない"),
+            // 入る/出入り はそのまま
+            ("へやにはいられない", "部屋に入られない"), ("なかにはいられる", "中に入られる"), ("みせにではいりする", "店に出入りする"),
+            ("どそくではいられるとこまる", "土足で入られると困る"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }
