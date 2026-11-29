@@ -33867,4 +33867,19 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertTrue(leadingCandidates3879("はやくしたくない").prefix(2).contains("早くしたくない"))
     }
 
+    // 3954(ユーザ報告): いなかにかえる が 田舎に変える、くににかえる が 国に変える だった(に→変える が に→帰る より安い)。連語表に足す
+    func testReturnToHometown3954() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("いなかにかえる", "田舎に帰る"), ("くににかえる", "国に帰る"), ("いえにかえる", "家に帰る"), ("じっかへかえる", "実家へ帰る"),
+            ("いなかにかえりたい", "田舎に帰りたい"),
+            // 変える のまま
+            ("かたちにかえる", "形に変える"), ("えんにかえる", "円に変える"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }
