@@ -652,54 +652,92 @@ extension KeyboardLayoutMetricsTests {
         XCTAssertEqual(RawPressHighlight.state(for: "ま").pressedFrames, [])
     }
 
-    // 3944: 調査用の集計(RawPressHighlightProbe)。SwiftUI のジェスチャーが届いたキーごとに、開始位置の近い生タッチと
-    // 突き合わせて数える。出すのは回数と時間だけで、接触 1 回ごとの行(打った順)は出さない
+    // 3944/3946: 調査用の集計(RawPressHighlightProbe)。接触 1 回ごとに、生タッチ・離した時刻・SwiftUI のジェスチャーを
+    // 突き合わせて、キーごとに数える。出すのは回数と時間だけで、接触 1 回ごとの行(打った順)は出さない
     @MainActor
     func testRawPressHighlightProbeAggregatesPerKeyWithoutPerTouchLines() {
         _ = RawPressHighlightProbe.takeSummaryLines()
         defer { _ = RawPressHighlightProbe.takeSummaryLines() }
+        let ma = CGRect(x: 30, y: 200, width: 64, height: 47)
         let ya = CGRect(x: 100, y: 200, width: 64, height: 47)
         let ra = CGRect(x: 170, y: 200, width: 64, height: 47)
+        // 接触の識別(UITouch の代わり)。使い回されないよう配列で生かしておく
+        let touchObjects = (0..<12).map { _ in NSObject() }
+        let ids = touchObjects.map { ObjectIdentifier($0) }
 
-        // 同じキー: 生タッチ 20ms、body 30ms、次の run loop 40ms、SwiftUI 760ms
+        // 『や』: 生タッチ 20ms、body 30ms、次の run loop 40ms。はじめの 3回は押している間(70ms)にジェスチャーが届き、
+        // 100ms で離す。あとの 2回は 60ms で離したあと、760ms にジェスチャーが届く
         for index in 0..<5 {
             let touchedAt = TimeInterval(100 + index)
-            let point = CGPoint(x: 130, y: 220)
-            RawPressHighlightProbe.rawBegan(at: point, touchTimestamp: touchedAt, now: touchedAt + 0.02, hitFrames: [ya])
+            let arrivesWhilePressed = index < 3
+            RawPressHighlightProbe.rawBegan(
+                id: ids[index], at: CGPoint(x: 130, y: 220), touchTimestamp: touchedAt, now: touchedAt + 0.02, hitFrames: [ya])
             XCTAssertEqual(RawPressHighlightProbe.bodyShowedPressed(frame: ya, now: touchedAt + 0.03), touchedAt)
             XCTAssertNil(RawPressHighlightProbe.bodyShowedPressed(frame: ya, now: touchedAt + 0.5), "接触ごとに最初の 1 回だけ")
             RawPressHighlightProbe.nextTurn(touchTimestamp: touchedAt, now: touchedAt + 0.04)
-            RawPressHighlightProbe.gestureArrived(
-                frame: ya, startPoint: CGPoint(x: 132, y: 221), gestureTime: touchedAt, now: touchedAt + 0.76)
+            if arrivesWhilePressed {
+                RawPressHighlightProbe.gestureArrived(
+                    frame: ya, startPoint: CGPoint(x: 132, y: 221), gestureTime: touchedAt, now: touchedAt + 0.07)
+                XCTAssertEqual(
+                    RawPressHighlightProbe.buckets[RawPressHighlightProbe.bucketKey(for: ya)]?.gestures ?? 0,
+                    index,
+                    "離すまでは集計に入れない"
+                )
+                RawPressHighlightProbe.rawEnded(id: ids[index], now: touchedAt + 0.1)
+            } else {
+                RawPressHighlightProbe.rawEnded(id: ids[index], now: touchedAt + 0.06)
+                RawPressHighlightProbe.gestureArrived(
+                    frame: ya, startPoint: CGPoint(x: 132, y: 221), gestureTime: touchedAt, now: touchedAt + 0.76)
+            }
         }
-        // 生タッチは隣のキーに印を立てた/どのキーにも入らなかった/生タッチが無い
-        RawPressHighlightProbe.rawBegan(at: CGPoint(x: 168, y: 220), touchTimestamp: 200, now: 200.01, hitFrames: [ya])
+        // 『ら』: 生タッチは隣のキーに印を立てた/どのキーにも入らなかった/生タッチが無い
+        RawPressHighlightProbe.rawBegan(
+            id: ids[5], at: CGPoint(x: 168, y: 220), touchTimestamp: 200, now: 200.01, hitFrames: [ya])
         RawPressHighlightProbe.gestureArrived(frame: ra, startPoint: CGPoint(x: 169, y: 220), gestureTime: 200, now: 200.1)
-        RawPressHighlightProbe.rawBegan(at: CGPoint(x: 200, y: 198), touchTimestamp: 201, now: 201.01, hitFrames: [])
+        RawPressHighlightProbe.rawEnded(id: ids[5], now: 200.2)
+        RawPressHighlightProbe.rawBegan(id: ids[6], at: CGPoint(x: 200, y: 198), touchTimestamp: 201, now: 201.01, hitFrames: [])
         RawPressHighlightProbe.gestureArrived(frame: ra, startPoint: CGPoint(x: 200, y: 198), gestureTime: 201, now: 201.1)
+        RawPressHighlightProbe.rawEnded(id: ids[6], now: 201.2)
         RawPressHighlightProbe.gestureArrived(frame: ra, startPoint: CGPoint(x: 220, y: 230), gestureTime: 202, now: 202.1)
+        // キー以外の場所に触れて離した(ジェスチャーも届かない): どのキーにも数えない
+        RawPressHighlightProbe.rawBegan(id: ids[7], at: CGPoint(x: 5, y: 5), touchTimestamp: 203, now: 203.01, hitFrames: [])
+        RawPressHighlightProbe.rawEnded(id: ids[7], now: 203.1)
+        // 『ま』: 生タッチは印を立てた(body 30ms、50ms で離す)が、ジェスチャーが届かない
+        for index in 0..<3 {
+            let touchedAt = TimeInterval(300 + index)
+            RawPressHighlightProbe.rawBegan(
+                id: ids[8 + index], at: CGPoint(x: 60, y: 220), touchTimestamp: touchedAt, now: touchedAt + 0.02, hitFrames: [ma])
+            XCTAssertEqual(RawPressHighlightProbe.bodyShowedPressed(frame: ma, now: touchedAt + 0.03), touchedAt)
+            RawPressHighlightProbe.rawEnded(id: ids[8 + index], now: touchedAt + 0.05)
+        }
 
         let yaBucket = RawPressHighlightProbe.buckets[RawPressHighlightProbe.bucketKey(for: ya)]
         XCTAssertEqual(yaBucket?.gestures, 5)
         XCTAssertEqual(yaBucket?.rawSameKey, 5)
-        XCTAssertEqual(yaBucket?.rawDelay.text, "平均20/最大20ms(5回)")
-        XCTAssertEqual(yaBucket?.bodyDelay.text, "平均30/最大30ms(5回)")
-        XCTAssertEqual(yaBucket?.nextTurnDelay.text, "平均40/最大40ms(5回)")
-        XCTAssertEqual(yaBucket?.gestureDelay.text, "平均760/最大760ms(5回)")
+        XCTAssertEqual(yaBucket?.gestureAfterRelease, 2)
+        XCTAssertEqual(yaBucket?.rawOnly, 0)
         let raBucket = RawPressHighlightProbe.buckets[RawPressHighlightProbe.bucketKey(for: ra)]
         XCTAssertEqual(raBucket?.gestures, 3)
         XCTAssertEqual(raBucket?.rawOtherKey, 1)
         XCTAssertEqual(raBucket?.rawNoKey, 1)
         XCTAssertEqual(raBucket?.rawUnseen, 1)
         XCTAssertEqual(raBucket?.bodyDelay.text, "-", "同じキーに印が立たなかった接触は描画の時間を数えない")
+        XCTAssertEqual(raBucket?.rawGreenDuration.text, "-")
+        XCTAssertEqual(raBucket?.touchDuration.text, "平均200/最大200ms(2回)")
 
-        // 回数の少ないキーは出さない。出すのはキーごとに 1 行で、流したら空になる
+        // キーごとに 1 行。ジェスチャーが届かなかった接触は、流すときに「届かず」として集計に入る。流したら空になる
         let lines = RawPressHighlightProbe.takeSummaryLines()
-        XCTAssertEqual(lines.count, 1)
+        XCTAssertEqual(lines.count, 3)
         XCTAssertEqual(
             lines.first,
-            "枠100,200 回数=5 同じキー=5 別のキー=0 枠外=0 生タッチなし=0 生=平均20/最大20ms(5回)"
-                + " 描=平均30/最大30ms(5回) 次周=平均40/最大40ms(5回) SwiftUI=平均760/最大760ms(5回)"
+            "枠100,200 回数=5 同じキー=5 別のキー=0 枠外=0 生タッチなし=0 届かず=0 離した後=2 生=平均20/最大20ms(5回)"
+                + " 描=平均30/最大30ms(5回) 次周=平均40/最大40ms(5回) SwiftUI=平均346/最大760ms(5回)"
+                + " 接触=平均84/最大100ms(5回) 緑=平均54/最大70ms(5回)"
+        )
+        XCTAssertEqual(
+            lines.last,
+            "枠30,200 回数=0 同じキー=0 別のキー=0 枠外=0 生タッチなし=0 届かず=3 離した後=0 生=平均20/最大20ms(3回)"
+                + " 描=平均30/最大30ms(3回) 次周=- SwiftUI=- 接触=平均50/最大50ms(3回) 緑=平均20/最大20ms(3回)"
         )
         XCTAssertEqual(RawPressHighlightProbe.takeSummaryLines(), [])
     }

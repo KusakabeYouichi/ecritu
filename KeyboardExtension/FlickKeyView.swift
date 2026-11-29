@@ -506,6 +506,8 @@ enum RawPressHighlight {
 // (ユーザ報告)。どのキーも同じ部品・同じ経路なので、位置で何が違うのかを実機で測る。キー(枠の左上)ごとに、
 // 触れてから 生タッチが届くまで/body が緑で評価されるまで/その次の run loop まで/SwiftUI のジェスチャーが届くまで
 // の時間を集計する。打った順が残らないよう接触 1 回ごとの行は出さず、キーボードを閉じるときに集計だけを流す。
+// 3946: 座標のずれ(3945)を直したあとも『や』『ら』の反応が悪い(ユーザ報告)。緑が出ていた時間(触れてから離すまでが
+// 短いと一瞬しか出ない)、指を離したあとに SwiftUI のジェスチャーが届いた回数、ジェスチャーが届かなかった接触も数える。
 // 原因判明後に外す
 enum RawPressHighlightProbe {
     struct Stat: Equatable {
@@ -532,26 +534,39 @@ enum RawPressHighlightProbe {
         var rawOtherKey = 0
         var rawNoKey = 0
         var rawUnseen = 0
+        // 生タッチはこのキーに印を立てたが、SwiftUI のジェスチャーが届かなかった回数
+        var rawOnly = 0
+        // SwiftUI のジェスチャーが届いたうち、指を離したあとに届いた回数
+        var gestureAfterRelease = 0
         var rawDelay = Stat()
         var bodyDelay = Stat()
         var nextTurnDelay = Stat()
         var gestureDelay = Stat()
+        // 触れてから離すまで
+        var touchDuration = Stat()
+        // 生タッチの緑が出ていた時間(body が緑で評価されてから離すまで)
+        var rawGreenDuration = Stat()
     }
 
     private struct Pending {
+        let touchID: ObjectIdentifier
         let touchTimestamp: TimeInterval
         let point: CGPoint
         let rawDelayMs: Int
         let hitFrames: [CGRect]
         var bodyDelayMs: Int?
         var nextTurnDelayMs: Int?
+        var releasedDelayMs: Int?
+        var gestureFrame: CGRect?
+        var gestureDelayMs: Int?
     }
 
-    // 生タッチは届いたが SwiftUI のジェスチャーがまだ届いていない接触。下の段では離すまで届かないので数本ぶん持つ
+    // まだ集計に入れていない接触(離すのと SwiftUI のジェスチャーが届くのと、両方そろったら集計へ入れる)。
+    // 下の段では離すまでジェスチャーが届かないので数本ぶん持つ。あふれた分は届かなかったものとして集計へ入れる
     static let pendingLimit = 4
     static let bucketLimit = 48
     // 集計に出すのは、これ以上の回数を打ったキーだけ(ふだんの入力で行数を食わない)
-    static let reportedMinimumGestures = 5
+    static let reportedMinimumTouches = 3
 
     private static var pendings: [Pending] = []
     private(set) static var buckets: [String: Bucket] = [:]
@@ -564,17 +579,35 @@ enum RawPressHighlightProbe {
         "\(Int(frame.minX)),\(Int(frame.minY))"
     }
 
-    static func rawBegan(at point: CGPoint, touchTimestamp: TimeInterval, now: TimeInterval, hitFrames: [CGRect]) {
+    static func rawBegan(
+        id: ObjectIdentifier,
+        at point: CGPoint,
+        touchTimestamp: TimeInterval,
+        now: TimeInterval,
+        hitFrames: [CGRect]
+    ) {
         pendings.append(
             Pending(
+                touchID: id,
                 touchTimestamp: touchTimestamp,
                 point: point,
                 rawDelayMs: milliseconds(now - touchTimestamp),
                 hitFrames: hitFrames
             )
         )
-        if pendings.count > pendingLimit {
-            pendings.removeFirst(pendings.count - pendingLimit)
+        while pendings.count > pendingLimit {
+            settle(pendings.removeFirst())
+        }
+    }
+
+    // 指が離れた(取り消しも含む)
+    static func rawEnded(id: ObjectIdentifier, now: TimeInterval) {
+        guard let index = pendings.lastIndex(where: { $0.touchID == id && $0.releasedDelayMs == nil }) else {
+            return
+        }
+        pendings[index].releasedDelayMs = milliseconds(now - pendings[index].touchTimestamp)
+        if pendings[index].gestureFrame != nil {
+            settle(pendings.remove(at: index))
         }
     }
 
@@ -595,53 +628,98 @@ enum RawPressHighlightProbe {
         pendings[index].nextTurnDelayMs = milliseconds(now - touchTimestamp)
     }
 
-    // SwiftUI のジェスチャーがキーに届いた。開始位置の近い生タッチと突き合わせて、そのキーの集計に足す
+    // SwiftUI のジェスチャーがキーに届いた。開始位置の近い生タッチと突き合わせる。生タッチが見つからなければ、
+    // そのキーの集計に「生タッチなし」として足す
     static func gestureArrived(frame: CGRect, startPoint: CGPoint, gestureTime: TimeInterval, now: TimeInterval) {
-        let key = bucketKey(for: frame)
+        let delayMs = milliseconds(now - gestureTime)
+        let matched = pendings.lastIndex {
+            $0.gestureFrame == nil
+                && hypot($0.point.x - startPoint.x, $0.point.y - startPoint.y) <= RawPressHighlight.sameTouchDistance
+        }
+        guard let matched else {
+            update(bucketKey(for: frame)) { bucket in
+                bucket.gestures += 1
+                bucket.rawUnseen += 1
+                bucket.gestureDelay.add(delayMs)
+            }
+            return
+        }
+        pendings[matched].gestureFrame = frame
+        pendings[matched].gestureDelayMs = delayMs
+        if pendings[matched].releasedDelayMs != nil {
+            settle(pendings.remove(at: matched))
+        }
+    }
+
+    private static func update(_ key: String, _ change: (inout Bucket) -> Void) {
         guard buckets[key] != nil || buckets.count < bucketLimit else {
             return
         }
         var bucket = buckets[key] ?? Bucket()
-        bucket.gestures += 1
-        bucket.gestureDelay.add(milliseconds(now - gestureTime))
-        let matched = pendings.lastIndex {
-            hypot($0.point.x - startPoint.x, $0.point.y - startPoint.y) <= RawPressHighlight.sameTouchDistance
-        }
-        if let matched {
-            let pending = pendings.remove(at: matched)
-            bucket.rawDelay.add(pending.rawDelayMs)
-            if pending.hitFrames.contains(frame) {
-                bucket.rawSameKey += 1
-                if let bodyDelayMs = pending.bodyDelayMs {
-                    bucket.bodyDelay.add(bodyDelayMs)
-                }
-                if let nextTurnDelayMs = pending.nextTurnDelayMs {
-                    bucket.nextTurnDelay.add(nextTurnDelayMs)
-                }
-            } else if pending.hitFrames.isEmpty {
-                bucket.rawNoKey += 1
-            } else {
-                bucket.rawOtherKey += 1
-            }
-        } else {
-            bucket.rawUnseen += 1
-        }
+        change(&bucket)
         buckets[key] = bucket
     }
 
-    // 集計を行にして返し、集計を空にする
-    static func takeSummaryLines() -> [String] {
-        defer {
-            buckets = [:]
-            pendings = []
+    // 接触 1 回を集計へ入れる。ジェスチャーが届いたキー(届かなかったら、生タッチが印を立てたキー)の集計に足す。
+    // どのキーにも入らず、ジェスチャーも届かなかった接触(キー以外の場所)は数えない
+    private static func settle(_ pending: Pending) {
+        guard let frame = pending.gestureFrame ?? pending.hitFrames.first else {
+            return
         }
-        return buckets.keys.sorted().compactMap { key in
-            guard let bucket = buckets[key], bucket.gestures >= reportedMinimumGestures else {
+        update(bucketKey(for: frame)) { bucket in
+            bucket.rawDelay.add(pending.rawDelayMs)
+            if let releasedDelayMs = pending.releasedDelayMs {
+                bucket.touchDuration.add(releasedDelayMs)
+            }
+            let rawMarkedThisKey = pending.hitFrames.contains(frame)
+            if let gestureDelayMs = pending.gestureDelayMs {
+                bucket.gestures += 1
+                bucket.gestureDelay.add(gestureDelayMs)
+                if rawMarkedThisKey {
+                    bucket.rawSameKey += 1
+                } else if pending.hitFrames.isEmpty {
+                    bucket.rawNoKey += 1
+                } else {
+                    bucket.rawOtherKey += 1
+                }
+                if let releasedDelayMs = pending.releasedDelayMs, gestureDelayMs >= releasedDelayMs {
+                    bucket.gestureAfterRelease += 1
+                }
+            } else {
+                bucket.rawOnly += 1
+            }
+            guard rawMarkedThisKey else {
+                return
+            }
+            if let bodyDelayMs = pending.bodyDelayMs {
+                bucket.bodyDelay.add(bodyDelayMs)
+                if let releasedDelayMs = pending.releasedDelayMs {
+                    bucket.rawGreenDuration.add(max(0, releasedDelayMs - bodyDelayMs))
+                }
+            }
+            if let nextTurnDelayMs = pending.nextTurnDelayMs {
+                bucket.nextTurnDelay.add(nextTurnDelayMs)
+            }
+        }
+    }
+
+    // 集計を行にして返し、集計を空にする。まだ集計に入れていない接触も入れる
+    static func takeSummaryLines() -> [String] {
+        for pending in pendings {
+            settle(pending)
+        }
+        pendings = []
+        let taken = buckets
+        buckets = [:]
+        return taken.keys.sorted().compactMap { key in
+            guard let bucket = taken[key], bucket.gestures + bucket.rawOnly >= reportedMinimumTouches else {
                 return nil
             }
             return "枠\(key) 回数=\(bucket.gestures) 同じキー=\(bucket.rawSameKey) 別のキー=\(bucket.rawOtherKey)"
-                + " 枠外=\(bucket.rawNoKey) 生タッチなし=\(bucket.rawUnseen) 生=\(bucket.rawDelay.text)"
+                + " 枠外=\(bucket.rawNoKey) 生タッチなし=\(bucket.rawUnseen) 届かず=\(bucket.rawOnly)"
+                + " 離した後=\(bucket.gestureAfterRelease) 生=\(bucket.rawDelay.text)"
                 + " 描=\(bucket.bodyDelay.text) 次周=\(bucket.nextTurnDelay.text) SwiftUI=\(bucket.gestureDelay.text)"
+                + " 接触=\(bucket.touchDuration.text) 緑=\(bucket.rawGreenDuration.text)"
         }
     }
 }
@@ -686,6 +764,7 @@ final class RawTouchLongPressGestureRecognizer: UIGestureRecognizer {
                 RawPressHighlight.touchBegan(id: id, at: point)
                 #if DEBUG
                 RawPressHighlightProbe.rawBegan(
+                    id: id,
                     at: point,
                     touchTimestamp: touch.timestamp,
                     now: RawTouchLongPress.uptimeNow(),
@@ -697,9 +776,15 @@ final class RawTouchLongPressGestureRecognizer: UIGestureRecognizer {
             case .ended:
                 RawTouchLongPress.touchEnded(id: id, at: point, cancelled: false)
                 RawPressHighlight.touchEnded(id: id)
+                #if DEBUG
+                RawPressHighlightProbe.rawEnded(id: id, now: RawTouchLongPress.uptimeNow())
+                #endif
             default:
                 RawTouchLongPress.touchEnded(id: id, at: point, cancelled: true)
                 RawPressHighlight.touchEnded(id: id)
+                #if DEBUG
+                RawPressHighlightProbe.rawEnded(id: id, now: RawTouchLongPress.uptimeNow())
+                #endif
             }
         }
     }
