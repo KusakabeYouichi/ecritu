@@ -34430,6 +34430,17 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3963 で見つけた: こきをむかえる が こ気を迎える(古希 の連文節の記録が薄い)。語彙に登録。扱き使う/扱き下ろす は変えない
+    func testKokiInSentence3963() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("こきをむかえる", "古希を迎える"), ("こきつかう", "扱き使う"), ("こきおろす", "扱き下ろす"),
+                                    ("こきゅう", "呼吸"), ("こきょう", "故郷")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
     // 3962(ユーザ指定): あたらしいけん が 新しい県(新しい→県 の記録 3436 に 3961 の減点 2000 が届かなかった)、侍の件/夢の件 が
     // 先頭だった(3961 の の+件 を一律に上げていた)。の+件 は の の前が時・指示の語のときだけにする
     func testKenAfterAdjectiveAndNo3962() throws {

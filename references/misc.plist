@@ -556,6 +556,7 @@
 	<dict><key>phrase</key><string>消火栓</string><key>shortcut</key><string>しょうかせん</string></dict>	<!-- 消火栓: 辞書に無く、しょうかせん が 小河川 だった(3962 で見つけた) -->
 	<dict><key>phrase</key><string>冗談抜き</string><key>shortcut</key><string>じょうだんぬき</string></dict>	<!-- 冗談抜き: 辞書に 1 語として無く、上段(6163)が 冗談(6236)より安くて じょうだんぬきで が 上段抜きで だった(ユーザ指定 3957) -->
 	<dict><key>phrase</key><string>大還暦</string><key>shortcut</key><string>だいかんれき</string><key>pos</key><string>名詞</string></dict>	<!-- 大還暦: 辞書に無く、だいかんれき が 第還暦 だった(還暦 は出る。ユーザ指定 3963) -->
+	<dict><key>phrase</key><string>古希</string><key>shortcut</key><string>こき</string><key>pos</key><string>名詞</string></dict>	<!-- 古希: 連文節の語の記録が薄く(8139)、こきをむかえる が こ気を迎える だった(3963 で見つけた) -->
 
 	<!-- □ 年忌・法要(ユーザ指定 3887: いっしゅうき が 1周木、にじゅうごかいき が 25回木 だった。辞書にあって出る語も形だけ置いてコメントアウト。
 	     算用数字の形(3回忌)は周忌・回忌だけ、漢数字の後ろに出す。二七日〜七七日 はかなが先頭(いつなのか の疑問文とぶつかる。並びは seed)) -->
