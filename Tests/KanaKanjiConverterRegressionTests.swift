@@ -34420,6 +34420,16 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3963(ユーザ指定): だいかんれき が 第還暦(大還暦 が辞書に無い)。語彙に登録
+    func testDaikanreki3963() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("だいかんれき", "大還暦"), ("だいかんれきをむかえる", "大還暦を迎える"), ("かんれき", "還暦"), ("だいかん", "代官")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
     // 3962(ユーザ指定): あたらしいけん が 新しい県(新しい→県 の記録 3436 に 3961 の減点 2000 が届かなかった)、侍の件/夢の件 が
     // 先頭だった(3961 の の+件 を一律に上げていた)。の+件 は の の前が時・指示の語のときだけにする
     func testKenAfterAdjectiveAndNo3962() throws {
