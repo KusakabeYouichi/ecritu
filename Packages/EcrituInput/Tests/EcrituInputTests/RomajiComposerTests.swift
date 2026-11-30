@@ -171,6 +171,13 @@ final class RomajiComposerTests: XCTestCase {
         XCTAssertEqual(kank.pending, "k")
     }
 
+    func testR28DiscardPendingDropsOnlyPending() {
+        var composer = compose("kanz")
+        composer.discardPending()
+        XCTAssertEqual(composer.text, "かん")
+        XCTAssertEqual(composer.pending, "")
+    }
+
     func testR25TableOutputsOnlyHiraganaAndLongVowelMark() {
         for (key, kana) in RomajiComposer.table {
             for scalar in kana.unicodeScalars {

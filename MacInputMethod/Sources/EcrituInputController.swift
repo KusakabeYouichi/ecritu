@@ -45,6 +45,11 @@ final class EcrituInputController: IMKInputController {
         case .session(let key):
             let result = session.handle(key)
             apply(result, to: client)
+            // 入力層が受けなかった Esc(未確定が無いとき)は、記号の一覧が見えていれば閉じる。アプリへは通さない
+            if key == .escape, !result.handled, SymbolPaletteController.shared.isVisible {
+                SymbolPaletteController.shared.close()
+                return true
+            }
             return result.handled
         case .commitAndPass:
             apply(session.commitAll(), to: client)
@@ -70,10 +75,12 @@ final class EcrituInputController: IMKInputController {
 
     override func activateServer(_ sender: Any!) {
         session.contextLost()
+        SymbolPaletteController.shared.noteActive(self)
     }
 
     override func deactivateServer(_ sender: Any!) {
         commitAndClose(sender)
+        SymbolPaletteController.shared.forget(self)
     }
 
     override func commitComposition(_ sender: Any!) {
@@ -85,8 +92,23 @@ final class EcrituInputController: IMKInputController {
     /// 入力メニューに足す項目。IMK は項目の action をこのコントローラーへ送る(sender は項目を入れた辞書)ので target は置かない
     override func menu() -> NSMenu! {
         let menu = NSMenu()
+        menu.addItem(NSMenuItem(title: "記号…", action: #selector(showSymbolPalette(_:)), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "設定…", action: #selector(showPreferences(_:)), keyEquivalent: ""))
         return menu
+    }
+
+    /// 入力メニューの [記号…]
+    @objc private func showSymbolPalette(_ sender: Any!) {
+        SymbolPaletteController.shared.show(for: self)
+    }
+
+    /// 記号の一覧でクリックした記号を、今入力している場所に入れる。未確定があれば先に確定する
+    func insertSymbol(_ symbol: String) {
+        guard let client = client() else {
+            return
+        }
+        apply(session.commitAll(), to: client)
+        client.insertText(symbol, replacementRange: NSRange(location: NSNotFound, length: 0))
     }
 
     /// 入力メニューの [設定…] と、IMK の環境設定の呼び出しの両方がここに来る
@@ -125,6 +147,9 @@ final class EcrituInputController: IMKInputController {
             candidateWindow.close()
         }
         scheduleLiveConversion(result.pendingConversion)
+        if result.opensSymbolPalette {
+            SymbolPaletteController.shared.show(for: self)
+        }
     }
 
     /// 表示に要る変換がまだ求まっていなければ、裏で求めてから表示を作り直す。

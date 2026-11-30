@@ -68,4 +68,6 @@ public struct InputResult: Equatable {
     /// nil でなければ、表示に要る変換がまだ求まっていない(marked はかなのまま)。
     /// 裏で InputSession.prewarm を呼び、終わったら refresh() の結果を反映する
     public var pendingConversion: LiveConversionRequest? = nil
+    /// true なら記号の一覧を開く(z に続けて Space)
+    public var opensSymbolPalette: Bool = false
 }

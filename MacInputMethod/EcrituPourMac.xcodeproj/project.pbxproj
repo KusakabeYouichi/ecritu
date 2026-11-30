@@ -7,114 +7,121 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		01C9FBF39A67716637B7AE0112154930 /* InitialAjoutVocabMigration.json in Resources */ = {isa = PBXBuildFile; fileRef = 3A15270266B3C24FB37F32B89DE39315 /* InitialAjoutVocabMigration.json */; };
-		04402C86D117AC4FA3F8C3ADCAA3876F /* EcrituConversion in Frameworks */ = {isa = PBXBuildFile; productRef = 27EFCCED14DC708FD95921EBDA1ABFA8 /* EcrituConversion */; };
-		07C538E05B41A6A44FF35A5F90BFE21E /* InitialSupprHiddenVocabMigration.json in Resources */ = {isa = PBXBuildFile; fileRef = 6791BE26A1B3FFD1301E679E6FF54866 /* InitialSupprHiddenVocabMigration.json */; };
-		085CD5DEAE1A42E89336A2EBC871D484 /* InitialMiscVocabMigration.json in Resources */ = {isa = PBXBuildFile; fileRef = 32484D0B90B54641C52F015DA50D699C /* InitialMiscVocabMigration.json */; };
-		140DFFD8FC9E6997CDDEB8A0A5219509 /* CandidateWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51C6BABDD362386E74EAEFFEF94EB6D4 /* CandidateWindow.swift */; };
-		16C297278CD54752B72E84BAE7A7D8A4 /* ConversionSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A56AE71E851B907CB601049BA70361E9 /* ConversionSettings.swift */; };
-		2795A17EDA0AA9C9B11150AC80B7A33D /* InfoPlistTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A256FF32D1AC8D10E069C0447C234EC5 /* InfoPlistTests.swift */; };
-		28D7BC58A4B00966ACD8B33D0F7D0247 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 36D8DF509C4E01C70AB3B0CCAE3C0D51 /* Cocoa.framework */; };
-		2A971EB2EE419392EEAEBF8806B10D22 /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C30FCEC7A4B8A291C8FFB0A28C5DE607 /* SettingsWindowController.swift */; };
-		2E0F84825FE0E86729658130F7443B8C /* grammaire.plist in Resources */ = {isa = PBXBuildFile; fileRef = F5473E2F9D4C1A4A9A50F3EB8B1A7358 /* grammaire.plist */; };
-		3060450D7985053CFA59D1D52E11FFA9 /* ConversionSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A56AE71E851B907CB601049BA70361E9 /* ConversionSettings.swift */; };
-		31A71F0AA47883B910F460FF325DD4A9 /* EcrituInputController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A376D7C650FA738B4C42498855A2483 /* EcrituInputController.swift */; };
-		372E142F87055BE6FEF42ABDEAD924A3 /* grammaire.plist in Resources */ = {isa = PBXBuildFile; fileRef = F5473E2F9D4C1A4A9A50F3EB8B1A7358 /* grammaire.plist */; };
-		3A27BFF465AFA8EDB1642EC94D0B83FB /* InitialSupprVocabMigration.json in Resources */ = {isa = PBXBuildFile; fileRef = 397A8193B4C2BF168B3A46E78A74E98B /* InitialSupprVocabMigration.json */; };
-		4245EF1FEBED8F7CEF17D15707B23EA2 /* ConversionSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DFC64F9DAFD33868E064CB7EE364AC4 /* ConversionSettingsTests.swift */; };
-		5A1F8401A948FFA2E86647BF79DE6D3D /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21BC6F8C7F1707E5D38A59B260B3BE9F /* main.swift */; };
-		706C0D2805E2CC54AADBB64DB0DA4E1E /* KeyEventTranslator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9C70C5648B44B3640E689E16E5F9CF6 /* KeyEventTranslator.swift */; };
-		7BE45C333A580C79B7257880517C29FB /* ÉcrituSecondVocab.json in Resources */ = {isa = PBXBuildFile; fileRef = 0EFBE07682E88C797CA05B513836F959 /* ÉcrituSecondVocab.json */; };
-		7C20198115B29BFCD75EF669C140A145 /* EcrituInput in Frameworks */ = {isa = PBXBuildFile; productRef = 89410777998B5E8E9DBA36AF477A8653 /* EcrituInput */; };
-		7D0B4BBBB537668C6E4D2C505F744237 /* InitialSupprHiddenVocabMigration.json in Resources */ = {isa = PBXBuildFile; fileRef = 6791BE26A1B3FFD1301E679E6FF54866 /* InitialSupprHiddenVocabMigration.json */; };
-		8263318C4972BBCBAD361D6641B6191B /* EcrituInput in Frameworks */ = {isa = PBXBuildFile; productRef = 32BD81648D9361C7F3B3E55DE49190CE /* EcrituInput */; };
-		85C0902C0843CA1D7CD79EC74DB85F97 /* EcrituConversion in Frameworks */ = {isa = PBXBuildFile; productRef = 8A6D7502CBD45E90EA09DB22FE47BE86 /* EcrituConversion */; };
-		8621D9B69B264BB62FF91CAA5D3E1F81 /* logo.png in Resources */ = {isa = PBXBuildFile; fileRef = 8354DA5F55F1756536D20E4103672CCD /* logo.png */; };
-		8773D0F9C4F0D08382BE457261F1A29E /* InitialSupprHiddenNounVocabMigration.json in Resources */ = {isa = PBXBuildFile; fileRef = 8FF9CD0B34330F1311B705C7B3B63775 /* InitialSupprHiddenNounVocabMigration.json */; };
-		89E9DE6C8BA7045B0C29CF160DCF11FC /* InitialShortcutVocabMigration.json in Resources */ = {isa = PBXBuildFile; fileRef = 8204CFC53AFD995D238EA198E1026DCD /* InitialShortcutVocabMigration.json */; };
-		8F38F804B89D3C53941487DCCAB9BFBB /* ConversionSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FF465574747E5E8DC43DAE5D16FF8E7 /* ConversionSettingsView.swift */; };
-		8FCC88E5A53AAD5E930CC9B1A24E5130 /* ecritu.tiff in Resources */ = {isa = PBXBuildFile; fileRef = E69F65322A50173C7D74DF917223E89C /* ecritu.tiff */; };
-		922CBDB9C9AF5793F4100EE0E511B19C /* kana_kanji_candidate_sources.json in Resources */ = {isa = PBXBuildFile; fileRef = F3CD04BBBC368D4B3906992946311F68 /* kana_kanji_candidate_sources.json */; };
-		9BC2E623C403A838F3986ECBA28CF12B /* ConversionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4985EDFD46BA97DA6D3FE18FCE3BB0AF /* ConversionService.swift */; };
-		9CCF3E14A5D67264605F3F70D746C630 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 82032FBB77E862C6A8AC615DC33C0BF4 /* InfoPlist.strings */; };
-		A0AA0A0050F0AC212736579C4D850231 /* InitialAjoutVocabMigration.json in Resources */ = {isa = PBXBuildFile; fileRef = 3A15270266B3C24FB37F32B89DE39315 /* InitialAjoutVocabMigration.json */; };
-		A2A18208D7F5BD43026F42988B361F41 /* kana_kanji_dictionary.sqlite in Resources */ = {isa = PBXBuildFile; fileRef = 3CCFF0FB3585FB94F70234FE3BBE11FE /* kana_kanji_dictionary.sqlite */; };
-		A9202E4A175E1C80D16EA83495E8DC6A /* KeyEventTranslator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9C70C5648B44B3640E689E16E5F9CF6 /* KeyEventTranslator.swift */; };
-		ADA9DA84B59895DDA2DFE2E19ADC1C3D /* InitialMiscVocabMigration.json in Resources */ = {isa = PBXBuildFile; fileRef = 32484D0B90B54641C52F015DA50D699C /* InitialMiscVocabMigration.json */; };
-		AE821F9814EAF69D26903D3A5E2BFF2F /* LatinSuggestionSupplemental.txt in Resources */ = {isa = PBXBuildFile; fileRef = 7F19DE29D05045286CFD56C82958472C /* LatinSuggestionSupplemental.txt */; };
-		B8D67A0493DB678D0BFC281793143624 /* kana_kanji_inflection_dictionary.json in Resources */ = {isa = PBXBuildFile; fileRef = F699F19168AD036CC03BED9C4947B1A8 /* kana_kanji_inflection_dictionary.json */; };
-		BA77E1D46933C2F5A3B497B3A2EE2383 /* ConversionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 028CA2579A36F0744A6EB0DD73F46A71 /* ConversionServiceTests.swift */; };
-		C2361EC6ABF28515218267C064B943EA /* KeyEventTranslatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 250F6669293EDDEDD480A2EA3E366BC8 /* KeyEventTranslatorTests.swift */; };
-		C266875E28959E3D0948B94949F12E0A /* ÉcrituPremierVocab.json in Resources */ = {isa = PBXBuildFile; fileRef = 3579B7E3ED707A164DD6B6BA0F1EFF8B /* ÉcrituPremierVocab.json */; };
-		C3DC510B34B30C1DFBBE7F5D769E2CA1 /* ecritu.tiff in Resources */ = {isa = PBXBuildFile; fileRef = E69F65322A50173C7D74DF917223E89C /* ecritu.tiff */; };
-		C7EFB48AC162D250B3D38836B41A7495 /* ÉcrituSecondVocab.json in Resources */ = {isa = PBXBuildFile; fileRef = 0EFBE07682E88C797CA05B513836F959 /* ÉcrituSecondVocab.json */; };
-		CA9C7D7F67849F1CB678FA1405C6B59E /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 36D8DF509C4E01C70AB3B0CCAE3C0D51 /* Cocoa.framework */; };
-		CC75593835B9CCD47C3555A681E34C1C /* kana_kanji_inflection_dictionary.json in Resources */ = {isa = PBXBuildFile; fileRef = F699F19168AD036CC03BED9C4947B1A8 /* kana_kanji_inflection_dictionary.json */; };
-		D39461B5B9CC34EF5336BBABDE950372 /* ÉcrituPremierVocab.json in Resources */ = {isa = PBXBuildFile; fileRef = 3579B7E3ED707A164DD6B6BA0F1EFF8B /* ÉcrituPremierVocab.json */; };
-		D4AF4FE50F82D3219A42C90B84405C46 /* kana_kanji_dictionary.sqlite in Resources */ = {isa = PBXBuildFile; fileRef = 3CCFF0FB3585FB94F70234FE3BBE11FE /* kana_kanji_dictionary.sqlite */; };
-		D63A0D6329ADE090113BE196DB16BB2A /* InitialSupprHiddenNounVocabMigration.json in Resources */ = {isa = PBXBuildFile; fileRef = 8FF9CD0B34330F1311B705C7B3B63775 /* InitialSupprHiddenNounVocabMigration.json */; };
-		DA59DE7C4FCF0044F1FDB30C2F663A52 /* InitialSupprVocabMigration.json in Resources */ = {isa = PBXBuildFile; fileRef = 397A8193B4C2BF168B3A46E78A74E98B /* InitialSupprVocabMigration.json */; };
-		EF7CA7E9A3D59D14FAACE9D6CA0D5824 /* kana_kanji_candidate_sources.json in Resources */ = {isa = PBXBuildFile; fileRef = F3CD04BBBC368D4B3906992946311F68 /* kana_kanji_candidate_sources.json */; };
-		F2258DE3FD58093A5BA5123D7403BF15 /* ConversionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4985EDFD46BA97DA6D3FE18FCE3BB0AF /* ConversionService.swift */; };
-		F878BFD5AF5C12E0A9D06BA210091BD5 /* InitialShortcutVocabMigration.json in Resources */ = {isa = PBXBuildFile; fileRef = 8204CFC53AFD995D238EA198E1026DCD /* InitialShortcutVocabMigration.json */; };
-		FB87B1B10A15EE95C713CBB9C8CCE113 /* LatinSuggestionSupplemental.txt in Resources */ = {isa = PBXBuildFile; fileRef = 7F19DE29D05045286CFD56C82958472C /* LatinSuggestionSupplemental.txt */; };
+		042C175151787A329A5CE508BE83ED4C /* logo.png in Resources */ = {isa = PBXBuildFile; fileRef = 8354DA5F55F1756536D20E4103672CCD /* logo.png */; };
+		04E5DD243987981881E1F0C1D2B1CD33 /* grammaire.plist in Resources */ = {isa = PBXBuildFile; fileRef = F5473E2F9D4C1A4A9A50F3EB8B1A7358 /* grammaire.plist */; };
+		138B075EE8E2ECC2ED9E2A864D13E414 /* EcrituConversion in Frameworks */ = {isa = PBXBuildFile; productRef = 98F374C69B17AB241EF2E5F019988C9D /* EcrituConversion */; };
+		170595CA5E67F05849581133B1387C08 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 36D8DF509C4E01C70AB3B0CCAE3C0D51 /* Cocoa.framework */; };
+		1A2126403D05B2D85C664948E2CB6C0F /* InitialAjoutVocabMigration.json in Resources */ = {isa = PBXBuildFile; fileRef = 3A15270266B3C24FB37F32B89DE39315 /* InitialAjoutVocabMigration.json */; };
+		1ADFB0DB1C249F776FC0730B46CDDD9B /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 82032FBB77E862C6A8AC615DC33C0BF4 /* InfoPlist.strings */; };
+		1EBBD505E2798F6D8CA9D4BD32735268 /* CandidateWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2D572D9710A5EFFF46DE8D477D84B26 /* CandidateWindow.swift */; };
+		21ECE76D390D4EEA7E3F155599ED70D2 /* SymbolCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8438DFB7B90E5E04D5611112589384E /* SymbolCatalog.swift */; };
+		2CF8AA4DF050FBDB810BFA345E5AD173 /* InitialAjoutVocabMigration.json in Resources */ = {isa = PBXBuildFile; fileRef = 3A15270266B3C24FB37F32B89DE39315 /* InitialAjoutVocabMigration.json */; };
+		2F6B2BDC5F1078B614F594E74A4B3C9F /* kana_kanji_dictionary.sqlite in Resources */ = {isa = PBXBuildFile; fileRef = 3CCFF0FB3585FB94F70234FE3BBE11FE /* kana_kanji_dictionary.sqlite */; };
+		32CC28EB7C0F3C860B74EF4EF7C98016 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 36D8DF509C4E01C70AB3B0CCAE3C0D51 /* Cocoa.framework */; };
+		3C2BE1BEECD28A3CA55D85BE5B781F0F /* ConversionSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BD938F051910D784369AB8B3335C990 /* ConversionSettingsTests.swift */; };
+		3EF23D556682BA1874C4DB6F93CC3D66 /* ConversionSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA788B4B55FEE347A29413798A6A2E63 /* ConversionSettings.swift */; };
+		407634E2374E1BA83D858C71E878F9AD /* KeyEventTranslatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAF49324088059F837B0BB86FA52725A /* KeyEventTranslatorTests.swift */; };
+		4601E0AD9E1B07032E3DC871A933E30A /* ConversionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED4A2F75D15A3787B2FCF3439806D74B /* ConversionService.swift */; };
+		4F2F90F18B3C3D53FA86E04053819C06 /* InitialShortcutVocabMigration.json in Resources */ = {isa = PBXBuildFile; fileRef = 8204CFC53AFD995D238EA198E1026DCD /* InitialShortcutVocabMigration.json */; };
+		58AB5A282B54ABF0B5D5110D3E813B69 /* ÉcrituSecondVocab.json in Resources */ = {isa = PBXBuildFile; fileRef = 0EFBE07682E88C797CA05B513836F959 /* ÉcrituSecondVocab.json */; };
+		5D8F66A5BE3B0ACABB056F8AA1FACA19 /* kana_kanji_candidate_sources.json in Resources */ = {isa = PBXBuildFile; fileRef = F3CD04BBBC368D4B3906992946311F68 /* kana_kanji_candidate_sources.json */; };
+		5E83A7BF2840D304203F17FB78C28A07 /* InitialSupprHiddenVocabMigration.json in Resources */ = {isa = PBXBuildFile; fileRef = 6791BE26A1B3FFD1301E679E6FF54866 /* InitialSupprHiddenVocabMigration.json */; };
+		5EA9801664E403C7DC73F81DD5F12C5A /* kana_kanji_inflection_dictionary.json in Resources */ = {isa = PBXBuildFile; fileRef = F699F19168AD036CC03BED9C4947B1A8 /* kana_kanji_inflection_dictionary.json */; };
+		605E572AD767E0356DDC41E57246B5BF /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = F008AD61D03BBEC6ED7AD5E67D913748 /* main.swift */; };
+		65832081B01B110C4CF36ED5F2B01CFF /* SymbolPaletteController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CFF6FFB10861B5DB6E6C8AB74912CB8 /* SymbolPaletteController.swift */; };
+		6AB8EE0FF40BECEA7AC0FBE5223AA696 /* ConversionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED4A2F75D15A3787B2FCF3439806D74B /* ConversionService.swift */; };
+		72A1F60DEEE71F0104775FF13F493917 /* grammaire.plist in Resources */ = {isa = PBXBuildFile; fileRef = F5473E2F9D4C1A4A9A50F3EB8B1A7358 /* grammaire.plist */; };
+		734E46616AFAF017F31699B8695AD9D8 /* InitialSupprVocabMigration.json in Resources */ = {isa = PBXBuildFile; fileRef = 397A8193B4C2BF168B3A46E78A74E98B /* InitialSupprVocabMigration.json */; };
+		7E2F32323C15C4050E44700031D43233 /* InfoPlistTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F5049B80ABD924C634181A34686669D /* InfoPlistTests.swift */; };
+		7E5D8938ECBD16D5426AC15E8D6A0A3C /* KeyEventTranslator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E5F77CFD8B4FA8E42E8DF524DABAE88 /* KeyEventTranslator.swift */; };
+		84F49EA0EE53BED762F3274B4548FF61 /* kana_kanji_dictionary.sqlite in Resources */ = {isa = PBXBuildFile; fileRef = 3CCFF0FB3585FB94F70234FE3BBE11FE /* kana_kanji_dictionary.sqlite */; };
+		87543043ECCEC478A22981590CBD86A9 /* InitialMiscVocabMigration.json in Resources */ = {isa = PBXBuildFile; fileRef = 32484D0B90B54641C52F015DA50D699C /* InitialMiscVocabMigration.json */; };
+		8D21DEBEE0B6EB7A22EDA9B7CCD32268 /* ÉcrituPremierVocab.json in Resources */ = {isa = PBXBuildFile; fileRef = 3579B7E3ED707A164DD6B6BA0F1EFF8B /* ÉcrituPremierVocab.json */; };
+		920E7057A4B34BC4753F9864C9604405 /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD51D9F6060D07F7330C6D5A63D6598D /* SettingsWindowController.swift */; };
+		995024B70AC41D50B8CAAF190512C81A /* ecritu.tiff in Resources */ = {isa = PBXBuildFile; fileRef = E69F65322A50173C7D74DF917223E89C /* ecritu.tiff */; };
+		A3E348A61A7356ECFB7E28B2AB4E7F8D /* kana_kanji_inflection_dictionary.json in Resources */ = {isa = PBXBuildFile; fileRef = F699F19168AD036CC03BED9C4947B1A8 /* kana_kanji_inflection_dictionary.json */; };
+		A86DC752AC3A482B1697EB7F03D9DE32 /* EcrituInput in Frameworks */ = {isa = PBXBuildFile; productRef = 30F3541AA5E60B73897CD32C4943BEE5 /* EcrituInput */; };
+		AAD32EEBF19528766AC5FF2769BE50C5 /* SymbolCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8438DFB7B90E5E04D5611112589384E /* SymbolCatalog.swift */; };
+		AAFC133003ED6BDF03347BBCC2A6867C /* InitialSupprHiddenVocabMigration.json in Resources */ = {isa = PBXBuildFile; fileRef = 6791BE26A1B3FFD1301E679E6FF54866 /* InitialSupprHiddenVocabMigration.json */; };
+		AB79698E3902CE9CA3FCD14F691CFFE2 /* KeyEventTranslator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E5F77CFD8B4FA8E42E8DF524DABAE88 /* KeyEventTranslator.swift */; };
+		B0507AF5EE76EEDF2F2D2DE3460F597A /* InitialSupprHiddenNounVocabMigration.json in Resources */ = {isa = PBXBuildFile; fileRef = 8FF9CD0B34330F1311B705C7B3B63775 /* InitialSupprHiddenNounVocabMigration.json */; };
+		C318D4EE2F01483FD1EC911B8D066B46 /* ÉcrituSecondVocab.json in Resources */ = {isa = PBXBuildFile; fileRef = 0EFBE07682E88C797CA05B513836F959 /* ÉcrituSecondVocab.json */; };
+		CAB6002E57B63A5595D8F12F3DC83EEC /* EcrituInput in Frameworks */ = {isa = PBXBuildFile; productRef = 8726D8CB1AB329A40CB1C100EBB36038 /* EcrituInput */; };
+		CC91A9A2DDA7CA1340B92B3533BEC58A /* ConversionSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82BD7132C7515DB8174ED5B7E89F3404 /* ConversionSettingsView.swift */; };
+		D30A5AD250406B01CBACDF9BF70134AD /* EcrituInputController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8FE17F6FCFA6EAFE2F9CE637B5CE3C9 /* EcrituInputController.swift */; };
+		D3CAFD91031134353C40E1797F371472 /* EcrituConversion in Frameworks */ = {isa = PBXBuildFile; productRef = FF1857DB92B84E8621CCC310433CE547 /* EcrituConversion */; };
+		D538B5DBC004C8D5E5670B84CEAFC107 /* InitialShortcutVocabMigration.json in Resources */ = {isa = PBXBuildFile; fileRef = 8204CFC53AFD995D238EA198E1026DCD /* InitialShortcutVocabMigration.json */; };
+		D970D56F426DAEF06DAD0E6B77407108 /* ecritu.tiff in Resources */ = {isa = PBXBuildFile; fileRef = E69F65322A50173C7D74DF917223E89C /* ecritu.tiff */; };
+		E061774CBD6A046DE554584E6587C08C /* InitialSupprHiddenNounVocabMigration.json in Resources */ = {isa = PBXBuildFile; fileRef = 8FF9CD0B34330F1311B705C7B3B63775 /* InitialSupprHiddenNounVocabMigration.json */; };
+		E4D3F540870BB72615FE2869A0148DDA /* ConversionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D08FAF704D867A9BAA1BB4246BDAB38 /* ConversionServiceTests.swift */; };
+		E5C4544CB47D10C92BD238ED9D42D92E /* LatinSuggestionSupplemental.txt in Resources */ = {isa = PBXBuildFile; fileRef = 7F19DE29D05045286CFD56C82958472C /* LatinSuggestionSupplemental.txt */; };
+		E99A72D15886B7470B6224C8BFEA823D /* ConversionSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA788B4B55FEE347A29413798A6A2E63 /* ConversionSettings.swift */; };
+		EA7ED4CC406AC4097DF14E2744D09E29 /* ÉcrituPremierVocab.json in Resources */ = {isa = PBXBuildFile; fileRef = 3579B7E3ED707A164DD6B6BA0F1EFF8B /* ÉcrituPremierVocab.json */; };
+		EE9926B6FCEA9BC130A7124784464CA8 /* InitialSupprVocabMigration.json in Resources */ = {isa = PBXBuildFile; fileRef = 397A8193B4C2BF168B3A46E78A74E98B /* InitialSupprVocabMigration.json */; };
+		EF85FBFE8ED10D7AAFF1B2FFC1ADA49A /* kana_kanji_candidate_sources.json in Resources */ = {isa = PBXBuildFile; fileRef = F3CD04BBBC368D4B3906992946311F68 /* kana_kanji_candidate_sources.json */; };
+		F2C59EA3F20D2B600204FB342DD67AFF /* LatinSuggestionSupplemental.txt in Resources */ = {isa = PBXBuildFile; fileRef = 7F19DE29D05045286CFD56C82958472C /* LatinSuggestionSupplemental.txt */; };
+		F965737FC2826C744AF5B21888F082C7 /* InitialMiscVocabMigration.json in Resources */ = {isa = PBXBuildFile; fileRef = 32484D0B90B54641C52F015DA50D699C /* InitialMiscVocabMigration.json */; };
+		FE35C20B616DC8318EFB81B4848495E9 /* SymbolCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39207FE199FF2F11D142D256F6EB587F /* SymbolCatalogTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		028CA2579A36F0744A6EB0DD73F46A71 /* ConversionServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConversionServiceTests.swift; sourceTree = "<group>"; };
 		0392F8C8B6B62F5772B37EA0FB74824F /* ecritu.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ecritu.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0E5F77CFD8B4FA8E42E8DF524DABAE88 /* KeyEventTranslator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyEventTranslator.swift; sourceTree = "<group>"; };
 		0EFBE07682E88C797CA05B513836F959 /* ÉcrituSecondVocab.json */ = {isa = PBXFileReference; includeInIndex = 1; path = "ÉcrituSecondVocab.json"; sourceTree = "<group>"; };
 		16D49B84926B6B25CD72266706CA0F7B /* EcrituPourMacTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EcrituPourMacTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		21BC6F8C7F1707E5D38A59B260B3BE9F /* main.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
-		250F6669293EDDEDD480A2EA3E366BC8 /* KeyEventTranslatorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyEventTranslatorTests.swift; sourceTree = "<group>"; };
+		2D08FAF704D867A9BAA1BB4246BDAB38 /* ConversionServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConversionServiceTests.swift; sourceTree = "<group>"; };
 		32484D0B90B54641C52F015DA50D699C /* InitialMiscVocabMigration.json */ = {isa = PBXFileReference; includeInIndex = 1; path = InitialMiscVocabMigration.json; sourceTree = "<group>"; };
 		3579B7E3ED707A164DD6B6BA0F1EFF8B /* ÉcrituPremierVocab.json */ = {isa = PBXFileReference; includeInIndex = 1; path = "ÉcrituPremierVocab.json"; sourceTree = "<group>"; };
 		36D8DF509C4E01C70AB3B0CCAE3C0D51 /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.0.sdk/System/Library/Frameworks/Cocoa.framework; sourceTree = DEVELOPER_DIR; };
+		39207FE199FF2F11D142D256F6EB587F /* SymbolCatalogTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SymbolCatalogTests.swift; sourceTree = "<group>"; };
 		397A8193B4C2BF168B3A46E78A74E98B /* InitialSupprVocabMigration.json */ = {isa = PBXFileReference; includeInIndex = 1; path = InitialSupprVocabMigration.json; sourceTree = "<group>"; };
 		3A15270266B3C24FB37F32B89DE39315 /* InitialAjoutVocabMigration.json */ = {isa = PBXFileReference; includeInIndex = 1; path = InitialAjoutVocabMigration.json; sourceTree = "<group>"; };
 		3CCFF0FB3585FB94F70234FE3BBE11FE /* kana_kanji_dictionary.sqlite */ = {isa = PBXFileReference; includeInIndex = 1; path = kana_kanji_dictionary.sqlite; sourceTree = "<group>"; };
-		3DFC64F9DAFD33868E064CB7EE364AC4 /* ConversionSettingsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConversionSettingsTests.swift; sourceTree = "<group>"; };
-		3FF465574747E5E8DC43DAE5D16FF8E7 /* ConversionSettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConversionSettingsView.swift; sourceTree = "<group>"; };
-		4985EDFD46BA97DA6D3FE18FCE3BB0AF /* ConversionService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConversionService.swift; sourceTree = "<group>"; };
-		51C6BABDD362386E74EAEFFEF94EB6D4 /* CandidateWindow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CandidateWindow.swift; sourceTree = "<group>"; };
 		557EF2321F3E231677C2C731E3BE7C72 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		5A376D7C650FA738B4C42498855A2483 /* EcrituInputController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EcrituInputController.swift; sourceTree = "<group>"; };
+		5F5049B80ABD924C634181A34686669D /* InfoPlistTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = InfoPlistTests.swift; sourceTree = "<group>"; };
 		6791BE26A1B3FFD1301E679E6FF54866 /* InitialSupprHiddenVocabMigration.json */ = {isa = PBXFileReference; includeInIndex = 1; path = InitialSupprHiddenVocabMigration.json; sourceTree = "<group>"; };
+		6BD938F051910D784369AB8B3335C990 /* ConversionSettingsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConversionSettingsTests.swift; sourceTree = "<group>"; };
+		6CFF6FFB10861B5DB6E6C8AB74912CB8 /* SymbolPaletteController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SymbolPaletteController.swift; sourceTree = "<group>"; };
 		7F19DE29D05045286CFD56C82958472C /* LatinSuggestionSupplemental.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = LatinSuggestionSupplemental.txt; sourceTree = "<group>"; };
 		8204CFC53AFD995D238EA198E1026DCD /* InitialShortcutVocabMigration.json */ = {isa = PBXFileReference; includeInIndex = 1; path = InitialShortcutVocabMigration.json; sourceTree = "<group>"; };
+		82BD7132C7515DB8174ED5B7E89F3404 /* ConversionSettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConversionSettingsView.swift; sourceTree = "<group>"; };
 		8354DA5F55F1756536D20E4103672CCD /* logo.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; name = logo.png; path = Assets.xcassets/AppLogoDisplay.imageset/logo.png; sourceTree = "<group>"; };
 		8FF9CD0B34330F1311B705C7B3B63775 /* InitialSupprHiddenNounVocabMigration.json */ = {isa = PBXFileReference; includeInIndex = 1; path = InitialSupprHiddenNounVocabMigration.json; sourceTree = "<group>"; };
 		9B7F06B4D8D065598355D6F62D5F9D12 /* EcrituPourMac.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = EcrituPourMac.xcconfig; sourceTree = "<group>"; };
-		A256FF32D1AC8D10E069C0447C234EC5 /* InfoPlistTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = InfoPlistTests.swift; sourceTree = "<group>"; };
-		A56AE71E851B907CB601049BA70361E9 /* ConversionSettings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConversionSettings.swift; sourceTree = "<group>"; };
-		C30FCEC7A4B8A291C8FFB0A28C5DE607 /* SettingsWindowController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsWindowController.swift; sourceTree = "<group>"; };
+		A2D572D9710A5EFFF46DE8D477D84B26 /* CandidateWindow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CandidateWindow.swift; sourceTree = "<group>"; };
+		AAF49324088059F837B0BB86FA52725A /* KeyEventTranslatorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyEventTranslatorTests.swift; sourceTree = "<group>"; };
+		C8438DFB7B90E5E04D5611112589384E /* SymbolCatalog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SymbolCatalog.swift; sourceTree = "<group>"; };
+		C8FE17F6FCFA6EAFE2F9CE637B5CE3C9 /* EcrituInputController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EcrituInputController.swift; sourceTree = "<group>"; };
+		CA788B4B55FEE347A29413798A6A2E63 /* ConversionSettings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConversionSettings.swift; sourceTree = "<group>"; };
 		CDE44B30FDDC8B6CBAEA6B5A12D59D07 /* ja */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		CF005810AE9170B5C9D4DE49FF27151A /* en */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		DD51D9F6060D07F7330C6D5A63D6598D /* SettingsWindowController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsWindowController.swift; sourceTree = "<group>"; };
 		E69F65322A50173C7D74DF917223E89C /* ecritu.tiff */ = {isa = PBXFileReference; includeInIndex = 1; path = ecritu.tiff; sourceTree = "<group>"; };
+		ED4A2F75D15A3787B2FCF3439806D74B /* ConversionService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConversionService.swift; sourceTree = "<group>"; };
+		F008AD61D03BBEC6ED7AD5E67D913748 /* main.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		F3CD04BBBC368D4B3906992946311F68 /* kana_kanji_candidate_sources.json */ = {isa = PBXFileReference; includeInIndex = 1; path = kana_kanji_candidate_sources.json; sourceTree = "<group>"; };
 		F5473E2F9D4C1A4A9A50F3EB8B1A7358 /* grammaire.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = grammaire.plist; sourceTree = "<group>"; };
 		F699F19168AD036CC03BED9C4947B1A8 /* kana_kanji_inflection_dictionary.json */ = {isa = PBXFileReference; includeInIndex = 1; path = kana_kanji_inflection_dictionary.json; sourceTree = "<group>"; };
-		F9C70C5648B44B3640E689E16E5F9CF6 /* KeyEventTranslator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeyEventTranslator.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		49FCF1B70A2881524AA1D16F764B7D8A /* Frameworks */ = {
+		57849C7E4B9C8FFC6804F8850514BF37 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				CA9C7D7F67849F1CB678FA1405C6B59E /* Cocoa.framework in Frameworks */,
-				85C0902C0843CA1D7CD79EC74DB85F97 /* EcrituConversion in Frameworks */,
-				8263318C4972BBCBAD361D6641B6191B /* EcrituInput in Frameworks */,
+				170595CA5E67F05849581133B1387C08 /* Cocoa.framework in Frameworks */,
+				138B075EE8E2ECC2ED9E2A864D13E414 /* EcrituConversion in Frameworks */,
+				A86DC752AC3A482B1697EB7F03D9DE32 /* EcrituInput in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		9BD79D48572707348B8C79F6DF606EB7 /* Frameworks */ = {
+		9DCAD3743EC924C53B9FD2E7FD206647 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				28D7BC58A4B00966ACD8B33D0F7D0247 /* Cocoa.framework in Frameworks */,
-				04402C86D117AC4FA3F8C3ADCAA3876F /* EcrituConversion in Frameworks */,
-				7C20198115B29BFCD75EF669C140A145 /* EcrituInput in Frameworks */,
+				32CC28EB7C0F3C860B74EF4EF7C98016 /* Cocoa.framework in Frameworks */,
+				D3CAFD91031134353C40E1797F371472 /* EcrituConversion in Frameworks */,
+				CAB6002E57B63A5595D8F12F3DC83EEC /* EcrituInput in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -132,22 +139,6 @@
 			path = Resources;
 			sourceTree = "<group>";
 		};
-		048BDF907C8269C2FC2F0848EE67B9FF /* Sources */ = {
-			isa = PBXGroup;
-			children = (
-				21BC6F8C7F1707E5D38A59B260B3BE9F /* main.swift */,
-				5A376D7C650FA738B4C42498855A2483 /* EcrituInputController.swift */,
-				F9C70C5648B44B3640E689E16E5F9CF6 /* KeyEventTranslator.swift */,
-				51C6BABDD362386E74EAEFFEF94EB6D4 /* CandidateWindow.swift */,
-				4985EDFD46BA97DA6D3FE18FCE3BB0AF /* ConversionService.swift */,
-				A56AE71E851B907CB601049BA70361E9 /* ConversionSettings.swift */,
-				3FF465574747E5E8DC43DAE5D16FF8E7 /* ConversionSettingsView.swift */,
-				C30FCEC7A4B8A291C8FFB0A28C5DE607 /* SettingsWindowController.swift */,
-			);
-			name = Sources;
-			path = Sources;
-			sourceTree = "<group>";
-		};
 		182AE649FEA5027A82A6D245B1BE818B /* references */ = {
 			isa = PBXGroup;
 			children = (
@@ -155,18 +146,6 @@
 			);
 			name = references;
 			path = ../references;
-			sourceTree = "<group>";
-		};
-		21100DC2DFB2314964A1A50D3E05F226 /* Tests */ = {
-			isa = PBXGroup;
-			children = (
-				028CA2579A36F0744A6EB0DD73F46A71 /* ConversionServiceTests.swift */,
-				3DFC64F9DAFD33868E064CB7EE364AC4 /* ConversionSettingsTests.swift */,
-				250F6669293EDDEDD480A2EA3E366BC8 /* KeyEventTranslatorTests.swift */,
-				A256FF32D1AC8D10E069C0447C234EC5 /* InfoPlistTests.swift */,
-			);
-			name = Tests;
-			path = Tests;
 			sourceTree = "<group>";
 		};
 		25B53DC9BF36493E9F4AE391508DEFF7 /* OS X */ = {
@@ -192,13 +171,31 @@
 				9A5062094A3D257795DF8BBD50A72938 /* Products */,
 				AA17BBEC660DDD1B1D0DF0D3ABB7E923 /* Frameworks */,
 				28AE9B8E4FB0F769BE76B1AE557A4680 /* Config */,
-				048BDF907C8269C2FC2F0848EE67B9FF /* Sources */,
-				21100DC2DFB2314964A1A50D3E05F226 /* Tests */,
+				6F1889F0FFBBECC0DE43DCB443835CEB /* Sources */,
+				9FD8650BEBD1BBEAE8D07E1C307B5E02 /* Tests */,
 				01F1D231438F02AA3992317680D8ECF2 /* Resources */,
 				6FADC2D9305B785999A4E788EEA3BA02 /* KeyboardExtension */,
 				C90BDC9642BF8799290F6C228813B4DC /* App */,
 				182AE649FEA5027A82A6D245B1BE818B /* references */,
 			);
+			sourceTree = "<group>";
+		};
+		6F1889F0FFBBECC0DE43DCB443835CEB /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				F008AD61D03BBEC6ED7AD5E67D913748 /* main.swift */,
+				C8FE17F6FCFA6EAFE2F9CE637B5CE3C9 /* EcrituInputController.swift */,
+				0E5F77CFD8B4FA8E42E8DF524DABAE88 /* KeyEventTranslator.swift */,
+				A2D572D9710A5EFFF46DE8D477D84B26 /* CandidateWindow.swift */,
+				ED4A2F75D15A3787B2FCF3439806D74B /* ConversionService.swift */,
+				CA788B4B55FEE347A29413798A6A2E63 /* ConversionSettings.swift */,
+				82BD7132C7515DB8174ED5B7E89F3404 /* ConversionSettingsView.swift */,
+				DD51D9F6060D07F7330C6D5A63D6598D /* SettingsWindowController.swift */,
+				C8438DFB7B90E5E04D5611112589384E /* SymbolCatalog.swift */,
+				6CFF6FFB10861B5DB6E6C8AB74912CB8 /* SymbolPaletteController.swift */,
+			);
+			name = Sources;
+			path = Sources;
 			sourceTree = "<group>";
 		};
 		6FADC2D9305B785999A4E788EEA3BA02 /* KeyboardExtension */ = {
@@ -223,6 +220,19 @@
 				16D49B84926B6B25CD72266706CA0F7B /* EcrituPourMacTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		9FD8650BEBD1BBEAE8D07E1C307B5E02 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				2D08FAF704D867A9BAA1BB4246BDAB38 /* ConversionServiceTests.swift */,
+				6BD938F051910D784369AB8B3335C990 /* ConversionSettingsTests.swift */,
+				AAF49324088059F837B0BB86FA52725A /* KeyEventTranslatorTests.swift */,
+				5F5049B80ABD924C634181A34686669D /* InfoPlistTests.swift */,
+				39207FE199FF2F11D142D256F6EB587F /* SymbolCatalogTests.swift */,
+			);
+			name = Tests;
+			path = Tests;
 			sourceTree = "<group>";
 		};
 		AA17BBEC660DDD1B1D0DF0D3ABB7E923 /* Frameworks */ = {
@@ -259,36 +269,14 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		175DAE57B3313E0A73C321867F4877C8 /* EcrituPourMacTests */ = {
+		0658BE8407265F734E26F2F0F93B862B /* EcrituPourMac */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 399103B68F39E56618151E2D63041728 /* Build configuration list for PBXNativeTarget "EcrituPourMacTests" */;
+			buildConfigurationList = 0612EA7F9EDFB395F5C57AAD0754BC80 /* Build configuration list for PBXNativeTarget "EcrituPourMac" */;
 			buildPhases = (
-				77F1EE5720AA31733E07E5DC3EF4E6FC /* Sources */,
-				49FCF1B70A2881524AA1D16F764B7D8A /* Frameworks */,
-				FC882305322EFB1CE7723E661D6C1B11 /* Resources */,
-				70928D630A7A81E928D7B0C354E0BD9C /* Refresh Dictionary Artifacts */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			name = EcrituPourMacTests;
-			packageProductDependencies = (
-				8A6D7502CBD45E90EA09DB22FE47BE86 /* EcrituConversion */,
-				32BD81648D9361C7F3B3E55DE49190CE /* EcrituInput */,
-			);
-			productName = EcrituPourMacTests;
-			productReference = 16D49B84926B6B25CD72266706CA0F7B /* EcrituPourMacTests.xctest */;
-			productType = "com.apple.product-type.bundle.unit-test";
-		};
-		E892B97CB118F80017205ED7D5703055 /* EcrituPourMac */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 55CC690FD117D09B9F04495FB717DFD4 /* Build configuration list for PBXNativeTarget "EcrituPourMac" */;
-			buildPhases = (
-				82B298EA7D8C33963516EEEC5EC626D8 /* Sources */,
-				9BD79D48572707348B8C79F6DF606EB7 /* Frameworks */,
-				57B9B58497CAC48FD08220DFB96F074E /* Resources */,
-				0706152E7BB26B4343CDEBA5F1937DBD /* Refresh Dictionary Artifacts */,
+				5515BD1F5E9ADB6B9D79C7CF4CBE4872 /* Sources */,
+				9DCAD3743EC924C53B9FD2E7FD206647 /* Frameworks */,
+				08A7424E701423414959A376CF8A2352 /* Resources */,
+				B167E4B6B217D9E3BEE31ADC0331C10F /* Refresh Dictionary Artifacts */,
 			);
 			buildRules = (
 			);
@@ -296,12 +284,34 @@
 			);
 			name = EcrituPourMac;
 			packageProductDependencies = (
-				27EFCCED14DC708FD95921EBDA1ABFA8 /* EcrituConversion */,
-				89410777998B5E8E9DBA36AF477A8653 /* EcrituInput */,
+				FF1857DB92B84E8621CCC310433CE547 /* EcrituConversion */,
+				8726D8CB1AB329A40CB1C100EBB36038 /* EcrituInput */,
 			);
 			productName = ecritu;
 			productReference = 0392F8C8B6B62F5772B37EA0FB74824F /* ecritu.app */;
 			productType = "com.apple.product-type.application";
+		};
+		0976A80195E5A12597D8520FCF9FD37D /* EcrituPourMacTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E606C15ABBFE63EB2763DC97EC025733 /* Build configuration list for PBXNativeTarget "EcrituPourMacTests" */;
+			buildPhases = (
+				BA438446B2544848BE58844675DC3A76 /* Sources */,
+				57849C7E4B9C8FFC6804F8850514BF37 /* Frameworks */,
+				460CF7D2FB5E78373EA2C283FD2118AE /* Resources */,
+				08B0C3052DC4E290F7AD4C0029D59A72 /* Refresh Dictionary Artifacts */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = EcrituPourMacTests;
+			packageProductDependencies = (
+				98F374C69B17AB241EF2E5F019988C9D /* EcrituConversion */,
+				30F3541AA5E60B73897CD32C4943BEE5 /* EcrituInput */,
+			);
+			productName = EcrituPourMacTests;
+			productReference = 16D49B84926B6B25CD72266706CA0F7B /* EcrituPourMacTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -324,69 +334,69 @@
 			mainGroup = 5BF5A2B0B8999F31BDB4D5D01D89DA1B;
 			minimizedProjectReferenceProxies = 0;
 			packageReferences = (
-				F681AF27768620DB4AD2EB882FEBE902 /* XCLocalSwiftPackageReference "EcrituConversion" */,
-				5FE31A489CEEA74413A6CA3F55E72768 /* XCLocalSwiftPackageReference "EcrituInput" */,
+				1EC65856E59D675E107B52F4E2A4D1BD /* XCLocalSwiftPackageReference "EcrituConversion" */,
+				3538C2F2A7CAD2EA945C144001F961AE /* XCLocalSwiftPackageReference "EcrituInput" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 9A5062094A3D257795DF8BBD50A72938 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				E892B97CB118F80017205ED7D5703055 /* EcrituPourMac */,
-				175DAE57B3313E0A73C321867F4877C8 /* EcrituPourMacTests */,
+				0658BE8407265F734E26F2F0F93B862B /* EcrituPourMac */,
+				0976A80195E5A12597D8520FCF9FD37D /* EcrituPourMacTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		57B9B58497CAC48FD08220DFB96F074E /* Resources */ = {
+		08A7424E701423414959A376CF8A2352 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				AE821F9814EAF69D26903D3A5E2BFF2F /* LatinSuggestionSupplemental.txt in Resources */,
-				EF7CA7E9A3D59D14FAACE9D6CA0D5824 /* kana_kanji_candidate_sources.json in Resources */,
-				D4AF4FE50F82D3219A42C90B84405C46 /* kana_kanji_dictionary.sqlite in Resources */,
-				CC75593835B9CCD47C3555A681E34C1C /* kana_kanji_inflection_dictionary.json in Resources */,
-				D39461B5B9CC34EF5336BBABDE950372 /* ÉcrituPremierVocab.json in Resources */,
-				C7EFB48AC162D250B3D38836B41A7495 /* ÉcrituSecondVocab.json in Resources */,
-				A0AA0A0050F0AC212736579C4D850231 /* InitialAjoutVocabMigration.json in Resources */,
-				085CD5DEAE1A42E89336A2EBC871D484 /* InitialMiscVocabMigration.json in Resources */,
-				89E9DE6C8BA7045B0C29CF160DCF11FC /* InitialShortcutVocabMigration.json in Resources */,
-				D63A0D6329ADE090113BE196DB16BB2A /* InitialSupprHiddenNounVocabMigration.json in Resources */,
-				7D0B4BBBB537668C6E4D2C505F744237 /* InitialSupprHiddenVocabMigration.json in Resources */,
-				3A27BFF465AFA8EDB1642EC94D0B83FB /* InitialSupprVocabMigration.json in Resources */,
-				372E142F87055BE6FEF42ABDEAD924A3 /* grammaire.plist in Resources */,
-				8FCC88E5A53AAD5E930CC9B1A24E5130 /* ecritu.tiff in Resources */,
-				9CCF3E14A5D67264605F3F70D746C630 /* InfoPlist.strings in Resources */,
-				8621D9B69B264BB62FF91CAA5D3E1F81 /* logo.png in Resources */,
+				F2C59EA3F20D2B600204FB342DD67AFF /* LatinSuggestionSupplemental.txt in Resources */,
+				5D8F66A5BE3B0ACABB056F8AA1FACA19 /* kana_kanji_candidate_sources.json in Resources */,
+				84F49EA0EE53BED762F3274B4548FF61 /* kana_kanji_dictionary.sqlite in Resources */,
+				A3E348A61A7356ECFB7E28B2AB4E7F8D /* kana_kanji_inflection_dictionary.json in Resources */,
+				EA7ED4CC406AC4097DF14E2744D09E29 /* ÉcrituPremierVocab.json in Resources */,
+				C318D4EE2F01483FD1EC911B8D066B46 /* ÉcrituSecondVocab.json in Resources */,
+				1A2126403D05B2D85C664948E2CB6C0F /* InitialAjoutVocabMigration.json in Resources */,
+				F965737FC2826C744AF5B21888F082C7 /* InitialMiscVocabMigration.json in Resources */,
+				4F2F90F18B3C3D53FA86E04053819C06 /* InitialShortcutVocabMigration.json in Resources */,
+				E061774CBD6A046DE554584E6587C08C /* InitialSupprHiddenNounVocabMigration.json in Resources */,
+				5E83A7BF2840D304203F17FB78C28A07 /* InitialSupprHiddenVocabMigration.json in Resources */,
+				734E46616AFAF017F31699B8695AD9D8 /* InitialSupprVocabMigration.json in Resources */,
+				04E5DD243987981881E1F0C1D2B1CD33 /* grammaire.plist in Resources */,
+				995024B70AC41D50B8CAAF190512C81A /* ecritu.tiff in Resources */,
+				1ADFB0DB1C249F776FC0730B46CDDD9B /* InfoPlist.strings in Resources */,
+				042C175151787A329A5CE508BE83ED4C /* logo.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		FC882305322EFB1CE7723E661D6C1B11 /* Resources */ = {
+		460CF7D2FB5E78373EA2C283FD2118AE /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				FB87B1B10A15EE95C713CBB9C8CCE113 /* LatinSuggestionSupplemental.txt in Resources */,
-				922CBDB9C9AF5793F4100EE0E511B19C /* kana_kanji_candidate_sources.json in Resources */,
-				A2A18208D7F5BD43026F42988B361F41 /* kana_kanji_dictionary.sqlite in Resources */,
-				B8D67A0493DB678D0BFC281793143624 /* kana_kanji_inflection_dictionary.json in Resources */,
-				C266875E28959E3D0948B94949F12E0A /* ÉcrituPremierVocab.json in Resources */,
-				7BE45C333A580C79B7257880517C29FB /* ÉcrituSecondVocab.json in Resources */,
-				01C9FBF39A67716637B7AE0112154930 /* InitialAjoutVocabMigration.json in Resources */,
-				ADA9DA84B59895DDA2DFE2E19ADC1C3D /* InitialMiscVocabMigration.json in Resources */,
-				F878BFD5AF5C12E0A9D06BA210091BD5 /* InitialShortcutVocabMigration.json in Resources */,
-				8773D0F9C4F0D08382BE457261F1A29E /* InitialSupprHiddenNounVocabMigration.json in Resources */,
-				07C538E05B41A6A44FF35A5F90BFE21E /* InitialSupprHiddenVocabMigration.json in Resources */,
-				DA59DE7C4FCF0044F1FDB30C2F663A52 /* InitialSupprVocabMigration.json in Resources */,
-				2E0F84825FE0E86729658130F7443B8C /* grammaire.plist in Resources */,
-				C3DC510B34B30C1DFBBE7F5D769E2CA1 /* ecritu.tiff in Resources */,
+				E5C4544CB47D10C92BD238ED9D42D92E /* LatinSuggestionSupplemental.txt in Resources */,
+				EF85FBFE8ED10D7AAFF1B2FFC1ADA49A /* kana_kanji_candidate_sources.json in Resources */,
+				2F6B2BDC5F1078B614F594E74A4B3C9F /* kana_kanji_dictionary.sqlite in Resources */,
+				5EA9801664E403C7DC73F81DD5F12C5A /* kana_kanji_inflection_dictionary.json in Resources */,
+				8D21DEBEE0B6EB7A22EDA9B7CCD32268 /* ÉcrituPremierVocab.json in Resources */,
+				58AB5A282B54ABF0B5D5110D3E813B69 /* ÉcrituSecondVocab.json in Resources */,
+				2CF8AA4DF050FBDB810BFA345E5AD173 /* InitialAjoutVocabMigration.json in Resources */,
+				87543043ECCEC478A22981590CBD86A9 /* InitialMiscVocabMigration.json in Resources */,
+				D538B5DBC004C8D5E5670B84CEAFC107 /* InitialShortcutVocabMigration.json in Resources */,
+				B0507AF5EE76EEDF2F2D2DE3460F597A /* InitialSupprHiddenNounVocabMigration.json in Resources */,
+				AAFC133003ED6BDF03347BBCC2A6867C /* InitialSupprHiddenVocabMigration.json in Resources */,
+				EE9926B6FCEA9BC130A7124784464CA8 /* InitialSupprVocabMigration.json in Resources */,
+				72A1F60DEEE71F0104775FF13F493917 /* grammaire.plist in Resources */,
+				D970D56F426DAEF06DAD0E6B77407108 /* ecritu.tiff in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		0706152E7BB26B4343CDEBA5F1937DBD /* Refresh Dictionary Artifacts */ = {
+		08B0C3052DC4E290F7AD4C0029D59A72 /* Refresh Dictionary Artifacts */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -405,7 +415,7 @@
 			shellPath = /bin/sh;
 			shellScript = "bash \"$SRCROOT/../tools/refresh_simulator_dictionary_on_build.sh\"\n";
 		};
-		70928D630A7A81E928D7B0C354E0BD9C /* Refresh Dictionary Artifacts */ = {
+		B167E4B6B217D9E3BEE31ADC0331C10F /* Refresh Dictionary Artifacts */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -427,32 +437,36 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		77F1EE5720AA31733E07E5DC3EF4E6FC /* Sources */ = {
+		5515BD1F5E9ADB6B9D79C7CF4CBE4872 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				706C0D2805E2CC54AADBB64DB0DA4E1E /* KeyEventTranslator.swift in Sources */,
-				F2258DE3FD58093A5BA5123D7403BF15 /* ConversionService.swift in Sources */,
-				3060450D7985053CFA59D1D52E11FFA9 /* ConversionSettings.swift in Sources */,
-				BA77E1D46933C2F5A3B497B3A2EE2383 /* ConversionServiceTests.swift in Sources */,
-				4245EF1FEBED8F7CEF17D15707B23EA2 /* ConversionSettingsTests.swift in Sources */,
-				C2361EC6ABF28515218267C064B943EA /* KeyEventTranslatorTests.swift in Sources */,
-				2795A17EDA0AA9C9B11150AC80B7A33D /* InfoPlistTests.swift in Sources */,
+				605E572AD767E0356DDC41E57246B5BF /* main.swift in Sources */,
+				D30A5AD250406B01CBACDF9BF70134AD /* EcrituInputController.swift in Sources */,
+				AB79698E3902CE9CA3FCD14F691CFFE2 /* KeyEventTranslator.swift in Sources */,
+				1EBBD505E2798F6D8CA9D4BD32735268 /* CandidateWindow.swift in Sources */,
+				6AB8EE0FF40BECEA7AC0FBE5223AA696 /* ConversionService.swift in Sources */,
+				3EF23D556682BA1874C4DB6F93CC3D66 /* ConversionSettings.swift in Sources */,
+				CC91A9A2DDA7CA1340B92B3533BEC58A /* ConversionSettingsView.swift in Sources */,
+				920E7057A4B34BC4753F9864C9604405 /* SettingsWindowController.swift in Sources */,
+				AAD32EEBF19528766AC5FF2769BE50C5 /* SymbolCatalog.swift in Sources */,
+				65832081B01B110C4CF36ED5F2B01CFF /* SymbolPaletteController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		82B298EA7D8C33963516EEEC5EC626D8 /* Sources */ = {
+		BA438446B2544848BE58844675DC3A76 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				5A1F8401A948FFA2E86647BF79DE6D3D /* main.swift in Sources */,
-				31A71F0AA47883B910F460FF325DD4A9 /* EcrituInputController.swift in Sources */,
-				A9202E4A175E1C80D16EA83495E8DC6A /* KeyEventTranslator.swift in Sources */,
-				140DFFD8FC9E6997CDDEB8A0A5219509 /* CandidateWindow.swift in Sources */,
-				9BC2E623C403A838F3986ECBA28CF12B /* ConversionService.swift in Sources */,
-				16C297278CD54752B72E84BAE7A7D8A4 /* ConversionSettings.swift in Sources */,
-				8F38F804B89D3C53941487DCCAB9BFBB /* ConversionSettingsView.swift in Sources */,
-				2A971EB2EE419392EEAEBF8806B10D22 /* SettingsWindowController.swift in Sources */,
+				7E5D8938ECBD16D5426AC15E8D6A0A3C /* KeyEventTranslator.swift in Sources */,
+				4601E0AD9E1B07032E3DC871A933E30A /* ConversionService.swift in Sources */,
+				E99A72D15886B7470B6224C8BFEA823D /* ConversionSettings.swift in Sources */,
+				21ECE76D390D4EEA7E3F155599ED70D2 /* SymbolCatalog.swift in Sources */,
+				E4D3F540870BB72615FE2869A0148DDA /* ConversionServiceTests.swift in Sources */,
+				3C2BE1BEECD28A3CA55D85BE5B781F0F /* ConversionSettingsTests.swift in Sources */,
+				407634E2374E1BA83D858C71E878F9AD /* KeyEventTranslatorTests.swift in Sources */,
+				7E2F32323C15C4050E44700031D43233 /* InfoPlistTests.swift in Sources */,
+				FE35C20B616DC8318EFB81B4848495E9 /* SymbolCatalogTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -471,38 +485,7 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
-		0D9C14BA849917DF850AF8D8DE100102 /* Release */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = 9B7F06B4D8D065598355D6F62D5F9D12 /* EcrituPourMac.xcconfig */;
-			buildSettings = {
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = Resources/Info.plist;
-				PRODUCT_BUNDLE_IDENTIFIER = "$(ECRITU_MAC_BUNDLE_IDENTIFIER)";
-				PRODUCT_NAME = ecritu;
-			};
-			name = Release;
-		};
-		1D42E7C6F3AE9D71059D2E1F74F5A7E6 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = 9B7F06B4D8D065598355D6F62D5F9D12 /* EcrituPourMac.xcconfig */;
-			buildSettings = {
-				GENERATE_INFOPLIST_FILE = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = "$(ECRITU_MAC_BUNDLE_IDENTIFIER).tests";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-			};
-			name = Debug;
-		};
-		1F1FFCC354D0244A09DEE5BB004FF469 /* Release */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = 9B7F06B4D8D065598355D6F62D5F9D12 /* EcrituPourMac.xcconfig */;
-			buildSettings = {
-				GENERATE_INFOPLIST_FILE = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = "$(ECRITU_MAC_BUNDLE_IDENTIFIER).tests";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-			};
-			name = Release;
-		};
-		4D604D5D7A24491D2A927EA2CAB809AF /* Debug */ = {
+		42312DE3D79B33A76E5B2B73402ECEAB /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 9B7F06B4D8D065598355D6F62D5F9D12 /* EcrituPourMac.xcconfig */;
 			buildSettings = {
@@ -512,6 +495,17 @@
 				PRODUCT_NAME = ecritu;
 			};
 			name = Debug;
+		};
+		5729569362CCB10BE166E3CBA2E5D993 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9B7F06B4D8D065598355D6F62D5F9D12 /* EcrituPourMac.xcconfig */;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ECRITU_MAC_BUNDLE_IDENTIFIER)";
+				PRODUCT_NAME = ecritu;
+			};
+			name = Release;
 		};
 		884FBB7F713788B62951DB9AAF3ADD3D /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -628,23 +622,34 @@
 			};
 			name = Release;
 		};
+		E215D1723D6223C0407B466389E56130 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9B7F06B4D8D065598355D6F62D5F9D12 /* EcrituPourMac.xcconfig */;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ECRITU_MAC_BUNDLE_IDENTIFIER).tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		E9CCA5D0D681F28B5427ED77B3DE7D9F /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9B7F06B4D8D065598355D6F62D5F9D12 /* EcrituPourMac.xcconfig */;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ECRITU_MAC_BUNDLE_IDENTIFIER).tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		399103B68F39E56618151E2D63041728 /* Build configuration list for PBXNativeTarget "EcrituPourMacTests" */ = {
+		0612EA7F9EDFB395F5C57AAD0754BC80 /* Build configuration list for PBXNativeTarget "EcrituPourMac" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				1F1FFCC354D0244A09DEE5BB004FF469 /* Release */,
-				1D42E7C6F3AE9D71059D2E1F74F5A7E6 /* Debug */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		55CC690FD117D09B9F04495FB717DFD4 /* Build configuration list for PBXNativeTarget "EcrituPourMac" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				0D9C14BA849917DF850AF8D8DE100102 /* Release */,
-				4D604D5D7A24491D2A927EA2CAB809AF /* Debug */,
+				5729569362CCB10BE166E3CBA2E5D993 /* Release */,
+				42312DE3D79B33A76E5B2B73402ECEAB /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -658,38 +663,47 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		E606C15ABBFE63EB2763DC97EC025733 /* Build configuration list for PBXNativeTarget "EcrituPourMacTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E9CCA5D0D681F28B5427ED77B3DE7D9F /* Release */,
+				E215D1723D6223C0407B466389E56130 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		5FE31A489CEEA74413A6CA3F55E72768 /* XCLocalSwiftPackageReference "EcrituInput" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../Packages/EcrituInput;
-		};
-		F681AF27768620DB4AD2EB882FEBE902 /* XCLocalSwiftPackageReference "EcrituConversion" */ = {
+		1EC65856E59D675E107B52F4E2A4D1BD /* XCLocalSwiftPackageReference "EcrituConversion" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../Packages/EcrituConversion;
+		};
+		3538C2F2A7CAD2EA945C144001F961AE /* XCLocalSwiftPackageReference "EcrituInput" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/EcrituInput;
 		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		27EFCCED14DC708FD95921EBDA1ABFA8 /* EcrituConversion */ = {
+		30F3541AA5E60B73897CD32C4943BEE5 /* EcrituInput */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = F681AF27768620DB4AD2EB882FEBE902 /* XCLocalSwiftPackageReference "EcrituConversion" */;
+			package = 3538C2F2A7CAD2EA945C144001F961AE /* XCLocalSwiftPackageReference "EcrituInput" */;
+			productName = EcrituInput;
+		};
+		8726D8CB1AB329A40CB1C100EBB36038 /* EcrituInput */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3538C2F2A7CAD2EA945C144001F961AE /* XCLocalSwiftPackageReference "EcrituInput" */;
+			productName = EcrituInput;
+		};
+		98F374C69B17AB241EF2E5F019988C9D /* EcrituConversion */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1EC65856E59D675E107B52F4E2A4D1BD /* XCLocalSwiftPackageReference "EcrituConversion" */;
 			productName = EcrituConversion;
 		};
-		32BD81648D9361C7F3B3E55DE49190CE /* EcrituInput */ = {
+		FF1857DB92B84E8621CCC310433CE547 /* EcrituConversion */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 5FE31A489CEEA74413A6CA3F55E72768 /* XCLocalSwiftPackageReference "EcrituInput" */;
-			productName = EcrituInput;
-		};
-		89410777998B5E8E9DBA36AF477A8653 /* EcrituInput */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 5FE31A489CEEA74413A6CA3F55E72768 /* XCLocalSwiftPackageReference "EcrituInput" */;
-			productName = EcrituInput;
-		};
-		8A6D7502CBD45E90EA09DB22FE47BE86 /* EcrituConversion */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = F681AF27768620DB4AD2EB882FEBE902 /* XCLocalSwiftPackageReference "EcrituConversion" */;
+			package = 1EC65856E59D675E107B52F4E2A4D1BD /* XCLocalSwiftPackageReference "EcrituConversion" */;
 			productName = EcrituConversion;
 		};
 /* End XCSwiftPackageProductDependency section */

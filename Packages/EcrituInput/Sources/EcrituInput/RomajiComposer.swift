@@ -77,6 +77,11 @@ struct RomajiComposer {
         }
     }
 
+    /// 打ちかけのローマ字を捨てる。text は変えない
+    mutating func discardPending() {
+        pending = ""
+    }
+
     /// text の先頭 count 文字を取り除く(確定した分)
     mutating func removePrefix(_ count: Int) {
         text = String(text.dropFirst(count))

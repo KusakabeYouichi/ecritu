@@ -55,6 +55,8 @@ public final class InputSession {
     private var knownBestInCall: (reading: String, candidate: String)?
     /// 1 回の handle / refresh で、表示か自動確定の判定に要るのにまだ求まっていなかった変換
     private var pendingLiveInCall: LiveConversionRequest?
+    /// 1 回の handle で記号の一覧を開くキー(z に続けて Space)を受けたか
+    private var opensSymbolPaletteInCall = false
     /// 入力中に最後に見せたライヴ変換(読み・そのときの直前の文字列・変換後)。入力を終えたら捨てる
     private var lastShownLive: (reading: String, precedingText: String, candidate: String)?
 
@@ -84,6 +86,7 @@ public final class InputSession {
         committedInCall = ""
         knownBestInCall = nil
         pendingLiveInCall = nil
+        opensSymbolPaletteInCall = false
         learnedEndInCall = nil
         if mode == .japanese, key == .backspace, case .empty = state {
             noteDeleteForRecentLearnedCommit()
@@ -135,6 +138,7 @@ public final class InputSession {
         committedInCall = ""
         knownBestInCall = nil
         pendingLiveInCall = nil
+        opensSymbolPaletteInCall = false
         commitAllInternal()
         return makeResult(handled: true)
     }
@@ -152,6 +156,7 @@ public final class InputSession {
         committedInCall = ""
         knownBestInCall = nil
         pendingLiveInCall = nil
+        opensSymbolPaletteInCall = false
         if delivered.wantsAutoCommit, displayOverride == .none {
             autoCommitIfLong(judging: delivered.reading)
         }
@@ -282,6 +287,15 @@ public final class InputSession {
             precedingText = ""
             return false
         case .space:
+            // z に続けて Space: 選択へ入らず、打ちかけの z を捨てて記号の一覧を開く。読みが残っていれば入力中のまま
+            if composer.pending == "z" {
+                composer.discardPending()
+                if composer.isEmpty {
+                    resetComposition()
+                }
+                opensSymbolPaletteInCall = true
+                return true
+            }
             startSelection(shrinkByOne: false)
             return true
         case .left(shift: true):
@@ -647,7 +661,7 @@ public final class InputSession {
         }
         return InputResult(
             handled: handled, committed: committedInCall, marked: marked, candidates: currentCandidates(),
-            pendingConversion: pending
+            pendingConversion: pending, opensSymbolPalette: opensSymbolPaletteInCall
         )
     }
 

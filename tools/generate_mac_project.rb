@@ -28,18 +28,22 @@ APP_SOURCES = %w[
   ConversionSettings.swift
   ConversionSettingsView.swift
   SettingsWindowController.swift
+  SymbolCatalog.swift
+  SymbolPaletteController.swift
 ].freeze
 # テスト束にも直接コンパイルする本体のファイル(アプリは main.swift を持つので @testable import しない)
 SOURCES_SHARED_WITH_TESTS = %w[
   KeyEventTranslator.swift
   ConversionService.swift
   ConversionSettings.swift
+  SymbolCatalog.swift
 ].freeze
 TEST_SOURCES = %w[
   ConversionServiceTests.swift
   ConversionSettingsTests.swift
   KeyEventTranslatorTests.swift
   InfoPlistTests.swift
+  SymbolCatalogTests.swift
 ].freeze
 ICON_FILE = 'ecritu.tiff'
 # 設定画面の先頭に出す画像。iPhone のアプリの見出しと同じもの(App/Assets.xcassets の AppLogoDisplay)を写さずに参照する

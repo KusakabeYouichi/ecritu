@@ -200,6 +200,55 @@ final class InputSessionTests: XCTestCase {
         XCTAssertEqual(result.marked?.segments.map(\.text).joined(), "か")
     }
 
+    // S70: 空の状態で z に続けて Space → 記号の一覧を開く。何も確定せず、未確定も残らない
+    func testS70ZThenSpaceOpensSymbolPaletteWithoutCommitOrMarkedText() {
+        session.type("z")
+        let result = session.handle(.space)
+        XCTAssertTrue(result.handled)
+        XCTAssertTrue(result.opensSymbolPalette)
+        XCTAssertEqual(result.committed, "")
+        XCTAssertNil(result.marked)
+        XCTAssertNil(result.candidates)
+    }
+
+    // S71: z に続けて Space の後は空の状態に戻っていて、続きは新しい読みになる(z は残らない)
+    func testS71TypingAfterZSpaceStartsNewReading() {
+        session.type("z")
+        session.handle(.space)
+        let result = session.type("ka")
+        XCTAssertEqual(result.committed, "")
+        XCTAssertEqual(result.markedString, "か")
+        XCTAssertFalse(result.opensSymbolPalette)
+    }
+
+    // S72: 入力中の z に続けて Space → 記号の一覧を開き、z だけを消して読みのライヴ変換を残す。何も確定しない
+    func testS72ZSpaceWhileComposingKeepsLiveConversionAndDropsZ() {
+        session.type("kanz")
+        let result = session.handle(.space)
+        XCTAssertTrue(result.handled)
+        XCTAssertTrue(result.opensSymbolPalette)
+        XCTAssertEqual(result.committed, "")
+        XCTAssertEqual(result.marked?.segments, [segment("缶", .converted)])
+        XCTAssertNil(result.candidates)
+    }
+
+    // S73: S72 の後の Enter は、残した読みのライヴ変換を確定する
+    func testS73EnterAfterZSpaceWhileComposingCommitsRemainingReading() {
+        session.type("kanz")
+        session.handle(.space)
+        let result = session.handle(.enter)
+        XCTAssertEqual(result.committed, "缶")
+        XCTAssertNil(result.marked)
+    }
+
+    // S74: z で終わらない読みの Space は今までどおり選択へ入り、記号の一覧は開かない
+    func testS74SpaceWithoutZStillSelects() {
+        session.type("kan")
+        let result = session.handle(.space)
+        XCTAssertFalse(result.opensSymbolPalette)
+        XCTAssertEqual(result.candidates, CandidateList(items: ["缶", "感"], selectedIndex: 1))
+    }
+
     func testS14MappedSymbolsCommitWhenEmpty() {
         let cases: [(Character, String)] = [(",", "、"), (".", "。"), ("[", "『"), ("]", "』"), ("{", "「"), ("}", "」"), ("/", "・"), ("~", "\u{301C}")]
         for (key, expected) in cases {
