@@ -665,6 +665,10 @@ extension KanaKanjiConverter {
     static let multiClauseSentenceOrderBeforeParticleOnlyReadings: Set<String> = ["しょうか"]
     static let multiClauseSentenceOrderFollowerParticles: Set<Character> = ["に", "は", "が", "を", "も", "の", "で", "と", "へ", "や", "か", "、", "。"]
     static let multiClauseHouAfterPredicateBonus = 1000
+    // 述語の連体形+かくりつ は 確率(おきるかくりつは が 起きる確立は だった。確立 は する名詞で、述語に修飾されるのは 確率。
+    // ユーザ報告 3969)。後ろが し/さ/す/せ(確立する/確立された)のときは付けない
+    static let multiClauseProbabilityAfterPredicateBonus = 2000
+    static let multiClauseProbabilityAfterPredicateBlockedFollowers: Set<Character> = ["し", "さ", "す", "せ"]
     // 日付の和語の後ろがこの字(助詞の頭)か文末のときだけ、アラビア数字の形を並べる(3793)。語が続く形(三日坊主/二十日大根/
     // 二日酔い/四日市)は漢数字の形だけ
     static let multiClauseNativeWordDayFollowerCharacters: Set<Character> = ["に", "は", "が", "も", "を", "の", "で", "か", "ま", "と", "へ", "や", "お", "、", "。"]
@@ -5458,6 +5462,8 @@ extension KanaKanjiConverter {
             add("事")
             // 形容詞・連体詞+目(3791)
             add("目")
+            // 述語の連体形+確率(3969)
+            add("確率")
             add("おき")
             add("かな")
             add("ぜ")
@@ -5751,6 +5757,7 @@ extension KanaKanjiConverter {
         static let かた = MultiClauseSymbols.id("かた")
         static let 事 = MultiClauseSymbols.id("事")
         static let 方 = MultiClauseSymbols.id("方")
+        static let 確率 = MultiClauseSymbols.id("確率")
         static let らん = MultiClauseSymbols.id("らん")
         static let せい = MultiClauseSymbols.id("せい")
         static let 欄 = MultiClauseSymbols.id("欄")

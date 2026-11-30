@@ -34457,6 +34457,18 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3969(ユーザ報告): おきるかくりつは が 起きる確立は だった。述語の連体形の後ろの かくりつ は 確率。確立する の形は変えない
+    func testProbabilityAfterPredicate3969() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("おきるかくりつは", "起きる確率は"), ("おきるかくりつ", "起きる確率"), ("あめのふるかくりつ", "雨の降る確率"),
+                                    ("じこがおきるかくりつ", "事故が起きる確率"), ("あたるかくりつがたかい", "当たる確率が高い"), ("かくりつは", "確率は"),
+                                    ("かくりつした", "確立した"), ("ほうしんをかくりつする", "方針を確立する"), ("かくりつされた", "確立された")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
     // 3968(ユーザ報告): 詩 が辞書の し に無く、し/しを/しをかく のどれでも 詩 が出なかった。語彙に登録し、seed と連語表にも足す
     func testPoemShi3968() throws {
         try prepareRealLMDictionary()

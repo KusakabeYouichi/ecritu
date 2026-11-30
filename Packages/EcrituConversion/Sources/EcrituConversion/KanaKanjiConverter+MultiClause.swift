@@ -5054,6 +5054,12 @@ extension KanaKanjiConverter {
                             prevNode.isInflectionDerived || prevNode.isDictionaryFormPredicate {
                             cost -= Self.multiClauseHouAfterPredicateBonus
                         }
+                        // 述語の連体形+確率(定数コメント参照。3969)。整数 ID の判定を先に
+                        if node.surfaceID == SID.確率,
+                            node.end == n || !Self.multiClauseProbabilityAfterPredicateBlockedFollowers.contains(chars[node.end]),
+                            prevNode.isInflectionDerived || prevNode.isDictionaryFormPredicate {
+                            cost -= Self.multiClauseProbabilityAfterPredicateBonus
+                        }
                         // 形容詞・連体詞+目(定数コメント参照。3791)。整数 ID の判定を先に
                         // 動詞+たい(居たい目)は除くため、辞書形の述語(形容詞の終止・連体形)だけ。後ろは助詞か文末だけ
                         // (いいめがね が いい目がね にならないよう、が は入れない)
