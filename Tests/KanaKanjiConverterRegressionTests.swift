@@ -34421,6 +34421,18 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3968(ユーザ指定): さくじょきーがきかない が 削除キーが聞かない だった。キー/ブレーキ/薬 などが主語の きく は 効く(連語表)
+    func testKikuEffective3968() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("さくじょきーがきかない", "削除キーが効かない"), ("きーがきかない", "キーが効かない"),
+                                    ("ぶれーきがきかない", "ブレーキが効かない"), ("くすりがきく", "薬が効く"),
+                                    ("はなしがきける", "話が聞ける"), ("こえがきこえる", "声が聞こえる")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
     // 3968(ユーザ報告): 詩 が辞書の し に無く、し/しを/しをかく のどれでも 詩 が出なかった。語彙に登録し、seed と連語表にも足す
     func testPoemShi3968() throws {
         try prepareRealLMDictionary()
