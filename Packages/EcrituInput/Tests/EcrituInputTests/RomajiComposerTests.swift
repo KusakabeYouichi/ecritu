@@ -171,6 +171,17 @@ final class RomajiComposerTests: XCTestCase {
         XCTAssertEqual(kank.pending, "k")
     }
 
+    // ワ行の旧かな(ユーザ指定 2026-12-01)。wi/we は今までどおり うぃ/うぇ
+    func testR29OldWRowKana() {
+        assertComposes("wyi", text: "ゐ", pending: "")
+        assertComposes("wye", text: "ゑ", pending: "")
+        assertComposes("wy", text: "", pending: "wy")
+        assertComposes("kowye", text: "こゑ", pending: "")
+        assertComposes("wi", text: "うぃ", pending: "")
+        assertComposes("we", text: "うぇ", pending: "")
+        XCTAssertEqual(katakana(from: "ゐゑ"), "ヰヱ")
+    }
+
     func testR28DiscardPendingDropsOnlyPending() {
         var composer = compose("kanz")
         composer.discardPending()

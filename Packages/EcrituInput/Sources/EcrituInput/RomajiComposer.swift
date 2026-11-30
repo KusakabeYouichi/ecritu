@@ -146,6 +146,9 @@ struct RomajiComposer {
         table["dhi"] = "でぃ"
         table["twu"] = "とぅ"
         table["dwu"] = "どぅ"
+        // ワ行の旧かな(macOS 標準の日本語入力・Google 日本語入力と同じ綴り。F7 で ヰ ヱ。ユーザ指定 2026-12-01)
+        table["wyi"] = "ゐ"
+        table["wye"] = "ゑ"
         table["kwa"] = "くぁ"
         table["gwa"] = "ぐぁ"
         table["nn"] = "ん"
