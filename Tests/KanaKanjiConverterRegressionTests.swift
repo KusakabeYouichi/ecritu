@@ -34420,6 +34420,20 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3964(ユーザ指定): むこうでしゅぎょう が 無効で修行 だった。連文節で 向こう が 向日 の交ぜ書きと誤判定されて消えていた
+    // (向 が 向日 の部分列。2637 の 向かい←向井 と同じ型)。許可リストに足す。明かり/平たい/元より も同じ型(一括検査で見つけた)
+    func testOverThereNotMixedScript3964() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("むこうのひと", "向こうの人"), ("むこう", "向こう"), ("ひらたいさら", "平たい皿"), ("あかり", "明かり"),
+                                    ("けいやくはむこうです", "契約は無効です"), ("むこうにする", "無効にする")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+        XCTAssertTrue(leadingCandidates3879("むこうでしゅぎょう").contains("向こうで修行"))
+        XCTAssertTrue(leadingCandidates3879("もとより").prefix(3).contains("元より"))
+    }
+
     // 3963(ユーザ指定): だいかんれき が 第還暦(大還暦 が辞書に無い)。語彙に登録
     func testDaikanreki3963() throws {
         try prepareRealLMDictionary()
