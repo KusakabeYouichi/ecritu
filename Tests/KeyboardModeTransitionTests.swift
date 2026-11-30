@@ -828,6 +828,27 @@ final class KeyboardModeTransitionTests: XCTestCase {
         XCTAssertEqual(start.map { Array(common[$0..<min(common.count, $0 + 6)]) }, ["・", "〃", "々", "〆", "〒", "←"])
     }
 
+    // 3973: 記号モードのどの字にも長押しの説明(コードポイント・フランス語の正式名・日本語)がある
+    func testEverySymbolHasInspectDescription() {
+        for category in KeyboardRootView.SymbolCategory.allCases {
+            for order in [KeyboardRootView.BasicSymbolOrder.ascii, .ebcdic, .ansi] {
+                for unit in [TemperatureUnitPreference.celsius, .fahrenheit] {
+                    for symbol in category.symbols(basicOrder: order, temperatureUnit: unit) {
+                        let lines = SymbolUnicodeNames.inspectText(for: symbol)?.components(separatedBy: "\n") ?? []
+                        XCTAssertEqual(lines.count, 3, "説明が無い: \(symbol) category=\(category)")
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(SymbolUnicodeNames.inspectText(for: "„"), "U+201E\nGUILLEMET-VIRGULE DOUBLE INFÉRIEUR\n下付き二重引用符")
+        XCTAssertEqual(SymbolUnicodeNames.inspectText(for: "€", leading: "EUR"), "U+20AC  EUR\nSYMBOLE EURO\nユーロ記号")
+        XCTAssertEqual(SymbolUnicodeNames.inspectText(for: "N°")?.components(separatedBy: "\n").first, "U+004E U+00B0")
+        XCTAssertEqual(SymbolUnicodeNames.inspectText(for: "\u{1D11E}")?.components(separatedBy: "\n").first, "U+1D11E")
+        // 表に無い字は通貨コード等だけ(無ければ説明なし)
+        XCTAssertNil(SymbolUnicodeNames.inspectText(for: "あ"))
+        XCTAssertEqual(SymbolUnicodeNames.inspectText(for: "あ", leading: "X"), "X")
+    }
+
     func testBasicSymbolSectionsAreOrderedCommonShapesThenPunctuation() {
         let common = KeyboardRootView.SymbolCategory.basicSymbolsCommon
         let shapes = KeyboardRootView.SymbolCategory.basicSymbolsExtras

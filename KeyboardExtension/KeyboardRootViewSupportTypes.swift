@@ -1000,10 +1000,11 @@ extension KeyboardRootView {
                     let kind: SymbolInspectBubbleKind = KeyboardRootView.SymbolCategory.currencySubunitLabels[symbol] != nil
                         ? .subunit
                         : .standard
+                    // 長押しの説明はどの字にも出す(コードポイント・正式名・日本語の呼び名。3973)。通貨コード等はその 1 行めに添える
                     SymbolKeyButton(
                         symbol: symbol,
                         font: symbolFont,
-                        longPressLabel: labels?[symbol],
+                        longPressLabel: SymbolUnicodeNames.inspectText(for: symbol, leading: labels?[symbol]),
                         longPressLabelKind: kind
                     ) {
                         onTextInput(symbol)
