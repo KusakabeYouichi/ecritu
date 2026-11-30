@@ -34436,6 +34436,17 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3965 で見つけた: すう の辞書の 1 位がかな(かな収穫)で、すう/すわない/すった がかな先頭だった。seed で 吸う を先頭に(数 は入れない)
+    func testSuuLeadsWithSuck3965() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("すう", "吸う"), ("すわない", "吸わない"), ("すった", "吸った"), ("すって", "吸って"),
+                                    ("すうにん", "数人"), ("すうじつ", "数日"), ("すうがく", "数学"), ("すうがあわない", "数が合わない")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
     // 3964(ユーザ指定): むこうでしゅぎょう が 無効で修行 だった。連文節で 向こう が 向日 の交ぜ書きと誤判定されて消えていた
     // (向 が 向日 の部分列。2637 の 向かい←向井 と同じ型)。許可リストに足す。明かり/平たい/元より も同じ型(一括検査で見つけた)
     func testOverThereNotMixedScript3964() throws {
