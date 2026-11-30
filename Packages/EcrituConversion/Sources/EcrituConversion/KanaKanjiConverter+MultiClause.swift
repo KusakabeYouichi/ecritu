@@ -5063,6 +5063,10 @@ extension KanaKanjiConverter {
                                 || (prevNode.isDictionaryFormPredicate && !prevNode.isInflectionDerived && prevNode.surface.hasSuffix("い")) {
                             cost -= Self.multiClauseAdjectiveBeforeMeBonus
                         }
+                        // 数+助数詞+目(序数。定数コメント参照)
+                        if Self.isOrdinalCounterBeforeMe(prev: prevNode, me: node, chars: chars, n: n) {
+                            cost -= Self.multiClauseOrdinalCounterBeforeMeBonus
+                        }
                         // 形容詞・連体詞+目+に+あう は 遭う(ひどい目に遭う/こんな目に遭う。定数コメント参照。3791)。連語表に素の 目 を
                         // 載せると 2回目に会う/3人目に会った まで 遭う になったので、目 の前が形容詞・連体詞のときだけここで上げる
                         if prevNode.surfaceID == SID.に, prevNode.isKanaIdentity, node.surface.first == "遭", backPointer[prevIdx] >= 0 {
@@ -7477,6 +7481,16 @@ extension KanaKanjiConverter {
                 }
                 // 述語の連体形+方(3797)も DP と同じく差分に入れる。無いと 法 の兄弟が負の差分になり、同じ語の別の書き方
                 // (繋がっている方)より前に並んだ
+                // 数+助数詞+目(序数)の加点も DP と同じく差分に入れる。無いと 日本目のビール が負の差分で 2 番めに並び、
+                // 同じ数の別の書き方(二本目のビール)が後ろだった(2026-11-30)。連語と同じ上限で抑える(誤って当たったときに
+                // 正しい読みが変種の枠から消えないように)
+                let ordinalMeVariantBonus = min(Self.multiClauseOrdinalCounterBeforeMeBonus, Self.multiClauseVariantCollocationBonusCap)
+                if pos >= 1, Self.isOrdinalCounterBeforeMe(prev: nodes[pathIndices[pos - 1]], me: node, chars: chars, n: n) {
+                    nodeBonus += ordinalMeVariantBonus
+                }
+                if let nextNode, Self.isOrdinalCounterBeforeMe(prev: node, me: nextNode, chars: chars, n: n) {
+                    nodeBonus += ordinalMeVariantBonus
+                }
                 if pos >= 1, node.surfaceID == SID.方, node.end - node.start == 2, node.end == n || chars[node.end] != "が" {
                     let prev = nodes[pathIndices[pos - 1]]
                     if prev.isInflectionDerived || prev.isDictionaryFormPredicate {

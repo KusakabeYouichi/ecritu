@@ -106,6 +106,33 @@ extension KanaKanjiConverter {
     // monnaies の暗号資産の字のうち文字の分類(Lu)に入るもの(イーサリアム Ξ、ライトコイン Ł、ドージコイン Ð)
     static let symbolOnlySurfaceLetterScalars: Set<Unicode.Scalar> = ["Ξ", "Ł", "Ð"]
 
+    // 数+助数詞(2本/1つ/二本 等の数のノード)の直後の序数の 目 か(multiClauseOrdinalCounterBeforeMeBonus の条件。2026-11-30)。
+    // 目 の後ろは助詞か文末だけ(にほんめいし の 名刺 を跨がない)。前の語は 数(算用数字・漢数字・何・数・幾)+助数詞 だけでできていること。
+    // 助数詞は数詞の合成に使う表(numericCounterSuffixCandidatesByReading と supplementalCounterSurfacesByReading の表層)と
+    // 和語数詞の つ(1つ/一つ)。先頭の字だけで見ると 何か/何だか/一緒/一体/数学 も当たる。
+    // 辞書の語(一本/何回)も同じに扱う(数のノードだけに限ると、変種で 一本目のビール/何回目 の差分が開いて枠から落ちた)
+    static func isOrdinalCounterBeforeMe(prev: MultiClauseNode, me: MultiClauseNode, chars: [Character], n: Int) -> Bool {
+        guard me.surfaceID == SID.目, me.end - me.start == 1, prev.surface.count >= 2,
+            me.end == n || multiClauseAdjectiveBeforeMeFollowers.contains(chars[me.end]) else {
+            return false
+        }
+        let surface = prev.surface
+        for counterLength in 1...min(3, surface.count - 1) {
+            let counter = String(surface.suffix(counterLength))
+            // 日数(2日/二日+目)は日付の和語の仕組み(ふつかめ は単文節に委ね、X.12 の め/目 の 4 つの形を並べる)に任せる
+            guard counter != "日", multiClauseOrdinalCounterSurfaces.contains(counter) else {
+                continue
+            }
+            if surface.dropLast(counterLength).allSatisfy({ multiClauseNumeralCharacters.contains($0) }) {
+                return true
+            }
+        }
+        return false
+    }
+    static let multiClauseOrdinalCounterSurfaces: Set<String> = Set(numericCounterSuffixCandidatesByReading.values.joined())
+        .union(supplementalCounterSurfacesByReading.values.joined())
+        .union(["つ"])
+
     // 国旗の絵文字(地域指標 2 文字)か。drapeaux 由来の国名判定に使う(3537)
     static func isFlagEmojiSurface(_ text: String) -> Bool {
         let scalars = text.unicodeScalars
