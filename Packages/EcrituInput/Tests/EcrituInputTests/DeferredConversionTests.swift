@@ -29,6 +29,10 @@ private final class DeferredFakeConversion: ConversionProviding {
         inner.learn(reading: reading, candidate: candidate)
     }
 
+    func undoLastLearning() {
+        inner.undoLastLearning()
+    }
+
     /// 待って求めた回数
     var blockingCallCount: Int { inner.calls.count }
 }

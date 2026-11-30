@@ -113,6 +113,23 @@ final class ConversionServiceTests: XCTestCase {
         XCTAssertEqual(candidates("かんじ").first, "幹事")
     }
 
+    func testUndoLastLearningRestoresTheOrderBeforeLearning() {
+        let before = candidates("かんじ").first
+        XCTAssertNotEqual(before, "幹事")
+        service.learn(reading: "かんじ", candidate: "幹事")
+        XCTAssertEqual(candidates("かんじ").first, "幹事")
+        service.undoLastLearning()
+        XCTAssertEqual(candidates("かんじ").first, before)
+    }
+
+    func testUndoLastLearningTwiceDoesNotCrashAndKeepsTheOrder() {
+        let before = candidates("かんじ").first
+        service.learn(reading: "かんじ", candidate: "幹事")
+        service.undoLastLearning()
+        service.undoLastLearning()
+        XCTAssertEqual(candidates("かんじ").first, before)
+    }
+
     // C14
     func testHontoDoesNotLeadWithHontouButKeepsIt() {
         let list = candidates("ほんと")

@@ -58,14 +58,38 @@ public final class InputSession {
     /// 入力中に最後に見せたライヴ変換(読み・そのときの直前の文字列・変換後)。入力を終えたら捨てる
     private var lastShownLive: (reading: String, precedingText: String, candidate: String)?
 
-    public init(conversion: ConversionProviding) {
+    /// 確定の直後に削除キーで学習を取り消せる時間(秒)
+    private static let undoLearningWindow: TimeInterval = 15
+
+    /// 直近の学習した確定。確定の後に入力中が残らなかったときだけ持つ
+    private struct RecentLearnedCommit {
+        /// 確定した語の後ろに、同じ呼び出しで一緒に確定した文字数
+        var trailingCount: Int
+        var deletions: Int
+        var at: Date
+    }
+
+    private let now: () -> Date
+    private var recentLearned: RecentLearnedCommit?
+    /// 1 回の handle で学習した確定の語の末尾の位置(その呼び出しの committedInCall の文字数で数える)
+    private var learnedEndInCall: Int?
+
+    /// now は時刻の取り方(試験で差し替える)
+    public init(conversion: ConversionProviding, now: @escaping () -> Date = { Date() }) {
         self.conversion = conversion
+        self.now = now
     }
 
     public func handle(_ key: KeyInput) -> InputResult {
         committedInCall = ""
         knownBestInCall = nil
         pendingLiveInCall = nil
+        learnedEndInCall = nil
+        if mode == .japanese, key == .backspace, case .empty = state {
+            noteDeleteForRecentLearnedCommit()
+        } else {
+            recentLearned = nil
+        }
         let handled: Bool
         switch mode {
         case .latin:
@@ -73,11 +97,41 @@ public final class InputSession {
         case .japanese:
             handled = handleJapanese(key)
         }
+        if let learnedEnd = learnedEndInCall, case .empty = state {
+            var trailing = committedInCall.count - learnedEnd
+            // ホストへ通した文字(数字など)も、確定した語の後ろに入る
+            // (Tab もホストがタブ文字を入れることがある)
+            if !handled {
+                switch key {
+                case .character, .tab: trailing += 1
+                default: break
+                }
+            }
+            recentLearned = RecentLearnedCommit(trailingCount: max(trailing, 0), deletions: 0, at: now())
+        }
         return makeResult(handled: handled)
+    }
+
+    /// 確定の直後の削除。確定した語まで消したら学習を取り消す
+    private func noteDeleteForRecentLearnedCommit() {
+        guard var recent = recentLearned else { return }
+        guard now().timeIntervalSince(recent.at) <= Self.undoLearningWindow else {
+            recentLearned = nil
+            return
+        }
+        recent.deletions += 1
+        if recent.deletions > recent.trailingCount {
+            conversion.undoLastLearning()
+            recentLearned = nil
+        } else {
+            recentLearned = recent
+        }
     }
 
     /// 表示中の文字列を確定。学習しない。直接入力の連なりも終える
     public func commitAll() -> InputResult {
+        recentLearned = nil
+        learnedEndInCall = nil
         committedInCall = ""
         knownBestInCall = nil
         pendingLiveInCall = nil
@@ -125,6 +179,7 @@ public final class InputSession {
     /// カーソルが動いた可能性があるとき。直前の文字列と連なりを捨てる。未確定には触れない
     public func contextLost() {
         precedingText = ""
+        recentLearned = nil
         if case .latinRun = state {
             state = .empty
         }
@@ -379,8 +434,31 @@ public final class InputSession {
     }
 
     private func learn(_ selection: Selection) {
-        conversion.learn(reading: String(composer.text.prefix(selection.targetLength)),
-                         candidate: selection.candidates[selection.index])
+        let reading = String(composer.text.prefix(selection.targetLength))
+        let candidate = selection.candidates[selection.index]
+        conversion.learn(reading: reading, candidate: candidate)
+        if reading != candidate {
+            learnedEndInCall = committedInCall.count + candidate.count
+        }
+    }
+
+    /// 入力中の表示を確定する前に、読みとその表示(変換、またはカタカナ)を学習する。
+    /// ひらがなにした確定・変換できない読み・読みと同じ表示(かなのまま)は学習しない。確定できない子音の残りは含めない
+    /// 学習の中身(読みと語)を、確定の前に求める。学習は変換の覚え書きを捨てるので、learn は確定した後に行なう
+    private func displayedLearning() -> (reading: String, word: String)? {
+        let reading = composer.text
+        let word: String
+        switch displayOverride {
+        case .none:
+            guard composer.isConvertible else { return nil }
+            word = bestCandidate(reading: reading, precedingText: precedingText)
+        case .katakana:
+            guard !reading.isEmpty else { return nil }
+            word = katakana(from: reading)
+        case .hiragana:
+            return nil
+        }
+        return word == reading ? nil : (reading, word)
     }
 
     // MARK: - 確定
@@ -399,18 +477,25 @@ public final class InputSession {
         precedingText = ""
     }
 
-    /// 入力中の表示中の文字列を確定して空に戻す(学習しない)
-    private func commitDisplayed() {
-        commit(displayedText())
+    /// 入力中の表示中の文字列(に suffix を続けたもの)を確定して空に戻し、確定した後で学習する。
+    /// 確定する文字列と学習の中身は、学習(変換の覚え書きを捨てる)より先に取る
+    private func commitDisplayed(appending suffix: String = "") {
+        let learning = displayedLearning()
+        let text = displayedText()
+        let learnedEnd = learning.map { committedInCall.count + $0.word.count }
+        commit(text + suffix)
         resetComposition()
+        if let learning {
+            conversion.learn(reading: learning.reading, candidate: learning.word)
+            learnedEndInCall = learnedEnd
+        }
     }
 
-    /// 記号の綴り(zh など)が完成していたら、表示中の文字列に続けてその記号を確定する(対応のある記号と同じ扱い。学習しない)
+    /// 記号の綴り(zh など)が完成していたら、表示中の文字列に続けてその記号を確定する(対応のある記号と同じ扱い。表示中の文字列は学習する)
     @discardableResult
     private func commitEmittedSymbolIfAny() -> Bool {
         guard let symbol = composer.takeEmittedSymbol() else { return false }
-        commit(displayedText() + symbol)
-        resetComposition()
+        commitDisplayed(appending: symbol)
         return true
     }
 

@@ -5,12 +5,17 @@ public protocol ConversionProviding: AnyObject {
     /// 先頭が最良。空で返ることがある。precedingText は読みの直前にある確定済みの文字列(最大 8 文字。無ければ空)
     func candidates(reading: String, precedingText: String) -> [String]
     func learn(reading: String, candidate: String)
+    /// 直前の learn を学習前に戻す(確定の直後に削除キーで消したとき)。覚えていなければ何もしない
+    func undoLastLearning()
     /// 待たずに答えられるときだけ候補を返す。nil = まだ求めていない(candidates を呼ぶと、求め終わるまで待つ)。
     /// 打鍵のたびのライヴ変換は、これが nil の間はかなを表示し、裏で求め終わってから表示を差し替える
     func cachedCandidates(reading: String, precedingText: String) -> [String]?
 }
 
 public extension ConversionProviding {
+    /// 初期の実装: 何もしない
+    func undoLastLearning() {}
+
     /// 初期の実装: いつでもその場で求める(待つ)。すぐ答えられる変換や、試験用の変換はこれで足りる
     func cachedCandidates(reading: String, precedingText: String) -> [String]? {
         candidates(reading: reading, precedingText: precedingText)

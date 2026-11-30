@@ -43,12 +43,12 @@ final class InputSessionTests: XCTestCase {
         }
     }
 
-    func testS02EnterCommitsBestWithoutLearning() {
+    func testS02EnterCommitsBestAndLearnsIt() {
         session.type("kanji")
         let result = session.handle(.enter)
         XCTAssertEqual(result.committed, "漢字")
         XCTAssertNil(result.marked)
-        XCTAssertEqual(fake.learned, [])
+        XCTAssertEqual(fake.learned, [learned("かんじ", "漢字")])
     }
 
     func testS03SpaceSelectsSecondCandidate() {
@@ -94,7 +94,7 @@ final class InputSessionTests: XCTestCase {
 
         let second = session.handle(.enter)
         XCTAssertEqual(second.committed, "字")
-        XCTAssertEqual(fake.learned, [learned("かん", "缶")])
+        XCTAssertEqual(fake.learned, [learned("かん", "缶"), learned("じ", "字")])
     }
 
     func testS09ShrinkStopsAtOneCharacter() {
@@ -158,14 +158,14 @@ final class InputSessionTests: XCTestCase {
         }
     }
 
-    // S66: 入力中なら、表示中の文字列に続けて矢印を 1 つの結果で確定(対応のある記号と同じ。学習しない)
-    func testS66ArrowAfterComposingCommitsDisplayedTextAndArrow() {
+    // S66: 入力中なら、表示中の文字列に続けて矢印を 1 つの結果で確定(対応のある記号と同じ。表示中の文字列は学習する)
+    func testS66ArrowAfterComposingCommitsDisplayedTextAndArrowAndLearnsText() {
         session.type("kanjiz")
         let result = session.handle(.character("l"))
         XCTAssertEqual(result.committed, "漢字\u{2192}")
         XCTAssertTrue(result.handled)
         XCTAssertNil(result.marked)
-        XCTAssertEqual(fake.learned, [])
+        XCTAssertEqual(fake.learned, [learned("かんじ", "漢字")])
     }
 
     // S68: z に続けて . , / - → … ‥ ・ 〜 をそのまま確定(句読点や ー にならない)
@@ -237,11 +237,11 @@ final class InputSessionTests: XCTestCase {
         XCTAssertEqual(result.committed, "")
     }
 
-    func testS18KatakanaOverrideCommitsWithoutLearning() {
+    func testS18KatakanaOverrideCommitsAndLearnsKatakana() {
         session.type("kanji")
         XCTAssertEqual(session.handle(.toKatakana).marked?.segments, [segment("カンジ", .raw)])
         XCTAssertEqual(session.handle(.enter).committed, "カンジ")
-        XCTAssertEqual(fake.learned, [])
+        XCTAssertEqual(fake.learned, [learned("かんじ", "カンジ")])
     }
 
     func testS19HiraganaOverrideCommitsWithoutLearning() {
@@ -395,7 +395,8 @@ final class InputSessionTests: XCTestCase {
         shrinkKanji()
         let result = session.handle(.character(","))
         XCTAssertEqual(result.committed, "缶字、")
-        XCTAssertEqual(fake.learned, [learned("かん", "缶")])
+        // 選択の対象に続けて、残りの入力中の表示も学習する
+        XCTAssertEqual(fake.learned, [learned("かん", "缶"), learned("じ", "字")])
     }
 
     func testS39HyphenAfterWholeSelectionPassesThrough() {

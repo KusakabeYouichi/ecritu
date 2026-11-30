@@ -26,6 +26,8 @@ final class ConversionService: ConversionProviding {
     private var memo: [MemoKey: [String]] = [:]
     /// memo を守る。短い間だけ取る
     private let memoLock = NSLock()
+    /// 直前の learn が返した、学習前の状態(1 つだけ。converterLock で守る)
+    private var lastLearningSnapshot: KanaKanjiStore.LearningUndoSnapshot?
     /// converter(エンジン)を守る。変換 1 回の間ずっと取る
     private let converterLock = NSLock()
     /// 変換の設定の置き場(学習と同じ suite)。suite 名が使えないときは nil で、設定は保存しない
@@ -108,7 +110,20 @@ final class ConversionService: ConversionProviding {
     func learn(reading: String, candidate: String) {
         converterLock.lock()
         defer { converterLock.unlock() }
-        _ = converter.learn(reading: reading, candidate: candidate)
+        lastLearningSnapshot = converter.learn(reading: reading, candidate: candidate)
+        memoLock.lock()
+        memo.removeAll()
+        memoLock.unlock()
+    }
+
+    /// 直前の learn を学習前に戻す。覚えていなければ(学習しなかった・取り消し済み)何もしない
+    func undoLastLearning() {
+        converterLock.lock()
+        defer { converterLock.unlock() }
+        if let snapshot = lastLearningSnapshot {
+            converter.undoLearning(snapshot)
+            lastLearningSnapshot = nil
+        }
         memoLock.lock()
         memo.removeAll()
         memoLock.unlock()

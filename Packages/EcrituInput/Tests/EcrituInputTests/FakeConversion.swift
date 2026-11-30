@@ -15,6 +15,7 @@ final class FakeConversion: ConversionProviding {
 
     private(set) var calls: [Call] = []
     private(set) var learned: [Learned] = []
+    private(set) var undoCount = 0
     /// 表に足す規則(S55・S56)。nil を返したら表を引く
     var additionalRule: ((String) -> [String]?)?
 
@@ -44,6 +45,10 @@ final class FakeConversion: ConversionProviding {
 
     func learn(reading: String, candidate: String) {
         learned.append(Learned(reading: reading, candidate: candidate))
+    }
+
+    func undoLastLearning() {
+        undoCount += 1
     }
 }
 
