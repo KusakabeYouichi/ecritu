@@ -34496,4 +34496,27 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(leadingCandidates3879("とうきょうからおおさか").first, "東京から大阪")
     }
 
+    // 2026-11-30: しめのらーめん が し目のラーメン で、〆のラーメン が候補に無かった(かなの し+目 が 締め+の に勝ち、
+    // 変種は活用で作る 染め/沁め/浸め が 〆 より前に入っていた)。先頭は 締め、2 番めは seed 順の 〆
+    func testShimeNoNounIsClosingNotShiMe() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("しめのらーめん", ["締めのラーメン", "〆のラーメン"]), ("しめのあいさつ", ["締めの挨拶", "〆の挨拶"]),
+            ("しめのでざーと", ["締めのデザート", "〆のデザート"]), ("しめのことば", ["締めの言葉", "〆の言葉"]),
+            ("しめをする", ["締めをする", "〆をする"]),
+            // 変えない
+            ("ふたつめのらーめん", ["2つ目のラーメン"]), ("すこしめがつかれた", ["少し目が疲れた"]), ("くびをしめる", ["首を絞める"]),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading): \(list.prefix(5))")
+            XCTAssertFalse(list.contains { $0.hasPrefix("し目") }, "\(reading): \(list.prefix(5))")
+        }
+        for (reading, expected) in [("しめきり", "締め切り"), ("しめる", "閉める")] {
+            converter.invalidateCandidateCache()
+            let single = converter.candidates(for: reading, limit: 12, systemCandidateMode: .surface)
+            XCTAssertEqual(single.first, expected, "\(reading): \(single.prefix(5))")
+        }
+    }
+
 }
