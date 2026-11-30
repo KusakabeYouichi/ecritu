@@ -963,6 +963,27 @@ extension KanaKanjiConverter {
                     seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-件", default: 0] += Self.multiClauseMatterKenAfterNoBonus
                 }
 
+                // むこう+場所の助詞 は 向こう(定数コメント参照。3964)
+                if segmentReading == "むこう", end < n,
+                    !Self.multiClauseInvalidatableSubjectReadings.contains(where: { subject in
+                        ["は", "が", "も"].contains(where: { prefixReadingByStart[start].hasSuffix(subject + $0) })
+                    }) {
+                    let rest = String(chars[end...])
+                    let isPlace: Bool
+                    if rest.hasPrefix("で") {
+                        let afterDe = rest.dropFirst()
+                        isPlace = !afterDe.isEmpty && !Self.multiClauseInvalidCopulaContinuations.contains(where: { afterDe.hasPrefix($0) })
+                    } else if rest.hasPrefix("に") {
+                        let afterNi = rest.dropFirst()
+                        isPlace = Self.multiClauseMotionVerbPrefixesAfterOverThere.contains(where: { afterNi.hasPrefix($0) })
+                    } else {
+                        isPlace = Self.multiClauseOverTherePlaceParticles.contains(where: { rest.hasPrefix($0) })
+                    }
+                    if isPlace {
+                        seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-向こう", default: 0] += Self.multiClauseOverThereBeforePlaceParticleBonus
+                    }
+                }
+
                 // 文頭の いか+も は 以下(定数コメント参照。3954)
                 if segmentReading == "いか", start == 0, end < n, chars[end] == "も" {
                     seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-以下", default: 0]

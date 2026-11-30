@@ -34434,6 +34434,28 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertTrue(leadingCandidates3879("もとより").prefix(3).contains("元より"))
     }
 
+    // 3964(ユーザ指定): むこう+場所の助詞 は 向こう(無効→で が 向こう→で より安い)。向こうで修行/向こうに行く/向こうから。
+    // 判定詞の続き(無効です/無効ではない)、無効にする/無効になる、契約は+むこう は 無効 のまま
+    func testOverThereBeforePlaceParticle3964() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("むこうでしゅぎょう", "向こうで修行"), ("むこうでしゅぎょうする", "向こうで修行する"), ("わたしはむこうでくらした", "私は向こうで暮らした"),
+            ("むこうでまってる", "向こうで待ってる"), ("むこうにいく", "向こうに行く"), ("むこうから", "向こうから"), ("むこうにある", "向こうにある"),
+            ("むこうへいく", "向こうへ行く"), ("むこうまであるく", "向こうまで歩く"), ("むこうについたらでんわする", "向こうに着いたら電話する"),
+            ("けいやくはむこうでした", "契約は無効でした"), ("けいやくはむこうであり", "契約は無効であり"), ("むこうではない", "無効ではない"),
+            ("むこうになる", "無効になる"), ("けいやくをむこうにする", "契約を無効にする"), ("そのやくそくはむこうになった", "その約束は無効になった"),
+            ("そのけいやくはむこうでかいじょされた", "その契約は無効で解除された"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+        // 打っている途中も 向こう
+        for reading in ["むこうで", "むこうでしゅぎ"] {
+            XCTAssertEqual(leadingCandidates3879(reading).first.map { String($0.prefix(3)) }, "向こう", reading)
+        }
+    }
+
     // 3963(ユーザ指定): だいかんれき が 第還暦(大還暦 が辞書に無い)。語彙に登録
     func testDaikanreki3963() throws {
         try prepareRealLMDictionary()
