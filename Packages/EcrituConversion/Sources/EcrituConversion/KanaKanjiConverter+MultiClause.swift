@@ -1954,6 +1954,11 @@ extension KanaKanjiConverter {
                 // (つい+た は 付いた の対抗。長い別の動詞 隠した(かくした)は 書く の対抗にしない)
                 let objectVerbSpanIsRival = objectVerbCollocationRivalMaxEndByStart[start].map { end <= $0 } ?? false
                 for (surface, isDictWord, isCurated, isInflectionDerived, wordCost, isDictionaryFormPredicate) in surfaces {
+                    // 通貨記号(ゆーろ→€、どん→₫)は読みの一部のノードにしない。前後の語と組んで €だけ/฿は が変種に出ていた
+                    // (ユーザ報告 2026-11-30)。読み全体の記号は単文節の候補に残る
+                    if start > 0 || end < n, Self.isCurrencySymbolSurface(surface) {
+                        continue
+                    }
                     // 連語の動詞側表層選好(虫がないてる→鳴いてる)。外側ループは start 昇順なので、
                     // 名詞区間の検出(連語キー登録)は動詞区間のノード生成より必ず先に済んでいる。
                     if let preferredVerbPrefixes = collocationPreferredVerbSurfacePrefixesByStart[start],

@@ -34552,4 +34552,32 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // ユーザ報告 2026-11-30: どんだけ の候補に ₫だけ があった(monnaies の どん→₫ が接尾の だけ と組んでいた)。
+    // 通貨記号は後ろの語と組ませない。読み全体の どん/ゆーろ では記号を残す
+    func testCurrencySymbolIsNotComposedWithFollowingWord() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        converter.invalidateCandidateCache()
+        let don = converter.candidates(for: "どん", limit: 12, systemCandidateMode: .surface)
+        XCTAssertTrue(don.contains("₫"), "\(don)")
+        // どん の候補がキャッシュに載ったまま打ち進めた形(キャッシュの語幹から組む経路)
+        let dondake = converter.candidates(for: "どんだけ", limit: 12, systemCandidateMode: .surface)
+        XCTAssertEqual(dondake.first, "どんだけ", "\(dondake)")
+        XCTAssertFalse(dondake.contains("₫だけ"), "\(dondake)")
+        for (reading, symbolForm, wordForm) in [
+            ("どんだけ", "₫だけ", "ドンだけ"), ("どんは", "₫は", "ドンは"), ("ゆーろだけ", "€だけ", "ユーロだけ"),
+            ("ばーつは", "฿は", "バーツは"), ("どるだけ", "$だけ", "ドルだけ"), ("ぽんどだけ", "£だけ", "ポンドだけ"),
+        ] {
+            converter.invalidateCandidateCache()
+            let single = converter.candidates(for: reading, limit: 12, systemCandidateMode: .surface)
+            converter.invalidateCandidateCache()
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            XCTAssertFalse(single.contains(symbolForm) || multi.contains(symbolForm), "\(reading): single=\(single) multi=\(multi)")
+            XCTAssertTrue(single.contains(wordForm) || multi.contains(wordForm), "\(reading): single=\(single) multi=\(multi)")
+        }
+        converter.invalidateCandidateCache()
+        let euro = converter.candidates(for: "ゆーろ", limit: 12, systemCandidateMode: .surface)
+        XCTAssertEqual(Array(euro.prefix(2)), ["ユーロ", "€"])
+    }
+
 }
