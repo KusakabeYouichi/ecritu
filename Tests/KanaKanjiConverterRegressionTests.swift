@@ -34381,6 +34381,27 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // ユーザ報告 2026-11-30: つめたいもの が 詰めたいもの、つめたいものがほしい に 冷たいもの が無かった。
+    // つめたいひと(詰めたい人)も同じ型。に/を の後ろ(箱に詰めたいもの)は 詰める のまま
+    func testColdThingAndColdPersonOverWantToPack() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("つめたいもの", "冷たいもの"), ("つめたいものがほしい", "冷たいものが欲しい"), ("なにかつめたいもの", "何か冷たいもの"),
+            ("つめたいものをのむ", "冷たいものを飲む"), ("つめたいものばかり", "冷たいものばかり"), ("つめたいひと", "冷たい人"),
+            // 詰める のまま
+            ("はこにつめたいもの", "箱に詰めたいもの"), ("にもつをつめたいもの", "荷物を詰めたいもの"),
+            ("かばんにつめたいもの", "かばんに詰めたいもの"), ("いすにつめたいひと", "椅子に詰めたい人"),
+            ("つめたいみず", "冷たい水"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+        converter.invalidateCandidateCache()
+        let single = converter.candidates(for: "つめたい", limit: 12, systemCandidateMode: .surface)
+        XCTAssertEqual(single.first, "冷たい", "\(single.prefix(5))")
+    }
+
     // ユーザ報告 2026-11-30: どんだけはやく が どんだけは約 だった。副詞の どんだけ は話題の は を取らない
     func testDondakeDoesNotTakeTopicParticleHa() throws {
         try prepareRealLMDictionary()
