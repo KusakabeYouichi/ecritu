@@ -34441,6 +34441,19 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3963 で見つけた: 長寿の祝いの単文節 きじゅ が 喜受、さんじゅ が 三聚、こうじゅ が 皇檮、こき が 扱き の先頭だった。seed で並べる
+    func testLongevityCelebrationOrder3963() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("きじゅ", "喜寿"), ("さんじゅ", "傘寿"), ("こうじゅ", "口授"), ("こき", "古希"),
+                                    ("きじゅのいわい", "喜寿の祝い"), ("さんじゅのいわい", "傘寿の祝い"), ("べいじゅ", "米寿"), ("そつじゅ", "卒寿"),
+                                    ("はくじゅ", "白寿"), ("さんじゅう", "三十"), ("きじゅつ", "記述"), ("こうじゅつ", "後述")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+        XCTAssertTrue(leadingCandidates3879("こうじゅ").prefix(3).contains("皇寿"))
+    }
+
     // 3962(ユーザ指定): あたらしいけん が 新しい県(新しい→県 の記録 3436 に 3961 の減点 2000 が届かなかった)、侍の件/夢の件 が
     // 先頭だった(3961 の の+件 を一律に上げていた)。の+件 は の の前が時・指示の語のときだけにする
     func testKenAfterAdjectiveAndNo3962() throws {
