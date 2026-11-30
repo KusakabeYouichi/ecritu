@@ -9,6 +9,7 @@ struct ConversionSettingsView: View {
 
     var body: some View {
         Form {
+            headerSection
             // 説明文は iPhone 版と同じく 3 つの初期設定の値に触れるが、Mac 版には初期設定の切り替えがまだ無い
             Section {
                 Text("Mac 版は現代的初期設定の値で始まります。各項目の説明にある戦略的初期設定・保守的初期設定は、iPhone 版で選べる初期設定です。")
@@ -39,6 +40,59 @@ struct ConversionSettingsView: View {
         }
         .formStyle(.grouped)
         .frame(minWidth: 480, minHeight: 360)
+    }
+
+    // MARK: - 見出し
+
+    /// iPhone のアプリの見出し(App/ContentView.swift の AppLogoDisplay と édition n°)と同じ画像と版。
+    /// テスターが不具合を知らせるときに版を書き写せるよう、文字は選べるようにする
+    private var headerSection: some View {
+        Section {
+            VStack(spacing: 8) {
+                if let image = Self.headerImage {
+                    Image(nsImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 92, height: 92)
+                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .shadow(color: Color.black.opacity(0.12), radius: 5, y: 2)
+                        .accessibilityLabel("écritu")
+                }
+                Text(Self.versionText)
+                    .font(.system(.callout, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 4)
+        }
+    }
+
+    private static let headerImage: NSImage? = Bundle.main.image(forResource: "logo")
+
+    /// 例: version 0.1 – édition n°3960 (2026-11-30)
+    static func makeVersionText(infoDictionary info: [String: Any]) -> String {
+        let version = (info["CFBundleShortVersionString"] as? String) ?? "?"
+        let edition = (info["CFBundleVersion"] as? String) ?? "?"
+        var text = "version \(version) – édition n°\(edition)"
+        if let date = editionDateText(from: info["EcrituEditionUpdatedAt"] as? String) {
+            text += " (\(date))"
+        }
+        return text
+    }
+
+    private static let versionText = makeVersionText(infoDictionary: Bundle.main.infoDictionary ?? [:])
+
+    /// 20261130083228 → 2026-11-30。月日はゼロ詰めのまま(iPhone 版の editionDateText は 2026-12-5 のように詰めない)
+    static func editionDateText(from rawValue: String?) -> String? {
+        guard let rawValue, rawValue.count >= 8, rawValue.allSatisfy(\.isASCII),
+              Int(rawValue.prefix(8)) != nil else {
+            return nil
+        }
+        let year = rawValue.prefix(4)
+        let month = rawValue.dropFirst(4).prefix(2)
+        let day = rawValue.dropFirst(6).prefix(2)
+        return "\(year)-\(month)-\(day)"
     }
 
     // MARK: - X.1〜X.5

@@ -52,6 +52,13 @@ final class InfoPlistTests: XCTestCase {
         XCTAssertNil(plist["LSBackgroundOnly"])
     }
 
+    // 設定画面の見出しに出す版(version 0.1 – édition n°3960 (2026-11-30))の元
+    func testVersionKeysComeFromBuildSettings() {
+        XCTAssertEqual(plist["CFBundleShortVersionString"] as? String, "$(MARKETING_VERSION)")
+        XCTAssertEqual(plist["CFBundleVersion"] as? String, "$(CURRENT_PROJECT_VERSION)")
+        XCTAssertEqual(plist["EcrituEditionUpdatedAt"] as? String, "$(ECRITU_EDITION_UPDATED_AT)")
+    }
+
     // P4
     func testIconKeysPointToFilesInResources() {
         var iconNames = [plist["tsInputMethodIconFileKey"] as? String ?? ""]

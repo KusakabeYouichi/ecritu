@@ -42,6 +42,8 @@ TEST_SOURCES = %w[
   InfoPlistTests.swift
 ].freeze
 ICON_FILE = 'ecritu.tiff'
+# 設定画面の先頭に出す画像。iPhone のアプリの見出しと同じもの(App/Assets.xcassets の AppLogoDisplay)を写さずに参照する
+SETTINGS_HEADER_IMAGE = 'Assets.xcassets/AppLogoDisplay.imageset/logo.png'
 INITIAL_VOCAB_FILES = %w[
   InitialAjoutVocabMigration.json
   InitialMiscVocabMigration.json
@@ -113,6 +115,9 @@ default_dictionary_names = Dir.children(File.join(ROOT_DIR, 'KeyboardExtension',
 default_dictionary_references = default_dictionary_names.map { |name| default_dictionary_group.new_file(name) }
 initial_vocab_references = INITIAL_VOCAB_FILES.map { |name| keyboard_group.new_file(name) }
 
+ios_app_group = main_group.new_group('App', '../App')
+settings_header_image_reference = ios_app_group.new_file(SETTINGS_HEADER_IMAGE)
+
 references_group = main_group.new_group('references', '../references')
 grammaire_reference = references_group.new_file('grammaire.plist')
 
@@ -131,7 +136,7 @@ configure_target(app, xcconfig_reference, {
   'GENERATE_INFOPLIST_FILE' => 'NO'
 })
 app.add_file_references(APP_SOURCES.map { |name| source_references[name] })
-app.add_resources(resource_references + [info_strings_group])
+app.add_resources(resource_references + [info_strings_group, settings_header_image_reference])
 link_package_product(project, app, conversion_package, 'EcrituConversion')
 link_package_product(project, app, input_package, 'EcrituInput')
 
