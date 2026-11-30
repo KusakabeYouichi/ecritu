@@ -34432,6 +34432,18 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3967(3964 で見つけた): なかない がかな先頭だった。seed の なく(ない の連用形のかな)を 泣く の基本形と見てかな先頭の根拠にしていた。
+    // なか+ない の合成のかなも合算されるので seed でも並べる
+    func testNakanaiLeadsWithCry3967() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("なかない", "泣かない"), ("なかなかった", "泣かなかった"), ("なかないで", "泣かないで"), ("なく", "なく")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+        XCTAssertFalse(converter.inflectionBaseHasKanaLeadingSeed("なかない"))
+    }
+
     // 3965(3964 で見つけた): くわない/あらわない/わらわない がかな先頭だった。活用で出たかなと かなの名詞+ない の合成(くわ+ない)が
     // 同じ表層で合算されていた。〜わない/〜わなかった で活用から出ているときは合成のかなを重ねない。いかない/やりたくない/わからない は変えない
     func testWaNegativeKanaEchoNotSummed3965() throws {
