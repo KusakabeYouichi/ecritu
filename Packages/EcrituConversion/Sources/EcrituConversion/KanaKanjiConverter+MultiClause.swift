@@ -435,7 +435,8 @@ extension KanaKanjiConverter {
             preference,
             lateStandardized: lateStandardized,
             toMultiClauseCandidates: candidates,
-            everydayException: withStateLock { kanjiRewriteEverydayException }
+            everydayException: withStateLock { kanjiRewriteEverydayException },
+            reading: KanaTextNormalizer.normalizedReading(reading)
         )
     }
 

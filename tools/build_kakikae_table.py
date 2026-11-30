@@ -8,11 +8,14 @@ X.9 で選ぶ組(3570)。
 使い方: python3 tools/build_kakikae_table.py
 """
 import re
+import sqlite3
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "references" / "kakikae.plist"
 DST = ROOT / "Packages" / "EcrituConversion" / "Sources" / "EcrituConversionBase" / "KanjiRewriteTable.swift"
+# 書きかえ後の語の読みを引く辞書(ビルドで作られる。無ければ読みの表は空で作り、文の中の書きかえは従来どおり)
+DICTIONARY = ROOT / "tmp" / "kana_kanji_dictionary.sqlite"
 
 HEADER = re.compile(r"<!--\s*■\s*(\w+)")
 ENTRY = re.compile(r"<key>before</key><string>([^<]+)</string><key>after</key><string>([^<]+)</string>")
@@ -38,6 +41,21 @@ def main() -> int:
                 raise SystemExit(f"字数が違う組: {before} → {after}")
             pairs.append((before, after, section == "lateStandardized"))
 
+    # 書きかえ後(と前)の語の読み。文の中で 後→前 に書きかえるのは、入力の読みにこの読みがあるときだけ
+    # (毎日食ってる の 日食 は にっしょく を含まないので 日蝕 にしない。3967)
+    readings_by_after = {}
+    if DICTIONARY.exists():
+        db = sqlite3.connect(f"file:{DICTIONARY}?mode=ro", uri=True)
+        for before, after, _ in pairs:
+            rows = db.execute(
+                "select distinct reading from dictionary_entries where candidate in (?, ?) order by reading", (after, before)
+            ).fetchall()
+            if rows:
+                readings_by_after[after] = [r[0] for r in rows]
+        db.close()
+    else:
+        print(f"注意: {DICTIONARY.relative_to(ROOT)} が無いので読みの表は空")
+
     out = [
         "import Foundation",
         "",
@@ -50,6 +68,15 @@ def main() -> int:
     ]
     for before, after, late in pairs:
         out.append(f"        ({swift_string(before)}, {swift_string(after)}, {'true' if late else 'false'}),")
+    out += [
+        "    ]",
+        "",
+        "    // 書きかえ後の語の辞書の読み(前の語の読みも合わせる)。文の中で 後→前 に書きかえるのは、入力の読みにこのどれかが",
+        "    // あるときだけ(毎日食ってる の 日食 を 日蝕 にしない。3967)。辞書に無い語は載せない(従来どおり書きかえる)",
+        "    public static let readingsByAfter: [String: [String]] = [",
+    ]
+    for after, readings in readings_by_after.items():
+        out.append(f"        {swift_string(after)}: [{', '.join(swift_string(r) for r in readings)}],")
     out += [
         "    ]",
         "",

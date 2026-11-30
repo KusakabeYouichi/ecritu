@@ -34444,6 +34444,22 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(converter.inflectionBaseHasKanaLeadingSeed("なかない"))
     }
 
+    // 3967(ユーザ報告): 書きかえ(X.8)を両方・本来の漢字を先にすると、まいにちくってる が 毎日蝕ってる だった(毎日+食って の字の並びの
+    // 日食 を 日蝕 にしていた)。文の中の 後→前 は入力の読みに書きかえ後の語の読み(にっしょく)があるときだけ
+    func testKanjiRewriteFollowsWordBoundary3967() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        converter.setKanjiRewritePreference(.bothBeforeFirst)
+        converter.invalidateCandidateCache()
+        func top(_ reading: String) -> String? { converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first }
+        XCTAssertEqual(top("まいにちくってる"), "毎日食ってる")
+        XCTAssertEqual(top("まいにちしょくじする"), "毎日食事する")
+        // 語そのものは従来どおり本来の漢字を先に
+        XCTAssertEqual(top("にっしょくをみた"), "日蝕を見た")
+        XCTAssertEqual(top("かいてんがはやい"), "廻転が早い")
+        XCTAssertEqual(top("はっこうさせる"), "醗酵させる")
+    }
+
     // 3965(3964 で見つけた): くわない/あらわない/わらわない がかな先頭だった。活用で出たかなと かなの名詞+ない の合成(くわ+ない)が
     // 同じ表層で合算されていた。〜わない/〜わなかった で活用から出ているときは合成のかなを重ねない。いかない/やりたくない/わからない は変えない
     func testWaNegativeKanaEchoNotSummed3965() throws {
