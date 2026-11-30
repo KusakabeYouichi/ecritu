@@ -6,7 +6,7 @@ import UIKit
 
 struct ContentView: View {
     static let sharedDefaults = UserDefaults(suiteName: SettingsKeys.appGroupID)
-    private static let editionUpdatedAtRaw: String = "20261130083228"
+    private static let editionUpdatedAtRaw: String = "20261130171908"
     static let diagnosticsTimestampFormatter: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -1498,6 +1498,11 @@ struct ContentView: View {
         if isKeyboardCurrentlyEnabled,
             FullAccessStatusSection.isConfirmed(keyboardFullAccessConfirmedAt) {
             fullAccessStatusCard
+        }
+
+        // 削除キーの記録(テスト版。3968)。TestFlight から入れた版とデバッグ版だけ。App Store 版には出さない
+        if Self.isTestFlightInstall {
+            DeleteKeyTraceSection()
         }
 
         // キーボード診断ログは開発ビルド専用(キーボード側の記録も

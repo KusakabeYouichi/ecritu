@@ -577,6 +577,10 @@ final class KeyboardViewController: UIInputViewController {
         static let keyboardConversionTimingSummaries = "keyboardConversionTimingSummaries"
         // 削除キーにメモリの数値を出すか(アプリの「キーボード診断ログ」のスイッチ。初期設定はオフ。3334)
         static let deleteKeyMemoryBadgeEnabled = "deleteKeyMemoryBadgeEnabled"
+        // 削除キーの判断の記録(DeleteKeyTrace 3968)。TestFlight から入れた版でだけアプリが true を書く。
+        // 行は [String](時刻・経路・判断だけ。打った文字は入らない)。App 側 SettingsKeys と同一キー文字列
+        static let deleteKeyTraceEnabled = "deleteKeyTraceEnabled"
+        static let deleteKeyTraceLines = "deleteKeyTraceLines"
         // 設定変更の世代カウンタ(コンテナ app が変更のたび +1)。サスペンド中のキーボードが
         // Darwin 通知を取りこぼしても、次のキーボード表示でこの値の変化を見て共有キャッシュを
         // 破棄し、学習リセット等を確実に反映する。App 側 SettingsKeys と同一キー文字列。
@@ -793,6 +797,7 @@ final class KeyboardViewController: UIInputViewController {
         }
         #endif
         updateKeyboardDiagnosticsHeartbeat(event: "viewWillAppear", appendLog: true)
+        startDeleteKeyTrace()
         // 高さが落ち着くまで面を隠す(定義コメント参照。3100)
         isAwaitingInitialHeightSettle = true
         initialHeightSettleDeadline = CFAbsoluteTimeGetCurrent() + Self.initialHeightSettleTimeoutSec
@@ -1153,6 +1158,7 @@ final class KeyboardViewController: UIInputViewController {
         recordDisappearanceKindIfNeeded(animated: animated)
         updateKeyboardDiagnosticsHeartbeat(event: "viewWillDisappear", appendLog: true)
         persistBufferedKeyboardDiagnostics()
+        DeleteKeyTrace.persistNow()
 
         commitPendingComposingTextForKeyboardDismiss()
         stopMarkedTextWatchdog()

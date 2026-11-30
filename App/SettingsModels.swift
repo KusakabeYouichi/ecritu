@@ -246,6 +246,10 @@ enum SettingsKeys {
     // 削除キーにメモリの数値(警告回数と footprint)を出すか(DEBUG のでばぐ表示。3334、ユーザ指定で初期設定はオフ)。
     // 色(黄/橙)はこの設定に関係なく出す。KeyboardExtension 側 SharedDefaultsKeys と同一キー文字列
     static let deleteKeyMemoryBadgeEnabled = "deleteKeyMemoryBadgeEnabled"
+    // 削除キーの判断の記録(3968)。TestFlight から入れた版でだけ true を書く(App Store 版は false。デバッグ版は true)。
+    // 行はキーボードが書く [String](時刻・経路・判断だけ)。KeyboardExtension 側 SharedDefaultsKeys と同一キー文字列
+    static let deleteKeyTraceEnabled = "deleteKeyTraceEnabled"
+    static let deleteKeyTraceLines = "deleteKeyTraceLines"
     // iOS のユーザ辞書(UILexicon)から拡張が作る 読み→候補 の表の署名(3305。表そのものは 3318 からファイル)。拡張が書き、
     // 「iOS のユーザ辞書の単語」を「使わない」にしたときにアプリ側からも消す。KeyboardExtension 側
     // SharedDefaultsKeys と同一キー文字列

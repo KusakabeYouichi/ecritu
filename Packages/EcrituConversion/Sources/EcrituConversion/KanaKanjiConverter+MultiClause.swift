@@ -435,7 +435,8 @@ extension KanaKanjiConverter {
             preference,
             lateStandardized: lateStandardized,
             toMultiClauseCandidates: candidates,
-            everydayException: withStateLock { kanjiRewriteEverydayException }
+            everydayException: withStateLock { kanjiRewriteEverydayException },
+            reading: KanaTextNormalizer.normalizedReading(reading)
         )
     }
 
@@ -957,6 +958,43 @@ extension KanaKanjiConverter {
                     }
                 }
 
+                // 時・指示の語+の+けん は 件(さっきの件/この前の件/例の件。定数コメント参照。3961、3962)
+                if segmentReading == "けん", start >= 2, chars[start - 1] == "の",
+                    Self.multiClauseMatterKenPrecedingReadings.contains(where: { prefixReadingByStart[start - 1].hasSuffix($0) }) {
+                    seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-件", default: 0] += Self.multiClauseMatterKenAfterNoBonus
+                }
+
+                // LM で薄い名詞(砂鉄。定数コメント参照。3968)
+                if let thin = Self.multiClauseThinNounBonusesByReading[segmentReading] {
+                    seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + thin.surface, default: 0] += thin.bonus
+                }
+
+                // 文の中の学年(こうこうにねんせいのとき が 高校に粘性のとき だった。定数コメント参照。3967)
+                if let gradeSurface = Self.multiClauseSchoolGradeSurfacesByReading[segmentReading] {
+                    seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + gradeSurface, default: 0] += Self.multiClauseSchoolGradeBonus
+                }
+
+                // むこう+場所の助詞 は 向こう(定数コメント参照。3964)
+                if segmentReading == "むこう", end < n,
+                    !Self.multiClauseInvalidatableSubjectReadings.contains(where: { subject in
+                        ["は", "が", "も"].contains(where: { prefixReadingByStart[start].hasSuffix(subject + $0) })
+                    }) {
+                    let rest = String(chars[end...])
+                    let isPlace: Bool
+                    if rest.hasPrefix("で") {
+                        let afterDe = rest.dropFirst()
+                        isPlace = !afterDe.isEmpty && !Self.multiClauseInvalidCopulaContinuations.contains(where: { afterDe.hasPrefix($0) })
+                    } else if rest.hasPrefix("に") {
+                        let afterNi = rest.dropFirst()
+                        isPlace = Self.multiClauseMotionVerbPrefixesAfterOverThere.contains(where: { afterNi.hasPrefix($0) })
+                    } else {
+                        isPlace = Self.multiClauseOverTherePlaceParticles.contains(where: { rest.hasPrefix($0) })
+                    }
+                    if isPlace {
+                        seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-向こう", default: 0] += Self.multiClauseOverThereBeforePlaceParticleBonus
+                    }
+                }
+
                 // 文頭の いか+も は 以下(定数コメント参照。3954)
                 if segmentReading == "いか", start == 0, end < n, chars[end] == "も" {
                     seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-以下", default: 0]
@@ -1197,7 +1235,12 @@ extension KanaKanjiConverter {
                 }
 
                 // 文の中の候補の順を表で決める読み(定数コメント参照。3787)。ノードがどの経路で立っても効くよう、区間に対して付ける
-                if len >= 4, let order = Self.multiClauseSentenceOrderBonusesByReading[segmentReading] {
+                // 前が文頭か助詞、後ろが助詞か文の終わりのときだけ付ける読み(しょうか: 消火器 の 1 語を割らない、ほうしょうか を
+                // 法消化 にしない。3962)
+                if len >= 4, let order = Self.multiClauseSentenceOrderBonusesByReading[segmentReading],
+                    !Self.multiClauseSentenceOrderBeforeParticleOnlyReadings.contains(segmentReading)
+                        || ((end == n || Self.multiClauseSentenceOrderFollowerParticles.contains(chars[end]))
+                            && (start == 0 || Self.multiClauseSentenceOrderFollowerParticles.contains(chars[start - 1]))) {
                     for (surface, bonus) in order {
                         sentenceOrderNodeBonuses[spanKeyByStart[start][end] + "-" + surface] = bonus
                     }
@@ -5852,6 +5895,13 @@ extension KanaKanjiConverter {
                                 && Self.isAllKanjiSurface(prevNode.surface))
                                 || Self.multiClauseNounLikeKanaSurfacesBeforeHanashi.contains(prevNode.surface) {
                             cost += Self.multiClauseHanashiDirectlyAfterNounPenalty
+                        }
+                        // 述語(動詞・形容詞の活用形)の直後の けん は 件 で、県 ではない(定数コメント参照。3961)
+                        if node.surface == "県", node.reading == "けん",
+                            prevNode.isInflectionDerived || prevNode.isDictionaryFormPredicate
+                                || (!Self.isAllKanjiSurface(prevNode.surface) && prevNode.reading.count >= 2
+                                    && Self.multiClausePredicateEndingsBeforeKen.contains(where: { prevNode.reading.hasSuffix($0) })) {
+                            cost += Self.multiClausePrefectureAfterPredicatePenalty
                         }
                         // 終助詞 かも+漢字の内容語 は語の切り違い(衣+かも+全部。定数コメント参照。3954)
                         if prevNode.isKanaIdentity, prevNode.readingID == Self.multiClauseKamoReadingID,

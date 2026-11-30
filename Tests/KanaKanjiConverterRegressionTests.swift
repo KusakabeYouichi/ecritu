@@ -25238,7 +25238,7 @@ extension KanaKanjiConverterRegressionTests {
             ("じゅんこ", ["純子", "順子", "ジュン子"], ["醇乎", "純乎"]),
             ("せいしつ", ["性質", "声質", "正室"], ["星室", "静室"]),
             ("みちのり", ["道程", "道教", "道法", "通則", "通憲", "道則"], ["道乗り"]),
-            ("しょうか", ["消化", "頌歌", "消火", "昇華"], ["消夏", "証果", "松花", "生下"]),
+            ("しょうか", ["消化", "消火", "昇華", "唱歌"], ["消夏", "証果", "松花", "生下"]),
             ("きょうごう", ["競合", "強豪", "校合"], ["驕傲", "挍合", "強剛", "郷豪", "響合"]),
             ("しゅんじ", ["瞬時", "俊二", "俊史", "俊治", "俊司", "俊思"], ["春時"]),
             ("かでん", ["家電", "荷電", "家伝"], ["架電", "訛伝", "火田", "火電", "瓜田"]),
@@ -27220,7 +27220,8 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(multi("にんにくは").first, "にんにくは", "\(multi("にんにくは").prefix(3))")
         XCTAssertEqual(single("にんにくは").first, "にんにくは")
 
-        XCTAssertEqual(Array(single("し").prefix(8)), ["し", "氏", "市", "師", "志", "死", "史", "司"])
+        // 詩 は 3968 で 死 の後ろに足した
+        XCTAssertEqual(Array(single("し").prefix(8)), ["し", "氏", "市", "師", "志", "死", "詩", "史"])
         XCTAssertEqual(Array(single("ごはんと").prefix(3)), ["ご飯と", "御飯と", "午飯と"], "\(single("ごはんと"))")
         XCTAssertEqual(multi("ごはんとみそしる").first, "ご飯と味噌汁")
 
@@ -34378,6 +34379,314 @@ extension KanaKanjiConverterRegressionTests {
             converter.invalidateCandidateCache()
             let list = converter.candidates(for: reading, limit: 12, systemCandidateMode: .surface)
             XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(4))")
+        }
+    }
+
+    // 3961(ユーザ指定): うまくいかなかったけん が うまくいかなかった県 だった。県 は地名に付く接尾語で、述語の連体形を受けない。
+    // 述語の直後の 県 を下げ、の+件 を上げる。地名+県 は変えない
+    func testKenAfterPredicateIsMatter3961() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("うまくいかなかったけん", "うまくいかなかった件"), ("うまくいかなかったけんは", "うまくいかなかった件は"),
+            ("うまくいかなかったけんについて", "うまくいかなかった件について"), ("たのんでおいたけん", "頼んでおいた件"),
+            ("やくそくしたけん", "約束した件"), ("いったけん", "行った件"), ("おくれたけん", "遅れた件"),
+            ("さっきのけん", "さっきの件"), ("このまえのけん", "この前の件"), ("れいのけん", "例の件"), ("そのけんは", "その件は"),
+            // 地名+県 のまま
+            ("かながわけん", "神奈川県"), ("かながわけんにすむ", "神奈川県に住む"), ("ちばけんのひと", "千葉県の人"),
+            ("おおいたけん", "大分県"), ("さいたまけん", "埼玉県"), ("いしかわけんにいった", "石川県に行った"),
+            ("ほっかいどうとあおもりけん", "北海道と青森県"), ("ちばのけんちょう", "千葉の県庁"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
+    // 3962(ユーザ指定): しょうか/しょうかに/しょうかにふたんが を 消化、消火、昇華、唱歌、商家、硝化、松果、商科 の順に
+    // (単文節は 頌歌 が 2 番め、連文節は しょうかにふたんが が 昇華に負担が だった)
+    func testShoukaOrder3962() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(Array(leadingCandidates3879("しょうか").prefix(8)), ["消化", "消火", "昇華", "唱歌", "商家", "硝化", "松果", "商科"])
+        XCTAssertEqual(Array(leadingCandidates3879("しょうかに").prefix(4)), ["消化に", "消火に", "昇華に", "唱歌に"])
+        XCTAssertEqual(Array(leadingCandidates3879("しょうかにふたんが").prefix(4)), ["消化に負担が", "消火に負担が", "昇華に負担が", "唱歌に負担が"])
+        for (reading, expected) in [
+            ("しょうかがわるい", "消化が悪い"), ("しょうかをたすける", "消化を助ける"), ("がっこうのしょうか", "学校の消化"),
+            ("しょうかふりょう", "消化不良"), ("しょうかき", "消火器"), ("ほうしょうか", "褒章か"),
+            // 3962 で見つけた 消火器/消火栓(消化気を遣う/小河川 だった。語彙に登録)
+            ("しょうかきをつかう", "消火器を使う"), ("しょうかせん", "消火栓"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
+    // 3968(ユーザ指定): さくじょきーがきかない が 削除キーが聞かない だった。キー/ブレーキ/薬 などが主語の きく は 効く(連語表)
+    func testKikuEffective3968() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("さくじょきーがきかない", "削除キーが効かない"), ("きーがきかない", "キーが効かない"),
+                                    ("ぶれーきがきかない", "ブレーキが効かない"), ("くすりがきく", "薬が効く"),
+                                    ("はなしがきける", "話が聞ける"), ("こえがきこえる", "声が聞こえる")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
+    // 3968(ユーザ指定): すくりーんしょっともとってください が スクリーンショット悖ってください だった。悖る の活用形は格助詞の後ろ
+    // 以外で下げ、撮る の目的語(スクリーンショット/写真…+を・も)と 道理+に+悖る を連語表に足す
+    func testMotoruAndToru3968() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("すくりーんしょっともとってください", "スクリーンショットも撮ってください"),
+                                    ("しゃしんもとってください", "写真も撮ってください"), ("どうりにもとる", "道理に悖る")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
+    // 3968(ユーザ指定): さてつだったのだろうか が さ手伝ったのだろうか だった(砂鉄 は LM で薄い)。文の中で 砂鉄 を上げる。
+    // 砂鉄は磁石に就く(3968 で見つけた)は 付く(連語表)
+    func testSatetsu3968() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("さてつだったのだろうか", "砂鉄だったのだろうか"), ("さてつだった", "砂鉄だった"), ("さてつがある", "砂鉄がある"),
+                                    ("さてつはじしゃくにつく", "砂鉄は磁石に付く"), ("それをてつだった", "それを手伝った")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
+    // 3968(ユーザ報告): 詩 が辞書の し に無く、し/しを/しをかく のどれでも 詩 が出なかった。語彙に登録し、seed と連語表にも足す
+    func testPoemShi3968() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertTrue(leadingCandidates3879("し").prefix(8).contains("詩"), "し: \(leadingCandidates3879("し").prefix(10))")
+        XCTAssertTrue(leadingCandidates3879("しを").prefix(8).contains("詩を"), "しを: \(leadingCandidates3879("しを").prefix(10))")
+        for (reading, expected) in [("しをかく", "詩を書く"), ("しをつくる", "詩を作る"), ("しをつづる", "詩を綴る"), ("しをしたためる", "詩を認める")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+        // ほかの し は変えない
+        for (reading, expected) in [("しをえらぶ", "死を選ぶ"), ("しない", "しない"), ("しやくしょ", "市役所")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
+    // 3967(ユーザ報告・指定): にねんせい が 二年生 にならず(に粘性)、1+ねんせい が 1粘性 だった。年生/回生 を数詞+助数詞の本表に足し、
+    // かなの数詞からも 1年生/一年生(X.13 の順)を作る。文の中の学年も上げる。に+かいせい(規則に改正)は文の中では変えない
+    func testSchoolGradeCounters3967() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        defer { converter.setNumeralStylePreference(.arabicFirst) }
+        for (style, expected) in [(NumeralStylePreference.arabicFirst, [
+            ("いちねんせい", ["1年生", "一年生"]), ("にねんせい", ["2年生", "二年生"]), ("よねんせい", ["4年生", "四年生"]),
+            ("ろくねんせい", ["6年生", "六年生"]), ("いっかいせい", ["1回生", "一回生"]), ("にかいせい", ["2回生", "二回生"]),
+        ]), (NumeralStylePreference.kanjiFirst, [
+            ("にねんせい", ["二年生", "2年生"]), ("さんかいせい", ["三回生", "3回生"]),
+        ])] {
+            converter.setNumeralStylePreference(style)
+            converter.invalidateCandidateCache()
+            for (reading, forms) in expected {
+                let list = leadingCandidates3879(reading)
+                XCTAssertEqual(Array(list.prefix(2)), forms, "\(style) \(reading): \(list.prefix(5))")
+            }
+        }
+        converter.setNumeralStylePreference(.arabicFirst)
+        converter.invalidateCandidateCache()
+        for (reading, expected) in [
+            ("なんねんせい", "何年生"), ("なんかいせい", "何回生"), ("こうこうにねんせいのとき", "高校二年生のとき"),
+            ("むすこはにねんせいです", "息子は二年生です"), ("しょうがくにねんせい", "小学二年生"),
+            // 変えない
+            ("きそくにかいせいする", "規則に改正する"), ("ほうりつのかいせい", "法律の改正"), ("かいせい", "改正"), ("ねんせい", "粘性"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+        // 数字の直後(1+ねんせい/1+かいせい)
+        for (reading, expected) in [("ねんせい", "年生"), ("かいせい", "回生")] {
+            converter.invalidateCandidateCache()
+            let single = converter.candidates(for: reading, limit: 12, systemCandidateMode: .surface)
+            let boosted = KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                single, reading: reading, precedingCharacter: "1",
+                suppressedCandidates: converter.store.suppressedCandidatesByReading()[reading] ?? [],
+                ordinalMeKanaFirst: !converter.withStateLock { converter.ordinalMeKanjiPreferred },
+                tailConversion: { self.converter.counterTailConversion($0) },
+                isCommonWord: { self.converter.isCommonWordForCounterBlock($0) })
+            XCTAssertEqual(boosted.first, expected, "1+\(reading): \(boosted.prefix(4))")
+        }
+    }
+
+    // 3967(3964 で見つけた): こない が 庫内、みない が 南井(人名)の先頭だった(辞書の 1 位)。seed で並べる。こないだ は変えない
+    func testKonaiMinaiOrder3967() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("こない", "来ない"), ("みない", "見ない"), ("こなかった", "来なかった"), ("みなかった", "見なかった"),
+                                    ("かれがこない", "彼が来ない"), ("それはみない", "それは見ない"), ("こないで", "来ないで"), ("みないで", "見ないで"),
+                                    ("こないだ", "こないだ"), ("みなみ", "南")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
+    // 3967(3964 で見つけた): なかない がかな先頭だった。seed の なく(ない の連用形のかな)を 泣く の基本形と見てかな先頭の根拠にしていた。
+    // なか+ない の合成のかなも合算されるので seed でも並べる
+    func testNakanaiLeadsWithCry3967() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("なかない", "泣かない"), ("なかなかった", "泣かなかった"), ("なかないで", "泣かないで"), ("なく", "なく")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+        XCTAssertFalse(converter.inflectionBaseHasKanaLeadingSeed("なかない"))
+    }
+
+    // 3967(ユーザ報告): 書きかえ(X.8)を両方・本来の漢字を先にすると、まいにちくってる が 毎日蝕ってる だった(毎日+食って の字の並びの
+    // 日食 を 日蝕 にしていた)。文の中の 後→前 は入力の読みに書きかえ後の語の読み(にっしょく)があるときだけ
+    func testKanjiRewriteFollowsWordBoundary3967() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        converter.setKanjiRewritePreference(.bothBeforeFirst)
+        converter.invalidateCandidateCache()
+        func top(_ reading: String) -> String? { converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first }
+        XCTAssertEqual(top("まいにちくってる"), "毎日食ってる")
+        XCTAssertEqual(top("まいにちしょくじする"), "毎日食事する")
+        // 語そのものは従来どおり本来の漢字を先に
+        XCTAssertEqual(top("にっしょくをみた"), "日蝕を見た")
+        XCTAssertEqual(top("かいてんがはやい"), "廻転が早い")
+        XCTAssertEqual(top("はっこうさせる"), "醗酵させる")
+    }
+
+    // 3965(3964 で見つけた): くわない/あらわない/わらわない がかな先頭だった。活用で出たかなと かなの名詞+ない の合成(くわ+ない)が
+    // 同じ表層で合算されていた。〜わない/〜わなかった で活用から出ているときは合成のかなを重ねない。いかない/やりたくない/わからない は変えない
+    func testWaNegativeKanaEchoNotSummed3965() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("くわない", "食わない"), ("くわなかった", "食わなかった"), ("あらわない", "洗わない"), ("わらわない", "笑わない"),
+            ("かわない", "買わない"), ("あわない", "会わない"), ("つかわない", "使わない"),
+            ("いかない", "いかない"), ("やりたくない", "やりたくない"), ("やらない", "やらない"), ("わからない", "わからない"),
+            ("いわない", "いわない"), ("しない", "しない"), ("できない", "できない"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
+    // 3965 で見つけた: すう の辞書の 1 位がかな(かな収穫)で、すう/すわない/すった がかな先頭だった。seed で 吸う を先頭に(数 は入れない)
+    func testSuuLeadsWithSuck3965() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("すう", "吸う"), ("すわない", "吸わない"), ("すった", "吸った"), ("すって", "吸って"),
+                                    ("すうにん", "数人"), ("すうじつ", "数日"), ("すうがく", "数学"), ("すうがあわない", "数が合わない")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
+    // 3965 で見つけた: たばこをすう が 煙草を数、いきをすう が 息を数 だった。連語表に 吸う の目的語を足す
+    func testSuuObjects3965() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("たばこをすう", "煙草を吸う"), ("いきをすう", "息を吸う"), ("たばこをすった", "煙草を吸った"),
+                                    ("くうきをすう", "空気を吸う"), ("かずをかぞえる", "数を数える")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
+    // 3964(ユーザ指定): むこうでしゅぎょう が 無効で修行 だった。連文節で 向こう が 向日 の交ぜ書きと誤判定されて消えていた
+    // (向 が 向日 の部分列。2637 の 向かい←向井 と同じ型)。許可リストに足す。明かり/平たい/元より も同じ型(一括検査で見つけた)
+    func testOverThereNotMixedScript3964() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("むこうのひと", "向こうの人"), ("むこう", "向こう"), ("ひらたいさら", "平たい皿"), ("あかり", "明かり"),
+                                    ("けいやくはむこうです", "契約は無効です"), ("むこうにする", "無効にする")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+        XCTAssertTrue(leadingCandidates3879("むこうでしゅぎょう").contains("向こうで修行"))
+        XCTAssertTrue(leadingCandidates3879("もとより").prefix(3).contains("元より"))
+    }
+
+    // 3964(ユーザ指定): むこう+場所の助詞 は 向こう(無効→で が 向こう→で より安い)。向こうで修行/向こうに行く/向こうから。
+    // 判定詞の続き(無効です/無効ではない)、無効にする/無効になる、契約は+むこう は 無効 のまま
+    func testOverThereBeforePlaceParticle3964() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("むこうでしゅぎょう", "向こうで修行"), ("むこうでしゅぎょうする", "向こうで修行する"), ("わたしはむこうでくらした", "私は向こうで暮らした"),
+            ("むこうでまってる", "向こうで待ってる"), ("むこうにいく", "向こうに行く"), ("むこうから", "向こうから"), ("むこうにある", "向こうにある"),
+            ("むこうへいく", "向こうへ行く"), ("むこうまであるく", "向こうまで歩く"), ("むこうについたらでんわする", "向こうに着いたら電話する"),
+            ("けいやくはむこうでした", "契約は無効でした"), ("けいやくはむこうであり", "契約は無効であり"), ("むこうではない", "無効ではない"),
+            ("むこうになる", "無効になる"), ("けいやくをむこうにする", "契約を無効にする"), ("そのやくそくはむこうになった", "その約束は無効になった"),
+            ("そのけいやくはむこうでかいじょされた", "その契約は無効で解除された"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+        // 打っている途中も 向こう
+        for reading in ["むこうで", "むこうでしゅぎ"] {
+            XCTAssertEqual(leadingCandidates3879(reading).first.map { String($0.prefix(3)) }, "向こう", reading)
+        }
+    }
+
+    // 3964 で見つけた: だいこんおろし が 大根下ろし(辞書に 大根おろし が無い)。seed で供給して先頭に
+    func testDaikonOroshi3964() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(leadingCandidates3879("だいこんおろし").first, "大根おろし")
+        XCTAssertEqual(leadingCandidates3879("おろしたて").first, "下ろしたて")
+    }
+
+    // 3963(ユーザ指定): だいかんれき が 第還暦(大還暦 が辞書に無い)。語彙に登録
+    func testDaikanreki3963() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("だいかんれき", "大還暦"), ("だいかんれきをむかえる", "大還暦を迎える"), ("かんれき", "還暦"), ("だいかん", "代官")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
+    // 3963 で見つけた: こきをむかえる が こ気を迎える(古希 の連文節の記録が薄い)。語彙に登録。扱き使う/扱き下ろす は変えない
+    func testKokiInSentence3963() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("こきをむかえる", "古希を迎える"), ("こきつかう", "扱き使う"), ("こきおろす", "扱き下ろす"),
+                                    ("こきゅう", "呼吸"), ("こきょう", "故郷")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
+    // 3963 で見つけた: 長寿の祝いの単文節 きじゅ が 喜受、さんじゅ が 三聚、こうじゅ が 皇檮、こき が 扱き の先頭だった。seed で並べる
+    func testLongevityCelebrationOrder3963() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("きじゅ", "喜寿"), ("さんじゅ", "傘寿"), ("こうじゅ", "口授"), ("こき", "古希"),
+                                    ("きじゅのいわい", "喜寿の祝い"), ("さんじゅのいわい", "傘寿の祝い"), ("べいじゅ", "米寿"), ("そつじゅ", "卒寿"),
+                                    ("はくじゅ", "白寿"), ("さんじゅう", "三十"), ("きじゅつ", "記述"), ("こうじゅつ", "後述")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+        XCTAssertTrue(leadingCandidates3879("こうじゅ").prefix(3).contains("皇寿"))
+    }
+
+    // 3962(ユーザ指定): あたらしいけん が 新しい県(新しい→県 の記録 3436 に 3961 の減点 2000 が届かなかった)、侍の件/夢の件 が
+    // 先頭だった(3961 の の+件 を一律に上げていた)。の+件 は の の前が時・指示の語のときだけにする
+    func testKenAfterAdjectiveAndNo3962() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("あたらしいけん", "新しい件"), ("ふるいけん", "古い件"),
+            ("さっきのけん", "さっきの件"), ("このまえのけん", "この前の件"), ("れいのけん", "例の件"), ("けいやくのけん", "契約の件"),
+            // 剣 のまま
+            ("さむらいのけん", "侍の剣"), ("ゆめのけん", "夢の剣"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
         }
     }
 

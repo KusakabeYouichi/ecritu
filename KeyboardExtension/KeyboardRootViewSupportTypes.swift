@@ -1343,6 +1343,8 @@ extension ActionKeyButton {
             repeatInterval: repeatInterval,
             backgroundColorOverride: backgroundColorOverride,
             cornerBadgeText: cornerBadgeText,
+            // 削除キーの判断の記録(DeleteKeyTrace 3968)。面の削除キーは生タッチ駆動でないので、名前だけで見分ける
+            traceLabel: "⌫ パネル",
             action: action
         )
     }

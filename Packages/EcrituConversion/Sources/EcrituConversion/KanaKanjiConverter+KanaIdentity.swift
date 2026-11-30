@@ -65,12 +65,17 @@ extension KanaKanjiConverter {
             let stem = normalized.dropLast(rule.readingSuffix.count)
             guard !stem.isEmpty else { continue }
             let baseReading = String(stem) + rule.baseReadingSuffix
-            if KanaKanjiSeedDictionary.seed[baseReading]?.first == baseReading {
+            if KanaKanjiSeedDictionary.seed[baseReading]?.first == baseReading,
+                !Self.kanaLeadingSeedNonVerbReadings.contains(baseReading) {
                 return true
             }
         }
         return false
     }
+
+    // seed がかな先頭でも用言の基本形ではない読み。なく は ない の連用形(〜でもなく)のかなで、泣く/鳴く の活用
+    // (なかない/なかなかった/なかないで)をかな先頭にしていた(3967 で見つけた)
+    static let kanaLeadingSeedNonVerbReadings: Set<String> = ["なく"]
 
     // 否定の形(〜ない/〜なかった、後ろに終助詞などの決まった語が付いてもよい。たく+は/も+ない も)で、基底の読みが seed で
     // かな先頭の用言か(やりたくない/やりたくないよ/やりたくもない→やる)。単文節の最終整列でかなを先頭に置く判定に使う(3956、3957)。
@@ -1026,7 +1031,8 @@ extension KanaKanjiConverter {
             let stem = String(normalized.dropLast(rule.readingSuffix.count))
             guard !stem.isEmpty else { continue }
             let baseReading = stem + rule.baseReadingSuffix
-            guard baseReading != normalized, !baseFirsts.contains(where: { $0.baseReading == baseReading }) else { continue }
+            guard baseReading != normalized, !baseFirsts.contains(where: { $0.baseReading == baseReading }),
+                !Self.kanaLeadingSeedNonVerbReadings.contains(baseReading) else { continue }
             let suppressed = suppressedByReading[baseReading] ?? []
             guard let first = KanaKanjiSeedDictionary.seed[baseReading]?.first
                 ?? systemCandidates(for: baseReading, mode: .lesDeux).first(where: { !suppressed.contains($0) }) else { continue }

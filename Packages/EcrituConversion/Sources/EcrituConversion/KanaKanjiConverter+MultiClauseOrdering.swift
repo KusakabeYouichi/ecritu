@@ -1652,8 +1652,18 @@ extension KanaKanjiConverter {
         _ preference: KanjiRewritePreference?,
         lateStandardized: KanjiRewritePreference? = nil,
         toMultiClauseCandidates candidates: [String],
-        everydayException: Bool = true
+        everydayException: Bool = true,
+        reading: String? = nil
     ) -> [String] {
+        // 後→前(日食→日蝕)は、入力の読みに書きかえ後の語の読みがあるときだけ(語の切れ目に合わせる)。毎日食ってる の 日食 は
+        // 毎日+食って の字の並びで、にっしょく を含まないので 日蝕 にしない(3967、ユーザ指定)。読みが辞書に無い組と、読みを
+        // 渡さない呼び出しは従来どおり
+        func spansWholeWord(_ after: String) -> Bool {
+            guard let reading, let readings = KanjiRewriteTable.readingsByAfter[after] else {
+                return true
+            }
+            return readings.contains { reading.contains($0) }
+        }
         func rewritten(_ text: String, toBefore: Bool, late: Bool) -> String {
             let index = late
                 ? (toBefore ? KanjiRewriteTable.lateStandardizedPairsByAfterHead : KanjiRewriteTable.lateStandardizedPairsByBeforeHead)
@@ -1668,7 +1678,8 @@ extension KanaKanjiConverter {
                     let following = rest.dropFirst(from.count).first
                     // X.9 の組は前→後も語の終わりだけ(肝腎症候群→肝心症候群 にしない。3570)。
                     // 決まった複合語の後ろの字(蒸留酒/蒸留所)だけは語の途中でも戻す(定数コメント参照。3695)
-                    if (!toBefore && !late) || following.map({ !isKanjiCharacter($0) }) ?? true
+                    if (!toBefore || spansWholeWord(pair.after)),
+                        (!toBefore && !late) || following.map({ !isKanjiCharacter($0) }) ?? true
                         || (toBefore && !late && following.map({ kanjiRewriteCompoundTailsAllowingRewrite[from]?.contains($0) ?? false }) ?? false) {
                         result += to
                         rest = rest.dropFirst(from.count)

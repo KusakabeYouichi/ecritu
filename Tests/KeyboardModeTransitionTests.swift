@@ -133,6 +133,80 @@ final class KeyboardModeTransitionTests: XCTestCase {
         XCTAssertFalse(suppress(200.0, 100.0, 100.1, false), "前のタッチから十分に時間が経った")
     }
 
+    // 3968: 削除キーの判断の記録。記録しない版では文字列を作らず、行は新しい 120 行だけ、共有設定へは 2 秒に 1 回まで書く
+    private func traceDate(second: Int, millisecond: Int = 0) -> Date {
+        Calendar.current.date(from: DateComponents(
+            year: 2026, month: 11, day: 30, hour: 9, minute: 5, second: second, nanosecond: millisecond * 1_000_000
+        ))!
+    }
+
+    func testDeleteKeyTraceRecordsNothingWhenDisabled() {
+        DeleteKeyTrace.resetForTesting()
+        defer { DeleteKeyTrace.resetForTesting() }
+        var persisted: [[String]] = []
+        DeleteKeyTrace.onPersist = { persisted.append($0) }
+        var evaluated = false
+        DeleteKeyTrace.record({ evaluated = true; return "受付" }(), now: traceDate(second: 0))
+        XCTAssertFalse(evaluated, "記録しない版では行の文字列を作らない")
+        XCTAssertEqual(DeleteKeyTrace.lines, [])
+        XCTAssertEqual(persisted, [])
+    }
+
+    func testDeleteKeyTraceKeepsNewest120LinesWithTimestamp() {
+        DeleteKeyTrace.resetForTesting()
+        defer { DeleteKeyTrace.resetForTesting() }
+        DeleteKeyTrace.isEnabled = true
+        DeleteKeyTrace.record("受付 未確定=1 変換中=0", now: traceDate(second: 7, millisecond: 250))
+        XCTAssertEqual(DeleteKeyTrace.lines, ["09:05:07.250 受付 未確定=1 変換中=0"])
+
+        for index in 1...125 {
+            DeleteKeyTrace.record("行\(index)", now: traceDate(second: 8))
+        }
+        XCTAssertEqual(DeleteKeyTrace.lines.count, 120)
+        XCTAssertEqual(DeleteKeyTrace.lines.first, "09:05:08.000 行6")
+        XCTAssertEqual(DeleteKeyTrace.lines.last, "09:05:08.000 行125")
+    }
+
+    func testDeleteKeyTracePersistsAtMostEveryTwoSeconds() {
+        DeleteKeyTrace.resetForTesting()
+        defer { DeleteKeyTrace.resetForTesting() }
+        DeleteKeyTrace.isEnabled = true
+        var persisted: [[String]] = []
+        DeleteKeyTrace.onPersist = { persisted.append($0) }
+
+        DeleteKeyTrace.record("a", now: traceDate(second: 10))
+        XCTAssertEqual(persisted, [["09:05:10.000 a"]], "最初の行はすぐ書く")
+
+        DeleteKeyTrace.record("b", now: traceDate(second: 11))
+        XCTAssertEqual(persisted.count, 1, "2 秒たつまでは書かない")
+
+        DeleteKeyTrace.record("c", now: traceDate(second: 12, millisecond: 500))
+        XCTAssertEqual(persisted.last, ["09:05:10.000 a", "09:05:11.000 b", "09:05:12.500 c"])
+
+        DeleteKeyTrace.record("d", now: traceDate(second: 13))
+        XCTAssertEqual(persisted.count, 2)
+        DeleteKeyTrace.persistNow()
+        XCTAssertEqual(persisted.count, 3, "閉じるときは間隔に関係なく書く")
+        XCTAssertEqual(persisted.last?.last, "09:05:13.000 d")
+        DeleteKeyTrace.persistNow()
+        XCTAssertEqual(persisted.count, 3, "書いていない行が無ければ書かない")
+
+        // 時計が戻ったときも書く(待つと戻った分だけ書かれない)
+        DeleteKeyTrace.record("e", now: traceDate(second: 1))
+        XCTAssertEqual(persisted.count, 4)
+    }
+
+    func testDeleteKeyTraceReplaceLinesKeepsNewestAndClears() {
+        DeleteKeyTrace.resetForTesting()
+        defer { DeleteKeyTrace.resetForTesting() }
+        DeleteKeyTrace.replaceLines(with: (1...130).map { "古い\($0)" })
+        XCTAssertEqual(DeleteKeyTrace.lines.count, 120)
+        XCTAssertEqual(DeleteKeyTrace.lines.first, "古い11")
+        // アプリの[消す]で共有設定が空になった後に表示されたら、残っていた行も捨てる
+        DeleteKeyTrace.replaceLines(with: [])
+        XCTAssertEqual(DeleteKeyTrace.lines, [])
+    }
+
     func testSwitchInputModeResetsTransientState() {
         let state = makeState(
             inputMode: .kana,

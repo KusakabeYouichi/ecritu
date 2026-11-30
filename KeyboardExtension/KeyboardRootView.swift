@@ -1468,6 +1468,7 @@ struct KeyboardRootView: View {
             touchProbeLabel: deleteKeyTouchProbeLabel,
             rawTouchKeyID: deleteKeyRawTouchID,
             rawTouchTopReach: isBelowCandidateHeader ? deleteKeyRawTouchTopReachBelowHeader : RawTouchDownReach.neighborSide,
+            traceLabel: deleteKeyRawTouchID,
             action: action ?? onDeleteBackward
         )
     }

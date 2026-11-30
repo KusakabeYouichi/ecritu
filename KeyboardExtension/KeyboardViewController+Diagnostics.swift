@@ -965,6 +965,31 @@ extension KeyboardViewController {
         }
     }
 
+    // 削除キーの判断の記録(DeleteKeyTrace 3968)を表示のたびに整える。記録するのは TestFlight から入れた版
+    // (アプリが共有設定に true を書く)とデバッグ版だけ。表示のたびに共有設定の行で置き換えるのは、アプリの[消す]で
+    // 消した後に、プロセスに残った古い行を書き戻さないため(消える前の行は viewWillDisappear で書き済み)。
+    // 書き込みは診断ログと同じ裏のキュー。self を捕まえない(解体中の個体から呼ばれても安全)
+    func startDeleteKeyTrace() {
+        let defaults = sharedDefaults
+        #if DEBUG
+        let isEnabled = true
+        #else
+        let isEnabled = defaults?.bool(forKey: SharedDefaultsKeys.deleteKeyTraceEnabled) ?? false
+        #endif
+        DeleteKeyTrace.isEnabled = isEnabled
+        guard isEnabled, let defaults else {
+            DeleteKeyTrace.onPersist = nil
+            DeleteKeyTrace.replaceLines(with: [])
+            return
+        }
+        DeleteKeyTrace.replaceLines(with: defaults.stringArray(forKey: SharedDefaultsKeys.deleteKeyTraceLines) ?? [])
+        DeleteKeyTrace.onPersist = { lines in
+            Self.diagnosticsWriteQueue.async {
+                defaults.set(lines, forKey: SharedDefaultsKeys.deleteKeyTraceLines)
+            }
+        }
+    }
+
     func saveDiagnosticsLogText(_ text: Data, to defaults: UserDefaults) {
         performDiagnosticsWrite {
             defaults.set(text, forKey: SharedDefaultsKeys.keyboardDiagnosticsLogLines)
