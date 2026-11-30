@@ -34446,4 +34446,54 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(euro.prefix(2)), ["ユーロ", "€"])
     }
 
+    // 2026-11-30(ユーザ指定): 通貨記号に続けて、記号全般(♪/※/Ξ/Ł など)も後ろの語と組ませない。読み全体の記号は残す。
+    // 国旗(絵文字表示の字)は国名を見分ける印なので組んだまま(スペイン産)。読みに直接打った 、 で文が切れない
+    func testSymbolIsNotComposedWithFollowingWord() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        converter.invalidateCandidateCache()
+        let onpu = converter.candidates(for: "おんぷ", limit: 12, systemCandidateMode: .surface)
+        XCTAssertTrue(onpu.contains("♪") && onpu.contains("♩"), "\(onpu)")
+        // おんぷ の候補がキャッシュに載ったまま打ち進めた形(キャッシュの語幹から組む経路)
+        let onpuDake = converter.candidates(for: "おんぷだけ", limit: 12, systemCandidateMode: .surface)
+        XCTAssertEqual(onpuDake.first, "音符だけ", "\(onpuDake)")
+        XCTAssertFalse(onpuDake.contains("♪だけ") || onpuDake.contains("♩だけ"), "\(onpuDake)")
+        for (reading, symbolForms, wordForm) in [
+            ("おんぷだけ", ["♪だけ", "♩だけ", "♫だけ", "♬だけ"], "音符だけ"), ("いーさりあむだけ", ["Ξだけ", "⟠だけ"], "イーサリアムだけ"),
+            ("こめだけ", ["※だけ"], "米だけ"), ("らいとこいんだけ", ["Łだけ"], "ライトコインだけ"), ("どーじこいんだけ", ["Ðだけ"], "ドージコインだけ"),
+        ] {
+            converter.invalidateCandidateCache()
+            let single = converter.candidates(for: reading, limit: 12, systemCandidateMode: .surface)
+            converter.invalidateCandidateCache()
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            for symbolForm in symbolForms {
+                XCTAssertFalse(single.contains(symbolForm) || multi.contains(symbolForm), "\(reading): single=\(single) multi=\(multi)")
+            }
+            XCTAssertEqual(single.first, wordForm, "\(reading): \(single)")
+        }
+        for (reading, symbol) in [("おんぷ", "♪"), ("こめ", "※"), ("いーさりあむ", "Ξ"), ("らいとこいん", "Ł"), ("なかぐろ", "・")] {
+            converter.invalidateCandidateCache()
+            let single = converter.candidates(for: reading, limit: 12, systemCandidateMode: .surface)
+            XCTAssertTrue(single.contains(symbol), "\(reading): \(single)")
+        }
+        // 国旗+さん は国名の印として組んだまま
+        converter.invalidateCandidateCache()
+        let spain = converter.candidates(for: "すぺいんさん", limit: 12, systemCandidateMode: .surface)
+        XCTAssertEqual(spain.first, "スペイン産", "\(spain)")
+        XCTAssertTrue(spain.contains("🇪🇸さん"), "\(spain)")
+        // 〆(seed の しめ で 2 番めに置く字。Lo で記号の判定には当たらない)は 〆の/〆のラーメン に組める
+        // (しめのらーめん は変更の前から 〆のラーメン が候補に無く、し目のラーメン が先頭。別の崩れとして報告済み)
+        XCTAssertFalse(KanaKanjiConverter.isSymbolOnlySurface("〆"))
+        converter.invalidateCandidateCache()
+        let shime = converter.candidates(for: "しめの", limit: 12, systemCandidateMode: .surface)
+        XCTAssertEqual(Array(shime.prefix(3)), ["締めの", "〆の", "〆めの"], "\(shime)")
+        // 読みに 、 を打った文が 1 つの文として変換されること(先頭の候補の文の頭と終わりを確かめる。、 が候補に残るかは見ない)と、
+        // から が途中に来る文
+        for (reading, head, tail) in [("きょうは、いいてんき", "今日は", "天気"), ("それで、どうする", "それで", "どうする")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertTrue((list.first ?? "").hasPrefix(head) && (list.first ?? "").hasSuffix(tail), "\(reading): \(list.prefix(4))")
+        }
+        XCTAssertEqual(leadingCandidates3879("とうきょうからおおさか").first, "東京から大阪")
+    }
+
 }

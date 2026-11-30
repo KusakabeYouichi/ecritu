@@ -159,10 +159,11 @@ extension KanaKanjiConverter {
 
             // 完全一致専用候補(踊り字 等)は語幹合成に載せない。candidates() の結果に
             // 含まれてキャッシュされるため、除外しないと くりかえし+は → 々は 等が漏れる。
-            // 通貨記号(どん→₫)も語幹にしない(₫だけ。BFS 側と同じ。ユーザ報告 2026-11-30)
+            // 記号(どん→₫、おんぷ→♪)も語幹にしない(₫だけ/♪だけ。BFS 側と同じ。ユーザ報告 2026-11-30)。
+            // 読みに直接打った記号(語幹の読みと同じ表層)は残す
             let exactOnly = Set(KanaKanjiSeedDictionary.exactReadingOnlySeed[stem] ?? [])
             let stemCandidates = cachedStemCandidates.filter {
-                !exactOnly.contains($0) && !Self.isCurrencySymbolSurface($0)
+                !exactOnly.contains($0) && ($0 == stem || !Self.isSymbolOnlySurface($0))
             }
 
             guard !stemCandidates.isEmpty else {
@@ -328,8 +329,9 @@ extension KanaKanjiConverter {
                         ).filter {
                             !suppressedStemSurfaces.contains($0)
                                 && !isKatakanaEmphasisBaseCandidate($0, reading: nextStem)
-                                // 通貨記号は語幹にしない(どんだけ→₫だけ。ユーザ報告 2026-11-30)
-                                && !Self.isCurrencySymbolSurface($0)
+                                // 記号は語幹にしない(どんだけ→₫だけ、おんぷだけ→♪だけ。ユーザ報告 2026-11-30)。
+                                // 読みに直接打った記号(語幹の読みと同じ表層)は残す
+                                && ($0 == nextStem || !Self.isSymbolOnlySurface($0))
                         },
                         reading: nextStem
                     )

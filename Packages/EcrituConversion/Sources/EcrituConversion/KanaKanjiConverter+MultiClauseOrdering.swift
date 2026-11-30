@@ -53,7 +53,10 @@ extension KanaKanjiConverter {
     func scriptCounterpartSurface(for reading: String, wantsLatin: Bool, plainKatakana: String?) -> String? {
         func matches(_ surface: String) -> Bool {
             if wantsLatin {
-                return surface.unicodeScalars.contains(where: Self.isLatinLetterScalar)
+                // 記号として登録した字(ライトコイン Ł、ドージコイン Ð)はラテン文字の表記に数えない
+                // (ライトコインだけ の 2 番めに Łだけ が出ていた。ユーザ報告 2026-11-30)
+                return !Self.isSymbolOnlySurface(surface)
+                    && surface.unicodeScalars.contains(where: Self.isLatinLetterScalar)
                     && !surface.contains(where: { ("ぁ"..."ゖ").contains($0) || ("ァ"..."ヺ").contains($0) || Self.isKanjiCharacter($0) })
             }
             return !surface.isEmpty && surface.allSatisfy { ("ァ"..."ヺ").contains($0) || $0 == "ー" || $0 == "・" }
