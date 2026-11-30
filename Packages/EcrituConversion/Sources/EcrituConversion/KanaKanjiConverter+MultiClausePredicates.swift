@@ -74,6 +74,13 @@ extension KanaKanjiConverter {
         return numeral.allSatisfy { multiClauseNumeralCharacters.contains($0) }
     }
 
+    // Unicode の一般カテゴリー Sc(通貨記号)の字だけでできた表層か(₫/€/฿/£/$ など。monnaies の暗号資産の Ξ/Ł/Ð は
+    // Lu、⟠/✕ は So なので当たらない)。記号は前後の語と組まないので、助詞・接尾との合成(₫だけ/€だけ/฿は)と、
+    // 連文節で読みの途中にかかるノード(いちどる→1$ など)に使わない。読み全体の候補には残す(ユーザ報告 2026-11-30)
+    static func isCurrencySymbolSurface(_ text: String) -> Bool {
+        !text.isEmpty && text.unicodeScalars.allSatisfy { $0.properties.generalCategory == .currencySymbol }
+    }
+
     // 国旗の絵文字(地域指標 2 文字)か。drapeaux 由来の国名判定に使う(3537)
     static func isFlagEmojiSurface(_ text: String) -> Bool {
         let scalars = text.unicodeScalars
