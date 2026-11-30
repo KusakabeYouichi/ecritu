@@ -1500,6 +1500,11 @@ struct ContentView: View {
             fullAccessStatusCard
         }
 
+        // 削除キーの記録(テスト版。3968)。TestFlight から入れた版とデバッグ版だけ。App Store 版には出さない
+        if Self.isTestFlightInstall {
+            DeleteKeyTraceSection()
+        }
+
         // キーボード診断ログは開発ビルド専用(キーボード側の記録も
         // DEBUG 専用のため、リリースでは常に空。審査ガイドライン2.2対策)
         #if DEBUG

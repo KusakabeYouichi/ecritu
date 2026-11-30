@@ -303,6 +303,8 @@ extension KeyboardViewController {
     }
 
     func handleDeleteBackward() {
+        // 削除キーの判断の記録(DeleteKeyTrace 3968)。未確定・変換中があるかの真偽だけ(中身は入れない)
+        DeleteKeyTrace.record("受付 未確定=\(composingRawText.isEmpty ? 0 : 1) 変換中=\(activeConversion == nil ? 0 : 1)")
         latinSuggestionAutoSpacedWord = nil
         reconcileHostCommittedMarkedTextIfNeeded(trigger: "deleteBackward")
         if revertIdleCommitToComposingIfNeeded() {

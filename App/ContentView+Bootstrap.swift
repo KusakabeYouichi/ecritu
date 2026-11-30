@@ -811,7 +811,23 @@ extension ContentView {
         }
     }
 
+    // TestFlight から入れた版か(3968)。TestFlight の版はレシートが sandboxReceipt。デバッグ版は記録を確かめるため true
+    static let isTestFlightInstall: Bool = {
+        #if DEBUG
+        return true
+        #else
+        return Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+        #endif
+    }()
+
+    // 削除キーの判断の記録(DeleteKeyTrace 3968)をキーボードに許すかを、開くたびに共有設定へ書く。App Store 版へ
+    // 入れ替えた後に開けば false に戻る
+    static func publishDeleteKeyTraceEnabled() {
+        sharedDefaults?.set(isTestFlightInstall, forKey: SettingsKeys.deleteKeyTraceEnabled)
+    }
+
     func handleContainerAppAppear() {
+        Self.publishDeleteKeyTraceEnabled()
         Self.generateEmojiTilesInBackgroundIfNeeded()
         if didRunFirstAppearanceBootstrap {
             guard !isBootstrappingInitialData else {
