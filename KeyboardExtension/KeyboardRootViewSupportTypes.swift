@@ -438,13 +438,14 @@ extension KeyboardRootView {
         ]
 
         // basic カテゴリーの末尾(区切り線の後ろ)。数字 clavier の長押しで出せて、ほかのカテゴリーに無かった記号(3971、ユーザ指定)。
-        // 同じく clavier にしか無かった … と 〜(U+301C)は、かな入力で出せるので入れない
-        static let basicSymbolsFromNumberClavier: [String] = ["–", "—", "•", "§", "¡", "¿", "„"]
+        // 同じく clavier にしか無かった … と 〜(U+301C)は、かな入力で出せるので入れない。括る記号の „ は括弧のカテゴリーへ(3972)
+        static let basicSymbolsFromNumberClavier: [String] = ["–", "—", "•", "§", "¡", "¿"]
 
         private static let bracketAndQuoteSymbols: [String] = [
             "(", ")", "[", "]", "{", "}", "<", ">",
             "『", "』", "「", "」", "【", "】", "〔", "〕", "〈", "〉", "《", "》",
-            "“", "”", "‘", "’", "«", "»", "‹", "›", "〝", "〟"
+            // 下付きの „ ‚ は開き(„…“ „…” ‚…‘ と組む。3972、ユーザ指定)
+            "“", "”", "„", "‘", "’", "‚", "«", "»", "‹", "›", "〝", "〟"
         ]
 
         private static let currencySymbols: [String] = [

@@ -850,7 +850,11 @@ final class KeyboardModeTransitionTests: XCTestCase {
             )
             // 末尾は数字 clavier から持ってきた記号(3971)。… と 〜 はかな入力で出せるので入れない
             let fromClavier = KeyboardRootView.SymbolCategory.basicSymbolsFromNumberClavier
-            XCTAssertEqual(fromClavier, ["–", "—", "•", "§", "¡", "¿", "„"])
+            XCTAssertEqual(fromClavier, ["–", "—", "•", "§", "¡", "¿"])
+            // 括る記号は括弧のカテゴリーへ。„ と組む ‚ も(3972)
+            XCTAssertFalse(symbols.contains("„") || symbols.contains("‚"), "下付きの引用符が基本記号にある order=\(order)")
+            let brackets = KeyboardRootView.SymbolCategory.brackets.symbols(basicOrder: order, temperatureUnit: .celsius)
+            XCTAssertTrue(brackets.contains("„") && brackets.contains("‚"), "下付きの引用符が括弧のカテゴリーに無い")
             XCTAssertEqual(Array(symbols.suffix(fromClavier.count)), fromClavier, "clavier の記号が末尾でない order=\(order)")
             let punctuation = Array(symbols.dropFirst(common.count + shapes.count).dropLast(fromClavier.count))
             XCTAssertFalse(punctuation.isEmpty, "ASCII/JIS が空 order=\(order)")
