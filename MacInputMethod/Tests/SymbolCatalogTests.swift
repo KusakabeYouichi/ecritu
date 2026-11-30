@@ -43,6 +43,13 @@ final class SymbolCatalogTests: XCTestCase {
         }
     }
 
+    // 和文の空白(U+3000)は入れない(ユーザ指定 2026-11-30)
+    func testNoSymbolContainsIdeographicSpace() {
+        for symbol in allSymbols {
+            XCTAssertFalse(symbol.unicodeScalars.contains { $0.value == 0x3000 }, symbol)
+        }
+    }
+
     func testNoDuplicateWithinASection() {
         for section in SymbolCatalog.sections {
             XCTAssertEqual(Set(section.symbols).count, section.symbols.count, section.title)
