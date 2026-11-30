@@ -34519,4 +34519,35 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 2026-11-30: にほんめのびーる が 日本目のビール、ひとつめのかど が 人爪の角 だった(数のノードの定額 7200 が 日本/人 より高く、
+    // 助数詞→目 に加点が無かった)。数+助数詞+目 の 目 を上げる。並びは X.13 の設定どおり
+    func testOrdinalCounterMeBeforeNoun() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        converter.setNumeralStylePreference(.arabicFirst)
+        defer { converter.setNumeralStylePreference(.arabicFirst) }
+        for (reading, expected) in [
+            ("にほんめのびーる", ["2本目のビール", "二本目のビール"]), ("さんぼんめのびーる", ["3本目のビール", "三本目のビール"]),
+            ("ひとつめのかど", ["1つ目の角"]), ("さんにんめのこ", ["3人目の子", "三人目の子"]), ("にほんめは", ["2本目は", "二本目は"]),
+            ("なんかいめ", ["何回目"]),
+            // 変えない
+            ("にほんのびーる", ["日本のビール"]), ("ひとつのかど", ["ひとつの角"]), ("つめのかど", ["爪の角"]),
+            ("ふたつめのらーめん", ["2つ目のラーメン", "二つ目のラーメン"]), ("みっつめのしんごう", ["3つ目の信号", "三つ目の信号"]),
+            ("にかいめのでーと", ["2回目のデート", "二回目のデート"]), ("にほんめがね", ["日本眼鏡"]), ("にほんめいさく", ["日本名作"]),
+            ("ひとめでわかる", ["一目で分かる"]), ("いたいめにあった", ["痛い目に遭った"]),
+            // 数で始まるだけの語(何か/何だか)には効かない(変更前と同じ先頭。何だかめの前が は前からの並びで、この加点とは別)
+            ("なんかめのまえが", ["何か目の前が"]), ("なんだかめのまえが", ["何だかめの前が"]), ("なにかめに", ["何か目に"]),
+            // め+が は めがね と区別できないので加点しない(変更前と同じ。日本目が)。め+も は 日本メモ のまま
+            ("にほんめが", ["日本目が"]), ("にほんめも", ["日本メモ"]),
+        ] {
+            converter.invalidateCandidateCache()
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading): \(list.prefix(5))")
+        }
+        converter.setNumeralStylePreference(.kanjiFirst)
+        converter.invalidateCandidateCache()
+        let kanjiFirst = leadingCandidates3879("にほんめのびーる")
+        XCTAssertEqual(Array(kanjiFirst.prefix(2)), ["二本目のビール", "2本目のビール"], "\(kanjiFirst.prefix(5))")
+    }
+
 }
