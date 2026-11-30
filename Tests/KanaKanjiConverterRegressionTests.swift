@@ -34420,6 +34420,50 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3967(ユーザ報告・指定): にねんせい が 二年生 にならず(に粘性)、1+ねんせい が 1粘性 だった。年生/回生 を数詞+助数詞の本表に足し、
+    // かなの数詞からも 1年生/一年生(X.13 の順)を作る。文の中の学年も上げる。に+かいせい(規則に改正)は文の中では変えない
+    func testSchoolGradeCounters3967() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        defer { converter.setNumeralStylePreference(.arabicFirst) }
+        for (style, expected) in [(NumeralStylePreference.arabicFirst, [
+            ("いちねんせい", ["1年生", "一年生"]), ("にねんせい", ["2年生", "二年生"]), ("よねんせい", ["4年生", "四年生"]),
+            ("ろくねんせい", ["6年生", "六年生"]), ("いっかいせい", ["1回生", "一回生"]), ("にかいせい", ["2回生", "二回生"]),
+        ]), (NumeralStylePreference.kanjiFirst, [
+            ("にねんせい", ["二年生", "2年生"]), ("さんかいせい", ["三回生", "3回生"]),
+        ])] {
+            converter.setNumeralStylePreference(style)
+            converter.invalidateCandidateCache()
+            for (reading, forms) in expected {
+                let list = leadingCandidates3879(reading)
+                XCTAssertEqual(Array(list.prefix(2)), forms, "\(style) \(reading): \(list.prefix(5))")
+            }
+        }
+        converter.setNumeralStylePreference(.arabicFirst)
+        converter.invalidateCandidateCache()
+        for (reading, expected) in [
+            ("なんねんせい", "何年生"), ("なんかいせい", "何回生"), ("こうこうにねんせいのとき", "高校二年生のとき"),
+            ("むすこはにねんせいです", "息子は二年生です"), ("しょうがくにねんせい", "小学二年生"),
+            // 変えない
+            ("きそくにかいせいする", "規則に改正する"), ("ほうりつのかいせい", "法律の改正"), ("かいせい", "改正"), ("ねんせい", "粘性"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+        // 数字の直後(1+ねんせい/1+かいせい)
+        for (reading, expected) in [("ねんせい", "年生"), ("かいせい", "回生")] {
+            converter.invalidateCandidateCache()
+            let single = converter.candidates(for: reading, limit: 12, systemCandidateMode: .surface)
+            let boosted = KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                single, reading: reading, precedingCharacter: "1",
+                suppressedCandidates: converter.store.suppressedCandidatesByReading()[reading] ?? [],
+                ordinalMeKanaFirst: !converter.withStateLock { converter.ordinalMeKanjiPreferred },
+                tailConversion: { self.converter.counterTailConversion($0) },
+                isCommonWord: { self.converter.isCommonWordForCounterBlock($0) })
+            XCTAssertEqual(boosted.first, expected, "1+\(reading): \(boosted.prefix(4))")
+        }
+    }
+
     // 3967(3964 で見つけた): こない が 庫内、みない が 南井(人名)の先頭だった(辞書の 1 位)。seed で並べる。こないだ は変えない
     func testKonaiMinaiOrder3967() throws {
         try prepareRealLMDictionary()

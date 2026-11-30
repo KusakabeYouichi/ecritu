@@ -964,6 +964,11 @@ extension KanaKanjiConverter {
                     seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-件", default: 0] += Self.multiClauseMatterKenAfterNoBonus
                 }
 
+                // 文の中の学年(こうこうにねんせいのとき が 高校に粘性のとき だった。定数コメント参照。3967)
+                if let gradeSurface = Self.multiClauseSchoolGradeSurfacesByReading[segmentReading] {
+                    seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + gradeSurface, default: 0] += Self.multiClauseSchoolGradeBonus
+                }
+
                 // むこう+場所の助詞 は 向こう(定数コメント参照。3964)
                 if segmentReading == "むこう", end < n,
                     !Self.multiClauseInvalidatableSubjectReadings.contains(where: { subject in
