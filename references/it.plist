@@ -332,5 +332,6 @@
 	<dict><key>phrase</key><string>NGINX</string><key>shortcut</key><string>えんじんえっくす</string></dict>
 	<dict><key>phrase</key><string>Nginx</string><key>shortcut</key><string>えんじんえっくす</string></dict>
 	<dict><key>phrase</key><string>nginx</string><key>shortcut</key><string>えんじんえっくす</string></dict>
+	<dict><key>phrase</key><string>Starlink</string><key>shortcut</key><string>すたーりんく</string></dict>
 </array>
 </plist>
