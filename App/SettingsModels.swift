@@ -72,6 +72,9 @@ enum SettingsKeys {
     static let numberUnitProductSeparator = "numberUnitProductSeparator"
     static let numberLitreSymbol = "numberLitreSymbol"
     static let degreeSymbol = "degreeSymbol"
+    // F.3 guillemets-virgules。キーボード側 LowQuoteClosers と同じ名前(3974)
+    static let lowDoubleQuoteClosing = "lowDoubleQuoteClosing"
+    static let lowSingleQuoteClosing = "lowSingleQuoteClosing"
     // 有効化手順カードを利用者が手動で末尾へ下げた印(アプリローカル)
     static let setupStepsDismissed = "setupStepsDismissed"
     static let calendarWeekStart = "calendarWeekStart"
@@ -508,6 +511,33 @@ enum LitreSymbolOption: String, CaseIterable, Identifiable {
             return "L: 1979年の第16回 CGPM が、数字の 1 との混同を避けるために追加した記号。SI では l と同格で、どちらを使ってもかまいません。"
         case .script:
             return "ℓ: SI にも ISO/JIS にも規定のない、日本などで広く使われる慣用の字形です。"
+        }
+    }
+}
+
+// 下付きの引用符 „ ‚ と組む閉じ(F.3 guillemets-virgules。3974、ユーザ指定)。二重と一重で別々に選ぶ。
+// 名前は Unicode の正式名(フランス語)。初期設定はどれも culbute
+enum LowQuoteClosingOption: String, CaseIterable, Identifiable {
+    case culbute     // “ ‘(U+201C / U+2018。GUILLEMET-APOSTROPHE (DOUBLE) CULBUTÉ)
+    case apostrophe  // ” ’(U+201D / U+2019。GUILLEMET-APOSTROPHE (DOUBLE))
+
+    var id: String { rawValue }
+
+    func pairExample(double: Bool) -> String {
+        switch (self, double) {
+        case (.culbute, true): return "\u{201E}…\u{201C}"
+        case (.apostrophe, true): return "\u{201E}…\u{201D}"
+        case (.culbute, false): return "\u{201A}…\u{2018}"
+        case (.apostrophe, false): return "\u{201A}…\u{2019}"
+        }
+    }
+
+    func closingName(double: Bool) -> String {
+        switch (self, double) {
+        case (.culbute, true): return "GUILLEMET-APOSTROPHE DOUBLE CULBUTÉ (U+201C)"
+        case (.apostrophe, true): return "GUILLEMET-APOSTROPHE DOUBLE (U+201D)"
+        case (.culbute, false): return "GUILLEMET-APOSTROPHE CULBUTÉ (U+2018)"
+        case (.apostrophe, false): return "GUILLEMET-APOSTROPHE (U+2019)"
         }
     }
 }

@@ -58,6 +58,8 @@ struct KeyboardRootView: View {
     let hasFullAccess: Bool
     let basicSymbolOrderRawValue: String
     let temperatureUnitRawValue: String
+    // 設定 F.3 の下付き引用符の閉じ(3974)
+    var lowQuoteClosers = LowQuoteClosers()
     let radicalStrokeCountStyleRawValue: String
     let spaceToastTrigger: Int
     let returnKeySystemImageName: String?

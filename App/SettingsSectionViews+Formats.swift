@@ -53,7 +53,7 @@ struct CalendarSettingsGroupSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            SettingsCardHeadline("F.3 カレンダー")
+            SettingsCardHeadline("F.4 カレンダー")
 
             settingsSubItem("週開始") {
                 Picker("週開始", selection: $weekStart) {
@@ -174,6 +174,48 @@ struct DegreSettingsSection: View {
         text += otherScaleNote
         return text
     }
+}
+
+// guillemets-virgules: 下付きの引用符 „ ‚ と組む閉じ(3974、ユーザ指定)。記号モードの[括弧と引用符]の末尾と、
+// 数字入力の clavier の『"』『'』の長押しの候補に効く。二重と一重は別々に選ぶ
+struct GuillemetsVirgulesSettingsSection: View {
+    @Binding var doubleClosing: LowQuoteClosingOption
+    @Binding var singleClosing: LowQuoteClosingOption
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            SettingsCardHeadline("F.3 guillemets-virgules")
+
+            closingPicker("GUILLEMET-VIRGULE DOUBLE INFÉRIEUR (U+201E)", selection: $doubleClosing, double: true)
+            closingPicker("GUILLEMET-VIRGULE INFÉRIEUR (U+201A)", selection: $singleClosing, double: false)
+
+            Text(Self.description)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .settingsCardStyle()
+    }
+
+    private func closingPicker(_ title: String, selection: Binding<LowQuoteClosingOption>, double: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.subheadline)
+            Picker(title, selection: selection) {
+                ForEach(LowQuoteClosingOption.allCases) { option in
+                    Text(option.pairExample(double: double)).tag(option)
+                }
+            }
+            .pickerStyle(.segmented)
+            Text("閉じ: " + selection.wrappedValue.closingName(double: double))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private static let description = "下付きの開きの引用符 „ と ‚ は、閉じに使う字が言語によって 2 通りあります。"
+        + "„…“ ‚…‘(閉じが CULBUTÉ。ドイツ語、チェコ語など)と、„…” ‚…’(ポーランド語、ハンガリー語など)です。"
+        + "ここで選んだ閉じが、記号モードの[括弧と引用符]の末尾(区切り線の後ろ)と、数字入力の clavier 配列の『\"』『'』の長押しの候補に並びます。"
+        + "二重と一重は別々に選べます。現代的初期設定、戦略的初期設定、保守的初期設定のどれも „…“ ‚…‘ です。"
 }
 
 struct FormatNumeriqueSettingsSection: View {

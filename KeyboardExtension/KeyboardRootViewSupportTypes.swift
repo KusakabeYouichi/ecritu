@@ -2,6 +2,32 @@ import Foundation
 import SwiftUI
 import UIKit
 
+// 設定 F.3 guillemets-virgules(3974、ユーザ指定)。下付きの開き „ ‚ と組む閉じは 2 通りある:
+// GUILLEMET-APOSTROPHE (DOUBLE) CULBUTÉ “ ‘(U+201C/U+2018。„…“ ‚…‘。ドイツ語・チェコ語など)と
+// GUILLEMET-APOSTROPHE (DOUBLE) ” ’(U+201D/U+2019。„…” ‚…’。ポーランド語・ハンガリー語など)。二重と一重は別々に選ぶ。
+// 初期設定はどれも culbuté
+struct LowQuoteClosers: Equatable {
+    static let doubleSharedDefaultsKey = "lowDoubleQuoteClosing"
+    static let singleSharedDefaultsKey = "lowSingleQuoteClosing"
+    // 永続値。culbute=“ ‘ / apostrophe=” ’
+    static let apostropheRawValue = "apostrophe"
+
+    var doubleClosing: String = "\u{201C}"
+    var singleClosing: String = "\u{2018}"
+
+    init() {}
+
+    init(doubleRawValue: String?, singleRawValue: String?) {
+        doubleClosing = doubleRawValue == Self.apostropheRawValue ? "\u{201D}" : "\u{201C}"
+        singleClosing = singleRawValue == Self.apostropheRawValue ? "\u{2019}" : "\u{2018}"
+    }
+
+    // 括弧のカテゴリーの末尾に区切り線を挟んで並べる組(開き・閉じ)
+    var symbols: [String] {
+        ["\u{201E}", doubleClosing, "\u{201A}", singleClosing]
+    }
+}
+
 // 候補バー系の状態(未確定文字列/変換候補/選択位置/ラテン文字サジェスト)。毎打鍵で変わるのは
 // ここだけなので、rootView 差し替えではなく publish で更新して SwiftUI に差分再評価させる。
 final class KeyboardCandidateBarModel: ObservableObject {
@@ -375,7 +401,8 @@ extension KeyboardRootView {
 
         func symbols(
             basicOrder: BasicSymbolOrder,
-            temperatureUnit: TemperatureUnitPreference
+            temperatureUnit: TemperatureUnitPreference,
+            lowQuoteClosers: LowQuoteClosers = LowQuoteClosers()
         ) -> [String] {
             switch self {
             case .basic:
@@ -390,7 +417,7 @@ extension KeyboardRootView {
                 }
                 return Self.basicSymbolsCommon + Self.basicSymbolsExtras + baseSymbols + Self.basicSymbolsFromNumberClavier
             case .brackets:
-                return Self.bracketAndQuoteSymbols
+                return Self.bracketAndQuoteSymbols + lowQuoteClosers.symbols
             case .currency:
                 return Self.currencySymbols + Self.bitcoinSymbols + Self.cryptoAlternativeSymbols
             case .units:
@@ -441,11 +468,12 @@ extension KeyboardRootView {
         // 同じく clavier にしか無かった … と 〜(U+301C)は、かな入力で出せるので入れない。括る記号の „ は括弧のカテゴリーへ(3972)
         static let basicSymbolsFromNumberClavier: [String] = ["–", "—", "•", "§", "¡", "¿"]
 
-        private static let bracketAndQuoteSymbols: [String] = [
+        // 閉じが 1 通りに決まる括弧・引用符。閉じが 2 通りある下付きの „ ‚ は混ぜず、区切り線の後ろに設定 F.3 の組で並べる
+        // (LowQuoteClosers。3974、ユーザ指定)
+        static let bracketAndQuoteSymbols: [String] = [
             "(", ")", "[", "]", "{", "}", "<", ">",
             "『", "』", "「", "」", "【", "】", "〔", "〕", "〈", "〉", "《", "》",
-            // 下付きの „ ‚ は開き(„…“ „…” ‚…‘ と組む。3972、ユーザ指定)
-            "“", "”", "„", "‘", "’", "‚", "«", "»", "‹", "›", "〝", "〟"
+            "“", "”", "‘", "’", "«", "»", "‹", "›", "〝", "〟"
         ]
 
         private static let currencySymbols: [String] = [
@@ -769,6 +797,8 @@ extension KeyboardRootView {
         @Binding var selectedSymbolCategory: KeyboardRootView.SymbolCategory
         let basicSymbolOrder: KeyboardRootView.BasicSymbolOrder
         let temperatureUnit: TemperatureUnitPreference
+        // 設定 F.3 の下付き引用符の閉じ(3974)
+        var lowQuoteClosers = LowQuoteClosers()
         let keyboardRowSpacing: CGFloat
         let symbolGridColumns: [GridItem]
         let emojiGridSpacing: CGFloat
@@ -868,7 +898,8 @@ extension KeyboardRootView {
         private var symbolCategoryContentView: some View {
             let symbols = selectedSymbolCategory.symbols(
                 basicOrder: basicSymbolOrder,
-                temperatureUnit: temperatureUnit
+                temperatureUnit: temperatureUnit,
+                lowQuoteClosers: lowQuoteClosers
             )
 
             switch selectedSymbolCategory {
@@ -904,6 +935,12 @@ extension KeyboardRootView {
                     (bitcoinSymbols, tickers),
                     (cryptoSymbols, tickers)
                 ])
+
+            case .brackets:
+                // 閉じが 2 通りある下付きの引用符は区切り線の後ろ(3974)
+                let lowQuoteCount = lowQuoteClosers.symbols.count
+                let lowQuoteStart = max(0, symbols.count - lowQuoteCount)
+                symbolGridSections([Array(symbols.prefix(lowQuoteStart)), Array(symbols.suffix(lowQuoteCount))])
 
             case .units:
                 let numeroCount = KeyboardRootView.SymbolCategory.numeroSymbols.count
