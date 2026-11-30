@@ -27220,7 +27220,8 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(multi("にんにくは").first, "にんにくは", "\(multi("にんにくは").prefix(3))")
         XCTAssertEqual(single("にんにくは").first, "にんにくは")
 
-        XCTAssertEqual(Array(single("し").prefix(8)), ["し", "氏", "市", "師", "志", "死", "史", "司"])
+        // 詩 は 3968 で 死 の後ろに足した
+        XCTAssertEqual(Array(single("し").prefix(8)), ["し", "氏", "市", "師", "志", "死", "詩", "史"])
         XCTAssertEqual(Array(single("ごはんと").prefix(3)), ["ご飯と", "御飯と", "午飯と"], "\(single("ごはんと"))")
         XCTAssertEqual(multi("ごはんとみそしる").first, "ご飯と味噌汁")
 
@@ -34415,6 +34416,23 @@ extension KanaKanjiConverterRegressionTests {
             // 3962 で見つけた 消火器/消火栓(消化気を遣う/小河川 だった。語彙に登録)
             ("しょうかきをつかう", "消火器を使う"), ("しょうかせん", "消火栓"),
         ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
+    // 3968(ユーザ報告): 詩 が辞書の し に無く、し/しを/しをかく のどれでも 詩 が出なかった。語彙に登録し、seed と連語表にも足す
+    func testPoemShi3968() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertTrue(leadingCandidates3879("し").prefix(8).contains("詩"), "し: \(leadingCandidates3879("し").prefix(10))")
+        XCTAssertTrue(leadingCandidates3879("しを").prefix(8).contains("詩を"), "しを: \(leadingCandidates3879("しを").prefix(10))")
+        for (reading, expected) in [("しをかく", "詩を書く"), ("しをつくる", "詩を作る"), ("しをつづる", "詩を綴る"), ("しをしたためる", "詩を認める")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+        // ほかの し は変えない
+        for (reading, expected) in [("しをえらぶ", "死を選ぶ"), ("しない", "しない"), ("しやくしょ", "市役所")] {
             let list = leadingCandidates3879(reading)
             XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
         }
