@@ -1197,7 +1197,12 @@ extension KanaKanjiConverter {
                 }
 
                 // 文の中の候補の順を表で決める読み(定数コメント参照。3787)。ノードがどの経路で立っても効くよう、区間に対して付ける
-                if len >= 4, let order = Self.multiClauseSentenceOrderBonusesByReading[segmentReading] {
+                // 前が文頭か助詞、後ろが助詞か文の終わりのときだけ付ける読み(しょうか: 消火器 の 1 語を割らない、ほうしょうか を
+                // 法消化 にしない。3962)
+                if len >= 4, let order = Self.multiClauseSentenceOrderBonusesByReading[segmentReading],
+                    !Self.multiClauseSentenceOrderBeforeParticleOnlyReadings.contains(segmentReading)
+                        || ((end == n || Self.multiClauseSentenceOrderFollowerParticles.contains(chars[end]))
+                            && (start == 0 || Self.multiClauseSentenceOrderFollowerParticles.contains(chars[start - 1]))) {
                     for (surface, bonus) in order {
                         sentenceOrderNodeBonuses[spanKeyByStart[start][end] + "-" + surface] = bonus
                     }
