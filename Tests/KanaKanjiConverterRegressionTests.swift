@@ -34420,6 +34420,18 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3967(3964 で見つけた): こない が 庫内、みない が 南井(人名)の先頭だった(辞書の 1 位)。seed で並べる。こないだ は変えない
+    func testKonaiMinaiOrder3967() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("こない", "来ない"), ("みない", "見ない"), ("こなかった", "来なかった"), ("みなかった", "見なかった"),
+                                    ("かれがこない", "彼が来ない"), ("それはみない", "それは見ない"), ("こないで", "来ないで"), ("みないで", "見ないで"),
+                                    ("こないだ", "こないだ"), ("みなみ", "南")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
     // 3965(3964 で見つけた): くわない/あらわない/わらわない がかな先頭だった。活用で出たかなと かなの名詞+ない の合成(くわ+ない)が
     // 同じ表層で合算されていた。〜わない/〜わなかった で活用から出ているときは合成のかなを重ねない。いかない/やりたくない/わからない は変えない
     func testWaNegativeKanaEchoNotSummed3965() throws {
