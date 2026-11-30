@@ -34420,4 +34420,20 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3962(ユーザ指定): あたらしいけん が 新しい県(新しい→県 の記録 3436 に 3961 の減点 2000 が届かなかった)、侍の件/夢の件 が
+    // 先頭だった(3961 の の+件 を一律に上げていた)。の+件 は の の前が時・指示の語のときだけにする
+    func testKenAfterAdjectiveAndNo3962() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("あたらしいけん", "新しい件"), ("ふるいけん", "古い件"),
+            ("さっきのけん", "さっきの件"), ("このまえのけん", "この前の件"), ("れいのけん", "例の件"), ("けいやくのけん", "契約の件"),
+            // 剣 のまま
+            ("さむらいのけん", "侍の剣"), ("ゆめのけん", "夢の剣"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
 }

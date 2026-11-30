@@ -957,6 +957,12 @@ extension KanaKanjiConverter {
                     }
                 }
 
+                // 時・指示の語+の+けん は 件(さっきの件/この前の件/例の件。定数コメント参照。3961、3962)
+                if segmentReading == "けん", start >= 2, chars[start - 1] == "の",
+                    Self.multiClauseMatterKenPrecedingReadings.contains(where: { prefixReadingByStart[start - 1].hasSuffix($0) }) {
+                    seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-件", default: 0] += Self.multiClauseMatterKenAfterNoBonus
+                }
+
                 // 文頭の いか+も は 以下(定数コメント参照。3954)
                 if segmentReading == "いか", start == 0, end < n, chars[end] == "も" {
                     seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-以下", default: 0]
