@@ -34447,6 +34447,17 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3965 で見つけた: たばこをすう が 煙草を数、いきをすう が 息を数 だった。連語表に 吸う の目的語を足す
+    func testSuuObjects3965() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("たばこをすう", "煙草を吸う"), ("いきをすう", "息を吸う"), ("たばこをすった", "煙草を吸った"),
+                                    ("くうきをすう", "空気を吸う"), ("かずをかぞえる", "数を数える")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
     // 3964(ユーザ指定): むこうでしゅぎょう が 無効で修行 だった。連文節で 向こう が 向日 の交ぜ書きと誤判定されて消えていた
     // (向 が 向日 の部分列。2637 の 向かい←向井 と同じ型)。許可リストに足す。明かり/平たい/元より も同じ型(一括検査で見つけた)
     func testOverThereNotMixedScript3964() throws {
