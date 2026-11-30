@@ -34552,6 +34552,22 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // ユーザ報告 2026-11-30: どんだけはやく が どんだけは約 だった。副詞の どんだけ は話題の は を取らない
+    func testDondakeDoesNotTakeTopicParticleHa() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("どんだけはやく", ["どんだけ早く", "どんだけ速く"]), ("どんだけはしる", ["どんだけ走る"]),
+            ("どんだけはたらく", ["どんだけ働く"]), ("どんだけはなす", ["どんだけ話す"]),
+            // 変えない
+            ("どんだけはやい", ["どんだけ早い", "どんだけ速い"]), ("それははやく", ["それは早く", "それは速く"]),
+            ("どんだけはずかしい", ["どんだけ恥ずかしい"]),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
     // ユーザ報告 2026-11-30: どんだけ の候補に ₫だけ があった(monnaies の どん→₫ が接尾の だけ と組んでいた)。
     // 通貨記号は後ろの語と組ませない。読み全体の どん/ゆーろ では記号を残す
     func testCurrencySymbolIsNotComposedWithFollowingWord() throws {
