@@ -1479,7 +1479,8 @@ extension KanaKanjiConverter {
         "じょうず": 800,
         // ごはん は ご飯 が dictionary_entries に無く(wc7629 のみ)、連文節では
         // 語+版 の分割合成が勝って 炊き込んだ語版 になっていた。seed 先頭(ご飯、
-        // uni6625)を a2 供給+ボーナスで分割より前へ(ユーザ指定 2554)
+        // uni6625)を a2 供給+ボーナスで分割より前へ(ユーザ指定 2554)。ごはんだけ の 語版だけ は、ここを上げると
+        // ごはんが炊ける/朝ごはんの支度 のかな先頭が崩れるので、文頭の 語 を下げて直す(multiClauseSentenceInitialGoBeforeHanPenalty)
         "ごはん": 2000,
         // おもろまち は収穫底値(wc10496)+LM 未収録で、お諸町 等の分割に負ける。
         // かな正式表記の地名なので seed 供給+強ボーナスで連文節にも出す(2554)
@@ -3857,6 +3858,9 @@ extension KanaKanjiConverter {
     ]
     // LM で薄い名詞を文の中で上げる(読み → 表記, 加点)。上の文の中の並びの表は 4 字以上の読みだけなので、3 字以下の読みはここに。
     // さてつだったのだろうか が さ+手伝ったのだろうか だった(砂鉄 7406+500 に 砂鉄→だった の組が無く 7200、さ+手伝った が 2700 安い。ユーザ指定 3968)
+    // 文頭の ご+はん の 語(ごはんだけ が 語版だけ だった。日本語版 の 語→版→だけ の組が強く、ご飯→だけ の組が無い。
+    // 文頭の 語 単独は 日本語版 の断片。ユーザ報告 3973)
+    static let multiClauseSentenceInitialGoBeforeHanPenalty = 3000
     static let multiClauseThinNounBonusesByReading: [String: (surface: String, bonus: Int)] = [
         "さてつ": ("砂鉄", 5000),
     ]

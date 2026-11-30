@@ -34457,6 +34457,18 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3973(ユーザ報告): ごはんだけ が 語版だけ だった(語→版→だけ の組が強い)。日本語版 は変えない
+    func testGohanDake3973() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("ごはんだけ", "ご飯だけ"), ("ごはんだけたべた", "ご飯だけ食べた"), ("ごはん", "ご飯"),
+                                    ("たきこんだごはん", "炊き込んだご飯"), ("にほんごばんだけ", "日本語版だけ"), ("えいごばん", "英語版"),
+                                    ("にほんごはむずかしい", "日本語は難しい")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
     // 3969(ユーザ報告): おきるかくりつは が 起きる確立は だった。述語の連体形の後ろの かくりつ は 確率。確立する の形は変えない
     func testProbabilityAfterPredicate3969() throws {
         try prepareRealLMDictionary()

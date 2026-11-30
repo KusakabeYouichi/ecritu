@@ -964,6 +964,11 @@ extension KanaKanjiConverter {
                     seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-件", default: 0] += Self.multiClauseMatterKenAfterNoBonus
                 }
 
+                // 文頭の ご+はん の 語(定数コメント参照。3973)
+                if start == 0, segmentReading == "ご", end + 1 < n, chars[end] == "は", chars[end + 1] == "ん" {
+                    seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-語", default: 0] -= Self.multiClauseSentenceInitialGoBeforeHanPenalty
+                }
+
                 // LM で薄い名詞(砂鉄。定数コメント参照。3968)
                 if let thin = Self.multiClauseThinNounBonusesByReading[segmentReading] {
                     seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + thin.surface, default: 0] += thin.bonus
