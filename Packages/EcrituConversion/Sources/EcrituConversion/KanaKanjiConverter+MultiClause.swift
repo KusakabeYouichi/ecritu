@@ -5843,6 +5843,13 @@ extension KanaKanjiConverter {
                                 || Self.multiClauseNounLikeKanaSurfacesBeforeHanashi.contains(prevNode.surface) {
                             cost += Self.multiClauseHanashiDirectlyAfterNounPenalty
                         }
+                        // 述語(動詞・形容詞の活用形)の直後の けん は 件 で、県 ではない(定数コメント参照。3961)
+                        if node.surface == "県", node.reading == "けん",
+                            prevNode.isInflectionDerived || prevNode.isDictionaryFormPredicate
+                                || (!Self.isAllKanjiSurface(prevNode.surface) && prevNode.reading.count >= 2
+                                    && Self.multiClausePredicateEndingsBeforeKen.contains(where: { prevNode.reading.hasSuffix($0) })) {
+                            cost += Self.multiClausePrefectureAfterPredicatePenalty
+                        }
                         // 終助詞 かも+漢字の内容語 は語の切り違い(衣+かも+全部。定数コメント参照。3954)
                         if prevNode.isKanaIdentity, prevNode.readingID == Self.multiClauseKamoReadingID,
                             !node.isKanaIdentity, containsKanji(node.surface),
