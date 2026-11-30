@@ -848,8 +848,13 @@ final class KeyboardModeTransitionTests: XCTestCase {
                 shapes,
                 "図形が2番目でない order=\(order)"
             )
-            let punctuation = Array(symbols.dropFirst(common.count + shapes.count))
+            // 末尾は数字 clavier から持ってきた記号(3971)。… と 〜 はかな入力で出せるので入れない
+            let fromClavier = KeyboardRootView.SymbolCategory.basicSymbolsFromNumberClavier
+            XCTAssertEqual(fromClavier, ["–", "—", "•", "§", "¡", "¿", "„"])
+            XCTAssertEqual(Array(symbols.suffix(fromClavier.count)), fromClavier, "clavier の記号が末尾でない order=\(order)")
+            let punctuation = Array(symbols.dropFirst(common.count + shapes.count).dropLast(fromClavier.count))
             XCTAssertFalse(punctuation.isEmpty, "ASCII/JIS が空 order=\(order)")
+            XCTAssertTrue(punctuation.allSatisfy { !fromClavier.contains($0) }, "約物に clavier の記号が混ざっている order=\(order)")
             // 約物セクションに共通記号や図形が混ざっていないこと
             XCTAssertTrue(
                 punctuation.allSatisfy { !common.contains($0) && !shapes.contains($0) },

@@ -388,7 +388,7 @@ extension KeyboardRootView {
                 case .ansi:
                     baseSymbols = Self.basicSymbolsANSI
                 }
-                return Self.basicSymbolsCommon + Self.basicSymbolsExtras + baseSymbols
+                return Self.basicSymbolsCommon + Self.basicSymbolsExtras + baseSymbols + Self.basicSymbolsFromNumberClavier
             case .brackets:
                 return Self.bracketAndQuoteSymbols
             case .currency:
@@ -436,6 +436,10 @@ extension KeyboardRootView {
             "○", "●", "△", "▲", "▽", "▼", "□", "■",
             "◇", "◆", "☆", "★", "◎", "×", "※", "✓"
         ]
+
+        // basic カテゴリーの末尾(区切り線の後ろ)。数字 clavier の長押しで出せて、ほかのカテゴリーに無かった記号(3971、ユーザ指定)。
+        // 同じく clavier にしか無かった … と 〜(U+301C)は、かな入力で出せるので入れない
+        static let basicSymbolsFromNumberClavier: [String] = ["–", "—", "•", "§", "¡", "¿", "„"]
 
         private static let bracketAndQuoteSymbols: [String] = [
             "(", ")", "[", "]", "{", "}", "<", ">",
@@ -868,16 +872,19 @@ extension KeyboardRootView {
 
             switch selectedSymbolCategory {
             case .basic:
-                // 並びは 共通記号 → 図形 → ASCII/JIS。件数から素直に切る(末尾からの
+                // 並びは 共通記号 → 図形 → ASCII/JIS → 数字 clavier から(3971)。件数から素直に切る(末尾からの
                 // 逆算とマジックナンバーをやめた)。
                 let commonCount = KeyboardRootView.SymbolCategory.basicSymbolsCommon.count
                 let extrasCount = KeyboardRootView.SymbolCategory.basicSymbolsExtras.count
+                let clavierCount = KeyboardRootView.SymbolCategory.basicSymbolsFromNumberClavier.count
                 let commonEnd = min(symbols.count, commonCount)
                 let extrasEnd = min(symbols.count, commonCount + extrasCount)
+                let punctuationEnd = max(extrasEnd, symbols.count - clavierCount)
                 let commonSymbols = Array(symbols.prefix(commonEnd))
                 let shapeSymbols = Array(symbols[commonEnd..<extrasEnd])
-                let punctuationSymbols = Array(symbols.dropFirst(extrasEnd))
-                symbolGridSections([commonSymbols, shapeSymbols, punctuationSymbols])
+                let punctuationSymbols = Array(symbols[extrasEnd..<punctuationEnd])
+                let clavierSymbols = Array(symbols.dropFirst(punctuationEnd))
+                symbolGridSections([commonSymbols, shapeSymbols, punctuationSymbols, clavierSymbols])
 
             case .currency:
                 let cryptoCount = KeyboardRootView.SymbolCategory.cryptoAlternativeSymbols.count
