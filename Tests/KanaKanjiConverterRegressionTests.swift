@@ -34456,6 +34456,14 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3964 で見つけた: だいこんおろし が 大根下ろし(辞書に 大根おろし が無い)。seed で供給して先頭に
+    func testDaikonOroshi3964() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(leadingCandidates3879("だいこんおろし").first, "大根おろし")
+        XCTAssertEqual(leadingCandidates3879("おろしたて").first, "下ろしたて")
+    }
+
     // 3963(ユーザ指定): だいかんれき が 第還暦(大還暦 が辞書に無い)。語彙に登録
     func testDaikanreki3963() throws {
         try prepareRealLMDictionary()
