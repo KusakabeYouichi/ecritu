@@ -74,12 +74,37 @@ extension KanaKanjiConverter {
         return numeral.allSatisfy { multiClauseNumeralCharacters.contains($0) }
     }
 
-    // Unicode の一般カテゴリー Sc(通貨記号)の字だけでできた表層か(₫/€/฿/£/$ など。monnaies の暗号資産の Ξ/Ł/Ð は
-    // Lu、⟠/✕ は So なので当たらない)。記号は前後の語と組まないので、助詞・接尾との合成(₫だけ/€だけ/฿は)と、
-    // 連文節で読みの途中にかかるノード(いちどる→1$ など)に使わない。読み全体の候補には残す(ユーザ報告 2026-11-30)
-    static func isCurrencySymbolSurface(_ text: String) -> Bool {
-        !text.isEmpty && text.unicodeScalars.allSatisfy { $0.properties.generalCategory == .currencySymbol }
+    // 記号だけでできた表層か(₫/€/♪/♩/※/・/〜/→/★/♥/✓ など)。Unicode の一般カテゴリーの Sm・Sc・Sk・So と、
+    // 句読点の Po・Pd(※ ・ … 〃 〜)、monnaies の暗号資産の字で文字の分類に入るもの(Ξ/Ł/Ð は Lu)。
+    // 記号は前後の語と組まないので、助詞・接尾との合成(₫だけ/♪だけ/※だけ)と、連文節で読みの途中にかかるノード
+    // (いちどる→1$ など)に使わない。読み全体の候補には残す(ユーザ報告 2026-11-30、記号全般はユーザ指定)。
+    // 既定で絵文字表示の字(Emoji_Presentation)と国旗の地域指標は当てない。国旗+さん(🇪🇸さん)と読みの途中の国旗のノードは、
+    // 国名を見分ける印に使っている(スペイン産/フランスのジン。3537/3723)。テキスト表示が既定の ♥ ✓ ★ は当てる。
+    // 絵文字(Emoji_Presentation の字と、語彙が FE0F 付きで持つ絵文字。FE0F は Mn なので当たらない)を外すのは、
+    // ユーザの言う記号は記号の一覧に並ぶような字で絵文字は別扱いだから(国旗の 国名+さん→産 の経路も壊さない)。
+    // 々(Lm)・ー(Lm)・〆(Lo。seed の しめ で 2 番めに置き、〆の と組む)は文字の分類なので当たらない
+    static func isSymbolOnlySurface(_ text: String) -> Bool {
+        guard !text.isEmpty else {
+            return false
+        }
+        for scalar in text.unicodeScalars {
+            if scalar.properties.isEmojiPresentation || (0x1F1E6...0x1F1FF).contains(scalar.value) {
+                return false
+            }
+            if symbolOnlySurfaceLetterScalars.contains(scalar) {
+                continue
+            }
+            switch scalar.properties.generalCategory {
+            case .mathSymbol, .currencySymbol, .modifierSymbol, .otherSymbol, .otherPunctuation, .dashPunctuation:
+                continue
+            default:
+                return false
+            }
+        }
+        return true
     }
+    // monnaies の暗号資産の字のうち文字の分類(Lu)に入るもの(イーサリアム Ξ、ライトコイン Ł、ドージコイン Ð)
+    static let symbolOnlySurfaceLetterScalars: Set<Unicode.Scalar> = ["Ξ", "Ł", "Ð"]
 
     // 国旗の絵文字(地域指標 2 文字)か。drapeaux 由来の国名判定に使う(3537)
     static func isFlagEmojiSurface(_ text: String) -> Bool {
