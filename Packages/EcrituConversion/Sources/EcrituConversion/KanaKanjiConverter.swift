@@ -969,7 +969,14 @@ public final class KanaKanjiConverter {
             )
             postfixBaseScore = CandidateScore.bfsPostfix
         }
-        let skipsKanaEcho = context.systemCandidates.contains(reading)
+        // 否定の形(くわない/すわない/あらわない)は、活用で出たかなと かなの名詞+ない の合成(くわ+ない/すわ+ない/あらわ+ない)が
+        // 同じ表層になって合算され(978+1039)、食わない(980)/吸わない/洗わない より上だった。活用で出ているときは重ねない(3965)。
+        // う で終わる用言の否定(〜わない/〜わなかった)だけ。ほかの否定の形(いかない/やりたくない/やらない)はこの合算でかなが先頭に
+        // なっていて、それが指定の並びなので変えない。基底の seed がかな先頭の用言も同じ理由で除く
+        let isInflectedNegativeEcho = (reading.hasSuffix("わない") || reading.hasSuffix("わなかった"))
+            && inflectionDerivedCandidates.contains(reading)
+            && !negativeFormBaseHasKanaLeadingSeed(KanaTextNormalizer.normalizedReading(reading))
+        let skipsKanaEcho = context.systemCandidates.contains(reading) || isInflectedNegativeEcho
         addCandidates(
             skipsKanaEcho ? postfixCandidates.filter { $0 != reading } : postfixCandidates,
             baseScore: postfixBaseScore,

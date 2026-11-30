@@ -34420,6 +34420,22 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3965(3964 で見つけた): くわない/あらわない/わらわない がかな先頭だった。活用で出たかなと かなの名詞+ない の合成(くわ+ない)が
+    // 同じ表層で合算されていた。〜わない/〜わなかった で活用から出ているときは合成のかなを重ねない。いかない/やりたくない/わからない は変えない
+    func testWaNegativeKanaEchoNotSummed3965() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("くわない", "食わない"), ("くわなかった", "食わなかった"), ("あらわない", "洗わない"), ("わらわない", "笑わない"),
+            ("かわない", "買わない"), ("あわない", "会わない"), ("つかわない", "使わない"),
+            ("いかない", "いかない"), ("やりたくない", "やりたくない"), ("やらない", "やらない"), ("わからない", "わからない"),
+            ("いわない", "いわない"), ("しない", "しない"), ("できない", "できない"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
     // 3964(ユーザ指定): むこうでしゅぎょう が 無効で修行 だった。連文節で 向こう が 向日 の交ぜ書きと誤判定されて消えていた
     // (向 が 向日 の部分列。2637 の 向かい←向井 と同じ型)。許可リストに足す。明かり/平たい/元より も同じ型(一括検査で見つけた)
     func testOverThereNotMixedScript3964() throws {
