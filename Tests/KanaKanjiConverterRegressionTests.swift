@@ -34445,6 +34445,18 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3968(ユーザ指定): さてつだったのだろうか が さ手伝ったのだろうか だった(砂鉄 は LM で薄い)。文の中で 砂鉄 を上げる。
+    // 砂鉄は磁石に就く(3968 で見つけた)は 付く(連語表)
+    func testSatetsu3968() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("さてつだったのだろうか", "砂鉄だったのだろうか"), ("さてつだった", "砂鉄だった"), ("さてつがある", "砂鉄がある"),
+                                    ("さてつはじしゃくにつく", "砂鉄は磁石に付く"), ("それをてつだった", "それを手伝った")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
     // 3968(ユーザ報告): 詩 が辞書の し に無く、し/しを/しをかく のどれでも 詩 が出なかった。語彙に登録し、seed と連語表にも足す
     func testPoemShi3968() throws {
         try prepareRealLMDictionary()

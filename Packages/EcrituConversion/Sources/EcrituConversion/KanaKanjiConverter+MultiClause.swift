@@ -964,6 +964,11 @@ extension KanaKanjiConverter {
                     seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-件", default: 0] += Self.multiClauseMatterKenAfterNoBonus
                 }
 
+                // LM で薄い名詞(砂鉄。定数コメント参照。3968)
+                if let thin = Self.multiClauseThinNounBonusesByReading[segmentReading] {
+                    seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + thin.surface, default: 0] += thin.bonus
+                }
+
                 // 文の中の学年(こうこうにねんせいのとき が 高校に粘性のとき だった。定数コメント参照。3967)
                 if let gradeSurface = Self.multiClauseSchoolGradeSurfacesByReading[segmentReading] {
                     seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + gradeSurface, default: 0] += Self.multiClauseSchoolGradeBonus
