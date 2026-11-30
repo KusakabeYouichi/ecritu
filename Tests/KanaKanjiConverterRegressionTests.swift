@@ -34433,6 +34433,18 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3968(ユーザ指定): すくりーんしょっともとってください が スクリーンショット悖ってください だった。悖る の活用形は格助詞の後ろ
+    // 以外で下げ、撮る の目的語(スクリーンショット/写真…+を・も)と 道理+に+悖る を連語表に足す
+    func testMotoruAndToru3968() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("すくりーんしょっともとってください", "スクリーンショットも撮ってください"),
+                                    ("しゃしんもとってください", "写真も撮ってください"), ("どうりにもとる", "道理に悖る")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
     // 3968(ユーザ報告): 詩 が辞書の し に無く、し/しを/しをかく のどれでも 詩 が出なかった。語彙に登録し、seed と連語表にも足す
     func testPoemShi3968() throws {
         try prepareRealLMDictionary()
