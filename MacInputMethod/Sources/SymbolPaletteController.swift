@@ -64,10 +64,17 @@ final class SymbolPaletteController {
         // 入力メソッドのアプリは活性にならないので、非活性で隠れると二度と見えない
         panel.hidesOnDeactivate = false
         panel.contentMinSize = NSSize(width: 420, height: 300)
-        panel.contentView = FirstClickHostingView(rootView: SymbolPaletteView { [weak self] symbol in
+        let hostingView = FirstClickHostingView(rootView: SymbolPaletteView { [weak self] symbol in
             self?.insert(symbol)
         })
+        // 初期値のままだと、ウインドウが中身の理想の大きさ(格子が 1 列に並ぶ細い幅)に縮み、縦に長くなる。
+        // 大きさはウインドウに任せ、格子はウインドウの幅いっぱいに並べる
+        hostingView.sizingOptions = []
+        panel.contentView = hostingView
+        panel.setContentSize(NSSize(width: 1040, height: 640))
         panel.center()
+        // 変えた大きさと位置を次に開くときも使う
+        panel.setFrameAutosaveName("ecritu.symbolPalette")
         return panel
     }
 }
@@ -115,6 +122,7 @@ private struct SymbolPaletteView: View {
                 }
             }
             .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
