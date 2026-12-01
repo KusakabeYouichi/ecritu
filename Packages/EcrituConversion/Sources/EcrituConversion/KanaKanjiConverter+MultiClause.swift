@@ -5067,6 +5067,13 @@ extension KanaKanjiConverter {
                             prevNode.isInflectionDerived || prevNode.isDictionaryFormPredicate {
                             cost -= Self.multiClauseHouAfterPredicateBonus
                         }
+                        // カタカナの名詞+位置(定数コメント参照。3980)。整数 ID の判定を先に
+                        if node.surfaceID == SID.位置,
+                            node.end == n || Self.multiClauseKatakanaPositionFollowers.contains(chars[node.end]),
+                            !prevNode.isKanaIdentity, prevNode.isDictWord, prevNode.end - prevNode.start >= 2,
+                            Self.isKatakanaString(prevNode.surface) {
+                            cost -= Self.multiClauseKatakanaPositionBonus
+                        }
                         // 述語の連体形+確率(定数コメント参照。3969)。整数 ID の判定を先に
                         if node.surfaceID == SID.確率,
                             node.end == n || !Self.multiClauseProbabilityAfterPredicateBlockedFollowers.contains(chars[node.end]),

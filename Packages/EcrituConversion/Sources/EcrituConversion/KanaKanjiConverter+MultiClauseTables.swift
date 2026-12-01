@@ -3799,6 +3799,10 @@ extension KanaKanjiConverter {
     // せい+か と読む(つかれのせいかねむい が 疲れの成果眠い だった。ユーザ報告 3979)。助詞が続く(の成果が/の成果も)ときと
     // 文末(努力の成果)は名詞のまま。も は 気のせいかもしれない と 努力の成果も の両方があるので触らない
     static let multiClauseReasonSeiKaPenalty = 3000
+    // カタカナの名詞の直後の いち は 位置(スクロール位置/マウス位置/カーソル位置)。文末と助詞の前だけで、数(一度/一番)は
+    // 別の読みの範囲なので変わらない(すくろーるいち が スクロール一、まうすいち が マウス一 だった。ユーザ報告 3980)
+    static let multiClauseKatakanaPositionBonus = 2500
+    static let multiClauseKatakanaPositionFollowers: Set<Character> = ["が", "を", "に", "は", "も", "の", "で", "と", "へ", "や", "だ", "、"]
     static let multiClauseSeikaNounFollowers: Set<Character> = ["が", "を", "に", "は", "も", "の", "で", "と", "へ", "や", "だ", "す", "ま", "か", "ば", "よ", "じ", "ら", "こ", "そ", "っ"]
     static let multiClauseSeikaNounSurfaces: [String] = ["成果", "生家", "聖火", "聖歌", "製菓", "青果", "精華", "声価", "正課", "盛夏", "生花"]
     // 表外読みの活用形(喚ぶ/称ぶ/勁い/靭い/圧える)は、活用派生の下限に当たって LM の実績のある常用の字
