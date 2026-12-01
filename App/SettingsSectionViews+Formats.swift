@@ -186,7 +186,8 @@ struct GuillemetsSettingsSection: View {
             SettingsCardHeadline("F.3 guillemets")
 
             // 表: 地域・二重・一重・内側・スイッチ(列をそろえて見比べられるように。3977、ユーザ指定)
-            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
+            // 列の間を詰め、地域の名前は縮めずに全部出す(スウェーデン(書籍)が見切れた。3980、ユーザ指摘)
+            Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 8) {
                 GridRow {
                     Text("地域")
                     Text("二重")
@@ -202,20 +203,22 @@ struct GuillemetsSettingsSection: View {
                         Text(option.label)
                             .font(.subheadline)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                        exampleText(option.doubleExample, narrowSpaces: option == .france)
-                        exampleText(option.singleExample, narrowSpaces: false)
-                        exampleText(option.innerExample, narrowSpaces: false)
+                            .fixedSize()
+                        exampleText(option.doubleExample)
+                            .font(.callout)
+                            .fixedSize()
+                        exampleText(option.singleExample)
+                            .font(.callout)
+                            .fixedSize()
+                        exampleText(option.innerExample)
+                            .font(.callout)
+                            .fixedSize()
                         Toggle(option.label, isOn: binding(for: option))
                             .labelsHidden()
                             .gridColumnAlignment(.trailing)
                     }
                 }
             }
-
-            (Text(Self.narrowSpaceSign).foregroundStyle(.tint) + Text(" は細い空白(U+202F)が入る位置です。"))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
 
             Text(Self.description)
                 .font(.footnote)
@@ -224,22 +227,16 @@ struct GuillemetsSettingsSection: View {
         .settingsCardStyle()
     }
 
-    // フランスの « » は内側に細い空白が入ることを、表の中で ␣(U+2423)を色付きで挟んで見せる(3978、ユーザ指摘)
-    private static let narrowSpaceSign = "\u{2423}"
-
-    // 引用符の例。中の … は灰色にして、開きと閉じの字を目立たせる(3979、ユーザ指定)
-    private func exampleText(_ example: String, narrowSpaces: Bool) -> Text {
+    // 引用符の例。中の … は灰色にして、開きと閉じの字を目立たせる(3979、ユーザ指定)。
+    // フランスの « » の内側の細い空白は、記号で示さず実際の U+202F を例に入れる(3980、ユーザ指定)
+    private func exampleText(_ example: String) -> Text {
         guard example.count >= 3 else {
             return Text(example)
         }
         let open = Text(String(example.prefix(1)))
         let middle = Text(String(example.dropFirst().dropLast())).foregroundStyle(.secondary)
         let close = Text(String(example.suffix(1)))
-        guard narrowSpaces else {
-            return open + middle + close
-        }
-        let sign = Text(Self.narrowSpaceSign).foregroundStyle(.tint)
-        return open + sign + middle + sign + close
+        return open + middle + close
     }
 
     private func binding(for option: QuotationStyleOption) -> Binding<Bool> {

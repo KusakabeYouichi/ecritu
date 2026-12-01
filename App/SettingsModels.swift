@@ -549,7 +549,8 @@ enum QuotationStyleOption: String, CaseIterable, Identifiable {
     // 表の列: 二重・一重・内側(引用の中の引用に別の組を使う地域だけ。3977)。無い組は空文字
     var doubleExample: String {
         switch self {
-        case .france, .switzerland: return "«…»"
+        case .france: return "«\u{202F}…\u{202F}»"   // 内側に細い空白(3980)
+        case .switzerland: return "«…»"
         case .germany: return "\u{201E}…\u{201C}"
         case .germanyBooks: return "»…«"
         case .poland: return "\u{201E}…\u{201D}"
