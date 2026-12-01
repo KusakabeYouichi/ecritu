@@ -152,6 +152,37 @@ final class KeyboardModeTransitionTests: XCTestCase {
         XCTAssertEqual(persisted, [])
     }
 
+    // 3988: 画面の処理の詰まりの記録。削除キーの記録が動かない版では動かず、動く版では 0.25 秒以上の詰まりを 1 行残す
+    func testMainThreadStallMonitorRecordsStallIntoDeleteKeyTrace() {
+        DeleteKeyTrace.resetForTesting()
+        MainThreadStallMonitor.stop()
+        defer {
+            MainThreadStallMonitor.stop()
+            DeleteKeyTrace.resetForTesting()
+        }
+        MainThreadStallMonitor.start()
+        XCTAssertFalse(MainThreadStallMonitor.isRunning, "削除キーの記録が動かない版では動かない")
+
+        DeleteKeyTrace.isEnabled = true
+        MainThreadStallMonitor.start()
+        XCTAssertTrue(MainThreadStallMonitor.isRunning)
+        // 詰まりの無いあいだは何も残さない
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        XCTAssertFalse(DeleteKeyTrace.lines.contains { $0.contains("重い") })
+
+        // メインを 0.6 秒止める。止まっている間に送られた合図が、動き出してから遅れとして残る
+        Thread.sleep(forTimeInterval: 0.6)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        let stallLines = DeleteKeyTrace.lines.filter { $0.contains("重い 画面の処理が ") }
+        XCTAssertEqual(stallLines.count, 1, "\(DeleteKeyTrace.lines)")
+        XCTAssertTrue(stallLines.first?.contains("ms 止まった fp=") ?? false)
+
+        MainThreadStallMonitor.stop()
+        XCTAssertFalse(MainThreadStallMonitor.isRunning)
+        XCTAssertEqual(MainThreadStallMonitor.stallLine(delayMs: 812, footprintMB: 49.26), "重い 画面の処理が 812ms 止まった fp=49.3MB")
+        XCTAssertEqual(MainThreadStallMonitor.stallLine(delayMs: 300, footprintMB: nil), "重い 画面の処理が 300ms 止まった fp=?")
+    }
+
     func testDeleteKeyTraceKeepsNewest120LinesWithTimestamp() {
         DeleteKeyTrace.resetForTesting()
         defer { DeleteKeyTrace.resetForTesting() }
@@ -1031,38 +1062,107 @@ final class KeyboardModeTransitionTests: XCTestCase {
 // (2026-09-19 のログ)。表示→非表示→参照を捨てる の後に deinit するかを Mac で直接見る。
 // 解放されなければプロセス内(écritu 側)に掴んでいるものがある
 final class KeyboardViewControllerLifecycleTests: XCTestCase {
-    // 3490: 別個体がセッションのオーナー(=この個体はゾンビ・予備)のとき、診断ログを 1 行書いても 320 行ぶんの
-    // バッファー(160KB)を抱えない。オーナーの個体は従来どおりバッファーを持つ(5 秒バッチ)
+    // 3985: 同じプロセスの 2 つの個体が交互に診断ログを書いても、どちらの行も残る。以前は個体ごとに写しを持ち、
+    // 保存のたびに共有設定を自分の写しで上書きしていたので、片方の保存でもう片方の行が消えていた
+    // (テスター実機のログで 25 分ぶんが丸ごと無かった)
     @MainActor
-    func testNonOwnerControllerDoesNotRetainDiagnosticsLogBuffer() throws {
-        let controller = KeyboardViewController()
-        guard let defaults = controller.sharedDefaults else {
+    func testDiagnosticsLogKeepsLinesFromEveryControllerInProcess() throws {
+        var first: KeyboardViewController? = KeyboardViewController()
+        var second: KeyboardViewController? = KeyboardViewController()
+        guard let defaults = first?.sharedDefaults else {
             throw XCTSkip("App Group の UserDefaults が無い")
         }
-        let key = KeyboardViewController.SharedDefaultsKeys.keyboardDiagnosticsSessionOwnerToken
-        let previousToken = defaults.string(forKey: key)
+        let key = KeyboardViewController.SharedDefaultsKeys.keyboardDiagnosticsLogLines
+        let previous = defaults.object(forKey: key)
         defer {
-            if let previousToken {
-                defaults.set(previousToken, forKey: key)
+            if let previous {
+                defaults.set(previous, forKey: key)
             } else {
                 defaults.removeObject(forKey: key)
             }
+            let store = DiagnosticsLogStore.shared
+            store.lock.withLock {
+                store.textBuffer = nil
+                store.lineCount = 0
+                store.isDirty = false
+            }
+        }
+        // ほかのテストが残したバッファーを捨て、空の共有設定から始める
+        first?.persistBufferedKeyboardDiagnostics()
+        KeyboardViewController.diagnosticsWriteQueue.sync {}
+        defaults.removeObject(forKey: key)
+        let store = DiagnosticsLogStore.shared
+        store.lock.withLock {
+            store.textBuffer = nil
+            store.lineCount = 0
+            store.isDirty = false
         }
 
-        defaults.set("other-process:other-controller", forKey: key)
-        controller.appendKeyboardDiagnosticsLog("非オーナーの追記 3490")
-        let nonOwnerBuffer = controller.diagnosticsState.diagnosticsLogLock.withLock {
-            controller.diagnosticsState.diagnosticsLogTextBuffer
-        }
-        XCTAssertNil(nonOwnerBuffer, "非オーナーの個体がバッファーを抱えている")
+        first?.appendKeyboardDiagnosticsLog("個体1の行 3985a")
+        second?.appendKeyboardDiagnosticsLog("個体2の行 3985b")
+        first?.appendKeyboardDiagnosticsLog("個体1の行 3985c")
+        // 個体1だけが保存する(以前はここで 個体1 の写し[a, c]が書かれ、b が消えた)
+        first?.persistBufferedKeyboardDiagnostics()
+        KeyboardViewController.diagnosticsWriteQueue.sync {}
 
-        defaults.set(controller.diagnosticsSessionOwnerToken(), forKey: key)
-        controller.appendKeyboardDiagnosticsLog("オーナーの追記 3490")
-        let ownerBuffer = controller.diagnosticsState.diagnosticsLogLock.withLock {
-            controller.diagnosticsState.diagnosticsLogTextBuffer
+        let stored = first?.diagnosticsLogLines(from: defaults) ?? []
+        let markers = stored.compactMap { line in
+            ["3985a", "3985b", "3985c"].first { line.contains($0) }
         }
-        XCTAssertNotNil(ownerBuffer, "オーナーの個体はバッファーを持つ")
-        controller.persistBufferedKeyboardDiagnostics()
+        XCTAssertEqual(markers, ["3985a", "3985b", "3985c"])
+
+        first = nil
+        second = nil
+        // 個体の deinit が張るスパイク窓(1.2 秒)を、次のテスト(MemoryForensicsTests の窓計数)へ漏らさない
+        RunLoop.main.run(until: Date().addingTimeInterval(1.5))
+    }
+
+    // 3985: フライトレコーダー(終了直前 6 秒のイベント列)も、2 つの個体が交互に記録して片方だけが保存しても
+    // 両方の記録が残る(以前は個体ごとの列で上書きしていた)
+    @MainActor
+    func testFlightRecorderKeepsEventsFromEveryControllerInProcess() throws {
+        var first: KeyboardViewController? = KeyboardViewController()
+        var second: KeyboardViewController? = KeyboardViewController()
+        guard let defaults = first?.sharedDefaults else {
+            throw XCTSkip("App Group の UserDefaults が無い")
+        }
+        let key = KeyboardViewController.SharedDefaultsKeys.keyboardDiagnosticsFlightRecorderEvents
+        let previous = defaults.object(forKey: key)
+        let store = DiagnosticsLogStore.shared
+        defer {
+            if let previous {
+                defaults.set(previous, forKey: key)
+            } else {
+                defaults.removeObject(forKey: key)
+            }
+            store.lock.withLock {
+                store.flightEvents = nil
+                store.flightIsDirty = false
+            }
+        }
+        first?.persistBufferedKeyboardDiagnostics()
+        defaults.removeObject(forKey: key)
+        store.lock.withLock {
+            store.flightEvents = nil
+            store.flightIsDirty = false
+            // 次の記録を間引かずすぐ保存させないよう、直前に保存したことにする(保存は最後の persist だけ)
+            store.flightLastPersistedAt = Date().timeIntervalSince1970
+        }
+
+        first?.observeKeyboardDiagnosticsEvent("個体1の記録 3985a")
+        second?.observeKeyboardDiagnosticsEvent("個体2の記録 3985b")
+        first?.observeKeyboardDiagnosticsEvent("個体1の記録 3985c")
+        first?.persistBufferedKeyboardDiagnostics()
+
+        let stored = first?.flightRecorderEvents(from: defaults) ?? []
+        let markers = stored.compactMap { item in
+            ["3985a", "3985b", "3985c"].first { item.event.contains($0) }
+        }
+        XCTAssertEqual(markers, ["3985a", "3985b", "3985c"])
+
+        first = nil
+        second = nil
+        RunLoop.main.run(until: Date().addingTimeInterval(1.5))
     }
 
     // 診断ログの追記はメインと候補生成キューの両方から来る(初回変換の区間計測 e93b85ae)。
@@ -1090,7 +1190,7 @@ final class KeyboardViewControllerLifecycleTests: XCTestCase {
         }
         XCTAssertEqual(group.wait(timeout: .now() + 60), .success)
         controller.persistBufferedKeyboardDiagnostics()
-        XCTAssertLessThanOrEqual(controller.diagnosticsState.diagnosticsLogTextLineCount, 320)
+        XCTAssertLessThanOrEqual(DiagnosticsLogStore.shared.lock.withLock { DiagnosticsLogStore.shared.lineCount }, 320)
         controllerHolder = nil
         // 個体の deinit が張るスパイク窓(1.2 秒)を、次のテスト(MemoryForensicsTests の窓計数)へ漏らさない
         RunLoop.main.run(until: Date().addingTimeInterval(1.5))
@@ -1182,6 +1282,35 @@ final class KeyboardViewControllerLifecycleTests: XCTestCase {
         XCTAssertNil(score())
         // かなのまま(学習しない確定)は取り消しの記録も無い
         XCTAssertNil(converter.learn(reading: reading, candidate: reading))
+    }
+
+    // 3985: mountain view で[変換]を push した後も、本文に置いた候補を覚えている。以前は変換を始めた直後に空にして
+    // いたので、削除キーで確定すると候補を消さずにもう一度差し込み、了解 が 了解了 になっていた(テスター報告)
+    @MainActor
+    func testMountainViewConversionKeepsPresentedCandidate() throws {
+        let controller = KeyboardViewController()
+        controller.plainTextCompositionModeCached = .mountainView
+        // 設定の読み直し(1 秒ごと)でテストの指定を上書きさせない
+        controller.plainTextCompositionModeCheckedAt = CFAbsoluteTimeGetCurrent() + 3600
+        XCTAssertTrue(controller.usesPlainTextComposition)
+
+        controller.composingRawText = "りょうかい"
+        controller.composingReading = "りょうかい"
+        controller.presentPlainComposition("りょうかい")
+        XCTAssertTrue(controller.beginConversionFromComposingText())
+        let first = try XCTUnwrap(controller.activeConversion?.committedText)
+        XCTAssertNotEqual(first, "りょうかい")
+        XCTAssertEqual(controller.plainCompositionPresentedText, first, "変換を始めた後も本文の候補を覚えている")
+
+        // 次の候補へ送っても、本文に置いた候補と覚えている文字列がそろう
+        controller.cycleActiveConversionCandidate()
+        let second = try XCTUnwrap(controller.activeConversion?.committedText)
+        XCTAssertEqual(controller.plainCompositionPresentedText, second)
+
+        // 削除キーは候補を確定して(本文はそのまま)、変換の状態を片付ける
+        controller.handleDeleteBackward()
+        XCTAssertNil(controller.activeConversion)
+        XCTAssertEqual(controller.plainCompositionPresentedText, "")
     }
 }
 

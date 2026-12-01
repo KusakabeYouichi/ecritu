@@ -3,6 +3,33 @@ import UIKit
 import CoreFoundation
 import Darwin
 
+// 診断ログのメモリ内バッファー(2707): 改行区切りの 1 本の連続テキスト(Data)。保存もそのまま書く。
+// 読み手(diagnosticsLogLines / アプリの decodeStringArray)は旧 JSON 形式も受け付ける。
+// 以前は個体(VC)ごとに持ち、保存のたびに共有設定を自分の写しで丸ごと上書きしていた。個体は同じプロセスに
+// 6〜8 体いるので、早く読み込んだ個体が後から書くと、その間にほかの個体が書いた行が消えていた(テスター実機の
+// ログで 11:53〜12:18 が丸ごと無く、12:18 直前に表示されていた個体の起動・表示の行も無かった。削除キーが
+// 効かなかった時刻の行がこれで消えた。3985)。プロセスで 1 つにして、どの個体も同じものに足す。
+// 追記はメインだけでなく候補生成キュー(e93b85ae)からも来るので、変異はすべて lock の下で行なう(3111。
+// 無防備だと切り詰めの removeSubrange が範囲外で SIGTRAP)
+final class DiagnosticsLogStore: @unchecked Sendable {
+    static let shared = DiagnosticsLogStore()
+    let lock = NSLock()
+    // nil=未ロード(次の追記で共有設定から読む)
+    var textBuffer: Data?
+    var lineCount = 0
+    // 共有設定へ書いていない行がある(2704: 非 critical 行は 5 秒後にまとめて書く)
+    var isDirty = false
+    var flushWorkItem: DispatchWorkItem?
+    #if DEBUG
+    // フライトレコーダー(終了直前 6 秒のイベント列)のバッファーも同じ理由でプロセスで 1 つ(3985)。
+    // 個体ごとだと、ある個体の保存がほかの個体の記録を上書きし、落ちる直前の様子が別の個体の古い列に差し替わっていた。
+    // nil=未ロード。flightIsDirty は共有設定へ書いていないイベントがある
+    var flightEvents: [KeyboardViewController.DiagnosticsFlightRecorderEvent]?
+    var flightLastPersistedAt: TimeInterval = 0
+    var flightIsDirty = false
+    #endif
+}
+
 // 診断まわりの帳簿状態。VC本体の状態肥大を防ぐため分離(挙動不変の移動)。
 extension KeyboardViewController {
     final class DiagnosticsState {
@@ -12,30 +39,8 @@ extension KeyboardViewController {
         #if DEBUG
         var diagnosticsFlightRecorderLastObservedAt: [String: TimeInterval] = [:]
         #endif
-        // 診断のメモリ内バッファ(毎打鍵の UserDefaults JSON ラウンドトリップ回避)。
-        // nil=未ロード。永続化は2秒スロットル+重要イベント即時+ライフサイクルでフラッシュ。
-        #if DEBUG
-        var diagnosticsFlightRecorderBuffer: [DiagnosticsFlightRecorderEvent]?
-        #endif
-        #if DEBUG
-        var diagnosticsFlightRecorderLastPersistedAt: TimeInterval = 0
-        #endif
-        // 診断ログのメモリ内バッファ(2707): 以前は [String](320本の文字列が変換の合間に
-        // 生成され、一時確保と同じページに散在=返却不能ページを増やす)だったのを、改行区切りの
-        // 1本の連続テキスト(Data)にした。保存もそのまま書く(JSON 化の一時確保 130KB/回も消える)。
-        // 読み手(diagnosticsLogLines / アプリの decodeStringArray)は旧 JSON 形式も受け付ける。
-        var diagnosticsLogTextBuffer: Data?
-        var diagnosticsLogTextLineCount = 0
-        // 上 2 つと dirty/flushWorkItem を守るロック(3111)。追記はメインだけでなく候補生成キュー
-        // (初回変換の区間計測 e93b85ae)からも来る。無防備だと片方が enumerated で切り詰め位置を
-        // 数えている間にもう片方が先頭を落とし、removeSubrange が範囲外で SIGTRAP
-        // (実機 3106/3110 で 2 件、いずれも Data.removeSubrange ← appendDiagnosticsLogLine)。
-        let diagnosticsLogLock = NSLock()
-        // 診断ログの defaults 保存を間引く(2704): 以前は1行ごとに320行を JSON 化(約130KB の
-        // 一時確保+XPC)していた。非 critical 行は dirty にして5秒後にまとめて保存し、
-        // critical/非表示/警告時は即時保存する
-        var diagnosticsLogLinesDirty = false
-        var diagnosticsLogFlushWorkItem: DispatchWorkItem?
+        // 診断ログとフライトレコーダーのメモリ内バッファーは個体ごとでなくプロセスで 1 つ(DiagnosticsLogStore、3985)。
+        // 毎打鍵の UserDefaults ラウンドトリップを避け、永続化は2秒スロットル+重要イベント即時+ライフサイクルでフラッシュ
         // deinit 中は true。解体中の self への weak 参照(DispatchWorkItem の [weak self])は
         // ObjC ランタイムが "Cannot form weak reference" で即クラッシュさせる(2704 で混入、
         // 閉じるたびに落ちて launchd の3連続クラッシュ判定→起動拒否→Apple キーボードに
@@ -547,18 +552,11 @@ extension KeyboardViewController {
         pendingRefreshKeyboardStateRequests = 0
         isRefreshKeyboardStateAsyncScheduled = false
         activeConversion = nil
-        // 診断バッファ(ログ最大320行+フライトレコーダ)はインスタンスごとに持つ。
-        // ゾンビが増えるほど積み上がるので、降格時に書き出して手放す(2603)。
-        // 実測: alive=10→37.0MB / 12→40.6MB / 15→46.7MB と1体あたり約1.3MB増えていた。
-        // 再表示されたら次の追記時に defaults から読み直される(nil=未ロード)。
+        // 診断のバッファー(ログとフライトレコーダー。プロセスで 1 つ、3985)は、降格時に書き出して手放す(2603。
+        // 個体ごとに持っていた頃は alive=10→37.0MB / 12→40.6MB / 15→46.7MB と1体あたり約1.3MB増えていた)。
+        // 手放すのは、アプリの[消す]を次の追記で読み直すため
         persistBufferedKeyboardDiagnostics()
-        diagnosticsState.diagnosticsLogLock.withLock {
-            diagnosticsState.diagnosticsLogTextBuffer = nil
-            diagnosticsState.diagnosticsLogTextLineCount = 0
-        }
-        #if DEBUG
-        diagnosticsState.diagnosticsFlightRecorderBuffer = nil
-        #endif
+        Self.releaseDiagnosticsLogBufferAfterPendingWrites()
         clearComposingState()
         clearRecentKanaPlainCommitUpgradeContext()
         lastSynchronizedContextBeforeInputTail = ""
@@ -1297,7 +1295,11 @@ extension KeyboardViewController {
         #if DEBUG
         diagnosticsState.diagnosticsFlightRecorderLastObservedAt.removeAll(keepingCapacity: true)
         #endif
-        diagnosticsState.diagnosticsFlightRecorderBuffer = nil
+        let store = DiagnosticsLogStore.shared
+        store.lock.withLock {
+            store.flightEvents = nil
+            store.flightIsDirty = false
+        }
     }
     #endif
 
@@ -1324,24 +1326,33 @@ extension KeyboardViewController {
             return
         }
 
-        var events = diagnosticsState.diagnosticsFlightRecorderBuffer ?? flightRecorderEvents(from: sharedDefaults)
-        events.append(
-            DiagnosticsFlightRecorderEvent(
-                timestamp: now,
-                event: event,
-                source: source
+        // バッファーはプロセスで 1 つ(3985)。どの個体の記録も同じ列に足す
+        let store = DiagnosticsLogStore.shared
+        let toSave: [DiagnosticsFlightRecorderEvent]? = store.lock.withLock {
+            var events = store.flightEvents ?? flightRecorderEvents(from: sharedDefaults)
+            events.append(
+                DiagnosticsFlightRecorderEvent(
+                    timestamp: now,
+                    event: event,
+                    source: source
+                )
             )
-        )
-
-        let anchorTimestamp = events.last?.timestamp ?? now
-        events = trimmedFlightRecorderEvents(events, anchorTimestamp: anchorTimestamp)
-        diagnosticsState.diagnosticsFlightRecorderBuffer = events
+            let anchorTimestamp = events.last?.timestamp ?? now
+            events = trimmedFlightRecorderEvents(events, anchorTimestamp: anchorTimestamp)
+            store.flightEvents = events
+            // 毎打鍵の JSON エンコード+defaults 書き込みを避け、スロットル付きで永続化する。
+            // forceRecord(メモリ警告等)は即時。クラッシュ時の欠損は最大2秒分。
+            guard forceRecord || now - store.flightLastPersistedAt >= Self.diagnosticsBufferPersistIntervalSec else {
+                store.flightIsDirty = true
+                return nil
+            }
+            store.flightLastPersistedAt = now
+            store.flightIsDirty = false
+            return events
+        }
         diagnosticsState.diagnosticsFlightRecorderLastObservedAt[dedupeKey] = now
-        // 毎打鍵の JSON エンコード+defaults 書き込みを避け、スロットル付きで永続化する。
-        // forceRecord(メモリ警告等)は即時。クラッシュ時の欠損は最大2秒分。
-        if forceRecord || now - diagnosticsState.diagnosticsFlightRecorderLastPersistedAt >= Self.diagnosticsBufferPersistIntervalSec {
-            saveFlightRecorderEvents(events, to: sharedDefaults)
-            diagnosticsState.diagnosticsFlightRecorderLastPersistedAt = now
+        if let toSave {
+            saveFlightRecorderEvents(toSave, to: sharedDefaults)
         }
     }
     #endif
@@ -1354,19 +1365,27 @@ extension KeyboardViewController {
             flushDiagnosticsLogLinesIfDirty()
             return
         }
-        let state = diagnosticsState
-        let scheduled: DispatchWorkItem? = state.diagnosticsLogLock.withLock {
-            guard state.diagnosticsLogFlushWorkItem == nil else {
+        guard let sharedDefaults else {
+            return
+        }
+        // バッファーはプロセスで 1 つなので、予約も 1 つ。self を捕まえない(どの個体が消えても書かれる)
+        let store = DiagnosticsLogStore.shared
+        let scheduled: DispatchWorkItem? = store.lock.withLock {
+            guard store.flushWorkItem == nil else {
                 return nil
             }
-            let work = DispatchWorkItem { [weak self] in
-                guard let self else { return }
-                self.diagnosticsState.diagnosticsLogLock.withLock {
-                    self.diagnosticsState.diagnosticsLogFlushWorkItem = nil
+            let work = DispatchWorkItem {
+                let text: Data? = store.lock.withLock {
+                    store.flushWorkItem = nil
+                    return Self.takeDirtyDiagnosticsLogText(from: store)
                 }
-                self.flushDiagnosticsLogLinesIfDirty()
+                if let text {
+                    Self.diagnosticsWriteQueue.async {
+                        sharedDefaults.set(text, forKey: SharedDefaultsKeys.keyboardDiagnosticsLogLines)
+                    }
+                }
             }
-            state.diagnosticsLogFlushWorkItem = work
+            store.flushWorkItem = work
             return work
         }
         if let scheduled {
@@ -1374,37 +1393,73 @@ extension KeyboardViewController {
         }
     }
 
+    // lock の下で呼ぶ。書いていない行があれば全文を返して dirty を下ろす
+    static func takeDirtyDiagnosticsLogText(from store: DiagnosticsLogStore) -> Data? {
+        guard store.isDirty, let text = store.textBuffer else {
+            return nil
+        }
+        store.isDirty = false
+        return text
+    }
+
     func flushDiagnosticsLogLinesIfDirty() {
         guard let sharedDefaults else {
             return
         }
-        let state = diagnosticsState
-        let text: Data? = state.diagnosticsLogLock.withLock {
-            guard state.diagnosticsLogLinesDirty, let text = state.diagnosticsLogTextBuffer else {
-                return nil
-            }
-            state.diagnosticsLogLinesDirty = false
-            return text
+        let store = DiagnosticsLogStore.shared
+        let text: Data? = store.lock.withLock {
+            Self.takeDirtyDiagnosticsLogText(from: store)
         }
         if let text {
             saveDiagnosticsLogText(text, to: sharedDefaults)
         }
     }
 
+    // 非表示になった個体がログのバッファーを手放す。保存の後に並べるので、次の追記で共有設定から読み直しても
+    // 保存した行は欠けない。その間に別の個体が足した行がある(dirty)なら手放さない
+    static func releaseDiagnosticsLogBufferAfterPendingWrites() {
+        let store = DiagnosticsLogStore.shared
+        diagnosticsWriteQueue.async {
+            store.lock.withLock {
+                guard !store.isDirty else {
+                    return
+                }
+                store.textBuffer = nil
+                store.lineCount = 0
+            }
+            #if DEBUG
+            store.lock.withLock {
+                guard !store.flightIsDirty else {
+                    return
+                }
+                store.flightEvents = nil
+            }
+            #endif
+        }
+    }
+
     // メモリ内バッファを defaults へ確定させる(終了・警告・バックグラウンド遷移時)。
     func persistBufferedKeyboardDiagnostics() {
-        diagnosticsState.diagnosticsLogLock.withLock {
-            diagnosticsState.diagnosticsLogFlushWorkItem?.cancel()
-            diagnosticsState.diagnosticsLogFlushWorkItem = nil
+        let store = DiagnosticsLogStore.shared
+        store.lock.withLock {
+            store.flushWorkItem?.cancel()
+            store.flushWorkItem = nil
         }
         flushDiagnosticsLogLinesIfDirty()
         guard let sharedDefaults else {
             return
         }
         #if DEBUG
-        if let buffer = diagnosticsState.diagnosticsFlightRecorderBuffer {
-            saveFlightRecorderEvents(buffer, to: sharedDefaults)
-            diagnosticsState.diagnosticsFlightRecorderLastPersistedAt = Date().timeIntervalSince1970
+        let flightEvents: [DiagnosticsFlightRecorderEvent]? = store.lock.withLock {
+            guard let events = store.flightEvents else {
+                return nil
+            }
+            store.flightIsDirty = false
+            store.flightLastPersistedAt = Date().timeIntervalSince1970
+            return events
+        }
+        if let flightEvents {
+            saveFlightRecorderEvents(flightEvents, to: sharedDefaults)
         }
         #endif
         // 裏のキューに積んだ保存を書き終えるまで待つ(終了・警告・バックグラウンド遷移の時。3847)
@@ -1465,13 +1520,16 @@ extension KeyboardViewController {
         defaults.removeObject(forKey: SharedDefaultsKeys.keyboardDiagnosticsFlightRecorderEvents)
         // criticalLogLines は意図的に消さない(install 変更をまたいで重大イベントの
         // 証拠を残す。明示クリアはコンテナアプリの診断クリア操作から行う)
-        diagnosticsState.diagnosticsLogLock.withLock {
-            diagnosticsState.diagnosticsLogTextBuffer = nil
-            diagnosticsState.diagnosticsLogTextLineCount = 0
+        let store = DiagnosticsLogStore.shared
+        store.lock.withLock {
+            store.textBuffer = nil
+            store.lineCount = 0
+            store.isDirty = false
+            #if DEBUG
+            store.flightEvents = nil
+            store.flightIsDirty = false
+            #endif
         }
-        #if DEBUG
-        diagnosticsState.diagnosticsFlightRecorderBuffer = nil
-        #endif
         defaults.removeObject(forKey: SharedDefaultsKeys.keyboardDiagnosticsSessionActive)
         defaults.removeObject(forKey: SharedDefaultsKeys.keyboardDiagnosticsSessionOwnerToken)
         defaults.removeObject(forKey: SharedDefaultsKeys.keyboardDiagnosticsLastHeartbeat)
@@ -1578,43 +1636,36 @@ extension KeyboardViewController {
             return
         }
 
-        // メモリ内バッファは改行区切りの連続テキスト(2707)。未ロードなら defaults から復元
+        // メモリ内バッファは改行区切りの連続テキスト(2707)で、プロセスで 1 つ(3985)。未ロードなら defaults から復元
         // (旧 JSON 形式ならテキストへ変換)。保存は critical 行のみ即時、他は5秒バッチ。
         // バッファーの変異はロック下で行ない、defaults への書き込みは Data の写し(COW)で外に出す。
+        // 使われていない個体(ゾンビ・予備)が 1 体ずつ 160KB を抱える問題(3490)は、バッファーが 1 つになったので起きない
         let maxLineCount = 320
-        let state = diagnosticsState
-        // 使われていない個体(別個体がオーナー=ゾンビ・予備)はバッファーを抱えない(3490)。以前は降格でバッファーを捨てても、
-        // ゾンビの生存確認や層の後始末を 1 行書くたびに 320 行ぶん(160KB)を読み直して持ち続け、実機のメモリグラフで
-        // 使われていない個体 24 体 × 160KB ≒ 3.7MB が Data として残っていた(2026-10-10)。書いたらその場で保存して手放す
-        let dropsBufferAfterSave = isConfirmedNonOwnerSession()
-        let immediateSave: Data? = state.diagnosticsLogLock.withLock {
-            if state.diagnosticsLogTextBuffer == nil {
+        let store = DiagnosticsLogStore.shared
+        let isDeinitializing = diagnosticsState.diagnosticsIsDeinitializing
+        let immediateSave: Data? = store.lock.withLock {
+            if store.textBuffer == nil {
                 let existing = diagnosticsLogLines(from: sharedDefaults).suffix(maxLineCount)
                 var buffer = Data(capacity: 160 * 1024)
                 var count = 0
                 for line in existing {
                     Self.appendDiagnosticsLogLine(line, to: &buffer, lineCount: &count, maxLineCount: maxLineCount)
                 }
-                state.diagnosticsLogTextBuffer = buffer
-                state.diagnosticsLogTextLineCount = count
+                store.textBuffer = buffer
+                store.lineCount = count
             }
             Self.appendDiagnosticsLogLine(
                 entry,
-                to: &state.diagnosticsLogTextBuffer!,
-                lineCount: &state.diagnosticsLogTextLineCount,
+                to: &store.textBuffer!,
+                lineCount: &store.lineCount,
                 maxLineCount: maxLineCount
             )
-            // 解体中: 作業項目([weak self])を作らず、その場で保存する
-            if critical || state.diagnosticsIsDeinitializing || dropsBufferAfterSave {
-                state.diagnosticsLogLinesDirty = false
-                let text = state.diagnosticsLogTextBuffer ?? Data()
-                if dropsBufferAfterSave {
-                    state.diagnosticsLogTextBuffer = nil
-                    state.diagnosticsLogTextLineCount = 0
-                }
-                return text
+            // 解体中: 後で動く作業を残さず、その場で保存する
+            if critical || isDeinitializing {
+                store.isDirty = false
+                return store.textBuffer ?? Data()
             }
-            state.diagnosticsLogLinesDirty = true
+            store.isDirty = true
             return nil
         }
         if let immediateSave {

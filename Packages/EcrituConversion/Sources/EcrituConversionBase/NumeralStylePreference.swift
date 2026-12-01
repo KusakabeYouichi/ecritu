@@ -23,11 +23,13 @@ public enum NumeralStylePreference: String, CaseIterable {
     public var includesKanji: Bool { self != .arabicOnly }
     public var kanjiBeforeArabic: Bool { self == .kanjiFirst || self == .kanjiOnly }
 
+    // 4 つ並べる区切りのボタンに収まるよう、アラビア数字は arabe と書く(アラビア数字が先 などは途中で切れていた。
+    // 表記の例(2枚が先)で示すのは不適切。ユーザ指定 3986)
     public var title: String {
         switch self {
-        case .arabicFirst: return "アラビア数字が先"
+        case .arabicFirst: return "arabe が先"
         case .kanjiFirst: return "漢数字が先"
-        case .arabicOnly: return "アラビア数字だけ"
+        case .arabicOnly: return "arabe だけ"
         case .kanjiOnly: return "漢数字だけ"
         }
     }

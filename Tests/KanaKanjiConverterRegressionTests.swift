@@ -27277,6 +27277,11 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(KanaKanjiConverter.kanjiNumeralString(10), "十")
     }
 
+    // 3986: X.13 の選択肢は 4 つ並べる区切りのボタンに収まる短さ(アラビア数字が先 は途中で切れていた)。アラビア数字は arabe
+    func testNumeralStyleTitlesAreShort() {
+        XCTAssertEqual(NumeralStylePreference.allCases.map(\.title), ["arabe が先", "漢数字が先", "arabe だけ", "漢数字だけ"])
+    }
+
     // 3702: 数詞の表記(X.13)。漢語数詞(にまい)も和語数詞(ひとけた)も序数(だいにかい)も、単文節・連文節とも設定どおりの順と有無
     func testRegressionNumeralStylePreferenceOrdersAndFilters() throws {
         try prepareRealLMDictionary()
@@ -34608,6 +34613,20 @@ extension KanaKanjiConverterRegressionTests {
                         "青花", "清華", "斉家", "世家", "正果", "井華", "井花"])
         for (reading, expected) in [("せいかがっこう", "製菓学校"), ("せいかてん", "青果店"), ("どりょくのせいかがでた", "努力の成果が出た"),
                                     ("のせいか", "のせいか")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
+    // 3988(ユーザ指定): ひるめしご が 怯め死後、かせんでない が 貸せんでない、てがかりが が 手がかりが(てがかり 単独は 手掛かり)だった
+    func testHirumeshigoKasendenaiTegakari3988() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("ひるめしご", "昼飯後"), ("かせんでない", "下線出ない"), ("てがかり", "手掛かり"),
+                                    ("てがかりが", "手掛かりが"), ("てがかりをさがす", "手掛かりを探す"), ("かせん", "下線"),
+                                    // 調べていて見つけた: かせんでないか(貸せんでないか)、ゆうはんご(雄藩後)、かせんしき(下線式。河川敷 が辞書に無かった)
+                                    ("かせんでないか", "下線出ないか"), ("ゆうはんご", "夕飯後"), ("かせんしき", "河川敷"),
+                                    ("かせんがでない", "下線が出ない"), ("かせんをひく", "下線を引く")] {
             let list = leadingCandidates3879(reading)
             XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
         }
