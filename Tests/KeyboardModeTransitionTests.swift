@@ -152,6 +152,37 @@ final class KeyboardModeTransitionTests: XCTestCase {
         XCTAssertEqual(persisted, [])
     }
 
+    // 3988: 画面の処理の詰まりの記録。削除キーの記録が動かない版では動かず、動く版では 0.25 秒以上の詰まりを 1 行残す
+    func testMainThreadStallMonitorRecordsStallIntoDeleteKeyTrace() {
+        DeleteKeyTrace.resetForTesting()
+        MainThreadStallMonitor.stop()
+        defer {
+            MainThreadStallMonitor.stop()
+            DeleteKeyTrace.resetForTesting()
+        }
+        MainThreadStallMonitor.start()
+        XCTAssertFalse(MainThreadStallMonitor.isRunning, "削除キーの記録が動かない版では動かない")
+
+        DeleteKeyTrace.isEnabled = true
+        MainThreadStallMonitor.start()
+        XCTAssertTrue(MainThreadStallMonitor.isRunning)
+        // 詰まりの無いあいだは何も残さない
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        XCTAssertFalse(DeleteKeyTrace.lines.contains { $0.contains("重い") })
+
+        // メインを 0.6 秒止める。止まっている間に送られた合図が、動き出してから遅れとして残る
+        Thread.sleep(forTimeInterval: 0.6)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        let stallLines = DeleteKeyTrace.lines.filter { $0.contains("重い 画面の処理が ") }
+        XCTAssertEqual(stallLines.count, 1, "\(DeleteKeyTrace.lines)")
+        XCTAssertTrue(stallLines.first?.contains("ms 止まった fp=") ?? false)
+
+        MainThreadStallMonitor.stop()
+        XCTAssertFalse(MainThreadStallMonitor.isRunning)
+        XCTAssertEqual(MainThreadStallMonitor.stallLine(delayMs: 812, footprintMB: 49.26), "重い 画面の処理が 812ms 止まった fp=49.3MB")
+        XCTAssertEqual(MainThreadStallMonitor.stallLine(delayMs: 300, footprintMB: nil), "重い 画面の処理が 300ms 止まった fp=?")
+    }
+
     func testDeleteKeyTraceKeepsNewest120LinesWithTimestamp() {
         DeleteKeyTrace.resetForTesting()
         defer { DeleteKeyTrace.resetForTesting() }

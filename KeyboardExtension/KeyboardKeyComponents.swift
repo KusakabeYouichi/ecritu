@@ -259,6 +259,71 @@ enum DeleteKeyTrace {
     }
 }
 
+// 画面の処理(メインスレッド)の詰まりの記録(3988)。テスターから「急に重くなると削除が効かなくなり、軽くなると直る」と
+// 報告があり、重くなった時刻を削除キーの判断と突き合わせたい。裏のキューから 0.1 秒ごとにメインへ合図を送り、届くまでに
+// stallThreshold 以上かかったら、遅れとそのときの footprint を削除キーの記録(DeleteKeyTrace)に 1 行足す。
+// 合図は 1 つずつしか送らないので、長く詰まっても 1 行(遅れはその長さ)。削除キーの記録が動く版(TestFlight・デバッグ)
+// だけで、キーボードの表示中だけ動く。打った文字は扱わない
+enum MainThreadStallMonitor {
+    static let probeInterval: TimeInterval = 0.1
+    static let stallThreshold: TimeInterval = 0.25
+    private static let probeQueue = DispatchQueue(label: "ecritu.mainThreadStallProbe", qos: .utility)
+    // メインだけで触る
+    private static var timer: DispatchSourceTimer?
+    // probeQueue だけで触る
+    private static var isProbeInFlight = false
+
+    static var isRunning: Bool {
+        timer != nil
+    }
+
+    // メインから呼ぶ。動いていれば何もしない
+    static func start() {
+        guard DeleteKeyTrace.isEnabled, timer == nil else {
+            return
+        }
+        let source = DispatchSource.makeTimerSource(queue: probeQueue)
+        source.schedule(deadline: .now() + probeInterval, repeating: probeInterval, leeway: .milliseconds(20))
+        source.setEventHandler {
+            sendProbe()
+        }
+        source.resume()
+        timer = source
+    }
+
+    // メインから呼ぶ
+    static func stop() {
+        timer?.cancel()
+        timer = nil
+    }
+
+    // 記録の 1 行(テストで形を固定する)
+    static func stallLine(delayMs: Int, footprintMB: Double?) -> String {
+        "重い 画面の処理が \(delayMs)ms 止まった fp=" + (footprintMB.map { String(format: "%.1fMB", $0) } ?? "?")
+    }
+
+    private static func sendProbe() {
+        guard !isProbeInFlight else {
+            return
+        }
+        isProbeInFlight = true
+        let postedAt = CFAbsoluteTimeGetCurrent()
+        DispatchQueue.main.async {
+            let delay = CFAbsoluteTimeGetCurrent() - postedAt
+            probeQueue.async {
+                isProbeInFlight = false
+            }
+            guard delay >= stallThreshold, DeleteKeyTrace.isEnabled else {
+                return
+            }
+            DeleteKeyTrace.record(stallLine(
+                delayMs: Int((delay * 1000).rounded()),
+                footprintMB: MemoryForensics.currentPhysFootprintMB()
+            ))
+        }
+    }
+}
+
 // 生タッチ駆動の対象キーだけ、枠の登録(onGeometryChange)と合図の購読を付ける(3525)。keyID が nil なら何も足さない
 private struct RawTouchDownKeyModifier: ViewModifier {
     let keyID: String?

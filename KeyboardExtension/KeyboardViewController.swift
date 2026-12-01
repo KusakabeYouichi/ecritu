@@ -795,6 +795,8 @@ final class KeyboardViewController: UIInputViewController {
         #endif
         updateKeyboardDiagnosticsHeartbeat(event: "viewWillAppear", appendLog: true)
         startDeleteKeyTrace()
+        // 画面の処理の詰まりの記録(3988)。削除キーの記録が動く版だけ。プロセスで 1 つ(動いていれば何もしない)
+        MainThreadStallMonitor.start()
         // 高さが落ち着くまで面を隠す(定義コメント参照。3100)
         isAwaitingInitialHeightSettle = true
         initialHeightSettleDeadline = CFAbsoluteTimeGetCurrent() + Self.initialHeightSettleTimeoutSec
@@ -1097,6 +1099,8 @@ final class KeyboardViewController: UIInputViewController {
         super.viewDidAppear(animated)
         setNeedsUpdateOfScreenEdgesDeferringSystemGestures()
         updateKeyboardDiagnosticsHeartbeat(event: "viewDidAppear", appendLog: true)
+        // 前の個体の viewWillDisappear が新しい個体の viewWillAppear より後に来て止めてしまっても、ここで動かし直す(3988)
+        MainThreadStallMonitor.start()
         recordFullAccessConfirmationIfNeeded()
         scheduleVisibleStateCheckAfterAppear()
         // ホスト接続が確立した後に地球儀キーの要否を 1 回だけ読む(定義コメント参照。2824)。変わっていれば再描画
@@ -1156,6 +1160,7 @@ final class KeyboardViewController: UIInputViewController {
         updateKeyboardDiagnosticsHeartbeat(event: "viewWillDisappear", appendLog: true)
         persistBufferedKeyboardDiagnostics()
         DeleteKeyTrace.persistNow()
+        MainThreadStallMonitor.stop()
 
         commitPendingComposingTextForKeyboardDismiss()
         stopMarkedTextWatchdog()
