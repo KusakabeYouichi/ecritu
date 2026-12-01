@@ -6480,6 +6480,13 @@
 	<dict><key>phrase</key><string>市立病院前駅</string><key>shortcut</key><string>しりつびょういんまええき</string></dict>	<!-- #2026écritu -->
 	<dict><key>phrase</key><string>横臥褶曲</string><key>shortcut</key><string>おうがしゅうきょく</string></dict>	<!-- #2026écritu -->
 	<dict><key>phrase</key><string>嘉陽層</string><key>shortcut</key><string>かようそう</string></dict>	<!-- #2026écritu -->
+	<dict><key>phrase</key><string>名護層</string><key>shortcut</key><string>なごそう</string></dict>	<!-- #2026écritu -->
+	<dict><key>phrase</key><string>島尻層</string><key>shortcut</key><string>しまじりそう</string></dict>	<!-- #2026écritu -->
+	<dict><key>phrase</key><string>島尻層群</string><key>shortcut</key><string>しまじりそうぐん</string></dict>	<!-- #2026écritu -->
+	<dict><key>phrase</key><string>琉球層</string><key>shortcut</key><string>りゅうきゅうそう</string></dict>	<!-- #2026écritu -->
+	<dict><key>phrase</key><string>琉球層群</string><key>shortcut</key><string>りゅうきゅうそうぐん</string></dict>	<!-- #2026écritu -->
+	<dict><key>phrase</key><string>うるま沖グループ</string><key>shortcut</key><string>うるまおきぐるーぷ</string></dict>	<!-- #2026écritu -->
+	<dict><key>phrase</key><string>前弧海盆</string><key>shortcut</key><string>ぜんこかいぼん</string></dict>	<!-- #2026écritu -->
 	<dict><key>phrase</key><string>円鑑池</string><key>shortcut</key><string>えんかんち</string></dict>	<!-- #2026écritu -->
 	<dict><key>phrase</key><string>天女橋</string><key>shortcut</key><string>てんにょばし</string></dict>	<!-- #2026écritu -->
 	<dict><key>phrase</key><string>方冊蔵経</string><key>shortcut</key><string>ほうさつぞうきょう</string></dict>	<!-- #2026écritu -->
