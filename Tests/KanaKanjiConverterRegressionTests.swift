@@ -34591,6 +34591,12 @@ extension KanaKanjiConverterRegressionTests {
         }
         XCTAssertEqual(Array(leadingCandidates3879("きくように").prefix(4)), ["聞くように", "効くように", "利くように", "聴くように"])
         XCTAssertTrue(leadingCandidates3879("いちいをとる").contains("1位を取る"), "\(leadingCandidates3879("いちいをとる"))")
+        // 3983(ユーザ指定): かれがいちいだ が 彼が一意だ だった。一意な/一意に定まる/一意性 は残す
+        for (reading, expected) in [("かれがいちいだ", "彼が1位だ"), ("ぜんかいいちい", "前回1位"), ("いちいな", "一意な"),
+                                    ("いちいなこたえ", "一意な答え"), ("いちいにさだまる", "一意に定まる"), ("いちいせい", "一意性")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
     }
 
     // 3982(ユーザ報告): X.12 で 序数の め を選んでいて、4+かいめ は 回め が先頭なのに、4+かいめに は 回目に・回目に(同じ形が 2 つ)だった

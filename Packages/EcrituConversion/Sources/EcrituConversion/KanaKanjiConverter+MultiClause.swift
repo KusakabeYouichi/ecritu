@@ -969,6 +969,11 @@ extension KanaKanjiConverter {
                     seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-語", default: 0] -= Self.multiClauseSentenceInitialGoBeforeHanPenalty
                 }
 
+                // いちい+な は 一意な(1位な とは言わない)。seed 先頭の 1位 の加点(multiClauseSeedOrderNounBonusesByReading)を打ち消す(3983)
+                if segmentReading == "いちい", end < n, chars[end] == "な" {
+                    seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-1位", default: 0] -= 4500
+                }
+
                 // 〜のせいか(定数コメント参照。3979)
                 if segmentReading == "せいか", start > 0, chars[start - 1] == "の", end < n,
                     !Self.multiClauseSeikaNounFollowers.contains(chars[end]) {
