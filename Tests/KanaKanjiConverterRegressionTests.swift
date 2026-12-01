@@ -35013,4 +35013,20 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(ko.prefix(20)), ["こ", "粉", "子", "湖", "個", "仔", "弧", "小", "呼", "古", "故", "戸", "児", "孤", "顧", "誇", "觚", "股", "蚕", "蠱"])
     }
 
+    // 3990(ユーザ指定): 数字の後の こ で 個 と 戸 の両方
+    func testToCounter3990() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let ko = converter.candidates(for: "こ", limit: 30, systemCandidateMode: .surface)
+        let counter = KanaKanjiConverter.digitContextCounterBoostedCandidates(ko, reading: "こ", precedingCharacter: "0",
+                                                                              tailConversion: { self.converter.counterTailConversion($0) })
+        XCTAssertEqual(Array(counter.prefix(2)), ["個", "戸"], "\(counter.prefix(5))")
+        // 何戸 は出るが 何個 が先
+        for reading in ["なんこか", "なんこも"] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            let tail = String(reading.dropFirst(3))
+            XCTAssertEqual(Array(multi.prefix(2)), ["何個" + tail, "何戸" + tail], "\(multi.prefix(4))")
+        }
+    }
+
 }
