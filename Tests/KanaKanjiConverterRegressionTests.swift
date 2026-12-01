@@ -27277,6 +27277,11 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(KanaKanjiConverter.kanjiNumeralString(10), "十")
     }
 
+    // 3986: X.13 の選択肢は 4 つ並べる区切りのボタンに収まる短さ(アラビア数字が先 は途中で切れていた)。アラビア数字は arabe
+    func testNumeralStyleTitlesAreShort() {
+        XCTAssertEqual(NumeralStylePreference.allCases.map(\.title), ["arabe が先", "漢数字が先", "arabe だけ", "漢数字だけ"])
+    }
+
     // 3702: 数詞の表記(X.13)。漢語数詞(にまい)も和語数詞(ひとけた)も序数(だいにかい)も、単文節・連文節とも設定どおりの順と有無
     func testRegressionNumeralStylePreferenceOrdersAndFilters() throws {
         try prepareRealLMDictionary()
