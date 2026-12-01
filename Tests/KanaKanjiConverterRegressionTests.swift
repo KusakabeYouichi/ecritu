@@ -35005,4 +35005,12 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(kanjiFirst.prefix(2)), ["二本目のビール", "2本目のビール"], "\(kanjiFirst.prefix(5))")
     }
 
+    // 3990(ユーザ指定): こ の並び
+    func testKoOrder3990() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let ko = converter.candidates(for: "こ", limit: 30, systemCandidateMode: .surface)
+        XCTAssertEqual(Array(ko.prefix(20)), ["こ", "粉", "子", "湖", "個", "仔", "弧", "小", "呼", "古", "故", "戸", "児", "孤", "顧", "誇", "觚", "股", "蚕", "蠱"])
+    }
+
 }
