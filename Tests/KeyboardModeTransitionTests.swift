@@ -1252,6 +1252,35 @@ final class KeyboardViewControllerLifecycleTests: XCTestCase {
         // かなのまま(学習しない確定)は取り消しの記録も無い
         XCTAssertNil(converter.learn(reading: reading, candidate: reading))
     }
+
+    // 3985: mountain view で[変換]を push した後も、本文に置いた候補を覚えている。以前は変換を始めた直後に空にして
+    // いたので、削除キーで確定すると候補を消さずにもう一度差し込み、了解 が 了解了 になっていた(テスター報告)
+    @MainActor
+    func testMountainViewConversionKeepsPresentedCandidate() throws {
+        let controller = KeyboardViewController()
+        controller.plainTextCompositionModeCached = .mountainView
+        // 設定の読み直し(1 秒ごと)でテストの指定を上書きさせない
+        controller.plainTextCompositionModeCheckedAt = CFAbsoluteTimeGetCurrent() + 3600
+        XCTAssertTrue(controller.usesPlainTextComposition)
+
+        controller.composingRawText = "りょうかい"
+        controller.composingReading = "りょうかい"
+        controller.presentPlainComposition("りょうかい")
+        XCTAssertTrue(controller.beginConversionFromComposingText())
+        let first = try XCTUnwrap(controller.activeConversion?.committedText)
+        XCTAssertNotEqual(first, "りょうかい")
+        XCTAssertEqual(controller.plainCompositionPresentedText, first, "変換を始めた後も本文の候補を覚えている")
+
+        // 次の候補へ送っても、本文に置いた候補と覚えている文字列がそろう
+        controller.cycleActiveConversionCandidate()
+        let second = try XCTUnwrap(controller.activeConversion?.committedText)
+        XCTAssertEqual(controller.plainCompositionPresentedText, second)
+
+        // 削除キーは候補を確定して(本文はそのまま)、変換の状態を片付ける
+        controller.handleDeleteBackward()
+        XCTAssertNil(controller.activeConversion)
+        XCTAssertEqual(controller.plainCompositionPresentedText, "")
+    }
 }
 
 // 入力の状態のモデル(iPad 版に向けた切り分け 段 1)。以前はビューの @State で、テストから触れなかった

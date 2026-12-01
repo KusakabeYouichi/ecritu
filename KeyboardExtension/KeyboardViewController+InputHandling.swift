@@ -905,7 +905,14 @@ extension KeyboardViewController {
             committedText: firstCandidate
         )
 
+        // mountain view では、いま本文に置いた候補(firstCandidate)を変換中も覚えておく。clearComposingState は
+        // これも空にするので、残さないと確定(削除キー・候補のタップ・次の打鍵)が本文の候補を消さずにもう一度差し込み、
+        // 変換を送るたびにも前の候補が残っていた(了解 → [削除] で 了解了。テスター報告 3985)
+        let presentedConversionText = plainCompositionPresentedText
         clearComposingState()
+        if usesPlainTextComposition {
+            plainCompositionPresentedText = presentedConversionText
+        }
         return true
     }
 
