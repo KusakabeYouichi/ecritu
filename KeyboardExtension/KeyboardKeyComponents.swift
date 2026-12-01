@@ -1212,6 +1212,17 @@ private struct SymbolInspectBubbleOverlay: View {
         return ceil(rect.height) + verticalPadding * 2
     }
 
+    private func bubbleOffsetY(keyMinY: CGFloat, keyHeight: CGFloat, bubbleHeight: CGFloat) -> CGFloat {
+        let aboveRoom = keyMinY - keyGap
+        if bubbleHeight <= aboveRoom {
+            return -(bubbleHeight + keyGap)
+        }
+        if bubbleHeight / 2 <= aboveRoom {
+            return screenMargin - keyMinY
+        }
+        return keyHeight + keyGap
+    }
+
     var body: some View {
         let maxTextWidth = maxBubbleWidth - horizontalPadding * 2
         let textWidth = min(idealTextWidth, maxTextWidth)
@@ -1220,9 +1231,10 @@ private struct SymbolInspectBubbleOverlay: View {
 
         GeometryReader { proxy in
             let keyFrame = proxy.frame(in: .global)
-            // 上に置く。キーボードの上端を越えるとき(最上段の 3 行の説明)はキーの下に置く(3973)
-            let fitsAbove = keyFrame.minY - height - keyGap >= 0
-            let offsetY = fitsAbove ? -(height + keyGap) : proxy.size.height + keyGap
+            // 上に置く。キーボードの上端を越えるとき(最上段の 3 行の説明)はキーの下に置く(3973)。
+            // 上に半分以上入るときは下へ回さず、上端にそろえて置く(キーに少し掛かってよい)。フランスの « » の 3 つの説明(11 行)が
+            // 下へ回って見切れた(3980、ユーザ報告)
+            let offsetY = bubbleOffsetY(keyMinY: keyFrame.minY, keyHeight: proxy.size.height, bubbleHeight: height)
             // キーボード枠(iPad 互換モードでは画面より狭い箱)の内側にクランプ(2786)
             let bounds = keyboardHorizontalBounds
             let half = bubbleWidth / 2
