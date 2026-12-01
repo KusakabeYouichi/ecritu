@@ -204,8 +204,8 @@ struct GuillemetsSettingsSection: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                         exampleText(option.doubleExample, narrowSpaces: option == .france)
-                        Text(option.singleExample)
-                        Text(option.innerExample)
+                        exampleText(option.singleExample, narrowSpaces: false)
+                        exampleText(option.innerExample, narrowSpaces: false)
                         Toggle(option.label, isOn: binding(for: option))
                             .labelsHidden()
                             .gridColumnAlignment(.trailing)
@@ -227,15 +227,19 @@ struct GuillemetsSettingsSection: View {
     // フランスの « » は内側に細い空白が入ることを、表の中で ␣(U+2423)を色付きで挟んで見せる(3978、ユーザ指摘)
     private static let narrowSpaceSign = "\u{2423}"
 
+    // 引用符の例。中の … は灰色にして、開きと閉じの字を目立たせる(3979、ユーザ指定)
     private func exampleText(_ example: String, narrowSpaces: Bool) -> Text {
-        guard narrowSpaces, example.count >= 3 else {
+        guard example.count >= 3 else {
             return Text(example)
         }
-        let open = String(example.prefix(1))
-        let middle = String(example.dropFirst().dropLast())
-        let close = String(example.suffix(1))
+        let open = Text(String(example.prefix(1)))
+        let middle = Text(String(example.dropFirst().dropLast())).foregroundStyle(.secondary)
+        let close = Text(String(example.suffix(1)))
+        guard narrowSpaces else {
+            return open + middle + close
+        }
         let sign = Text(Self.narrowSpaceSign).foregroundStyle(.tint)
-        return Text(open) + sign + Text(middle) + sign + Text(close)
+        return open + sign + middle + sign + close
     }
 
     private func binding(for option: QuotationStyleOption) -> Binding<Bool> {
