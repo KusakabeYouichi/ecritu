@@ -476,7 +476,7 @@ final class KeyboardModeTransitionTests: XCTestCase {
             "-": ["-", "–", "—", "•"],
             "!": ["!", "¡"],
             "?": ["?", "¿"],
-            // 3975: 『"』『'』の後ろは設定 F.3 で選んだ地域の引用符(初期設定=フランス・スイス・ドイツ・英国/米国)を重ねずに
+            // 3975: 『"』『'』の後ろは設定 F.3 で選んだ地域の引用符(キーが無いときはすべて。3976)を重ねずに
             "'": ["'", "`", "‹", "›", "‚", "‘", "’"],
             "\"": ["\"", "«", "»", "„", "“", "”"]
         ]
@@ -492,7 +492,7 @@ final class KeyboardModeTransitionTests: XCTestCase {
         XCTAssertEqual(FlickKanaLayout.clavierLongPressCandidates(for: "\"", quotationStyles: []), ["\""])
         XCTAssertEqual(FlickKanaLayout.clavierLongPressCandidates(for: "'", quotationStyles: []), ["'", "`", "’"])
         // 永続値: キーが無ければ初期設定、空文字はどれも選ばない、並びは選んだ順でなく地域の順、知らない値は捨てる
-        XCTAssertEqual(QuotationStyle.selection(rawValue: nil), [.france, .switzerland, .germany, .britishAmerican])
+        XCTAssertEqual(QuotationStyle.selection(rawValue: nil), QuotationStyle.allCases)
         XCTAssertEqual(QuotationStyle.selection(rawValue: ""), [])
         XCTAssertEqual(QuotationStyle.selection(rawValue: "sweden,unknown,france"), [.france, .sweden])
         for (key, candidates) in expected {
@@ -851,7 +851,9 @@ final class KeyboardModeTransitionTests: XCTestCase {
                 for unit in [TemperatureUnitPreference.celsius, .fahrenheit] {
                     for symbol in category.symbols(basicOrder: order, temperatureUnit: unit) {
                         let lines = SymbolUnicodeNames.inspectText(for: symbol)?.components(separatedBy: "\n") ?? []
-                        XCTAssertEqual(lines.count, 3, "説明が無い: \(symbol) category=\(category)")
+                        // 引用符の組のキー(開き‸閉じ)は開きと閉じの説明を 1 行あけて別々に(3976)
+                        let parts = symbol.contains("‸") ? 2 : 1
+                        XCTAssertEqual(lines.count, 3 * parts + (parts - 1), "説明が無い: \(symbol) category=\(category)")
                     }
                 }
             }
@@ -891,14 +893,15 @@ final class KeyboardModeTransitionTests: XCTestCase {
             // 括る記号は括弧のカテゴリーへ。„ と組む ‚ も(3972)
             XCTAssertFalse(symbols.contains("„") || symbols.contains("‚"), "下付きの引用符が基本記号にある order=\(order)")
             let brackets = KeyboardRootView.SymbolCategory.brackets.symbols(basicOrder: order, temperatureUnit: .celsius)
-            XCTAssertTrue(brackets.contains("„") && brackets.contains("‚"), "下付きの引用符が括弧のカテゴリーに無い")
+            XCTAssertTrue(brackets.contains("„‸“") && brackets.contains("‚‸‘"), "下付きの引用符が括弧のカテゴリーに無い")
             // 3975: 括弧の後ろに、設定 F.3 で選んだ地域の組(二重の開き・閉じ、一重の開き・閉じ)が地域の順に並ぶ。
             // 欧文の引用符は括弧の表には入れない
             let bracketOnly = KeyboardRootView.SymbolCategory.bracketSymbols
             XCTAssertEqual(Array(brackets.prefix(bracketOnly.count)), bracketOnly)
             XCTAssertEqual(
                 Array(brackets.dropFirst(bracketOnly.count)),
-                ["«", "»", "«", "»", "‹", "›", "„", "“", "‚", "‘", "“", "”", "‘", "’"]
+                // 3976: 開きと閉じを両方打って間へ戻るキー(開き‸閉じ)。初期設定(キーが無いとき)はすべての地域
+                ["«‸»", "«‸»", "‹‸›", "„‸“", "‚‸‘", "»‸«", "›‸‹", "„‸”", "‚‸’", "”‸”", "’‸’", "“‸”", "‘‸’"]
             )
             for quote in ["“", "”", "‘", "’", "«", "»", "‹", "›", "„", "‚"] {
                 XCTAssertFalse(bracketOnly.contains(quote), quote)
@@ -907,7 +910,14 @@ final class KeyboardModeTransitionTests: XCTestCase {
                 basicOrder: order, temperatureUnit: .celsius,
                 quotationStyles: [.poland, .sweden]
             )
-            XCTAssertEqual(Array(polishSwedish.dropFirst(bracketOnly.count)), ["„", "”", "‚", "’", "”", "”", "’", "’"])
+            XCTAssertEqual(Array(polishSwedish.dropFirst(bracketOnly.count)), ["„‸”", "‚‸’", "”‸”", "’‸’"])
+            XCTAssertEqual(ShortcutCursorMarker.placement(for: "„‸“").insertedText, "„“")
+            XCTAssertEqual(ShortcutCursorMarker.placement(for: "„‸“").cursorOffsetFromEnd, 1)
+            XCTAssertEqual(
+                SymbolUnicodeNames.inspectText(for: "„‸“"),
+                "U+201E\nGUILLEMET-VIRGULE DOUBLE INFÉRIEUR\n下付き二重引用符\n\n"
+                    + (SymbolUnicodeNames.inspectText(for: "“") ?? "")
+            )
             let none = KeyboardRootView.SymbolCategory.brackets.symbols(
                 basicOrder: order, temperatureUnit: .celsius, quotationStyles: []
             )

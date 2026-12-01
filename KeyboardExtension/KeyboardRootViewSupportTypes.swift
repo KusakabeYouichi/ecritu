@@ -4,7 +4,7 @@ import UIKit
 
 // 設定 F.3 guillemets(3975、ユーザ指定)。地域ごとの引用符の組をチェックボックスで選び、選んだ地域だけを
 // 記号パネルの[括弧と引用符]に国名つきの行で並べる(同じ字が複数の地域に出てもよい)。数字 clavier の『"』『'』の長押しにも効く。
-// 永続値は raw value のカンマ区切り。キーが無いときは初期設定(英国/米国・フランス・スイス・ドイツ)、空文字は「どれも選ばない」
+// 永続値は raw value のカンマ区切り。キーが無いときはすべて(戦略的初期設定と同じ。3976)、空文字は「どれも選ばない」
 enum QuotationStyle: String, CaseIterable, Equatable {
     case france
     case switzerland
@@ -15,7 +15,7 @@ enum QuotationStyle: String, CaseIterable, Equatable {
     case britishAmerican
 
     static let sharedDefaultsKey = "quotationStyles"
-    static let defaultSelection: [QuotationStyle] = [.france, .switzerland, .germany, .britishAmerican]
+    static let defaultSelection: [QuotationStyle] = allCases
 
     var label: String {
         switch self {
@@ -52,6 +52,12 @@ enum QuotationStyle: String, CaseIterable, Equatable {
         case .sweden: return ["\u{2019}", "\u{2019}"]
         case .britishAmerican: return ["\u{2018}", "\u{2019}"]
         }
+    }
+
+    // 記号パネルのキー。ショートカットの括弧と同じく、開きと閉じを両方打ってカーソルを 1 つ戻す(開き‸閉じ。3976、ユーザ指定)。
+    // 二重・一重の順で、フランスは二重だけ
+    var pairKeys: [String] {
+        [doublePair, singlePair].filter { !$0.isEmpty }.map { $0.joined(separator: String(ShortcutCursorMarker.marker)) }
     }
 
     // 並びは allCases の順にそろえる(選んだ順ではない)
@@ -465,7 +471,7 @@ extension KeyboardRootView {
                 }
                 return Self.basicSymbolsCommon + Self.basicSymbolsExtras + baseSymbols + Self.basicSymbolsFromNumberClavier
             case .brackets:
-                return Self.bracketSymbols + quotationStyles.flatMap { $0.doublePair + $0.singlePair }
+                return Self.bracketSymbols + quotationStyles.flatMap(\.pairKeys)
             case .currency:
                 return Self.currencySymbols + Self.bitcoinSymbols + Self.cryptoAlternativeSymbols
             case .units:
@@ -1102,9 +1108,9 @@ extension KeyboardRootView {
         }
 
         // 引用符の 1 地域ぶんの行。列は記号の格子と同じ 8 列で、1 列めに国名(2 列めにはみ出してよい)、
-        // 3〜6 列めに 二重の開き・閉じ、一重の開き・閉じ
+        // 3 列めに二重、4 列めに一重の組のキー(タップで開きと閉じを両方打ち、カーソルを間へ戻す。3976)
         private func quotationStyleRow(_ style: QuotationStyle) -> some View {
-            let symbols = style.doublePair + style.singlePair
+            let symbols = style.pairKeys
             let symbolFont: Font = .system(size: 24, weight: .semibold, design: .rounded)
             return LazyVGrid(columns: symbolGridColumns, spacing: emojiGridSpacing) {
                 Text(style.label)
@@ -1119,7 +1125,7 @@ extension KeyboardRootView {
                     if index >= 0, index < symbols.count {
                         let symbol = symbols[index]
                         SymbolKeyButton(
-                            symbol: symbol,
+                            symbol: symbol.filter { $0 != ShortcutCursorMarker.marker },
                             font: symbolFont,
                             longPressLabel: SymbolUnicodeNames.inspectText(for: symbol, leading: nil),
                             longPressLabelKind: .standard

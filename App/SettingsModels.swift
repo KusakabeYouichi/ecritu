@@ -516,7 +516,7 @@ enum LitreSymbolOption: String, CaseIterable, Identifiable {
 
 // 欧文の引用符を地域ごとに選ぶ(F.3 guillemets。3975、ユーザ指定)。キーボード側 QuotationStyle と同じ raw value・並び。
 // 選んだ地域が記号モードの[括弧と引用符]に国名つきの行で並び、数字 clavier の『"』『'』の長押しにも出る。
-// 初期設定はどれも 英国/米国・フランス・スイス・ドイツ(3974 までに出していた字を全部含む組)
+// 現代的・戦略的初期設定はすべて、保守的初期設定は 英国/米国・フランス・スイス・ドイツ(3974 までに出していた字を全部含む組。3976、ユーザ指定)
 enum QuotationStyleOption: String, CaseIterable, Identifiable {
     case france
     case switzerland
@@ -528,8 +528,9 @@ enum QuotationStyleOption: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    static let defaultSelection: [QuotationStyleOption] = [.france, .switzerland, .germany, .britishAmerican]
-    static let defaultRawValue = defaultSelection.map(\.rawValue).joined(separator: ",")
+    static let defaultRawValue = allCases.map(\.rawValue).joined(separator: ",")
+    static let conservativeRawValue = [QuotationStyleOption.france, .switzerland, .germany, .britishAmerican]
+        .map(\.rawValue).joined(separator: ",")
 
     var label: String {
         switch self {

@@ -425,7 +425,7 @@ extension ContentView {
         SettingsKeys.numberUnitProductSeparator: UnitProductSeparatorOption.dotOperator.rawValue,
         SettingsKeys.numberLitreSymbol: LitreSymbolOption.small.rawValue,
         SettingsKeys.degreeSymbol: DegreeSymbolOption.compat.rawValue,   // 保守的=℃(日本語環境の慣用)。標準は °C
-        SettingsKeys.quotationStyles: QuotationStyleOption.defaultRawValue,
+        SettingsKeys.quotationStyles: QuotationStyleOption.conservativeRawValue,   // 保守的=英国/米国・フランス・スイス・ドイツ(3976)
         SettingsKeys.calendarWeekStart: CalendarWeekStartOption.monday.rawValue,
         SettingsKeys.calendarWeekdayLanguage: CalendarWeekdayLanguageOption.french.rawValue,
         SettingsKeys.calendarSundayColor: CalendarDayColorOption.dic156.rawValue,
