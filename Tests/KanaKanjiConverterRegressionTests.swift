@@ -3052,7 +3052,8 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertEqual(multi("ぱんをつくる").first, "パンを作る")
         XCTAssertEqual(multi("せいかいはせんかです").first, "正解は選果です")
         XCTAssertEqual(Array(single("せんか").prefix(5)), ["選果", "専科", "戦果", "戦禍", "戦火"])
-        XCTAssertEqual(Array(single("りょう").prefix(6)), ["量", "漁", "猟", "寮", "両", "良"])
+        // 3989(ユーザ指定): 料 を 4 番め、療・糧 も上へ
+        XCTAssertEqual(Array(single("りょう").prefix(14)), ["量", "漁", "猟", "料", "寮", "亮", "了", "良", "両", "諒", "涼", "梁", "療", "糧"])
         XCTAssertEqual(multi("りょうじんえい").first ?? single("りょうじんえい").first, "両陣営")
         XCTAssertEqual(KanaKanjiConverter.sweetnessOrthographyOrdered(reading: "あまみおおしまのわいん", candidates: ["奄美大島のワイン"]), ["奄美大島のワイン"])
         XCTAssertNil(KanaKanjiConverter.nominalizedInflectionalKanaRestored("寄付金", reading: "きふきん"))
