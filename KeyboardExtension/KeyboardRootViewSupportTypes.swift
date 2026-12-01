@@ -12,6 +12,7 @@ enum QuotationStyle: String, CaseIterable, Equatable {
     case germanyBooks
     case poland
     case sweden
+    case swedenBooks
     case britishAmerican
 
     static let sharedDefaultsKey = "quotationStyles"
@@ -25,6 +26,7 @@ enum QuotationStyle: String, CaseIterable, Equatable {
         case .germanyBooks: return "ドイツ(書籍)"
         case .poland: return "ポーランド"
         case .sweden: return "スウェーデン"
+        case .swedenBooks: return "スウェーデン(書籍)"
         case .britishAmerican: return "英国/米国"
         }
     }
@@ -37,6 +39,7 @@ enum QuotationStyle: String, CaseIterable, Equatable {
         case .germanyBooks: return ["»", "«"]
         case .poland: return ["\u{201E}", "\u{201D}"]
         case .sweden: return ["\u{201D}", "\u{201D}"]
+        case .swedenBooks: return ["»", "»"]
         case .britishAmerican: return ["\u{201C}", "\u{201D}"]
         }
     }
@@ -50,14 +53,33 @@ enum QuotationStyle: String, CaseIterable, Equatable {
         case .germanyBooks: return ["›", "‹"]
         case .poland: return ["\u{201A}", "\u{2019}"]
         case .sweden: return ["\u{2019}", "\u{2019}"]
+        case .swedenBooks: return ["›", "›"]
         case .britishAmerican: return ["\u{2018}", "\u{2019}"]
         }
     }
 
-    // 記号パネルのキー。ショートカットの括弧と同じく、開きと閉じを両方打ってカーソルを 1 つ戻す(開き‸閉じ。3976、ユーザ指定)。
-    // 二重・一重の順で、フランスは二重だけ
+    // 引用の中の引用に、二重・一重とは別の組を使う地域だけ(3977、ユーザ指定)。どちらも二重の字
+    // フランス « » の内側に “ ”、ポーランド „ ” の内側に « »
+    var innerPair: [String] {
+        switch self {
+        case .france: return ["\u{201C}", "\u{201D}"]
+        case .poland: return ["«", "»"]
+        default: return []
+        }
+    }
+
+    // 記号パネルのキー。ショートカットの括弧と同じく、開きと閉じを両方打ってカーソルを間へ戻す(開き‸閉じ。3976、ユーザ指定)。
+    // 二重・一重・内側の順で、無い組は空文字。フランスの « » は内側に細い空白(U+202F)も入れ、カーソルは空白どうしの間(3977、ユーザ指定)
+    var pairKeySlots: [String] {
+        let marker = String(ShortcutCursorMarker.marker)
+        let doubleKey = self == .france
+            ? doublePair.joined(separator: "\u{202F}" + marker + "\u{202F}")
+            : doublePair.joined(separator: marker)
+        return [doubleKey, singlePair.joined(separator: marker), innerPair.joined(separator: marker)]
+    }
+
     var pairKeys: [String] {
-        [doublePair, singlePair].filter { !$0.isEmpty }.map { $0.joined(separator: String(ShortcutCursorMarker.marker)) }
+        pairKeySlots.filter { !$0.isEmpty }
     }
 
     // 並びは allCases の順にそろえる(選んだ順ではない)
@@ -69,7 +91,7 @@ enum QuotationStyle: String, CaseIterable, Equatable {
 
     // clavier の長押し: 選んだ地域の字を重ねずに並べる。『'』にはアポストロフィーの ’ をいつも残す
     static func doubleQuoteCandidates(_ styles: [QuotationStyle]) -> [String] {
-        uniqued(styles.flatMap(\.doublePair))
+        uniqued(styles.flatMap { $0.doublePair + $0.innerPair })
     }
 
     static func singleQuoteCandidates(_ styles: [QuotationStyle]) -> [String] {
@@ -1107,10 +1129,11 @@ extension KeyboardRootView {
             }
         }
 
-        // 引用符の 1 地域ぶんの行。列は記号の格子と同じ 8 列で、1 列めに国名(2 列めにはみ出してよい)、
-        // 3 列めに二重、4 列めに一重の組のキー(タップで開きと閉じを両方打ち、カーソルを間へ戻す。3976)
+        // 引用符の 1 地域ぶんの行。列は記号の格子と同じ 8 列で、1 列めに国名(3 列めまではみ出してよい)、
+        // 4 列めに二重、5 列めに一重、6 列めに内側の組のキー。無い組の列は空ける(地域どうしで列をそろえる。3977)。
+        // キーはタップで開きと閉じを両方打ち、カーソルを間へ戻す(3976)
         private func quotationStyleRow(_ style: QuotationStyle) -> some View {
-            let symbols = style.pairKeys
+            let symbols = style.pairKeySlots
             let symbolFont: Font = .system(size: 24, weight: .semibold, design: .rounded)
             return LazyVGrid(columns: symbolGridColumns, spacing: emojiGridSpacing) {
                 Text(style.label)
@@ -1121,8 +1144,8 @@ extension KeyboardRootView {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityAddTraits(.isHeader)
                 ForEach(0..<7, id: \.self) { slot in
-                    let index = slot - 1
-                    if index >= 0, index < symbols.count {
+                    let index = slot - 2
+                    if index >= 0, index < symbols.count, !symbols[index].isEmpty {
                         let symbol = symbols[index]
                         SymbolKeyButton(
                             symbol: symbol.filter { $0 != ShortcutCursorMarker.marker },

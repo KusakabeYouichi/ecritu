@@ -478,11 +478,13 @@ final class KeyboardModeTransitionTests: XCTestCase {
             "?": ["?", "¿"],
             // 3975: 『"』『'』の後ろは設定 F.3 で選んだ地域の引用符(キーが無いときはすべて。3976)を重ねずに
             "'": ["'", "`", "‹", "›", "‚", "‘", "’"],
-            "\"": ["\"", "«", "»", "„", "“", "”"]
+            // 3977: フランスの内側 “ ” が二重の « » の直後に入る
+            "\"": ["\"", "«", "»", "“", "”", "„"]
         ]
+        // ポーランドの内側 « » も『"』に出る(3977)
         XCTAssertEqual(
             FlickKanaLayout.clavierLongPressCandidates(for: "\"", quotationStyles: [.poland, .sweden]),
-            ["\"", "„", "”"]
+            ["\"", "„", "”", "«", "»"]
         )
         XCTAssertEqual(
             FlickKanaLayout.clavierLongPressCandidates(for: "'", quotationStyles: [.germanyBooks]),
@@ -852,7 +854,8 @@ final class KeyboardModeTransitionTests: XCTestCase {
                     for symbol in category.symbols(basicOrder: order, temperatureUnit: unit) {
                         let lines = SymbolUnicodeNames.inspectText(for: symbol)?.components(separatedBy: "\n") ?? []
                         // 引用符の組のキー(開き‸閉じ)は開きと閉じの説明を 1 行あけて別々に(3976)
-                        let parts = symbol.contains("‸") ? 2 : 1
+                        // フランスの « » は細い空白の説明も挟む(3977)ので、印以外の字の種類の数だけ
+                        let parts = symbol.contains("‸") ? Set(symbol.filter { $0 != "‸" }).count : 1
                         XCTAssertEqual(lines.count, 3 * parts + (parts - 1), "説明が無い: \(symbol) category=\(category)")
                     }
                 }
@@ -901,7 +904,9 @@ final class KeyboardModeTransitionTests: XCTestCase {
             XCTAssertEqual(
                 Array(brackets.dropFirst(bracketOnly.count)),
                 // 3976: 開きと閉じを両方打って間へ戻るキー(開き‸閉じ)。初期設定(キーが無いとき)はすべての地域
-                ["«‸»", "«‸»", "‹‸›", "„‸“", "‚‸‘", "»‸«", "›‸‹", "„‸”", "‚‸’", "”‸”", "’‸’", "“‸”", "‘‸’"]
+                // 3977: 内側の組(フランス “ ”、ポーランド « »)と スウェーデン(書籍) » » › › を足す
+                // フランスの « » は内側に細い空白 U+202F も入れる(3977)
+                ["«\u{202F}‸\u{202F}»", "“‸”", "«‸»", "‹‸›", "„‸“", "‚‸‘", "»‸«", "›‸‹", "„‸”", "‚‸’", "«‸»", "”‸”", "’‸’", "»‸»", "›‸›", "“‸”", "‘‸’"]
             )
             for quote in ["“", "”", "‘", "’", "«", "»", "‹", "›", "„", "‚"] {
                 XCTAssertFalse(bracketOnly.contains(quote), quote)
@@ -910,9 +915,19 @@ final class KeyboardModeTransitionTests: XCTestCase {
                 basicOrder: order, temperatureUnit: .celsius,
                 quotationStyles: [.poland, .sweden]
             )
-            XCTAssertEqual(Array(polishSwedish.dropFirst(bracketOnly.count)), ["„‸”", "‚‸’", "”‸”", "’‸’"])
+            XCTAssertEqual(Array(polishSwedish.dropFirst(bracketOnly.count)), ["„‸”", "‚‸’", "«‸»", "”‸”", "’‸’"])
             XCTAssertEqual(ShortcutCursorMarker.placement(for: "„‸“").insertedText, "„“")
             XCTAssertEqual(ShortcutCursorMarker.placement(for: "„‸“").cursorOffsetFromEnd, 1)
+            // フランス: « と » の内側に細い空白を入れ、カーソルは 2 つの空白の間(3977)
+            let frenchKey = QuotationStyle.france.pairKeys[0]
+            XCTAssertEqual(ShortcutCursorMarker.placement(for: frenchKey).insertedText, "«\u{202F}\u{202F}»")
+            XCTAssertEqual(ShortcutCursorMarker.placement(for: frenchKey).cursorOffsetFromEnd, 2)
+            XCTAssertEqual(
+                SymbolUnicodeNames.inspectText(for: frenchKey)?.components(separatedBy: "\n\n").map { $0.components(separatedBy: "\n")[0] },
+                ["U+00AB", "U+202F", "U+00BB"]
+            )
+            // スイスの « » には空白を入れない
+            XCTAssertEqual(QuotationStyle.switzerland.pairKeys[0], "«‸»")
             XCTAssertEqual(
                 SymbolUnicodeNames.inspectText(for: "„‸“"),
                 "U+201E\nGUILLEMET-VIRGULE DOUBLE INFÉRIEUR\n下付き二重引用符\n\n"

@@ -524,6 +524,7 @@ enum QuotationStyleOption: String, CaseIterable, Identifiable {
     case germanyBooks
     case poland
     case sweden
+    case swedenBooks
     case britishAmerican
 
     var id: String { rawValue }
@@ -540,20 +541,42 @@ enum QuotationStyleOption: String, CaseIterable, Identifiable {
         case .germanyBooks: return "ドイツ(書籍)"
         case .poland: return "ポーランド"
         case .sweden: return "スウェーデン"
+        case .swedenBooks: return "スウェーデン(書籍)"
         case .britishAmerican: return "英国/米国"
         }
     }
 
-    // 二重と一重の例(フランスは一重を使わない)
-    var example: String {
+    // 表の列: 二重・一重・内側(引用の中の引用に別の組を使う地域だけ。3977)。無い組は空文字
+    var doubleExample: String {
         switch self {
-        case .france: return "« … »"
-        case .switzerland: return "«…»  ‹…›"
-        case .germany: return "\u{201E}…\u{201C}  \u{201A}…\u{2018}"
-        case .germanyBooks: return "»…«  ›…‹"
-        case .poland: return "\u{201E}…\u{201D}  \u{201A}…\u{2019}"
-        case .sweden: return "\u{201D}…\u{201D}  \u{2019}…\u{2019}"
-        case .britishAmerican: return "\u{201C}…\u{201D}  \u{2018}…\u{2019}"
+        case .france, .switzerland: return "«…»"
+        case .germany: return "\u{201E}…\u{201C}"
+        case .germanyBooks: return "»…«"
+        case .poland: return "\u{201E}…\u{201D}"
+        case .sweden: return "\u{201D}…\u{201D}"
+        case .swedenBooks: return "»…»"
+        case .britishAmerican: return "\u{201C}…\u{201D}"
+        }
+    }
+
+    var singleExample: String {
+        switch self {
+        case .france: return ""
+        case .switzerland: return "‹…›"
+        case .germany: return "\u{201A}…\u{2018}"
+        case .germanyBooks: return "›…‹"
+        case .poland: return "\u{201A}…\u{2019}"
+        case .sweden: return "\u{2019}…\u{2019}"
+        case .swedenBooks: return "›…›"
+        case .britishAmerican: return "\u{2018}…\u{2019}"
+        }
+    }
+
+    var innerExample: String {
+        switch self {
+        case .france: return "\u{201C}…\u{201D}"
+        case .poland: return "«…»"
+        default: return ""
         }
     }
 

@@ -185,13 +185,30 @@ struct GuillemetsSettingsSection: View {
         VStack(alignment: .leading, spacing: 12) {
             SettingsCardHeadline("F.3 guillemets")
 
-            ForEach(QuotationStyleOption.allCases) { option in
-                Toggle(isOn: binding(for: option)) {
-                    HStack(spacing: 12) {
+            // 表: 地域・二重・一重・内側・スイッチ(列をそろえて見比べられるように。3977、ユーザ指定)
+            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
+                GridRow {
+                    Text("地域")
+                    Text("二重")
+                    Text("一重")
+                    Text("内側")
+                    Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+                ForEach(QuotationStyleOption.allCases) { option in
+                    GridRow(alignment: .center) {
                         Text(option.label)
-                        Spacer(minLength: 8)
-                        Text(option.example)
-                            .foregroundStyle(.secondary)
+                            .font(.subheadline)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        Text(option.doubleExample)
+                        Text(option.singleExample)
+                        Text(option.innerExample)
+                        Toggle(option.label, isOn: binding(for: option))
+                            .labelsHidden()
+                            .gridColumnAlignment(.trailing)
                     }
                 }
             }
@@ -219,9 +236,11 @@ struct GuillemetsSettingsSection: View {
     }
 
     private static let description = "欧文の引用符は、国や地域によって使う字と組み合わせが違います。"
-        + "選んだ地域の引用符が、記号モードの[括弧と引用符]に国名つきで 1 地域 1 行で並び(二重の開き・閉じ、一重の開き・閉じの順)、"
+        + "[内側]は、引用の中の引用に二重・一重とは別の組を使う地域の組です。"
+        + "選んだ地域の引用符が、記号モードの[括弧と引用符]に国名つきで 1 地域 1 行で並び(二重、一重、内側の組の順)、"
         + "数字入力の clavier 配列の『\"』『'』の長押しの候補にも出ます。同じ字が複数の地域に出ることがあります。"
-        + "フランスは一重の引用符を使わず、« と » の内側に細い空白を入れます。どれも選ばないと、記号モードには欧文の引用符が出ません"
+        + "フランスは一重の引用符を使わず、« と » の内側に細い空白を入れます。記号モードのフランスの « » のキーは、"
+        + "この空白(U+202F)も入れて、カーソルを 2 つの空白の間に戻します。どれも選ばないと、記号モードには欧文の引用符が出ません"
         + "(clavier の『'』の長押しのアポストロフィー ’ は残ります)。"
         + "記号モードのキーは、ショートカットの括弧と同じく開きと閉じを両方入れて、カーソルを間に戻します。"
         + "現代的初期設定と戦略的初期設定はすべての地域、保守的初期設定は英国/米国、フランス、スイス、ドイツです。"

@@ -1044,6 +1044,8 @@ enum SymbolUnicodeNames {
         "‚": ("GUILLEMET-VIRGULE INFÉRIEUR", "下付き一重引用符"),
         "«": ("GUILLEMET GAUCHE", "左ギユメ"),
         "»": ("GUILLEMET DROIT", "右ギユメ"),
+        // フランスの « » のキーが内側に入れる細い空白(3977)
+        "\u{202F}": ("ESPACE INSÉCABLE ÉTROITE", "狭いノーブレークスペース"),
         "‹": ("GUILLEMET SIMPLE VERS LA GAUCHE", "左一重ギユメ"),
         "›": ("GUILLEMET SIMPLE VERS LA DROITE", "右一重ギユメ"),
         "〝": ("GUILLEMET DOUBLE PRIME RÉFLÉCHI", "ちょんちょん括弧(開き)"),
@@ -1261,13 +1263,15 @@ enum SymbolUnicodeNames {
 
     /// 吹き出しの文。1 行め=コードポイント(複数の字からなる記号は空白で区切って並べる)。leading があれば(通貨コード等)その後ろに足す
     static func inspectText(for symbol: String, leading: String? = nil) -> String? {
-        // 両方打って 1 つ戻るキー(開き‸閉じ。3976)は、開きと閉じの説明を 1 行あけて別々に出す
+        // 両方打って 1 つ戻るキー(開き‸閉じ。3976)は、開きと閉じの説明を 1 行あけて別々に出す。
+        // フランスの « » のように細い空白も入れるキーは、その空白の説明も 1 回だけ挟む(3977)
         // 印はショートカットの ShortcutCursorMarker.marker と同じ字(このファイルはアプリ本体にも入るので字で書く)
         let cursorMarker: Character = "‸"
         if symbol.contains(cursorMarker) {
-            let parts = symbol.split(separator: cursorMarker).map(String.init)
-            let texts = parts.compactMap { inspectText(for: $0) }
-            return texts.count == parts.count && !texts.isEmpty ? texts.joined(separator: "\n\n") : leading
+            var seen = Set<Character>()
+            let characters = symbol.filter { $0 != cursorMarker && seen.insert($0).inserted }.map(String.init)
+            let texts = characters.compactMap { inspectText(for: $0) }
+            return texts.count == characters.count && !texts.isEmpty ? texts.joined(separator: "\n\n") : leading
         }
         guard let entry = names[symbol] else {
             return leading
