@@ -741,12 +741,9 @@ final class KeyboardViewController: UIInputViewController {
             "個体deinit(\(diagnosticsState.diagnosticsControllerID.prefix(8))) alive=\(Self.liveControllerCensus.allObjects.count - 1)",
             minDeltaMB: 0
         )
-        // 以降のログ書き込みは同期保存(解体中の self への weak 参照を作らない。Diagnostics 参照)
-        diagnosticsState.diagnosticsLogLock.withLock {
-            diagnosticsState.diagnosticsIsDeinitializing = true
-            diagnosticsState.diagnosticsLogFlushWorkItem?.cancel()
-            diagnosticsState.diagnosticsLogFlushWorkItem = nil
-        }
+        // 以降のログ書き込みは同期保存(解体中の self への weak 参照を作らない。Diagnostics 参照)。
+        // ログの保存の予約はプロセスで 1 つで self を捕まえないので、取り消さない(ほかの個体の行も乗っている)
+        diagnosticsState.diagnosticsIsDeinitializing = true
         flushDiagnosticsLogLinesIfDirty()
         if lostActiveOwnershipAt > 0 {
             let zombieSec = String(format: "%.1f", CFAbsoluteTimeGetCurrent() - lostActiveOwnershipAt)
