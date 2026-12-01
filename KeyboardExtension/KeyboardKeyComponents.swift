@@ -1100,14 +1100,13 @@ private struct SymbolInspectPressedBody: View {
                     .fill(configuration.isPressed ? KeyboardThemePalette.pressFeedbackCircle : Color.clear)
                     .frame(width: 24, height: 24)
             )
-            .overlay {
-                if configuration.isPressed && showsBubble {
-                    SymbolInspectBubbleOverlay(text: label, backgroundColor: kind.bubbleColor)
-                        .allowsHitTesting(false)
-                        .transition(.opacity)
-                }
+            // 吹き出しはキーの上には描かず、位置と文を親(symbolInspectBubbleHost)へ渡して、そこで全部のキーより手前に描く。
+            // キーの overlay に描くと、格子で後に並ぶキーや下の行の格子が吹き出しの上に重なった(3978、ユーザ報告)
+            .anchorPreference(key: SymbolInspectBubbleRequestKey.self, value: .bounds) { anchor in
+                configuration.isPressed && showsBubble
+                    ? SymbolInspectBubbleRequest(text: label, backgroundColor: kind.bubbleColor, keyBounds: anchor)
+                    : nil
             }
-            .zIndex(configuration.isPressed ? 1 : 0)
             .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
             .task(id: configuration.isPressed) {
                 guard configuration.isPressed else {
@@ -1119,6 +1118,42 @@ private struct SymbolInspectPressedBody: View {
                     showsBubble = true
                 }
             }
+    }
+}
+
+// 記号の説明の吹き出しを出すキーの位置と文(3978)。押しているキーは 1 つなので、最初の 1 件だけを使う
+struct SymbolInspectBubbleRequest {
+    let text: String
+    let backgroundColor: Color
+    let keyBounds: Anchor<CGRect>
+}
+
+struct SymbolInspectBubbleRequestKey: PreferenceKey {
+    static var defaultValue: SymbolInspectBubbleRequest? { nil }
+
+    static func reduce(value: inout SymbolInspectBubbleRequest?, nextValue: () -> SymbolInspectBubbleRequest?) {
+        if value == nil {
+            value = nextValue()
+        }
+    }
+}
+
+extension View {
+    // 記号のキーを並べた面の根に付ける。押しているキーの吹き出しを、面の全部のキーより手前に描く(3978)
+    func symbolInspectBubbleHost() -> some View {
+        overlayPreferenceValue(SymbolInspectBubbleRequestKey.self) { request in
+            GeometryReader { proxy in
+                if let request {
+                    let keyRect = proxy[request.keyBounds]
+                    SymbolInspectBubbleOverlay(text: request.text, backgroundColor: request.backgroundColor)
+                        .frame(width: keyRect.width, height: keyRect.height)
+                        .position(x: keyRect.midX, y: keyRect.midY)
+                        .allowsHitTesting(false)
+                        .transition(.opacity)
+                }
+            }
+            .allowsHitTesting(false)
+        }
     }
 }
 

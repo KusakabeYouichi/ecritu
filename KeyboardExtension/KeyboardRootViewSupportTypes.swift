@@ -900,6 +900,8 @@ extension KeyboardRootView {
                 ScrollView(.vertical, showsIndicators: false) {
                     symbolCategoryContentView
                         .padding(.vertical, 2)
+                        // 長押しの説明の吹き出しは、ここで全部のキーより手前に描く(3978)
+                        .symbolInspectBubbleHost()
                 }
                 .frame(height: fourRowAlignedTopContentHeight)
                 // 通貨記号の長押し吹き出しが最上段で見切れないようクリップを解除(iOS17+)。
@@ -1136,12 +1138,18 @@ extension KeyboardRootView {
             let symbols = style.pairKeySlots
             let symbolFont: Font = .system(size: 24, weight: .semibold, design: .rounded)
             return LazyVGrid(columns: symbolGridColumns, spacing: emojiGridSpacing) {
-                Text(style.label)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                // 国名は 1 列めの左端に寄せ、右の空き列へはみ出させる。frame で包むと枠が字の幅まで広がって格子に
+                // 中央寄せされ、左が切れた(3978、ユーザ報告)ので、大きさを持たない overlay で描く
+                Color.clear
+                    .frame(height: compactEmojiKeyHeight)
+                    .overlay(alignment: .leading) {
+                        Text(style.label)
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
+                    .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
                 ForEach(0..<7, id: \.self) { slot in
                     let index = slot - 2
