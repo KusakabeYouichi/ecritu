@@ -34599,6 +34599,20 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3984(ユーザ指定): せいか を使う頻度の順に。調べていて見つけた せいかがっこう(成果学校)も
+    func testSeikaFrequencyOrder3984() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(Array(converter.candidates(for: "せいか", limit: 30, systemCandidateMode: .surface).prefix(21)),
+                       ["成果", "青果", "製菓", "生花", "盛夏", "聖火", "聖歌", "精華", "声価", "正価", "正課", "正貨", "西夏", "生果",
+                        "青花", "清華", "斉家", "世家", "正果", "井華", "井花"])
+        for (reading, expected) in [("せいかがっこう", "製菓学校"), ("せいかてん", "青果店"), ("どりょくのせいかがでた", "努力の成果が出た"),
+                                    ("のせいか", "のせいか")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
     // 3982(ユーザ報告): X.12 で 序数の め を選んでいて、4+かいめ は 回め が先頭なのに、4+かいめに は 回目に・回目に(同じ形が 2 つ)だった
     func testOrdinalMeWithParticleAfterDigit3982() throws {
         try prepareRealLMDictionary()
