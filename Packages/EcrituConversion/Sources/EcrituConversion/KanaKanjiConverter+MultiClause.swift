@@ -969,6 +969,14 @@ extension KanaKanjiConverter {
                     seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-語", default: 0] -= Self.multiClauseSentenceInitialGoBeforeHanPenalty
                 }
 
+                // 〜のせいか(定数コメント参照。3979)
+                if segmentReading == "せいか", start > 0, chars[start - 1] == "の", end < n,
+                    !Self.multiClauseSeikaNounFollowers.contains(chars[end]) {
+                    for surface in Self.multiClauseSeikaNounSurfaces {
+                        seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0] -= Self.multiClauseReasonSeiKaPenalty
+                    }
+                }
+
                 // LM で薄い名詞(砂鉄。定数コメント参照。3968)
                 if let thin = Self.multiClauseThinNounBonusesByReading[segmentReading] {
                     seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + thin.surface, default: 0] += thin.bonus

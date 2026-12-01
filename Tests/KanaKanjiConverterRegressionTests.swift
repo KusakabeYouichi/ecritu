@@ -34469,6 +34469,23 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3979(ユーザ報告): のほか が 野甫か、のほかに の先頭が の他に、こくめい の先頭が 克明、のせいか/疲れのせいか眠い が 成果 だった。
+    // のほか(に) はかなを先・の他(に) を次、国名 を先頭(克明に記録する は連語表で残す)、の+せいか が助詞なしで次の語へ続くときは せい+か
+    func testNohokaKokumeiNoseika3979() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(Array(leadingCandidates3879("のほか").prefix(2)), ["のほか", "の他"])
+        XCTAssertEqual(Array(leadingCandidates3879("のほかに").prefix(2)), ["のほかに", "の他に"])
+        for (reading, expected) in [("こくめい", "国名"), ("こくめいにきろくする", "克明に記録する"), ("そのほか", "その他"),
+                                    ("のせいか", "のせいか"), ("つかれのせいかねむい", "疲れのせいか眠い"),
+                                    ("あめのせいかひとがすくない", "雨のせいか人が少ない"), ("きのせいかな", "気のせいかな"),
+                                    ("きのせいかもしれない", "気のせいかもしれない"), ("せいか", "成果"), ("どりょくのせいか", "努力の成果"),
+                                    ("どりょくのせいかがでた", "努力の成果が出た"), ("けんきゅうのせいかもじゅうぶんだ", "研究の成果も十分だ")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
     // 3969(ユーザ報告): おきるかくりつは が 起きる確立は だった。述語の連体形の後ろの かくりつ は 確率。確立する の形は変えない
     func testProbabilityAfterPredicate3969() throws {
         try prepareRealLMDictionary()
