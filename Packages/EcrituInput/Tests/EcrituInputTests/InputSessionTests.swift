@@ -260,13 +260,65 @@ final class InputSessionTests: XCTestCase {
     }
 
     func testS15OtherKeysPassWhenEmpty() {
-        let keys: [KeyInput] = [.character("-"), .character("!"), .character("?"), .character("("),
+        let keys: [KeyInput] = [.character("!"), .character("?"), .character("("),
                                 .character("'"), .character("3"), .space]
         for key in keys {
             let result = session.handle(key)
             XCTAssertFalse(result.handled, "\(key)")
             XCTAssertEqual(result.committed, "", "\(key)")
         }
+    }
+
+    // 先頭の『-』: 直前が数字かラテン文字なら - のまま、それ以外は ー で入力を始める(ユーザ指定 2026-12-01)
+    func testLeadingHyphenStartsChoonWhenNothingPrecedes() {
+        let result = session.handle(.character("-"))
+        XCTAssertTrue(result.handled)
+        XCTAssertEqual(result.markedString, "ー")
+        XCTAssertEqual(session.type("ka").markedString, "ーか")
+    }
+
+    func testLeadingHyphenAfterKanaIsChoon() {
+        session.type("ka")
+        session.press(.enter)
+        XCTAssertEqual(session.handle(.character("-")).markedString, "ー")
+    }
+
+    func testLeadingHyphenAfterDigitOrLatinPasses() {
+        for prefix in ["03", "COVID", "A1"] {
+            let fresh = InputSession(conversion: FakeConversion())
+            fresh.type(prefix)
+            let result = fresh.handle(.character("-"))
+            XCTAssertFalse(result.handled, prefix)
+            XCTAssertNil(result.marked, prefix)
+            XCTAssertEqual(result.committed, "", prefix)
+        }
+    }
+
+    func testLeadingHyphenAfterLatinModeTextPasses() {
+        session.press(.switchToLatin)
+        session.type("mail")
+        session.press(.switchToJapanese)
+        XCTAssertFalse(session.handle(.character("-")).handled)
+    }
+
+    func testLeadingHyphenAfterLatinRunAndKanaKeyPasses() {
+        session.type("Ab")
+        session.press(.switchToJapanese)
+        XCTAssertFalse(session.handle(.character("-")).handled)
+    }
+
+    func testLeadingHyphenIsChoonOnceTheCursorMayHaveMoved() {
+        for key in [KeyInput.enter, .backspace, .left(shift: false)] {
+            let fresh = InputSession(conversion: FakeConversion())
+            fresh.press(.switchToLatin)
+            fresh.type("abc")
+            fresh.press(key)
+            fresh.press(.switchToJapanese)
+            XCTAssertEqual(fresh.handle(.character("-")).markedString, "ー", "\(key)")
+        }
+        session.type("03")
+        _ = session.commitAll()
+        XCTAssertEqual(session.handle(.character("-")).markedString, "ー")
     }
 
     func testS16SymbolsAfterDigitArePassedThrough() {
@@ -449,13 +501,14 @@ final class InputSessionTests: XCTestCase {
         XCTAssertEqual(fake.learned, [learned("かん", "缶")])
     }
 
-    func testS39HyphenAfterWholeSelectionPassesThrough() {
+    // 確定した 感じ の後なので、先頭の『-』の決まりで ー の入力を始める(2026-12-01 までは - を通していた)
+    func testS39HyphenAfterWholeSelectionCommitsAndStartsChoon() {
         selectKanji()
         let result = session.handle(.character("-"))
         XCTAssertEqual(result.committed, "感じ")
         XCTAssertEqual(fake.learned, [learned("かんじ", "感じ")])
-        XCTAssertFalse(result.handled)
-        XCTAssertNil(result.marked)
+        XCTAssertTrue(result.handled)
+        XCTAssertEqual(result.markedString, "ー")
     }
 
     func testS40HyphenAfterShrunkSelectionExtendsRest() {

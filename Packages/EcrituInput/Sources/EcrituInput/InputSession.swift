@@ -192,11 +192,23 @@ public final class InputSession {
 
     // MARK: - モードと状態ごとのキー
 
+    /// ラテン文字の入力のときもキーは素通しするが、打った字は直前の文字列として覚える(日本語に戻した直後の『-』の判断に使う)。
+    /// 削除・Enter・矢印などでカーソルの前が分からなくなったら捨てる
     private func handleLatinMode(_ key: KeyInput) -> Bool {
-        guard key == .switchToJapanese else { return false }
-        mode = .japanese
-        precedingText = ""
-        return true
+        switch key {
+        case .switchToJapanese:
+            mode = .japanese
+            return true
+        case .character(let character):
+            appendPreceding(String(character))
+        case .space:
+            appendPreceding(" ")
+        case .switchToLatin:
+            break
+        default:
+            precedingText = ""
+        }
+        return false
     }
 
     private func handleJapanese(_ key: KeyInput) -> Bool {
@@ -227,6 +239,12 @@ public final class InputSession {
                 appendPreceding(String(character))
                 return false
             }
+            // 『-』は入力中と同じく ー で入力を始める。直前が数字かラテン文字なら - のまま通す(03-1234、COVID-19、e-mail。ユーザ指定 2026-12-01)
+            if character == "-", !precedingEndsWithASCIIAlphanumeric {
+                composer.input(character)
+                state = .composing
+                return true
+            }
             if let mapped = mappedSymbol(for: character, passAfterDigit: symbolsPassAfterDigit) {
                 commit(mapped)
                 return true
@@ -241,14 +259,18 @@ public final class InputSession {
             return false
         case .toHiragana, .toKatakana:
             return false
+        // 切り替えではカーソルが動かないので、直前の文字列は残す
         case .switchToLatin:
             mode = .latin
-            precedingText = ""
             return true
         case .switchToJapanese:
-            precedingText = ""
             return true
         }
+    }
+
+    private var precedingEndsWithASCIIAlphanumeric: Bool {
+        guard let last = precedingText.last, last.isASCII else { return false }
+        return last.isLetter || last.isNumber
     }
 
     private func handleComposing(_ key: KeyInput) -> Bool {
@@ -316,7 +338,7 @@ public final class InputSession {
             }
             return true
         case .switchToLatin:
-            commitAllInternal()
+            commitAllInternal(keepsPrecedingText: true)
             mode = .latin
             return true
         }
@@ -376,7 +398,7 @@ public final class InputSession {
             precedingText = ""
             return false
         case .switchToLatin:
-            commitAllInternal()
+            commitAllInternal(keepsPrecedingText: true)
             mode = .latin
             return true
         case .switchToJapanese:
@@ -406,12 +428,11 @@ public final class InputSession {
         case .toHiragana, .toKatakana:
             state = .empty
             return false
+        // 切り替えではカーソルが動かないので、直前の文字列は残す
         case .switchToJapanese:
-            precedingText = ""
             state = .empty
             return true
         case .switchToLatin:
-            precedingText = ""
             state = .empty
             mode = .latin
             return true
@@ -470,7 +491,13 @@ public final class InputSession {
 
     // MARK: - 確定
 
-    private func commitAllInternal() {
+    /// keepsPrecedingText: 確定した文字列を直前の文字列に残すか(カーソルが動かない切り替えのとき。クリックなどでは捨てる)
+    private func commitAllInternal(keepsPrecedingText: Bool = false) {
+        defer {
+            if !keepsPrecedingText {
+                precedingText = ""
+            }
+        }
         switch state {
         case .composing, .selecting:
             composer.flush()
@@ -481,7 +508,6 @@ public final class InputSession {
         case .empty:
             break
         }
-        precedingText = ""
     }
 
     /// 入力中の表示中の文字列(に suffix を続けたもの)を確定して空に戻し、カタカナの表示なら確定した後で学習する。
