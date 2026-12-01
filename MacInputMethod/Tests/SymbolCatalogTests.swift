@@ -16,6 +16,15 @@ final class SymbolCatalogTests: XCTestCase {
         ])
     }
 
+    // iPhone 版で増えた記号(3971〜3977)。基本記号の末尾の 6 字と、F.3 のすべての地域の引用符
+    func testSymbolsAddedOnIPhoneAreListed() throws {
+        XCTAssertEqual(try symbols(in: "よく使う記号").suffix(6), ["–", "—", "•", "§", "¡", "¿"])
+        let quotes = try symbols(in: "括弧と引用符")
+        for quote in ["«", "»", "\u{201E}", "\u{201C}", "\u{201D}", "‹", "›", "\u{201A}", "\u{2018}", "\u{2019}", "〝", "〟"] {
+            XCTAssertTrue(quotes.contains(quote), quote)
+        }
+    }
+
     func testNoSectionIsEmpty() {
         for section in SymbolCatalog.sections {
             XCTAssertFalse(section.symbols.isEmpty, section.title)

@@ -2,7 +2,7 @@ import Foundation
 
 /// 記号の一覧ウインドウに並べる記号。見出しごとの区切りで持つ。
 /// 写しの元: KeyboardExtension/KeyboardRootViewSupportTypes.swift の SymbolCategory(iPhone 版の記号の面)。
-/// basicSymbolsCommon・basicSymbolsExtras・bracketAndQuoteSymbols・currencySymbols + bitcoinSymbols +
+/// basicSymbolsCommon + basicSymbolsFromNumberClavier・basicSymbolsExtras・bracketSymbols + 引用符(QuotationStyle のすべての地域)・currencySymbols + bitcoinSymbols +
 /// cryptoAlternativeSymbols・unitSymbols(摂氏を先)+ numeroSymbols・mathSymbols・arrowSymbols・音楽の 3 つ・enclosedSymbols。
 /// 元の並びのまま写し、ASCII だけでできた記号(キーで打てるもの)と区切りの中の重複は sections を作るときに落とす。
 /// 区切りをまたぐ重複は残す(探す場所が増えるので)。iPhone 版の一覧を変えたら、ここも合わせる
@@ -27,7 +27,7 @@ enum SymbolCatalog {
     }
 
     private static let rawSections: [(String, [String])] = [
-        ("よく使う記号", basicSymbolsCommon),
+        ("よく使う記号", basicSymbolsCommon + basicSymbolsFromNumberClavier),
         ("図形", basicSymbolsExtras),
         ("括弧と引用符", bracketAndQuoteSymbols),
         ("通貨", currencySymbols + bitcoinSymbols + cryptoAlternativeSymbols),
@@ -48,10 +48,17 @@ enum SymbolCatalog {
         "◇", "◆", "☆", "★", "◎", "×", "※", "✓"
     ]
 
+    // iPhone 版の基本記号の末尾(数字 clavier の長押しにしか無かった記号。3971)
+    private static let basicSymbolsFromNumberClavier: [String] = ["–", "—", "•", "§", "¡", "¿"]
+
+    // iPhone 版の bracketSymbols の後ろに、F.3 の地域ごとの引用符(QuotationStyle の二重・一重・内側の組)を
+    // すべての地域の分だけ並べたもの(Mac には地域の設定を置かない。ユーザ指定 2026-12-01)。
+    // iPhone 版のキーは開きと閉じを両方打つが、Mac の一覧は 1 字ずつ入れる。重複は sections を作るときに落ちる
     private static let bracketAndQuoteSymbols: [String] = [
         "(", ")", "[", "]", "{", "}", "<", ">",
         "『", "』", "「", "」", "【", "】", "〔", "〕", "〈", "〉", "《", "》",
-        "“", "”", "‘", "’", "«", "»", "‹", "›", "〝", "〟"
+        "〝", "〟",
+        "«", "»", "\u{201E}", "\u{201C}", "\u{201D}", "‹", "›", "\u{201A}", "\u{2018}", "\u{2019}"
     ]
 
     private static let currencySymbols: [String] = [
