@@ -72,9 +72,8 @@ enum SettingsKeys {
     static let numberUnitProductSeparator = "numberUnitProductSeparator"
     static let numberLitreSymbol = "numberLitreSymbol"
     static let degreeSymbol = "degreeSymbol"
-    // F.3 guillemets-virgules。キーボード側 LowQuoteClosers と同じ名前(3974)
-    static let lowDoubleQuoteClosing = "lowDoubleQuoteClosing"
-    static let lowSingleQuoteClosing = "lowSingleQuoteClosing"
+    // F.3 guillemets。キーボード側 QuotationStyle.sharedDefaultsKey と同じ名前(3975)。raw value のカンマ区切り
+    static let quotationStyles = "quotationStyles"
     // 有効化手順カードを利用者が手動で末尾へ下げた印(アプリローカル)
     static let setupStepsDismissed = "setupStepsDismissed"
     static let calendarWeekStart = "calendarWeekStart"
@@ -515,30 +514,54 @@ enum LitreSymbolOption: String, CaseIterable, Identifiable {
     }
 }
 
-// 下付きの引用符 „ ‚ と組む閉じ(F.3 guillemets-virgules。3974、ユーザ指定)。二重と一重で別々に選ぶ。
-// 名前は Unicode の正式名(フランス語)。初期設定はどれも culbute
-enum LowQuoteClosingOption: String, CaseIterable, Identifiable {
-    case culbute     // “ ‘(U+201C / U+2018。GUILLEMET-APOSTROPHE (DOUBLE) CULBUTÉ)
-    case apostrophe  // ” ’(U+201D / U+2019。GUILLEMET-APOSTROPHE (DOUBLE))
+// 欧文の引用符を地域ごとに選ぶ(F.3 guillemets。3975、ユーザ指定)。キーボード側 QuotationStyle と同じ raw value・並び。
+// 選んだ地域が記号モードの[括弧と引用符]に国名つきの行で並び、数字 clavier の『"』『'』の長押しにも出る。
+// 初期設定はどれも 英国/米国・フランス・スイス・ドイツ(3974 までに出していた字を全部含む組)
+enum QuotationStyleOption: String, CaseIterable, Identifiable {
+    case france
+    case switzerland
+    case germany
+    case germanyBooks
+    case poland
+    case sweden
+    case britishAmerican
 
     var id: String { rawValue }
 
-    func pairExample(double: Bool) -> String {
-        switch (self, double) {
-        case (.culbute, true): return "\u{201E}…\u{201C}"
-        case (.apostrophe, true): return "\u{201E}…\u{201D}"
-        case (.culbute, false): return "\u{201A}…\u{2018}"
-        case (.apostrophe, false): return "\u{201A}…\u{2019}"
+    static let defaultSelection: [QuotationStyleOption] = [.france, .switzerland, .germany, .britishAmerican]
+    static let defaultRawValue = defaultSelection.map(\.rawValue).joined(separator: ",")
+
+    var label: String {
+        switch self {
+        case .france: return "フランス"
+        case .switzerland: return "スイス"
+        case .germany: return "ドイツ"
+        case .germanyBooks: return "ドイツ(書籍)"
+        case .poland: return "ポーランド"
+        case .sweden: return "スウェーデン"
+        case .britishAmerican: return "英国/米国"
         }
     }
 
-    func closingName(double: Bool) -> String {
-        switch (self, double) {
-        case (.culbute, true): return "GUILLEMET-APOSTROPHE DOUBLE CULBUTÉ (U+201C)"
-        case (.apostrophe, true): return "GUILLEMET-APOSTROPHE DOUBLE (U+201D)"
-        case (.culbute, false): return "GUILLEMET-APOSTROPHE CULBUTÉ (U+2018)"
-        case (.apostrophe, false): return "GUILLEMET-APOSTROPHE (U+2019)"
+    // 二重と一重の例(フランスは一重を使わない)
+    var example: String {
+        switch self {
+        case .france: return "« … »"
+        case .switzerland: return "«…»  ‹…›"
+        case .germany: return "\u{201E}…\u{201C}  \u{201A}…\u{2018}"
+        case .germanyBooks: return "»…«  ›…‹"
+        case .poland: return "\u{201E}…\u{201D}  \u{201A}…\u{2019}"
+        case .sweden: return "\u{201D}…\u{201D}  \u{2019}…\u{2019}"
+        case .britishAmerican: return "\u{201C}…\u{201D}  \u{2018}…\u{2019}"
         }
+    }
+
+    static func selection(rawValue: String) -> Set<QuotationStyleOption> {
+        Set(rawValue.split(separator: ",").compactMap { QuotationStyleOption(rawValue: String($0)) })
+    }
+
+    static func rawValue(for selection: Set<QuotationStyleOption>) -> String {
+        allCases.filter { selection.contains($0) }.map(\.rawValue).joined(separator: ",")
     }
 }
 

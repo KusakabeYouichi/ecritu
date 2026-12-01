@@ -38,7 +38,7 @@ enum SettingsCardKeys {
         "F.1": [SettingsKeys.numberThousandsSeparator, SettingsKeys.numberGroupFourDigits, SettingsKeys.numberDecimalSeparator,
                 SettingsKeys.numberUnitProductSeparator, SettingsKeys.numberLitreSymbol],
         "F.2": [SettingsKeys.degreeSymbol],
-        "F.3": [SettingsKeys.lowDoubleQuoteClosing, SettingsKeys.lowSingleQuoteClosing],
+        "F.3": [SettingsKeys.quotationStyles],
         "F.4": [SettingsKeys.calendarWeekStart, SettingsKeys.calendarWeekdayLanguage, SettingsKeys.calendarSundayColor,
                 SettingsKeys.calendarFridayColor, SettingsKeys.calendarSaturdayColor, SettingsKeys.dateFormatStyle],
         "V.4": [SettingsKeys.kanaFlickGuideDisplayMode, SettingsKeys.latinFlickGuideDisplayMode,

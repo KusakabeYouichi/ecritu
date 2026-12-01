@@ -266,7 +266,7 @@ extension ContentView {
         SettingsKeys.kanaPostModifierFlickDakutenEnabled, SettingsKeys.kanaYaBracketStyle,
         SettingsKeys.numberThousandsSeparator, SettingsKeys.numberGroupFourDigits, SettingsKeys.numberDecimalSeparator,
         SettingsKeys.numberUnitProductSeparator, SettingsKeys.numberLitreSymbol, SettingsKeys.degreeSymbol,
-        SettingsKeys.lowDoubleQuoteClosing, SettingsKeys.lowSingleQuoteClosing,
+        SettingsKeys.quotationStyles,
         SettingsKeys.calendarWeekStart, SettingsKeys.calendarWeekdayLanguage, SettingsKeys.calendarSundayColor,
         SettingsKeys.calendarSaturdayColor, SettingsKeys.calendarFridayColor, SettingsKeys.dateFormatStyle,
         SettingsKeys.latinLexiconFrenchEnabled, SettingsKeys.latinLexiconItalianEnabled,
@@ -334,8 +334,7 @@ extension ContentView {
         SettingsKeys.numberUnitProductSeparator: UnitProductSeparatorOption.middleDot.rawValue,
         SettingsKeys.numberLitreSymbol: LitreSymbolOption.small.rawValue,
         SettingsKeys.degreeSymbol: DegreeSymbolOption.composed.rawValue,
-        SettingsKeys.lowDoubleQuoteClosing: LowQuoteClosingOption.culbute.rawValue,
-        SettingsKeys.lowSingleQuoteClosing: LowQuoteClosingOption.culbute.rawValue,
+        SettingsKeys.quotationStyles: QuotationStyleOption.defaultRawValue,
         SettingsKeys.calendarWeekStart: CalendarWeekStartOption.monday.rawValue,
         SettingsKeys.calendarWeekdayLanguage: CalendarWeekdayLanguageOption.french.rawValue,
         SettingsKeys.calendarSundayColor: CalendarDayColorOption.dic156.rawValue,
@@ -426,8 +425,7 @@ extension ContentView {
         SettingsKeys.numberUnitProductSeparator: UnitProductSeparatorOption.dotOperator.rawValue,
         SettingsKeys.numberLitreSymbol: LitreSymbolOption.small.rawValue,
         SettingsKeys.degreeSymbol: DegreeSymbolOption.compat.rawValue,   // 保守的=℃(日本語環境の慣用)。標準は °C
-        SettingsKeys.lowDoubleQuoteClosing: LowQuoteClosingOption.culbute.rawValue,
-        SettingsKeys.lowSingleQuoteClosing: LowQuoteClosingOption.culbute.rawValue,
+        SettingsKeys.quotationStyles: QuotationStyleOption.defaultRawValue,
         SettingsKeys.calendarWeekStart: CalendarWeekStartOption.monday.rawValue,
         SettingsKeys.calendarWeekdayLanguage: CalendarWeekdayLanguageOption.french.rawValue,
         SettingsKeys.calendarSundayColor: CalendarDayColorOption.dic156.rawValue,
@@ -522,8 +520,7 @@ extension ContentView {
         SettingsKeys.numberUnitProductSeparator: UnitProductSeparatorOption.dotOperator.rawValue,
         SettingsKeys.numberLitreSymbol: LitreSymbolOption.small.rawValue,
         SettingsKeys.degreeSymbol: DegreeSymbolOption.compat.rawValue,   // 保守的=℃(日本語環境の慣用)。標準は °C
-        SettingsKeys.lowDoubleQuoteClosing: LowQuoteClosingOption.culbute.rawValue,
-        SettingsKeys.lowSingleQuoteClosing: LowQuoteClosingOption.culbute.rawValue,
+        SettingsKeys.quotationStyles: QuotationStyleOption.defaultRawValue,
         SettingsKeys.calendarWeekStart: CalendarWeekStartOption.monday.rawValue,
         SettingsKeys.calendarWeekdayLanguage: CalendarWeekdayLanguageOption.french.rawValue,
         SettingsKeys.calendarSundayColor: CalendarDayColorOption.dic156.rawValue,
@@ -1236,7 +1233,7 @@ enum SettingsJumpMenu {
         ("X.13", "数詞の表記 – chiffres"),
         ("C.1", "emojis & les émoticônes"), ("C.2", "iOSの連絡先の姓、名、会社名"), ("C.3", "iOSのユーザ辞書の単語"),
         ("C.4", "欧文サジェスチョンの言語"),
-        ("F.1", "format numérique"), ("F.2", "degré"), ("F.3", "guillemets-virgules"), ("F.4", "カレンダー"),
+        ("F.1", "format numérique"), ("F.2", "degré"), ("F.3", "guillemets"), ("F.4", "カレンダー"),
         ("R.1", "部首の画数の数え方")
     ]
 

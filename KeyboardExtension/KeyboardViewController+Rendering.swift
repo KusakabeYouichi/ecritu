@@ -21,7 +21,7 @@ extension KeyboardViewController {
         let reservesCandidateCompositionRow: Bool
         let basicSymbolOrderRawValue: String
         let temperatureUnitRawValue: String
-        let lowQuoteClosers: LowQuoteClosers
+        let quotationStyles: [QuotationStyle]
         let radicalStrokeCountStyleRawValue: String
         let spaceToastTrigger: Int
         let returnKeySystemImageName: String?
@@ -229,9 +229,8 @@ extension KeyboardViewController {
             fallback: "ascii"
         )
         let temperatureUnitRawValue = currentTemperatureUnit().rawValue
-        let lowQuoteClosers = LowQuoteClosers(
-            doubleRawValue: sharedDefaults?.string(forKey: LowQuoteClosers.doubleSharedDefaultsKey),
-            singleRawValue: sharedDefaults?.string(forKey: LowQuoteClosers.singleSharedDefaultsKey)
+        let quotationStyles = QuotationStyle.selection(
+            rawValue: sharedDefaults?.string(forKey: QuotationStyle.sharedDefaultsKey)
         )
         let radicalStrokeCountStyleRawValue = sharedStringValue(
             from: sharedDefaults,
@@ -381,7 +380,7 @@ extension KeyboardViewController {
             ),
             basicSymbolOrderRawValue: basicSymbolOrderRawValue,
             temperatureUnitRawValue: temperatureUnitRawValue,
-            lowQuoteClosers: lowQuoteClosers,
+            quotationStyles: quotationStyles,
             radicalStrokeCountStyleRawValue: radicalStrokeCountStyleRawValue,
             spaceToastTrigger: spaceToastTrigger,
             returnKeySystemImageName: returnKeySystemImageName,
@@ -534,7 +533,7 @@ extension KeyboardViewController {
             hasFullAccess: configuration.hasFullAccess,
             basicSymbolOrderRawValue: configuration.basicSymbolOrderRawValue,
             temperatureUnitRawValue: configuration.temperatureUnitRawValue,
-            lowQuoteClosers: configuration.lowQuoteClosers,
+            quotationStyles: configuration.quotationStyles,
             radicalStrokeCountStyleRawValue: configuration.radicalStrokeCountStyleRawValue,
             spaceToastTrigger: configuration.spaceToastTrigger,
             returnKeySystemImageName: configuration.returnKeySystemImageName,

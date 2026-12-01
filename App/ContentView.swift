@@ -6,7 +6,7 @@ import UIKit
 
 struct ContentView: View {
     static let sharedDefaults = UserDefaults(suiteName: SettingsKeys.appGroupID)
-    private static let editionUpdatedAtRaw: String = "20261201044447"
+    private static let editionUpdatedAtRaw: String = "20261201090925"
     static let diagnosticsTimestampFormatter: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -133,16 +133,10 @@ struct ContentView: View {
     private var degreeSymbolRawValue: String = DegreeSymbolOption.composed.rawValue
 
     @AppStorage(
-        SettingsKeys.lowDoubleQuoteClosing,
+        SettingsKeys.quotationStyles,
         store: Self.sharedDefaults
     )
-    private var lowDoubleQuoteClosingRawValue: String = LowQuoteClosingOption.culbute.rawValue
-
-    @AppStorage(
-        SettingsKeys.lowSingleQuoteClosing,
-        store: Self.sharedDefaults
-    )
-    private var lowSingleQuoteClosingRawValue: String = LowQuoteClosingOption.culbute.rawValue
+    private var quotationStylesRawValue: String = QuotationStyleOption.defaultRawValue
 
     @AppStorage(
         SettingsKeys.calendarWeekStart,
@@ -691,8 +685,7 @@ struct ContentView: View {
             numberUnitProductSeparatorRawValue,
             numberLitreSymbolRawValue,
             degreeSymbolRawValue,
-            lowDoubleQuoteClosingRawValue,
-            lowSingleQuoteClosingRawValue,
+            quotationStylesRawValue,
             calendarWeekStartRawValue,
             calendarWeekdayLanguageRawValue,
             calendarSundayColorRawValue,
@@ -885,8 +878,7 @@ struct ContentView: View {
         str(SettingsKeys.numberUnitProductSeparator, numberUnitProductSeparatorRawValue, "format numérique: 単位の積の記号")
         str(SettingsKeys.numberLitreSymbol, numberLitreSymbolRawValue, "format numérique: リットルの記号")
         str(SettingsKeys.degreeSymbol, degreeSymbolRawValue, "degré: 温度の度記号(composed=°C・°F / compat=℃・℉)")
-        str(SettingsKeys.lowDoubleQuoteClosing, lowDoubleQuoteClosingRawValue, "guillemets-virgules: „ の閉じ(culbute=“ / apostrophe=”)")
-        str(SettingsKeys.lowSingleQuoteClosing, lowSingleQuoteClosingRawValue, "guillemets-virgules: ‚ の閉じ(culbute=‘ / apostrophe=’)")
+        str(SettingsKeys.quotationStyles, quotationStylesRawValue, "guillemets: 出す地域(france/switzerland/germany/germanyBooks/poland/sweden/britishAmerican のカンマ区切り)")
         str(SettingsKeys.calendarWeekStart, calendarWeekStartRawValue, "カレンダー: 週開始")
         str(SettingsKeys.calendarWeekdayLanguage, calendarWeekdayLanguageRawValue, "カレンダー: 曜日表記")
         str(SettingsKeys.calendarSundayColor, calendarSundayColorRawValue, "カレンダー: 日曜列の色")
@@ -1374,10 +1366,7 @@ struct ContentView: View {
         DegreSettingsSection(degreeSymbol: rawValueSelection($degreeSymbolRawValue, default: .composed))
             .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("F.2"))
 
-        GuillemetsVirgulesSettingsSection(
-            doubleClosing: rawValueSelection($lowDoubleQuoteClosingRawValue, default: .culbute),
-            singleClosing: rawValueSelection($lowSingleQuoteClosingRawValue, default: .culbute)
-        )
+        GuillemetsSettingsSection(rawValue: $quotationStylesRawValue)
         .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("F.3"))
 
         CalendarSettingsGroupSection(

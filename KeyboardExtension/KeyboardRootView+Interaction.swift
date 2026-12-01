@@ -463,7 +463,7 @@ extension KeyboardRootView {
             latinLayoutMode: latinLayoutMode,
             numberLayoutMode: effectiveNumberLayoutMode,
             isShifted: latinShiftState != .off,
-            lowQuoteClosers: lowQuoteClosers
+            quotationStyles: quotationStyles
         )
     }
 
@@ -475,14 +475,14 @@ extension KeyboardRootView {
         latinLayoutMode: LatinLayoutMode,
         numberLayoutMode: NumberLayoutMode,
         isShifted: Bool,
-        lowQuoteClosers: LowQuoteClosers = LowQuoteClosers()
+        quotationStyles: [QuotationStyle] = QuotationStyle.defaultSelection
     ) -> [String] {
         switch inputMode {
         case .latin:
             let candidates = FlickKanaLayout.latinLongPressCandidates(for: center, layoutMode: latinLayoutMode)
             return isShifted ? candidates.map(uppercasedLongPressCandidate) : candidates
         case .number:
-            return numberLayoutMode == .clavier ? FlickKanaLayout.clavierLongPressCandidates(for: center, lowQuoteClosers: lowQuoteClosers) : []
+            return numberLayoutMode == .clavier ? FlickKanaLayout.clavierLongPressCandidates(for: center, quotationStyles: quotationStyles) : []
         case .kana, .emoji, .formattedNumber:
             return []
         }

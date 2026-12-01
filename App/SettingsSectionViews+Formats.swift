@@ -176,18 +176,25 @@ struct DegreSettingsSection: View {
     }
 }
 
-// guillemets-virgules: 下付きの引用符 „ ‚ と組む閉じ(3974、ユーザ指定)。記号モードの[括弧と引用符]の末尾と、
-// 数字入力の clavier の『"』『'』の長押しの候補に効く。二重と一重は別々に選ぶ
-struct GuillemetsVirgulesSettingsSection: View {
-    @Binding var doubleClosing: LowQuoteClosingOption
-    @Binding var singleClosing: LowQuoteClosingOption
+// guillemets: 欧文の引用符を地域ごとに選ぶ(3975、ユーザ指定)。記号モードの[括弧と引用符]に国名つきの行で並び、
+// 数字入力の clavier の『"』『'』の長押しの候補にも出る
+struct GuillemetsSettingsSection: View {
+    @Binding var rawValue: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            SettingsCardHeadline("F.3 guillemets-virgules")
+        VStack(alignment: .leading, spacing: 12) {
+            SettingsCardHeadline("F.3 guillemets")
 
-            closingPicker("GUILLEMET-VIRGULE DOUBLE INFÉRIEUR (U+201E)", selection: $doubleClosing, double: true)
-            closingPicker("GUILLEMET-VIRGULE INFÉRIEUR (U+201A)", selection: $singleClosing, double: false)
+            ForEach(QuotationStyleOption.allCases) { option in
+                Toggle(isOn: binding(for: option)) {
+                    HStack(spacing: 12) {
+                        Text(option.label)
+                        Spacer(minLength: 8)
+                        Text(option.example)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
 
             Text(Self.description)
                 .font(.footnote)
@@ -196,26 +203,27 @@ struct GuillemetsVirgulesSettingsSection: View {
         .settingsCardStyle()
     }
 
-    private func closingPicker(_ title: String, selection: Binding<LowQuoteClosingOption>, double: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title)
-                .font(.subheadline)
-            Picker(title, selection: selection) {
-                ForEach(LowQuoteClosingOption.allCases) { option in
-                    Text(option.pairExample(double: double)).tag(option)
+    private func binding(for option: QuotationStyleOption) -> Binding<Bool> {
+        Binding(
+            get: { QuotationStyleOption.selection(rawValue: rawValue).contains(option) },
+            set: { isOn in
+                var selection = QuotationStyleOption.selection(rawValue: rawValue)
+                if isOn {
+                    selection.insert(option)
+                } else {
+                    selection.remove(option)
                 }
+                rawValue = QuotationStyleOption.rawValue(for: selection)
             }
-            .pickerStyle(.segmented)
-            Text("閉じ: " + selection.wrappedValue.closingName(double: double))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
+        )
     }
 
-    private static let description = "下付きの開きの引用符 „ と ‚ は、閉じに使う字が言語によって 2 通りあります。"
-        + "„…“ ‚…‘(閉じが CULBUTÉ。ドイツ語、チェコ語など)と、„…” ‚…’(ポーランド語、ハンガリー語など)です。"
-        + "ここで選んだ閉じが、記号モードの[括弧と引用符]の末尾(区切り線の後ろ)と、数字入力の clavier 配列の『\"』『'』の長押しの候補に並びます。"
-        + "二重と一重は別々に選べます。現代的初期設定、戦略的初期設定、保守的初期設定のどれも „…“ ‚…‘ です。"
+    private static let description = "欧文の引用符は、国や地域によって使う字と組み合わせが違います。"
+        + "選んだ地域の引用符が、記号モードの[括弧と引用符]に国名つきで 1 地域 1 行で並び(二重の開き・閉じ、一重の開き・閉じの順)、"
+        + "数字入力の clavier 配列の『\"』『'』の長押しの候補にも出ます。同じ字が複数の地域に出ることがあります。"
+        + "フランスは一重の引用符を使わず、« と » の内側に細い空白を入れます。どれも選ばないと、記号モードには欧文の引用符が出ません"
+        + "(clavier の『'』の長押しのアポストロフィー ’ は残ります)。"
+        + "現代的初期設定、戦略的初期設定、保守的初期設定のどれも、英国/米国、フランス、スイス、ドイツです。"
 }
 
 struct FormatNumeriqueSettingsSection: View {

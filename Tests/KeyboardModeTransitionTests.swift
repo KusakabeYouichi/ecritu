@@ -476,13 +476,25 @@ final class KeyboardModeTransitionTests: XCTestCase {
             "-": ["-", "–", "—", "•"],
             "!": ["!", "¡"],
             "?": ["?", "¿"],
-            "'": ["'", "`", "‘", "’", "‚"],
-            "\"": ["\"", "«", "»", "„", "“"]
+            // 3975: 『"』『'』の後ろは設定 F.3 で選んだ地域の引用符(初期設定=フランス・スイス・ドイツ・英国/米国)を重ねずに
+            "'": ["'", "`", "‹", "›", "‚", "‘", "’"],
+            "\"": ["\"", "«", "»", "„", "“", "”"]
         ]
-        // 3974: 『"』の末尾は設定 F.3 の閉じ
-        let apostrophe = LowQuoteClosers(doubleRawValue: "apostrophe", singleRawValue: "apostrophe")
-        XCTAssertEqual(FlickKanaLayout.clavierLongPressCandidates(for: "\"", lowQuoteClosers: apostrophe), ["\"", "«", "»", "„", "”"])
-        XCTAssertEqual(FlickKanaLayout.clavierLongPressCandidates(for: "'", lowQuoteClosers: apostrophe), ["'", "`", "‘", "’", "‚"])
+        XCTAssertEqual(
+            FlickKanaLayout.clavierLongPressCandidates(for: "\"", quotationStyles: [.poland, .sweden]),
+            ["\"", "„", "”"]
+        )
+        XCTAssertEqual(
+            FlickKanaLayout.clavierLongPressCandidates(for: "'", quotationStyles: [.germanyBooks]),
+            ["'", "`", "›", "‹", "’"]
+        )
+        // どれも選ばないときも『'』のアポストロフィーは残る
+        XCTAssertEqual(FlickKanaLayout.clavierLongPressCandidates(for: "\"", quotationStyles: []), ["\""])
+        XCTAssertEqual(FlickKanaLayout.clavierLongPressCandidates(for: "'", quotationStyles: []), ["'", "`", "’"])
+        // 永続値: キーが無ければ初期設定、空文字はどれも選ばない、並びは選んだ順でなく地域の順、知らない値は捨てる
+        XCTAssertEqual(QuotationStyle.selection(rawValue: nil), [.france, .switzerland, .germany, .britishAmerican])
+        XCTAssertEqual(QuotationStyle.selection(rawValue: ""), [])
+        XCTAssertEqual(QuotationStyle.selection(rawValue: "sweden,unknown,france"), [.france, .sweden])
         for (key, candidates) in expected {
             XCTAssertEqual(FlickKanaLayout.clavierLongPressCandidates(for: key), candidates, key)
             XCTAssertEqual(candidates.first, key)
@@ -553,7 +565,7 @@ final class KeyboardModeTransitionTests: XCTestCase {
         XCTAssertEqual(candidates("$", .number), ["$", "€", "¥", "₽", "₩", "£"])
         XCTAssertEqual(candidates("-", .number), ["-", "–", "—", "•"])
         // シフト中の面の記号はそのまま(大文字にしない)
-        XCTAssertEqual(candidates("'", .number, shifted: true), ["'", "`", "‘", "’", "‚"])
+        XCTAssertEqual(candidates("'", .number, shifted: true), ["'", "`", "‹", "›", "‚", "‘", "’"])
         // calculette / téléphone(clavier を選んでいても横画面や数字専用欄ではこちらになる)では出さない
         XCTAssertEqual(candidates("$", .number, number: .calculette), [])
         XCTAssertEqual(candidates("-", .number, number: .telephone), [])
@@ -880,14 +892,26 @@ final class KeyboardModeTransitionTests: XCTestCase {
             XCTAssertFalse(symbols.contains("„") || symbols.contains("‚"), "下付きの引用符が基本記号にある order=\(order)")
             let brackets = KeyboardRootView.SymbolCategory.brackets.symbols(basicOrder: order, temperatureUnit: .celsius)
             XCTAssertTrue(brackets.contains("„") && brackets.contains("‚"), "下付きの引用符が括弧のカテゴリーに無い")
-            // 3974: 下付きの組は末尾に設定 F.3 の閉じで並び、閉じが 1 通りの括弧・引用符には混ざらない
-            XCTAssertEqual(Array(brackets.suffix(4)), ["„", "“", "‚", "‘"])
-            let polish = KeyboardRootView.SymbolCategory.brackets.symbols(
-                basicOrder: order, temperatureUnit: .celsius,
-                lowQuoteClosers: LowQuoteClosers(doubleRawValue: "apostrophe", singleRawValue: nil)
+            // 3975: 括弧の後ろに、設定 F.3 で選んだ地域の組(二重の開き・閉じ、一重の開き・閉じ)が地域の順に並ぶ。
+            // 欧文の引用符は括弧の表には入れない
+            let bracketOnly = KeyboardRootView.SymbolCategory.bracketSymbols
+            XCTAssertEqual(Array(brackets.prefix(bracketOnly.count)), bracketOnly)
+            XCTAssertEqual(
+                Array(brackets.dropFirst(bracketOnly.count)),
+                ["«", "»", "«", "»", "‹", "›", "„", "“", "‚", "‘", "“", "”", "‘", "’"]
             )
-            XCTAssertEqual(Array(polish.suffix(4)), ["„", "”", "‚", "‘"])
-            XCTAssertFalse(KeyboardRootView.SymbolCategory.bracketAndQuoteSymbols.contains("„") || KeyboardRootView.SymbolCategory.bracketAndQuoteSymbols.contains("‚"))
+            for quote in ["“", "”", "‘", "’", "«", "»", "‹", "›", "„", "‚"] {
+                XCTAssertFalse(bracketOnly.contains(quote), quote)
+            }
+            let polishSwedish = KeyboardRootView.SymbolCategory.brackets.symbols(
+                basicOrder: order, temperatureUnit: .celsius,
+                quotationStyles: [.poland, .sweden]
+            )
+            XCTAssertEqual(Array(polishSwedish.dropFirst(bracketOnly.count)), ["„", "”", "‚", "’", "”", "”", "’", "’"])
+            let none = KeyboardRootView.SymbolCategory.brackets.symbols(
+                basicOrder: order, temperatureUnit: .celsius, quotationStyles: []
+            )
+            XCTAssertEqual(none, bracketOnly)
             XCTAssertEqual(Array(symbols.suffix(fromClavier.count)), fromClavier, "clavier の記号が末尾でない order=\(order)")
             let punctuation = Array(symbols.dropFirst(common.count + shapes.count).dropLast(fromClavier.count))
             XCTAssertFalse(punctuation.isEmpty, "ASCII/JIS が空 order=\(order)")
