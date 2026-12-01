@@ -1,7 +1,8 @@
 import XCTest
 @testable import EcrituInput
 
-/// 入力中の確定の学習と、確定の直後の削除による取り消し(iPhone 版 3741 にそろえる)
+/// 入力中の確定の学習と、確定の直後の削除による取り消し(iPhone 版 3741 にそろえる)。
+/// ライヴ変換の表示をそのまま確定したときは学習しない(ユーザ指定 2026-12-01)。学習するのは候補の選択と F7 のカタカナ
 final class LearningTests: XCTestCase {
     private var fake: FakeConversion!
     private var session: InputSession!
@@ -18,47 +19,99 @@ final class LearningTests: XCTestCase {
         FakeConversion.Learned(reading: reading, candidate: candidate)
     }
 
-    // MARK: - 学習する経路
-
-    func testEnterLearnsReadingAndConversion() {
-        session.type("kanji")
-        XCTAssertEqual(session.handle(.enter).committed, "漢字")
-        XCTAssertEqual(fake.learned, [learned("かんじ", "漢字")])
+    /// かんじ を打って F7 でカタカナの表示にする(学習する確定の経路)
+    private func typeKanjiAsKatakana(_ romaji: String = "kanji") {
+        session.type(romaji)
+        session.press(.toKatakana)
     }
 
-    func testTabLearnsAndPassesTheKeyToTheHost() {
+    // MARK: - ライヴ変換の表示の確定は学習しない
+
+    func testEnterOnLiveDisplayCommitsWithoutLearning() {
+        session.type("kanji")
+        XCTAssertEqual(session.handle(.enter).committed, "漢字")
+        XCTAssertEqual(fake.learned, [])
+        let result = session.handle(.backspace)
+        XCTAssertFalse(result.handled)
+        XCTAssertEqual(fake.undoCount, 0)
+    }
+
+    func testTabOnLiveDisplayPassesTheKeyWithoutLearning() {
         session.type("kanji")
         let result = session.handle(.tab)
         XCTAssertEqual(result.committed, "漢字")
         XCTAssertFalse(result.handled)
-        XCTAssertEqual(fake.learned, [learned("かんじ", "漢字")])
+        XCTAssertEqual(fake.learned, [])
     }
 
-    func testDigitCommitsAndLearns() {
+    func testDigitAfterLiveDisplayCommitsWithoutLearning() {
         session.type("kanji")
         let result = session.handle(.character("1"))
         XCTAssertEqual(result.committed, "漢字")
         XCTAssertFalse(result.handled)
-        XCTAssertEqual(fake.learned, [learned("かんじ", "漢字")])
+        XCTAssertEqual(fake.learned, [])
     }
 
-    func testPunctuationCommitsAndLearns() {
+    func testPunctuationAfterLiveDisplayCommitsWithoutLearning() {
         session.type("kanji")
         XCTAssertEqual(session.handle(.character(".")).committed, "漢字。")
-        XCTAssertEqual(fake.learned, [learned("かんじ", "漢字")])
+        XCTAssertEqual(fake.learned, [])
     }
 
-    func testSymbolSpellingCommitsAndLearns() {
+    func testSymbolSpellingAfterLiveDisplayCommitsWithoutLearning() {
         session.type("kanjiz")
         XCTAssertEqual(session.handle(.character("l")).committed, "漢字\u{2192}")
-        XCTAssertEqual(fake.learned, [learned("かんじ", "漢字")])
+        XCTAssertEqual(fake.learned, [])
+    }
+
+    /// ⇧← で前を選んで確定したあと、残り(じ→字)を Enter で確定しても、残りの 1 字の読みは学習しない
+    func testRestAfterShrunkCommitIsNotLearned() {
+        session.type("kanji")
+        session.press(.left(shift: true))
+        XCTAssertEqual(session.handle(.enter).committed, "缶")
+        XCTAssertEqual(session.handle(.enter).committed, "字")
+        XCTAssertEqual(fake.learned, [learned("かん", "缶")])
+        // 残りの確定は学習していないので、直後の削除で 缶 の学習を取り消さない
+        session.press(.backspace)
+        XCTAssertEqual(fake.undoCount, 0)
+    }
+
+    /// 選択中に `,` を押すと 感じ、 を確定する。削除 1 回めは 、 を消すだけで、2 回めで 感じ の学習を取り消す
+    func testSelectionCommitWithPunctuationUndoesOnSecondBackspace() {
+        session.type("kanji")
+        session.press(.space)
+        XCTAssertEqual(session.handle(.character(",")).committed, "感じ、")
+        XCTAssertEqual(fake.learned, [learned("かんじ", "感じ")])
+        session.press(.backspace)
+        XCTAssertEqual(fake.undoCount, 0)
+        session.press(.backspace)
+        XCTAssertEqual(fake.undoCount, 1)
+    }
+
+    // MARK: - 学習する経路(候補の選択と F7 のカタカナ)
+
+    func testSelectionCommitLearns() {
+        session.type("kanji")
+        session.press(.space)
+        XCTAssertEqual(session.handle(.enter).committed, "感じ")
+        XCTAssertEqual(fake.learned, [learned("かんじ", "感じ")])
     }
 
     func testKatakanaDisplayLearnsKatakana() {
-        session.type("kanji")
-        session.press(.toKatakana)
+        typeKanjiAsKatakana()
         XCTAssertEqual(session.handle(.enter).committed, "カンジ")
         XCTAssertEqual(fake.learned, [learned("かんじ", "カンジ")])
+    }
+
+    // z の記号の綴りは対象外(z を打つとカタカナの表示が解けてライヴ変換に戻る)
+    func testKatakanaDisplayLearnsOnTabDigitAndPunctuation() {
+        let keys: [(KeyInput, String)] = [(.tab, "カンジ"), (.character("1"), "カンジ"), (.character("."), "カンジ。")]
+        for (key, committed) in keys {
+            let before = fake.learned.count
+            typeKanjiAsKatakana()
+            XCTAssertEqual(session.handle(key).committed, committed, "\(key)")
+            XCTAssertEqual(Array(fake.learned.dropFirst(before)), [learned("かんじ", "カンジ")], "\(key)")
+        }
     }
 
     func testHiraganaDisplayDoesNotLearn() {
@@ -66,15 +119,6 @@ final class LearningTests: XCTestCase {
         session.press(.toHiragana)
         XCTAssertEqual(session.handle(.enter).committed, "かんじ")
         XCTAssertEqual(fake.learned, [])
-    }
-
-    func testReadingLeftAsKanaIsNotLearned() {
-        fake.additionalRule = { reading in reading == "かんじ" ? ["かんじ", "漢字"] : nil }
-        session.type("kanji")
-        XCTAssertEqual(session.handle(.enter).committed, "かんじ")
-        XCTAssertEqual(fake.learned, [])
-        session.press(.backspace)
-        XCTAssertEqual(fake.undoCount, 0)
     }
 
     func testAutoCommitOfLongReadingDoesNotLearn() {
@@ -88,13 +132,13 @@ final class LearningTests: XCTestCase {
     }
 
     func testCommitAllDoesNotLearn() {
-        session.type("kanji")
-        XCTAssertEqual(session.commitAll().committed, "漢字")
+        typeKanjiAsKatakana()
+        XCTAssertEqual(session.commitAll().committed, "カンジ")
         XCTAssertEqual(fake.learned, [])
     }
 
     func testSwitchToLatinDoesNotLearn() {
-        session.type("kanji")
+        typeKanjiAsKatakana()
         _ = session.handle(.switchToLatin)
         XCTAssertEqual(fake.learned, [])
     }
@@ -102,7 +146,7 @@ final class LearningTests: XCTestCase {
     // MARK: - 取り消し
 
     func testBackspaceRightAfterEnterUndoesLearning() {
-        session.type("kanji")
+        typeKanjiAsKatakana()
         session.press(.enter)
         let result = session.handle(.backspace)
         XCTAssertFalse(result.handled)
@@ -110,7 +154,7 @@ final class LearningTests: XCTestCase {
     }
 
     func testBackspaceAfterPunctuationUndoesOnlyOnSecondPress() {
-        session.type("kanji")
+        typeKanjiAsKatakana()
         session.press(.character("."))
         session.press(.backspace)
         XCTAssertEqual(fake.undoCount, 0)
@@ -119,7 +163,7 @@ final class LearningTests: XCTestCase {
     }
 
     func testBackspaceAfterDigitUndoesOnlyOnSecondPress() {
-        session.type("kanji")
+        typeKanjiAsKatakana()
         session.press(.character("1"))
         session.press(.backspace)
         XCTAssertEqual(fake.undoCount, 0)
@@ -128,7 +172,7 @@ final class LearningTests: XCTestCase {
     }
 
     func testBackspaceExactlyAtTheWindowEdgeUndoes() {
-        session.type("kanji")
+        typeKanjiAsKatakana()
         session.press(.enter)
         clock = clock.addingTimeInterval(15)
         session.press(.backspace)
@@ -136,10 +180,10 @@ final class LearningTests: XCTestCase {
     }
 
     func testBackspaceAfterPendingConsonantCommitUndoesOnlyOnSecondPress() {
-        session.type("kanjik")
+        typeKanjiAsKatakana("kanjik")
         let result = session.handle(.enter)
-        XCTAssertEqual(result.committed, "漢字k")
-        XCTAssertEqual(fake.learned, [learned("かんじ", "漢字")])
+        XCTAssertEqual(result.committed, "カンジk")
+        XCTAssertEqual(fake.learned, [learned("かんじ", "カンジ")])
         session.press(.backspace)
         XCTAssertEqual(fake.undoCount, 0)
         session.press(.backspace)
@@ -147,7 +191,7 @@ final class LearningTests: XCTestCase {
     }
 
     func testBackspaceAfterTabUndoesOnlyOnSecondPress() {
-        session.type("kanji")
+        typeKanjiAsKatakana()
         session.press(.tab)
         session.press(.backspace)
         XCTAssertEqual(fake.undoCount, 0)
@@ -155,19 +199,8 @@ final class LearningTests: XCTestCase {
         XCTAssertEqual(fake.undoCount, 1)
     }
 
-    /// 確定する文字列は、学習(変換の結果を変える)より前の表示と同じ
-    func testCommittedTextIsTheOneShownBeforeLearning() {
-        let shown = session.type("kanji").markedString
-        XCTAssertEqual(shown, "漢字")
-        fake.additionalRule = { [unowned self] reading in
-            reading == "かんじ" && !self.fake.learned.isEmpty ? ["幹事"] : nil
-        }
-        XCTAssertEqual(session.handle(.enter).committed, "漢字")
-        XCTAssertEqual(fake.learned, [learned("かんじ", "漢字")])
-    }
-
     func testBackspaceAfterTheWindowDoesNotUndo() {
-        session.type("kanji")
+        typeKanjiAsKatakana()
         session.press(.enter)
         clock = clock.addingTimeInterval(16)
         session.press(.backspace)
@@ -175,7 +208,7 @@ final class LearningTests: XCTestCase {
     }
 
     func testBackspaceWithinTheWindowUndoes() {
-        session.type("kanji")
+        typeKanjiAsKatakana()
         session.press(.enter)
         clock = clock.addingTimeInterval(14)
         session.press(.backspace)
@@ -183,7 +216,7 @@ final class LearningTests: XCTestCase {
     }
 
     func testTypingAnotherCharacterForgetsTheCommit() {
-        session.type("kanji")
+        typeKanjiAsKatakana()
         session.press(.enter)
         session.press(.character("1"))
         session.press(.backspace)
@@ -191,7 +224,7 @@ final class LearningTests: XCTestCase {
     }
 
     func testCommitAllForgetsTheCommit() {
-        session.type("kanji")
+        typeKanjiAsKatakana()
         session.press(.enter)
         _ = session.commitAll()
         session.press(.backspace)
@@ -199,7 +232,7 @@ final class LearningTests: XCTestCase {
     }
 
     func testContextLostForgetsTheCommit() {
-        session.type("kanji")
+        typeKanjiAsKatakana()
         session.press(.enter)
         session.contextLost()
         session.press(.backspace)
@@ -222,7 +255,7 @@ final class LearningTests: XCTestCase {
     }
 
     func testSecondBackspaceAfterUndoDoesNotUndoAgain() {
-        session.type("kanji")
+        typeKanjiAsKatakana()
         session.press(.enter)
         session.press(.backspace)
         session.press(.backspace)

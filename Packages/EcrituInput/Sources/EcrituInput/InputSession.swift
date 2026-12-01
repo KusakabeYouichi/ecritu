@@ -456,22 +456,15 @@ public final class InputSession {
         }
     }
 
-    /// 入力中の表示を確定する前に、読みとその表示(変換、またはカタカナ)を学習する。
-    /// ひらがなにした確定・変換できない読み・読みと同じ表示(かなのまま)は学習しない。確定できない子音の残りは含めない
-    /// 学習の中身(読みと語)を、確定の前に求める。学習は変換の覚え書きを捨てるので、learn は確定した後に行なう
+    /// 入力中の表示を確定するときの学習の中身(読みと語)。F7 でカタカナにした表示だけを学習する。確定できない子音の残りは含めない。
+    /// ライヴ変換の表示(エンジンの 1 位)をそのまま確定したときは学習しない。並びは変わらず、気づかなかった誤変換(の→乃 など)や
+    /// 文まるごと・区切りの残りの 1 字の読みを溜めて、連文節を乗っ取るだけだから(ユーザ指定 2026-12-01)。ひらがなの表示も学習しない。
+    /// 学習は変換の覚え書きを捨てるので、learn は確定した後に行なう
     private func displayedLearning() -> (reading: String, word: String)? {
+        guard displayOverride == .katakana else { return nil }
         let reading = composer.text
-        let word: String
-        switch displayOverride {
-        case .none:
-            guard composer.isConvertible else { return nil }
-            word = bestCandidate(reading: reading, precedingText: precedingText)
-        case .katakana:
-            guard !reading.isEmpty else { return nil }
-            word = katakana(from: reading)
-        case .hiragana:
-            return nil
-        }
+        guard !reading.isEmpty else { return nil }
+        let word = katakana(from: reading)
         return word == reading ? nil : (reading, word)
     }
 
@@ -491,7 +484,7 @@ public final class InputSession {
         precedingText = ""
     }
 
-    /// 入力中の表示中の文字列(に suffix を続けたもの)を確定して空に戻し、確定した後で学習する。
+    /// 入力中の表示中の文字列(に suffix を続けたもの)を確定して空に戻し、カタカナの表示なら確定した後で学習する。
     /// 確定する文字列と学習の中身は、学習(変換の覚え書きを捨てる)より先に取る
     private func commitDisplayed(appending suffix: String = "") {
         let learning = displayedLearning()
@@ -505,7 +498,7 @@ public final class InputSession {
         }
     }
 
-    /// 記号の綴り(zh など)が完成していたら、表示中の文字列に続けてその記号を確定する(対応のある記号と同じ扱い。表示中の文字列は学習する)
+    /// 記号の綴り(zh など)が完成していたら、表示中の文字列に続けてその記号を確定する(対応のある記号と同じ扱い。表示中の文字列はカタカナの表示のときだけ学習する)
     @discardableResult
     private func commitEmittedSymbolIfAny() -> Bool {
         guard let symbol = composer.takeEmittedSymbol() else { return false }
