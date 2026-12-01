@@ -203,7 +203,7 @@ struct GuillemetsSettingsSection: View {
                             .font(.subheadline)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
-                        Text(option.doubleExample)
+                        exampleText(option.doubleExample, narrowSpaces: option == .france)
                         Text(option.singleExample)
                         Text(option.innerExample)
                         Toggle(option.label, isOn: binding(for: option))
@@ -213,11 +213,29 @@ struct GuillemetsSettingsSection: View {
                 }
             }
 
+            (Text(Self.narrowSpaceSign).foregroundStyle(.tint) + Text(" は細い空白(U+202F)が入る位置です。"))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+
             Text(Self.description)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
         .settingsCardStyle()
+    }
+
+    // フランスの « » は内側に細い空白が入ることを、表の中で ␣(U+2423)を色付きで挟んで見せる(3978、ユーザ指摘)
+    private static let narrowSpaceSign = "\u{2423}"
+
+    private func exampleText(_ example: String, narrowSpaces: Bool) -> Text {
+        guard narrowSpaces, example.count >= 3 else {
+            return Text(example)
+        }
+        let open = String(example.prefix(1))
+        let middle = String(example.dropFirst().dropLast())
+        let close = String(example.suffix(1))
+        let sign = Text(Self.narrowSpaceSign).foregroundStyle(.tint)
+        return Text(open) + sign + Text(middle) + sign + Text(close)
     }
 
     private func binding(for option: QuotationStyleOption) -> Binding<Bool> {
