@@ -34618,6 +34618,20 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3988(ユーザ指定): ひるめしご が 怯め死後、かせんでない が 貸せんでない、てがかりが が 手がかりが(てがかり 単独は 手掛かり)だった
+    func testHirumeshigoKasendenaiTegakari3988() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("ひるめしご", "昼飯後"), ("かせんでない", "下線出ない"), ("てがかり", "手掛かり"),
+                                    ("てがかりが", "手掛かりが"), ("てがかりをさがす", "手掛かりを探す"), ("かせん", "下線"),
+                                    // 調べていて見つけた: かせんでないか(貸せんでないか)、ゆうはんご(雄藩後)、かせんしき(下線式。河川敷 が辞書に無かった)
+                                    ("かせんでないか", "下線出ないか"), ("ゆうはんご", "夕飯後"), ("かせんしき", "河川敷"),
+                                    ("かせんがでない", "下線が出ない"), ("かせんをひく", "下線を引く")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
     // 3982(ユーザ報告): X.12 で 序数の め を選んでいて、4+かいめ は 回め が先頭なのに、4+かいめに は 回目に・回目に(同じ形が 2 つ)だった
     func testOrdinalMeWithParticleAfterDigit3982() throws {
         try prepareRealLMDictionary()

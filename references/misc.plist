@@ -554,6 +554,7 @@
 	<dict><key>phrase</key><string>七転び八起き</string><key>shortcut</key><string>ななころびやおき</string></dict>	<!-- 七転び八起き: 辞書に句として無く、八起き(やおき)という語も無いので 七頃+ビヤ+沖 だった(ユーザ報告 3952) -->
 	<dict><key>phrase</key><string>消火器</string><key>shortcut</key><string>しょうかき</string></dict>	<!-- 消火器: 辞書の 1 位だが、しょうかきをつかう が 消化+気+を遣う に割れていた(ユーザ指定 3962 で見つけた) -->
 	<dict><key>phrase</key><string>消火栓</string><key>shortcut</key><string>しょうかせん</string></dict>	<!-- 消火栓: 辞書に無く、しょうかせん が 小河川 だった(3962 で見つけた) -->
+	<dict><key>phrase</key><string>河川敷</string><key>shortcut</key><string>かせんしき</string></dict>	<!-- 河川敷: 辞書に無く、かせんしき が 下線式 だった(3988 で見つけた) -->
 	<dict><key>phrase</key><string>冗談抜き</string><key>shortcut</key><string>じょうだんぬき</string></dict>	<!-- 冗談抜き: 辞書に 1 語として無く、上段(6163)が 冗談(6236)より安くて じょうだんぬきで が 上段抜きで だった(ユーザ指定 3957) -->
 	<dict><key>phrase</key><string>大還暦</string><key>shortcut</key><string>だいかんれき</string><key>pos</key><string>名詞</string></dict>	<!-- 大還暦: 辞書に無く、だいかんれき が 第還暦 だった(還暦 は出る。ユーザ指定 3963) -->
 	<dict><key>phrase</key><string>古希</string><key>shortcut</key><string>こき</string><key>pos</key><string>名詞</string></dict>	<!-- 古希: 連文節の語の記録が薄く(8139)、こきをむかえる が こ気を迎える だった(3963 で見つけた) -->
@@ -1162,6 +1163,7 @@
 	        <dict><key>phrase</key><string>サイドブレイキ</string><key>shortcut</key><string>さいどぶれいき</string><key>pos</key><string>名詞</string></dict>	<!-- サイド+ブレイキ の合成は 再度ブレイキ が先頭だった(ユーザ指定 3778) -->
 	        <dict><key>phrase</key><string>ブレイキ</string><key>shortcut</key><string>ぶれいき</string><key>pos</key><string>名詞</string></dict>	<!-- ブレーキ の -エイ- 表記(グラデイション/アップデイト と同じ書き方)。部励起/部冷気 だった(ユーザ指定 3778) -->
 	        <dict><key>phrase</key><string>レギュレイション</string><key>shortcut</key><string>れぎゅれいしょん</string><key>pos</key><string>名詞</string></dict>
+	        <dict><key>phrase</key><string>ローテイション</string><key>shortcut</key><string>ろーていしょん</string><key>pos</key><string>サ変名詞</string></dict>
 	<!-- 子音vの別表記 -->
 	        <dict><key>phrase</key><string>コンヴィニ</string><key>shortcut</key><string>こんゔぃに</string></dict>
 	        <dict><key>phrase</key><string>インヴォイス</string><key>shortcut</key><string>いんゔぉいす</string></dict>
