@@ -34576,6 +34576,54 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3982(ユーザ報告・ユーザ指定): いいおっと に いい夫 が無い(っと のオノマトペ扱いで全かな)、にじゅっさい/にじっさい/じゅっさい に 歳 が無い、
+    // いちいをとる に 1位 が無い、きくように が 聴く/利く 先頭。にじゅうさい は使わない読みなので作らない
+    func testIiOttoAgeIchiiKikuyouni3982() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("いいおっと", "いい夫"), ("おっと", "夫"), ("ぱしゃっと", "ぱしゃっと"), ("でりぞっとでした", "でリゾットでした"),
+                                    ("にじゅっさい", "20歳"), ("にじっさい", "20歳"), ("じゅっさい", "10歳"), ("さんじゅっさい", "30歳"),
+                                    ("にじゅっさいになった", "20歳になった"), ("いっさい", "一切"), ("じっさい", "実際"), ("じっさいに", "実際に"),
+                                    ("いちいをとる", "1位をとる"), ("いちいになった", "1位になった"), ("いちいちうるさい", "いちいちうるさい"),
+                                    ("いちいんとして", "一員として"), ("きく", "聞く"), ("くすりがきくように", "薬が効くように")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+        XCTAssertEqual(Array(leadingCandidates3879("きくように").prefix(4)), ["聞くように", "効くように", "利くように", "聴くように"])
+        XCTAssertTrue(leadingCandidates3879("いちいをとる").contains("1位を取る"), "\(leadingCandidates3879("いちいをとる"))")
+    }
+
+    // 3982(ユーザ報告): X.12 で 序数の め を選んでいて、4+かいめ は 回め が先頭なのに、4+かいめに は 回目に・回目に(同じ形が 2 つ)だった
+    func testOrdinalMeWithParticleAfterDigit3982() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let saved = converter.withStateLock { converter.ordinalMeKanjiPreferred }
+        defer {
+            converter.withStateLock { converter.ordinalMeKanjiPreferred = saved }
+            converter.invalidateCandidateCache()
+        }
+        for (kanjiPreferred, cases) in [(false, [("かいめ", "回め"), ("かいめに", "回めに"), ("まいめを", "枚めを")]),
+                                         (true, [("かいめ", "回目"), ("かいめに", "回目に"), ("まいめを", "枚目を")])] {
+            converter.withStateLock { converter.ordinalMeKanjiPreferred = kanjiPreferred }
+            for (reading, expected) in cases {
+                converter.invalidateCandidateCache()
+                let single = converter.candidates(for: reading, limit: 12, systemCandidateMode: .surface)
+                let boosted = KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                    single, reading: reading, precedingCharacter: "4",
+                    suppressedCandidates: converter.store.suppressedCandidatesByReading()[reading] ?? [],
+                    ordinalMeKanaFirst: !kanjiPreferred,
+                    tailConversion: { self.converter.counterTailConversion($0) },
+                    isCommonWord: { self.converter.isCommonWordForCounterBlock($0) })
+                XCTAssertEqual(boosted.first, expected, "4+\(reading) kanji=\(kanjiPreferred): \(boosted.prefix(5))")
+                XCTAssertEqual(Set(boosted).count, boosted.count, "4+\(reading): 同じ候補が重なっている \(boosted.prefix(6))")
+            }
+        }
+        // 序数でない 目 は変えない
+        converter.withStateLock { converter.ordinalMeKanjiPreferred = false }
+        converter.invalidateCandidateCache()
+        XCTAssertEqual(leadingCandidates3879("ひとめに").first, "人目に")
+    }
+
     // 3967(3964 で見つけた): こない が 庫内、みない が 南井(人名)の先頭だった(辞書の 1 位)。seed で並べる。こないだ は変えない
     func testKonaiMinaiOrder3967() throws {
         try prepareRealLMDictionary()

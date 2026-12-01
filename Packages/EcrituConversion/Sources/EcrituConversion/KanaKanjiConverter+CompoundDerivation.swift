@@ -434,6 +434,13 @@ extension KanaKanjiConverter {
                     }
                 }
             }
+            // じゅっさい/にじゅっさい の 歳(sokuonTensAgeValue。3982)
+            if ordinalPrefix.isEmpty, let value = Self.sokuonTensAgeValue(body) {
+                let text = "\(Self.kanjiNumeralString(value))歳"
+                if seen.insert(text).inserted {
+                    results.append(text)
+                }
+            }
         }
         return results
     }
@@ -660,8 +667,25 @@ extension KanaKanjiConverter {
                     emit("\(ordinalPrefix)\(value)\(surface)")
                 }
             }
+            if ordinalPrefix.isEmpty, let value = Self.sokuonTensAgeValue(body) {
+                emit("\(value)歳")
+            }
         }
         return results
+    }
+
+    // 年齢の 歳 は、かなの数詞のうち じゅっ/じっ で終わるもの(じゅっさい/にじゅっさい/にじっさい)の後ろでだけ作る(3982、ユーザ指定)。
+    // さい は数字文脈限定の表にある短い助数詞(かなの数詞に付けると さんさい→3歳 が 三菜/山菜 を押しのける)。にじゅうさい は使わない読み
+    // (ユーザ指定)なので作らない。いっさい(一切)/はっさい は じゅっ/じっ で終わらないので触らない
+    static func sokuonTensAgeValue(_ body: String) -> Int? {
+        guard body.hasSuffix("さい") else {
+            return nil
+        }
+        let numberReading = String(body.dropLast(2))
+        guard numberReading.hasSuffix("じゅっ") || numberReading.hasSuffix("じっ") else {
+            return nil
+        }
+        return japaneseNumberReadingValue(numberReading)
     }
 
     // 直前確定が数字(半角0-9/全角０-９)のとき、現在の読みが助数詞そのものなら、その助数詞表層を
@@ -1239,6 +1263,28 @@ extension KanaKanjiConverter {
         // 語が常用か(語 LM の値段が低いか)。読み全体の本来の語より 助数詞+かな の合成を前に出さない判定に使う(3807)
         isCommonWord: ((String) -> Bool)? = nil
     ) -> [String] {
+        let boosted = digitContextCounterBoostedCandidatesBody(
+            candidates, reading: reading, precedingCharacter: precedingCharacter, suppressedCandidates: suppressedCandidates,
+            ordinalMeKanaFirst: ordinalMeKanaFirst, tailConversion: tailConversion, isCommonWord: isCommonWord
+        )
+        // X.12 が『ひらがなが先』のとき、数字の直後の 助数詞+目+かな(4+かいめに の 回目に)も め の形を先に(3982、ユーザ報告)。
+        // 読みが め で終わる形(回目/回め)は単文節の段で並んでいるので、め を含みそれで終わらない読みだけ
+        guard ordinalMeKanaFirst, let precedingCharacter, isCounterBoostDigit(precedingCharacter),
+            reading.contains("め"), !reading.hasSuffix("め") else {
+            return boosted
+        }
+        return applyOrdinalMeKanaFirst(to: boosted, digitPrefixed: true)
+    }
+
+    private static func digitContextCounterBoostedCandidatesBody(
+        _ candidates: [String],
+        reading: String,
+        precedingCharacter: Character?,
+        suppressedCandidates: Set<String>,
+        ordinalMeKanaFirst: Bool,
+        tailConversion: ((String) -> String?)?,
+        isCommonWord: ((String) -> Bool)?
+    ) -> [String] {
         guard let precedingCharacter,
             isCounterBoostDigit(precedingCharacter) else {
             return candidates
@@ -1582,7 +1628,51 @@ extension KanaKanjiConverter {
     //   欠けている側は補生成する(番目⇄番め。同 通則4 は『目』)。
     // 供給源(辞書/フォールバック/活用)を問わず最終列で整えるので、辞書側の並び
     // (薄目 rank0<薄め rank1 等)にも一様に効く。
+    // 序数+め のあとに助詞などのかなが付く読み(かいめに/まいめを)。め で終わらないので下の整列が効かず、X.12 で め を選んでいても
+    // 回目に が先頭で、同じ 回目に が 2 つ並んでいた(ユーザ報告 3982)。助数詞の字+目+かな の候補を、め の形と組にして X.12 の順に並べ、
+    // 重なりを除く
+    func orderedOrdinalMeWithKanaTail(reading: String, candidates: [String]) -> [String] {
+        guard let meIndex = reading.lastIndex(of: "め"), meIndex != reading.startIndex else {
+            return candidates
+        }
+        let tail = reading[reading.index(after: meIndex)...]
+        guard (1...3).contains(tail.count), tail.allSatisfy({ ("ぁ"..."ゖ").contains($0) }) else {
+            return candidates
+        }
+        let kanjiPreferred = ordinalMeKanjiPreferred
+        // 数の直後の助数詞だけ(人目に/節目に は序数でない)。候補が助数詞から始まるのは、め の前の読みが助数詞そのもの
+        // (数字を先に確定して かいめに と打った)ときだけ
+        let stemIsCounter = Self.numericCounterSuffixCandidatesByReading[String(reading[..<meIndex])] != nil
+        let numeralCharacters: Set<Character> = Set("0123456789一二三四五六七八九十百千何数")
+        var result: [String] = []
+        var seen = Set<String>()
+        for candidate in candidates {
+            var pair: [String] = [candidate]
+            let characters = Array(candidate)
+            let tailCount = tail.count
+            if characters.count >= tailCount + 2, String(characters.suffix(tailCount)) == tail {
+                let markIndex = characters.count - tailCount - 1
+                let mark = characters[markIndex]
+                let afterNumber = markIndex >= 2 ? numeralCharacters.contains(characters[markIndex - 2]) : stemIsCounter
+                if (mark == "目" || mark == "め"), afterNumber, Self.ordinalMeStemTailCharacters.contains(characters[markIndex - 1]) {
+                    var kanjiForm = characters
+                    kanjiForm[markIndex] = "目"
+                    var meForm = characters
+                    meForm[markIndex] = "め"
+                    pair = kanjiPreferred ? [String(kanjiForm), String(meForm)] : [String(meForm), String(kanjiForm)]
+                }
+            }
+            for form in pair where seen.insert(form).inserted {
+                result.append(form)
+            }
+        }
+        return result
+    }
+
     public func applyMeSuffixPreferences(reading: String, to candidates: [String]) -> [String] {
+        if !reading.hasSuffix("め") {
+            return orderedOrdinalMeWithKanaTail(reading: reading, candidates: candidates)
+        }
         // 候補が空でも助数詞+め(ぱくめ→泊目)は補生成する(辞書語が無い読みで 泊め/泊目 が出なかった。3562)
         guard reading.count >= 2, reading.hasSuffix("め"),
             !candidates.isEmpty || Self.numericCounterSuffixCandidatesByReading[String(reading.dropLast())] != nil else {
