@@ -130,6 +130,43 @@ final class ConversionServiceTests: XCTestCase {
         XCTAssertEqual(candidates("かんじ").first, before)
     }
 
+    /// 学習の書き出し(2 秒遅れ)を待つ
+    private func waitForLearningPersist() {
+        let waited = expectation(description: "learning persist")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { waited.fulfill() }
+        wait(for: [waited], timeout: 5)
+    }
+
+    private func storedLearning() -> [Any?] {
+        let defaults = UserDefaults(suiteName: suiteName)
+        return [defaults?.object(forKey: "kanaKanjiLearningScores"), defaults?.object(forKey: "kanaKanjiLearnedVocabulary")]
+    }
+
+    // 入力メニューの [学習をリセット…]: 保存済みの学習を消し、別のプロセス(新しい service)で開き直しても戻らない
+    func testResetLearningRemovesSavedLearning() {
+        let before = candidates("かんじ").first
+        service.learn(reading: "かんじ", candidate: "幹事")
+        waitForLearningPersist()
+        XCTAssertTrue(storedLearning().allSatisfy { $0 != nil }, "前提: 学習が保存されている")
+        service.resetLearningAndCaches()
+        XCTAssertEqual(candidates("かんじ").first, before)
+        XCTAssertTrue(storedLearning().allSatisfy { $0 == nil })
+        let reopened = ConversionService(appGroupID: suiteName, containerDirectory: containerDirectory)
+        XCTAssertEqual(reopened.candidates(reading: "かんじ", precedingText: "").first, before)
+    }
+
+    // 書き出しを待っている学習も、リセットの後に書き戻らない(iOS 2968 と同じ落とし穴)。取り消しも効かない
+    func testResetLearningDiscardsUnsavedLearningAndUndo() {
+        let before = candidates("かんじ").first
+        service.learn(reading: "かんじ", candidate: "幹事")
+        service.resetLearningAndCaches()
+        service.undoLastLearning()
+        XCTAssertEqual(candidates("かんじ").first, before)
+        waitForLearningPersist()
+        XCTAssertTrue(storedLearning().allSatisfy { $0 == nil })
+        XCTAssertEqual(candidates("かんじ").first, before)
+    }
+
     // C14
     func testHontoDoesNotLeadWithHontouButKeepsIt() {
         let list = candidates("ほんと")

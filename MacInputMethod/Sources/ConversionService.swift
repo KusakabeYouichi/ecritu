@@ -129,6 +129,28 @@ final class ConversionService: ConversionProviding {
         memoLock.unlock()
     }
 
+    /// 学習のリセットと変換のキャッシュの破棄(入力メニューの [学習をリセット…])。
+    /// iOS の resetKanaKanjiLearning + applyLearningReset と同じく、保存した学習を消し、メモリ上の学習は書き出さずに捨てる
+    /// (書き出すと、消した学習が戻る。2968)。変換の設定・追加語彙は残す
+    func resetLearningAndCaches() {
+        converterLock.lock()
+        defer { converterLock.unlock() }
+        if let defaults {
+            defaults.removeObject(forKey: Self.learningScoresKey)
+            defaults.removeObject(forKey: Self.learnedVocabularyKey)
+        }
+        converter.applyLearningReset()
+        converter.clearAllCaches()
+        lastLearningSnapshot = nil
+        memoLock.lock()
+        memo.removeAll()
+        memoLock.unlock()
+    }
+
+    /// 学習の置き場のキー(エンジンの KanaKanjiStore と同じ名前。iOS の SettingsKeys と同じ)
+    static let learningScoresKey = "kanaKanjiLearningScores"
+    static let learnedVocabularyKey = "kanaKanjiLearnedVocabulary"
+
     private func memorized(_ key: MemoKey) -> [String]? {
         memoLock.lock()
         defer { memoLock.unlock() }

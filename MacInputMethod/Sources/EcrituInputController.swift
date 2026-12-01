@@ -94,7 +94,27 @@ final class EcrituInputController: IMKInputController {
         let menu = NSMenu()
         menu.addItem(NSMenuItem(title: "記号…", action: #selector(showSymbolPalette(_:)), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "設定…", action: #selector(showPreferences(_:)), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "学習をリセット…", action: #selector(resetLearning(_:)), keyEquivalent: ""))
         return menu
+    }
+
+    /// 入力メニューの [学習をリセット…]。確かめてから、学習を消して変換のキャッシュを捨てる。変換の設定は残す
+    @objc private func resetLearning(_ sender: Any!) {
+        if let client = client() {
+            apply(session.commitAll(), to: client)
+        }
+        let alert = NSAlert()
+        alert.messageText = "学習をリセットしますか?"
+        alert.informativeText = "学習した変換をすべて消し、変換のキャッシュも捨てます。変換の設定はそのまま残ります。消した学習は元に戻せません。"
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "リセット")
+        alert.addButton(withTitle: "キャンセル")
+        alert.buttons.first?.hasDestructiveAction = true
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else {
+            return
+        }
+        conversionService.resetLearningAndCaches()
     }
 
     /// 入力メニューの [記号…]
