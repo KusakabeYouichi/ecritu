@@ -331,11 +331,17 @@ private struct RawTouchDownKeyModifier: ViewModifier {
     var topReach: CGFloat = RawTouchDownReach.neighborSide
     let handler: (RawTouchLongPress.Event) -> Void
     @State private var frameInGlobal: CGRect = .zero
+    // 最初に登録したときに見えていた個体(3993)。以後の登録・外す・合図の受け取りはこの個体の分だけ。外側の nil は未登録
+    @State private var owner: ObjectIdentifier?? = nil
 
     private func register(keyID: String, frame: CGRect) {
         // 枠はウインドウの座標。面の端までの残りは、面のウインドウの中の位置から求める(3945。面がウインドウの左端に
         // 無い配置でも狂わない)
         let surfaceFrame = RawTouchLongPress.surfaceView.map { $0.convert($0.bounds, to: nil) } ?? .zero
+        let owner = self.owner ?? RawTouchLongPress.activeOwner
+        if self.owner == nil {
+            self.owner = .some(owner)
+        }
         RawTouchLongPress.register(
             keyID: keyID,
             frame: frame,
@@ -344,7 +350,8 @@ private struct RawTouchDownKeyModifier: ViewModifier {
                 frame: frame.offsetBy(dx: -surfaceFrame.minX, dy: 0),
                 topReach: topReach,
                 surfaceWidth: surfaceFrame.width
-            )
+            ),
+            owner: .some(owner)
         )
     }
 
@@ -362,12 +369,20 @@ private struct RawTouchDownKeyModifier: ViewModifier {
                     register(keyID: keyID, frame: frameInGlobal)
                 }
                 .onReceive(RawTouchLongPress.events) { event in
-                    if event.keyID == keyID {
+                    // 隠れた個体の同じ名前のキーは受け取らない(3993)
+                    if event.keyID == keyID, owner.map({ $0 == event.owner }) ?? true {
                         handler(event)
                     }
                 }
+                // ウインドウから外れて戻ったキーは onDisappear で枠を外したまま、枠の値が同じなので onGeometryChange が来ず、
+                // 登録が無いままだった(生タッチが拾えず SwiftUI 経由になる)。現れたら覚えている枠で登録し直す(3993、シミュレーターで確認)
+                .onAppear {
+                    if !frameInGlobal.isEmpty {
+                        register(keyID: keyID, frame: frameInGlobal)
+                    }
+                }
                 .onDisappear {
-                    RawTouchLongPress.unregister(keyID: keyID, frame: frameInGlobal)
+                    RawTouchLongPress.unregister(keyID: keyID, frame: frameInGlobal, owner: owner)
                 }
         } else {
             content
@@ -2240,21 +2255,26 @@ struct EmojiGridCollectionView: UIViewRepresentable {
             }
             // 生タッチの位置と同じウインドウの座標で登録する(3945)
             let frame = collectionView.convert(collectionView.bounds, to: nil)
-            RawTouchLongPress.register(keyID: Self.rawTouchKeyID, frame: frame, firesOnTouchDown: true)
+            // 最初に登録したときに見えていた個体の表へ(3993)
+            let owner = registeredOwner ?? RawTouchLongPress.activeOwner
+            registeredOwner = .some(owner)
+            RawTouchLongPress.register(keyID: Self.rawTouchKeyID, frame: frame, firesOnTouchDown: true, owner: .some(owner))
             registeredFrame = frame
         }
+
+        private var registeredOwner: ObjectIdentifier??
 
         // 自分が登録した枠のときだけ外す(別の一覧が登録し直した枠は消さない。削除キーと同じ作法 3525)
         func unregisterRawTouch() {
             guard let registeredFrame else {
                 return
             }
-            RawTouchLongPress.unregister(keyID: Self.rawTouchKeyID, frame: registeredFrame)
+            RawTouchLongPress.unregister(keyID: Self.rawTouchKeyID, frame: registeredFrame, owner: registeredOwner)
             self.registeredFrame = nil
         }
 
         private func handleRawTouch(_ event: RawTouchLongPress.Event) {
-            guard event.keyID == Self.rawTouchKeyID else {
+            guard event.keyID == Self.rawTouchKeyID, registeredOwner.map({ $0 == event.owner }) ?? true else {
                 return
             }
             switch event.kind {

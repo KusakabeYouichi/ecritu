@@ -756,6 +756,8 @@ final class KeyboardViewController: UIInputViewController {
             )
         }
         finishKeyboardDiagnosticsSession(reason: "deinit")
+        // この個体の生タッチの表を捨てる(3993)。ObjectIdentifier は値で、self への参照は残さない
+        RawTouchLongPress.dropTable(owner: ObjectIdentifier(self))
         stripViewShellForDisposal()
         keyboardAttachWatchdogWorkItem?.cancel()
         keyboardBootstrapWorkItem?.cancel()
@@ -795,6 +797,8 @@ final class KeyboardViewController: UIInputViewController {
         #endif
         updateKeyboardDiagnosticsHeartbeat(event: "viewWillAppear", appendLog: true)
         startDeleteKeyTrace()
+        // 生タッチの枠はこの個体の表で探す(3993。RawTouchLongPress.Table のコメント参照)
+        activateRawTouchRegistrations()
         // 画面の処理の詰まりの記録(3988)。削除キーの記録が動く版だけ。プロセスで 1 つ(動いていれば何もしない)
         MainThreadStallMonitor.start()
         // 高さが落ち着くまで面を隠す(定義コメント参照。3100)
@@ -1101,6 +1105,7 @@ final class KeyboardViewController: UIInputViewController {
         updateKeyboardDiagnosticsHeartbeat(event: "viewDidAppear", appendLog: true)
         // 前の個体の viewWillDisappear が新しい個体の viewWillAppear より後に来て止めてしまっても、ここで動かし直す(3988)
         MainThreadStallMonitor.start()
+        activateRawTouchRegistrations()
         recordFullAccessConfirmationIfNeeded()
         scheduleVisibleStateCheckAfterAppear()
         // ホスト接続が確立した後に地球儀キーの要否を 1 回だけ読む(定義コメント参照。2824)。変わっていれば再描画
@@ -1693,10 +1698,19 @@ final class KeyboardViewController: UIInputViewController {
         root.layer.contents = nil
     }
 
+    // 見えるようになった個体の生タッチの表を立てる(3993)。隠れていた個体がまた見えたときも、前に登録した枠がそのまま効く
+    private func activateRawTouchRegistrations() {
+        RawTouchLongPress.activate(owner: ObjectIdentifier(self))
+        if let hostView = hostingController?.view {
+            RawTouchLongPress.surfaceView = hostView
+        }
+    }
+
     private func setupKeyboardView() {
         defer { MemoryForensics.notePhase("面(SwiftUI)の組み立て") }
-        // 前の面の残った枠を捨てる(3992。RawTouchLongPress.clearRegistrations のコメント参照)
-        RawTouchLongPress.clearRegistrations()
+        // この個体の表を立て、前の面の残った枠を捨てる(3992・3993。RawTouchLongPress.clearRegistrations のコメント参照)
+        RawTouchLongPress.activate(owner: ObjectIdentifier(self))
+        RawTouchLongPress.clearRegistrations(owner: .some(ObjectIdentifier(self)))
         let configuration = makeRenderConfiguration()
         let host = UIHostingController(rootView: makeRootView(from: configuration))
         addChild(host)
