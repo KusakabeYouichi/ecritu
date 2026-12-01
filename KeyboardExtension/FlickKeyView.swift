@@ -346,6 +346,20 @@ enum RawTouchLongPress {
         pendingKeyID = nil
     }
 
+    // 新しい面(ホスティングビュー)を組み立てる前に、登録してある枠を全部捨てる(3992)。枠を外すのはキーの onDisappear だけで、
+    // 隠れたときに面の中身を力ずくで外す処理(stripHostingViewForRelease)では onDisappear が来ず、古い面の枠が残っていた。
+    // 名前の違う古い枠(別の面の削除キー・国旗の一覧)が今の削除キーと重なると、生タッチの合図がそちらへ流れて削除が
+    // 空振りした(テスター報告 3991)。見えている面は一度に 1 つなので、新しい面のキーが登録し直せば足りる
+    static func clearRegistrations() {
+        frames = [:]
+        touchDownKeyIDs = []
+        touchDownOutsets = [:]
+        flickCancels = [:]
+        trackedTouchID = nil
+        cancelPending()
+        activeKeyID = nil
+    }
+
     // テスト用: 状態を初期に戻す
     static func resetForTesting() {
         frames = [:]

@@ -1695,6 +1695,8 @@ final class KeyboardViewController: UIInputViewController {
 
     private func setupKeyboardView() {
         defer { MemoryForensics.notePhase("面(SwiftUI)の組み立て") }
+        // 前の面の残った枠を捨てる(3992。RawTouchLongPress.clearRegistrations のコメント参照)
+        RawTouchLongPress.clearRegistrations()
         let configuration = makeRenderConfiguration()
         let host = UIHostingController(rootView: makeRootView(from: configuration))
         addChild(host)

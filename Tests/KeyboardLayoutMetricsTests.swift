@@ -369,6 +369,38 @@ extension KeyboardLayoutMetricsTests {
         XCTAssertFalse(RawTouchLongPress.takeConsumed(keyID: "c"), "印は 1 回だけ")
     }
 
+    // 3992(テスター報告 3991): 隠れたときに力ずくで外した面の削除キーの枠が残り、新しい面の削除キーと重なって合図を奪った。
+    // 新しい面を組み立てる前に枠を全部捨てれば、合図は新しい面の削除キーへ流れる
+    @MainActor
+    func testRawTouchPressGoesToTheNewFaceAfterClearingRegistrations() {
+        RawTouchLongPress.resetForTesting()
+        defer { RawTouchLongPress.resetForTesting() }
+        let deleteFrame = CGRect(x: 300, y: 100, width: 80, height: 50)
+        RawTouchLongPress.register(keyID: "⌫ 古い面", frame: deleteFrame, firesOnTouchDown: true)
+
+        RawTouchLongPress.clearRegistrations()
+        XCTAssertEqual(RawTouchLongPress.registeredKeyCount, 0)
+        RawTouchLongPress.register(keyID: "⌫ kana", frame: deleteFrame, firesOnTouchDown: true)
+
+        let touch = ObjectIdentifier(NSObject())
+        let events = collectRawLongPressEvents(timeout: 0.1) {
+            RawTouchLongPress.touchBegan(id: touch, at: CGPoint(x: 340, y: 120))
+            RawTouchLongPress.touchEnded(id: touch, at: CGPoint(x: 340, y: 120), cancelled: false)
+        }
+        XCTAssertEqual(events.map(\.kind), [.press, .end])
+        XCTAssertEqual(events.map(\.keyID), ["⌫ kana", "⌫ kana"])
+        XCTAssertEqual(RawTouchLongPress.lastPressTouchKeyID, "⌫ kana")
+    }
+
+    // 3992: 面を組み立てる処理が、組み立てる前に残った枠を捨てていること
+    func testSetupKeyboardViewClearsRawTouchRegistrations() throws {
+        let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("KeyboardExtension/KeyboardViewController.swift"), encoding: .utf8)
+        let setup = try XCTUnwrap(source.range(of: "private func setupKeyboardView() {"))
+        let host = try XCTUnwrap(source.range(of: "UIHostingController(rootView:", range: setup.upperBound..<source.endIndex))
+        XCTAssertTrue(source[setup.upperBound..<host.lowerBound].contains("RawTouchLongPress.clearRegistrations()"))
+    }
+
     // 生タッチが上の段の g を起動したあと、SwiftUI が同じ接触を下の段の c に届けたら g を取り消す(3590 の実機)。
     // 以後の動きと離しは g へ流さない
     @MainActor
