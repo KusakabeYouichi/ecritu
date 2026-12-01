@@ -418,13 +418,18 @@ struct ActionKeyButton: View {
 
     // 遅れて届いた SwiftUI のドラッグ判定が、生タッチ側が実行済みの接触と同じか(3794)。触れた時刻が合えば同じ接触。
     // 合わなくても、面の直近の接触がこのキーで .press を流していて 1 秒以内なら同じ接触とみなす(従来の安全側の扱い。
-    // 2 文字消える側へ倒さない)。「直近の接触を生タッチが拾わなかった」と分かるときだけ別の接触として実行する
+    // 2 文字消える側へ倒さない)。「直近の接触を生タッチが拾わなかった」と分かるときだけ別の接触として実行する。
+    // 時刻が合っても、.press を流した先が別のキーなら同じ接触ではない(3991、テスター報告: かな面で削除キーが全く効かない。
+    // 面を切り替えた後も古い面(latin)の削除キーの枠が残り、生タッチはそちらへ流れて誰も実行せず、SwiftUI は時刻が
+    // 合うので捨て、ボタン判定は離してから 0.5 秒以内なので見送り、と 3 経路とも実行しなかった)
     static func isSameContactAsRawPress(
         touchBeganAt: TimeInterval,
         rawPressTouchTimestamp: TimeInterval,
+        rawPressWasForThisKey: Bool,
         rawHandledLatestTouch: Bool
     ) -> Bool {
-        abs(touchBeganAt - rawPressTouchTimestamp) < sameContactTouchTimeTolerance || rawHandledLatestTouch
+        (rawPressWasForThisKey && abs(touchBeganAt - rawPressTouchTimestamp) < sameContactTouchTimeTolerance)
+            || rawHandledLatestTouch
     }
     @State private var didTriggerLongPress = false
     @State private var pendingSingleTapWorkItem: DispatchWorkItem?
@@ -544,13 +549,16 @@ struct ActionKeyButton: View {
                             let touchBeganAt = value.time.timeIntervalSinceReferenceDate
                             let rawHandledLatest = RawTouchLongPress.lastBeganPressedKeyID == rawTouchKeyID
                                 && CFAbsoluteTimeGetCurrent() - lastRawPressAt < Self.repeatTapSuppressionWindow
+                            let rawPressKeyID = RawTouchLongPress.lastPressTouchKeyID
                             let sameContact = Self.isSameContactAsRawPress(
                                 touchBeganAt: touchBeganAt,
                                 rawPressTouchTimestamp: RawTouchLongPress.lastPressTouchTimestamp,
+                                rawPressWasForThisKey: rawPressKeyID == rawTouchKeyID,
                                 rawHandledLatestTouch: rawHandledLatest
                             )
                             dragRouteDecision = sameContact ? 1 : 2
-                            trace(sameContact ? "SwiftUI 同じ接触→見送り" : "SwiftUI 別の接触")
+                            trace(sameContact ? "SwiftUI 同じ接触→見送り"
+                                : "SwiftUI 別の接触" + (rawPressKeyID != rawTouchKeyID ? " 生タッチの先=\(rawPressKeyID ?? "なし")" : ""))
                         }
                         if dragRouteDecision == 1 {
                             return

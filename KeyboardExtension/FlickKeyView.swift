@@ -199,6 +199,9 @@ enum RawTouchLongPress {
     // .press を流した接触の、指が触れた時刻(UITouch.timestamp。稼働時間基準)。受け手(削除キー)が、遅れて届く SwiftUI の
     // ドラッグ判定が同じ接触かどうかを、触れた時刻どうしで見分けるのに使う(3794)
     static var lastPressTouchTimestamp: TimeInterval = 0
+    // lastPressTouchTimestamp の接触で .press を流した先のキー。時刻が合っても別のキー(面の切り替えで残った古い面の枠)へ
+    // 流した接触は、受け手にとって同じ接触ではない(3991)
+    static var lastPressTouchKeyID: String?
     // 直近の接触で .press を流さなかった理由(調査用。空なら流した)
     static var lastBeganSkipReason = ""
     // 直近の接触で .press を流したキー(流さなかったら nil)
@@ -231,6 +234,7 @@ enum RawTouchLongPress {
             // 触れた瞬間に流す(削除キー 3525)。離すまで追跡し、.end/.cancel も同じ keyID へ流す
             activeKeyID = keyID
             lastPressTouchTimestamp = timestamp ?? uptimeNow()
+            lastPressTouchKeyID = keyID
             lastBeganPressedKeyID = keyID
             // 高さも渡す(国旗の一覧が指の下の項目を求める。3699)
             events.send(Event(keyID: keyID, globalX: point.x, kind: .press, globalY: point.y))
