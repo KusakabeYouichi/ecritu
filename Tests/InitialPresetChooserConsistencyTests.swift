@@ -145,4 +145,17 @@ final class InitialPresetChooserConsistencyTests: XCTestCase {
         }
         XCTAssertEqual(occurrences(of: ".", in: order), caseNames.count)
     }
+
+    // 3987: 診断ログのコピーに削除キーの記録も入る(別の画面にしか無いと、テスターが診断ログだけを送ってきて記録が届かない)。
+    // logs の後、flight file の前に置き、普段のコピーと詳細コピーのどちらにも入れる
+    func testDiagnosticsExportIncludesDeleteKeyTrace() throws {
+        let diagnostics = try source("App/ContentView+Diagnostics.swift")
+        let export = try functionBody("func keyboardDiagnosticsExportText(detail: Bool = false) -> String {", in: diagnostics)
+        let section = try slice(export, from: "sections.append(\"--- 削除キーの記録 ---\")", to: "sections.append(\"--- flight file (crash-safe) ---\")")
+        XCTAssertTrue(section.contains("stringArray(forKey: SettingsKeys.deleteKeyTraceLines)"))
+        XCTAssertFalse(section.contains("detail"), "普段のコピーにも入れる")
+        let logsIndex = try XCTUnwrap(export.range(of: "\"--- logs ---\"")).lowerBound
+        let traceIndex = try XCTUnwrap(export.range(of: "\"--- 削除キーの記録 ---\"")).lowerBound
+        XCTAssertLessThan(logsIndex, traceIndex)
+    }
 }
