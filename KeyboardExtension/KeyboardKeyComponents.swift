@@ -1079,6 +1079,20 @@ private struct SymbolInspectButtonStyle: ButtonStyle {
     var kind: SymbolInspectBubbleKind = .standard
 
     func makeBody(configuration: Configuration) -> some View {
+        SymbolInspectPressedBody(configuration: configuration, label: label, kind: kind)
+    }
+}
+
+// 吹き出しは押してから少し待って出す(3973。記号モードの全部の字に説明が付いたので、タップのたびに出ると煩い)
+private struct SymbolInspectPressedBody: View {
+    let configuration: ButtonStyleConfiguration
+    let label: String
+    let kind: SymbolInspectBubbleKind
+    @State private var showsBubble = false
+
+    static let bubbleDelayNanoseconds: UInt64 = 350_000_000
+
+    var body: some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.84 : 1)
             .background(
@@ -1086,15 +1100,60 @@ private struct SymbolInspectButtonStyle: ButtonStyle {
                     .fill(configuration.isPressed ? KeyboardThemePalette.pressFeedbackCircle : Color.clear)
                     .frame(width: 24, height: 24)
             )
-            .overlay {
-                if configuration.isPressed {
-                    SymbolInspectBubbleOverlay(text: label, backgroundColor: kind.bubbleColor)
+            // 吹き出しはキーの上には描かず、位置と文を親(symbolInspectBubbleHost)へ渡して、そこで全部のキーより手前に描く。
+            // キーの overlay に描くと、格子で後に並ぶキーや下の行の格子が吹き出しの上に重なった(3978、ユーザ報告)
+            .anchorPreference(key: SymbolInspectBubbleRequestKey.self, value: .bounds) { anchor in
+                configuration.isPressed && showsBubble
+                    ? SymbolInspectBubbleRequest(text: label, backgroundColor: kind.bubbleColor, keyBounds: anchor)
+                    : nil
+            }
+            .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
+            .task(id: configuration.isPressed) {
+                guard configuration.isPressed else {
+                    showsBubble = false
+                    return
+                }
+                try? await Task.sleep(nanoseconds: Self.bubbleDelayNanoseconds)
+                if !Task.isCancelled {
+                    showsBubble = true
+                }
+            }
+    }
+}
+
+// 記号の説明の吹き出しを出すキーの位置と文(3978)。押しているキーは 1 つなので、最初の 1 件だけを使う
+struct SymbolInspectBubbleRequest {
+    let text: String
+    let backgroundColor: Color
+    let keyBounds: Anchor<CGRect>
+}
+
+struct SymbolInspectBubbleRequestKey: PreferenceKey {
+    static var defaultValue: SymbolInspectBubbleRequest? { nil }
+
+    static func reduce(value: inout SymbolInspectBubbleRequest?, nextValue: () -> SymbolInspectBubbleRequest?) {
+        if value == nil {
+            value = nextValue()
+        }
+    }
+}
+
+extension View {
+    // 記号のキーを並べた面の根に付ける。押しているキーの吹き出しを、面の全部のキーより手前に描く(3978)
+    func symbolInspectBubbleHost() -> some View {
+        overlayPreferenceValue(SymbolInspectBubbleRequestKey.self) { request in
+            GeometryReader { proxy in
+                if let request {
+                    let keyRect = proxy[request.keyBounds]
+                    SymbolInspectBubbleOverlay(text: request.text, backgroundColor: request.backgroundColor)
+                        .frame(width: keyRect.width, height: keyRect.height)
+                        .position(x: keyRect.midX, y: keyRect.midY)
                         .allowsHitTesting(false)
                         .transition(.opacity)
                 }
             }
-            .zIndex(configuration.isPressed ? 1 : 0)
-            .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
+            .allowsHitTesting(false)
+        }
     }
 }
 
@@ -1127,21 +1186,55 @@ private struct SymbolInspectBubbleOverlay: View {
     private let maxBubbleWidth: CGFloat = 320
     private let screenMargin: CGFloat = 6
     private let horizontalPadding: CGFloat = 10
-    private let verticalOffset: CGFloat = -36
+    // キーと吹き出しの間(1 行のときに以前の -36 と同じ位置になる値)
+    private let keyGap: CGFloat = 10
+    private let verticalPadding: CGFloat = 5
 
-    // 1行表示に必要なテキスト幅を UIFont で実測する。
+    private var textFont: UIFont {
+        KeyComponentUIKitSupport.roundedSystemFont(ofSize: 13, weight: .bold)
+    }
+
+    // 1行表示に必要なテキスト幅を UIFont で実測する。改行を含む文(記号の説明は 3 行。3973)は最も長い行の幅
     private var idealTextWidth: CGFloat {
-        let font = KeyComponentUIKitSupport.roundedSystemFont(ofSize: 13, weight: .bold)
-        return ceil((text as NSString).size(withAttributes: [.font: font]).width)
+        text.components(separatedBy: "\n")
+            .map { ceil(($0 as NSString).size(withAttributes: [.font: textFont]).width) }
+            .max() ?? 0
+    }
+
+    // 折り返しを含めた吹き出しの高さ
+    private func bubbleHeight(textWidth: CGFloat) -> CGFloat {
+        let rect = (text as NSString).boundingRect(
+            with: CGSize(width: textWidth, height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin],
+            attributes: [.font: textFont],
+            context: nil
+        )
+        return ceil(rect.height) + verticalPadding * 2
+    }
+
+    private func bubbleOffsetY(keyMinY: CGFloat, keyHeight: CGFloat, bubbleHeight: CGFloat) -> CGFloat {
+        let aboveRoom = keyMinY - keyGap
+        if bubbleHeight <= aboveRoom {
+            return -(bubbleHeight + keyGap)
+        }
+        if bubbleHeight / 2 <= aboveRoom {
+            return screenMargin - keyMinY
+        }
+        return keyHeight + keyGap
     }
 
     var body: some View {
         let maxTextWidth = maxBubbleWidth - horizontalPadding * 2
         let textWidth = min(idealTextWidth, maxTextWidth)
         let bubbleWidth = textWidth + horizontalPadding * 2
+        let height = bubbleHeight(textWidth: textWidth)
 
         GeometryReader { proxy in
             let keyFrame = proxy.frame(in: .global)
+            // 上に置く。キーボードの上端を越えるとき(最上段の 3 行の説明)はキーの下に置く(3973)。
+            // 上に半分以上入るときは下へ回さず、上端にそろえて置く(キーに少し掛かってよい)。フランスの « » の 3 つの説明(11 行)が
+            // 下へ回って見切れた(3980、ユーザ報告)
+            let offsetY = bubbleOffsetY(keyMinY: keyFrame.minY, keyHeight: proxy.size.height, bubbleHeight: height)
             // キーボード枠(iPad 互換モードでは画面より狭い箱)の内側にクランプ(2786)
             let bounds = keyboardHorizontalBounds
             let half = bubbleWidth / 2
@@ -1154,7 +1247,7 @@ private struct SymbolInspectBubbleOverlay: View {
 
             SymbolLongPressBubble(text: text, textWidth: textWidth, backgroundColor: backgroundColor)
                 .frame(width: proxy.size.width, alignment: .center)
-                .offset(x: dx, y: verticalOffset)
+                .offset(x: dx, y: offsetY)
         }
     }
 }
@@ -1169,7 +1262,7 @@ private struct SymbolLongPressBubble: View {
             .font(.system(size: 13, weight: .bold, design: .rounded))
             .foregroundStyle(.white)
             .multilineTextAlignment(.center)
-            .lineLimit(2)
+            .lineLimit(nil)
             .fixedSize(horizontal: false, vertical: true)
             .frame(width: textWidth)
             .padding(.horizontal, 10)

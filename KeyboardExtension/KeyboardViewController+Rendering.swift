@@ -21,6 +21,7 @@ extension KeyboardViewController {
         let reservesCandidateCompositionRow: Bool
         let basicSymbolOrderRawValue: String
         let temperatureUnitRawValue: String
+        let quotationStyles: [QuotationStyle]
         let radicalStrokeCountStyleRawValue: String
         let spaceToastTrigger: Int
         let returnKeySystemImageName: String?
@@ -228,6 +229,9 @@ extension KeyboardViewController {
             fallback: "ascii"
         )
         let temperatureUnitRawValue = currentTemperatureUnit().rawValue
+        let quotationStyles = QuotationStyle.selection(
+            rawValue: sharedDefaults?.string(forKey: QuotationStyle.sharedDefaultsKey)
+        )
         let radicalStrokeCountStyleRawValue = sharedStringValue(
             from: sharedDefaults,
             key: SharedDefaultsKeys.radicalStrokeCountStyle,
@@ -376,6 +380,7 @@ extension KeyboardViewController {
             ),
             basicSymbolOrderRawValue: basicSymbolOrderRawValue,
             temperatureUnitRawValue: temperatureUnitRawValue,
+            quotationStyles: quotationStyles,
             radicalStrokeCountStyleRawValue: radicalStrokeCountStyleRawValue,
             spaceToastTrigger: spaceToastTrigger,
             returnKeySystemImageName: returnKeySystemImageName,
@@ -528,6 +533,7 @@ extension KeyboardViewController {
             hasFullAccess: configuration.hasFullAccess,
             basicSymbolOrderRawValue: configuration.basicSymbolOrderRawValue,
             temperatureUnitRawValue: configuration.temperatureUnitRawValue,
+            quotationStyles: configuration.quotationStyles,
             radicalStrokeCountStyleRawValue: configuration.radicalStrokeCountStyleRawValue,
             spaceToastTrigger: configuration.spaceToastTrigger,
             returnKeySystemImageName: configuration.returnKeySystemImageName,

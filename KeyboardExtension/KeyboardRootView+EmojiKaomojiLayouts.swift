@@ -156,6 +156,7 @@ extension KeyboardRootView {
             selectedSymbolCategory: Bindable(inputState).selectedSymbolCategory,
             basicSymbolOrder: basicSymbolOrder,
             temperatureUnit: temperatureUnit,
+            quotationStyles: quotationStyles,
             keyboardRowSpacing: keyboardRowSpacing,
             symbolGridColumns: symbolGridColumns,
             emojiGridSpacing: emojiGridSpacing,

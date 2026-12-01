@@ -360,8 +360,18 @@ enum FlickKanaLayout {
 
     // 数字 clavier 配列の記号キーを長押ししたときの候補(3950。Apple のキーボードと同じく、近い記号を上に並べる)。
     // 先頭は元の記号。割り当てはユーザ指定
-    static func clavierLongPressCandidates(for center: String) -> [String] {
-        clavierLongPressCandidateMap[center] ?? []
+    // 『"』『'』の後ろには、設定 F.3 で選んだ地域の引用符を重ねずに並べる(3975)。『'』のアポストロフィー ’ はいつも残す
+    static func clavierLongPressCandidates(
+        for center: String,
+        quotationStyles: [QuotationStyle] = QuotationStyle.defaultSelection
+    ) -> [String] {
+        if center == "\"" {
+            return ["\""] + QuotationStyle.doubleQuoteCandidates(quotationStyles)
+        }
+        if center == "'" {
+            return ["'", "`"] + QuotationStyle.singleQuoteCandidates(quotationStyles)
+        }
+        return clavierLongPressCandidateMap[center] ?? []
     }
 
     private static let clavierLongPressCandidateMap: [String: [String]] = [
@@ -376,9 +386,8 @@ enum FlickKanaLayout {
         "-": ["-", "–", "—", "•"],
         // 2 段め(シフト中)
         "!": ["!", "¡"],
-        "?": ["?", "¿"],
-        "'": ["'", "`", "‘", "’"],
-        "\"": ["\"", "«", "»", "„", "“"]
+        "?": ["?", "¿"]
+        // 『"』と『'』は clavierLongPressCandidates で設定 F.3 から組み立てる(3975)
     ]
 
     private static let dakutenMap: [Character: Character] = [

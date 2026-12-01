@@ -476,9 +476,27 @@ final class KeyboardModeTransitionTests: XCTestCase {
             "-": ["-", "–", "—", "•"],
             "!": ["!", "¡"],
             "?": ["?", "¿"],
-            "'": ["'", "`", "‘", "’"],
-            "\"": ["\"", "«", "»", "„", "“"]
+            // 3975: 『"』『'』の後ろは設定 F.3 で選んだ地域の引用符(キーが無いときはすべて。3976)を重ねずに
+            "'": ["'", "`", "‹", "›", "‚", "‘", "’"],
+            // 3977: フランスの内側 “ ” が二重の « » の直後に入る
+            "\"": ["\"", "«", "»", "“", "”", "„"]
         ]
+        // ポーランドの内側 « » も『"』に出る(3977)
+        XCTAssertEqual(
+            FlickKanaLayout.clavierLongPressCandidates(for: "\"", quotationStyles: [.poland, .sweden]),
+            ["\"", "„", "”", "«", "»"]
+        )
+        XCTAssertEqual(
+            FlickKanaLayout.clavierLongPressCandidates(for: "'", quotationStyles: [.germanyBooks]),
+            ["'", "`", "›", "‹", "’"]
+        )
+        // どれも選ばないときも『'』のアポストロフィーは残る
+        XCTAssertEqual(FlickKanaLayout.clavierLongPressCandidates(for: "\"", quotationStyles: []), ["\""])
+        XCTAssertEqual(FlickKanaLayout.clavierLongPressCandidates(for: "'", quotationStyles: []), ["'", "`", "’"])
+        // 永続値: キーが無ければ初期設定、空文字はどれも選ばない、並びは選んだ順でなく地域の順、知らない値は捨てる
+        XCTAssertEqual(QuotationStyle.selection(rawValue: nil), QuotationStyle.allCases)
+        XCTAssertEqual(QuotationStyle.selection(rawValue: ""), [])
+        XCTAssertEqual(QuotationStyle.selection(rawValue: "sweden,unknown,france"), [.france, .sweden])
         for (key, candidates) in expected {
             XCTAssertEqual(FlickKanaLayout.clavierLongPressCandidates(for: key), candidates, key)
             XCTAssertEqual(candidates.first, key)
@@ -549,7 +567,7 @@ final class KeyboardModeTransitionTests: XCTestCase {
         XCTAssertEqual(candidates("$", .number), ["$", "€", "¥", "₽", "₩", "£"])
         XCTAssertEqual(candidates("-", .number), ["-", "–", "—", "•"])
         // シフト中の面の記号はそのまま(大文字にしない)
-        XCTAssertEqual(candidates("'", .number, shifted: true), ["'", "`", "‘", "’"])
+        XCTAssertEqual(candidates("'", .number, shifted: true), ["'", "`", "‹", "›", "‚", "‘", "’"])
         // calculette / téléphone(clavier を選んでいても横画面や数字専用欄ではこちらになる)では出さない
         XCTAssertEqual(candidates("$", .number, number: .calculette), [])
         XCTAssertEqual(candidates("-", .number, number: .telephone), [])
@@ -828,6 +846,30 @@ final class KeyboardModeTransitionTests: XCTestCase {
         XCTAssertEqual(start.map { Array(common[$0..<min(common.count, $0 + 6)]) }, ["・", "〃", "々", "〆", "〒", "←"])
     }
 
+    // 3973: 記号モードのどの字にも長押しの説明(コードポイント・フランス語の正式名・日本語)がある
+    func testEverySymbolHasInspectDescription() {
+        for category in KeyboardRootView.SymbolCategory.allCases {
+            for order in [KeyboardRootView.BasicSymbolOrder.ascii, .ebcdic, .ansi] {
+                for unit in [TemperatureUnitPreference.celsius, .fahrenheit] {
+                    for symbol in category.symbols(basicOrder: order, temperatureUnit: unit) {
+                        let lines = SymbolUnicodeNames.inspectText(for: symbol)?.components(separatedBy: "\n") ?? []
+                        // 引用符の組のキー(開き‸閉じ)は開きと閉じの説明を 1 行あけて別々に(3976)
+                        // フランスの « » は細い空白の説明も挟む(3977)ので、印以外の字の種類の数だけ
+                        let parts = symbol.contains("‸") ? Set(symbol.filter { $0 != "‸" }).count : 1
+                        XCTAssertEqual(lines.count, 3 * parts + (parts - 1), "説明が無い: \(symbol) category=\(category)")
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(SymbolUnicodeNames.inspectText(for: "„"), "U+201E\nGUILLEMET-VIRGULE DOUBLE INFÉRIEUR\n下付き二重引用符")
+        XCTAssertEqual(SymbolUnicodeNames.inspectText(for: "€", leading: "EUR"), "U+20AC  EUR\nSYMBOLE EURO\nユーロ記号")
+        XCTAssertEqual(SymbolUnicodeNames.inspectText(for: "N°")?.components(separatedBy: "\n").first, "U+004E U+00B0")
+        XCTAssertEqual(SymbolUnicodeNames.inspectText(for: "\u{1D11E}")?.components(separatedBy: "\n").first, "U+1D11E")
+        // 表に無い字は通貨コード等だけ(無ければ説明なし)
+        XCTAssertNil(SymbolUnicodeNames.inspectText(for: "あ"))
+        XCTAssertEqual(SymbolUnicodeNames.inspectText(for: "あ", leading: "X"), "X")
+    }
+
     func testBasicSymbolSectionsAreOrderedCommonShapesThenPunctuation() {
         let common = KeyboardRootView.SymbolCategory.basicSymbolsCommon
         let shapes = KeyboardRootView.SymbolCategory.basicSymbolsExtras
@@ -848,8 +890,57 @@ final class KeyboardModeTransitionTests: XCTestCase {
                 shapes,
                 "図形が2番目でない order=\(order)"
             )
-            let punctuation = Array(symbols.dropFirst(common.count + shapes.count))
+            // 末尾は数字 clavier から持ってきた記号(3971)。… と 〜 はかな入力で出せるので入れない
+            let fromClavier = KeyboardRootView.SymbolCategory.basicSymbolsFromNumberClavier
+            XCTAssertEqual(fromClavier, ["–", "—", "•", "§", "¡", "¿"])
+            // 括る記号は括弧のカテゴリーへ。„ と組む ‚ も(3972)
+            XCTAssertFalse(symbols.contains("„") || symbols.contains("‚"), "下付きの引用符が基本記号にある order=\(order)")
+            let brackets = KeyboardRootView.SymbolCategory.brackets.symbols(basicOrder: order, temperatureUnit: .celsius)
+            XCTAssertTrue(brackets.contains("„‸“") && brackets.contains("‚‸‘"), "下付きの引用符が括弧のカテゴリーに無い")
+            // 3975: 括弧の後ろに、設定 F.3 で選んだ地域の組(二重の開き・閉じ、一重の開き・閉じ)が地域の順に並ぶ。
+            // 欧文の引用符は括弧の表には入れない
+            let bracketOnly = KeyboardRootView.SymbolCategory.bracketSymbols
+            XCTAssertEqual(Array(brackets.prefix(bracketOnly.count)), bracketOnly)
+            XCTAssertEqual(
+                Array(brackets.dropFirst(bracketOnly.count)),
+                // 3976: 開きと閉じを両方打って間へ戻るキー(開き‸閉じ)。初期設定(キーが無いとき)はすべての地域
+                // 3977: 内側の組(フランス “ ”、ポーランド « »)と スウェーデン(書籍) » » › › を足す
+                // フランスの « » は内側に細い空白 U+202F も入れる(3977)
+                ["«\u{202F}‸\u{202F}»", "“‸”", "«‸»", "‹‸›", "„‸“", "‚‸‘", "»‸«", "›‸‹", "„‸”", "‚‸’", "«‸»", "”‸”", "’‸’", "»‸»", "›‸›", "“‸”", "‘‸’"]
+            )
+            for quote in ["“", "”", "‘", "’", "«", "»", "‹", "›", "„", "‚"] {
+                XCTAssertFalse(bracketOnly.contains(quote), quote)
+            }
+            let polishSwedish = KeyboardRootView.SymbolCategory.brackets.symbols(
+                basicOrder: order, temperatureUnit: .celsius,
+                quotationStyles: [.poland, .sweden]
+            )
+            XCTAssertEqual(Array(polishSwedish.dropFirst(bracketOnly.count)), ["„‸”", "‚‸’", "«‸»", "”‸”", "’‸’"])
+            XCTAssertEqual(ShortcutCursorMarker.placement(for: "„‸“").insertedText, "„“")
+            XCTAssertEqual(ShortcutCursorMarker.placement(for: "„‸“").cursorOffsetFromEnd, 1)
+            // フランス: « と » の内側に細い空白を入れ、カーソルは 2 つの空白の間(3977)
+            let frenchKey = QuotationStyle.france.pairKeys[0]
+            XCTAssertEqual(ShortcutCursorMarker.placement(for: frenchKey).insertedText, "«\u{202F}\u{202F}»")
+            XCTAssertEqual(ShortcutCursorMarker.placement(for: frenchKey).cursorOffsetFromEnd, 2)
+            XCTAssertEqual(
+                SymbolUnicodeNames.inspectText(for: frenchKey)?.components(separatedBy: "\n\n").map { $0.components(separatedBy: "\n")[0] },
+                ["U+00AB", "U+202F", "U+00BB"]
+            )
+            // スイスの « » には空白を入れない
+            XCTAssertEqual(QuotationStyle.switzerland.pairKeys[0], "«‸»")
+            XCTAssertEqual(
+                SymbolUnicodeNames.inspectText(for: "„‸“"),
+                "U+201E\nGUILLEMET-VIRGULE DOUBLE INFÉRIEUR\n下付き二重引用符\n\n"
+                    + (SymbolUnicodeNames.inspectText(for: "“") ?? "")
+            )
+            let none = KeyboardRootView.SymbolCategory.brackets.symbols(
+                basicOrder: order, temperatureUnit: .celsius, quotationStyles: []
+            )
+            XCTAssertEqual(none, bracketOnly)
+            XCTAssertEqual(Array(symbols.suffix(fromClavier.count)), fromClavier, "clavier の記号が末尾でない order=\(order)")
+            let punctuation = Array(symbols.dropFirst(common.count + shapes.count).dropLast(fromClavier.count))
             XCTAssertFalse(punctuation.isEmpty, "ASCII/JIS が空 order=\(order)")
+            XCTAssertTrue(punctuation.allSatisfy { !fromClavier.contains($0) }, "約物に clavier の記号が混ざっている order=\(order)")
             // 約物セクションに共通記号や図形が混ざっていないこと
             XCTAssertTrue(
                 punctuation.allSatisfy { !common.contains($0) && !shapes.contains($0) },

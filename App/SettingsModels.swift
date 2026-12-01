@@ -72,6 +72,8 @@ enum SettingsKeys {
     static let numberUnitProductSeparator = "numberUnitProductSeparator"
     static let numberLitreSymbol = "numberLitreSymbol"
     static let degreeSymbol = "degreeSymbol"
+    // F.3 guillemets。キーボード側 QuotationStyle.sharedDefaultsKey と同じ名前(3975)。raw value のカンマ区切り
+    static let quotationStyles = "quotationStyles"
     // 有効化手順カードを利用者が手動で末尾へ下げた印(アプリローカル)
     static let setupStepsDismissed = "setupStepsDismissed"
     static let calendarWeekStart = "calendarWeekStart"
@@ -509,6 +511,82 @@ enum LitreSymbolOption: String, CaseIterable, Identifiable {
         case .script:
             return "ℓ: SI にも ISO/JIS にも規定のない、日本などで広く使われる慣用の字形です。"
         }
+    }
+}
+
+// 欧文の引用符を地域ごとに選ぶ(F.3 guillemets。3975、ユーザ指定)。キーボード側 QuotationStyle と同じ raw value・並び。
+// 選んだ地域が記号モードの[括弧と引用符]に国名つきの行で並び、数字 clavier の『"』『'』の長押しにも出る。
+// 現代的・戦略的初期設定はすべて、保守的初期設定は 英国/米国・フランス・スイス・ドイツ(3974 までに出していた字を全部含む組。3976、ユーザ指定)
+enum QuotationStyleOption: String, CaseIterable, Identifiable {
+    case france
+    case switzerland
+    case germany
+    case germanyBooks
+    case poland
+    case sweden
+    case swedenBooks
+    case britishAmerican
+
+    var id: String { rawValue }
+
+    static let defaultRawValue = allCases.map(\.rawValue).joined(separator: ",")
+    static let conservativeRawValue = [QuotationStyleOption.france, .switzerland, .germany, .britishAmerican]
+        .map(\.rawValue).joined(separator: ",")
+
+    var label: String {
+        switch self {
+        case .france: return "フランス"
+        case .switzerland: return "スイス"
+        case .germany: return "ドイツ"
+        case .germanyBooks: return "ドイツ(書籍)"
+        case .poland: return "ポーランド"
+        case .sweden: return "スウェーデン"
+        case .swedenBooks: return "スウェーデン(書籍)"
+        case .britishAmerican: return "英国/米国"
+        }
+    }
+
+    // 表の列: 二重・一重・内側(引用の中の引用に別の組を使う地域だけ。3977)。無い組は空文字
+    var doubleExample: String {
+        switch self {
+        case .france: return "«\u{202F}…\u{202F}»"   // 内側に細い空白(3980)
+        case .switzerland: return "«…»"
+        case .germany: return "\u{201E}…\u{201C}"
+        case .germanyBooks: return "»…«"
+        case .poland: return "\u{201E}…\u{201D}"
+        case .sweden: return "\u{201D}…\u{201D}"
+        case .swedenBooks: return "»…»"
+        case .britishAmerican: return "\u{201C}…\u{201D}"
+        }
+    }
+
+    var singleExample: String {
+        switch self {
+        case .france: return ""
+        case .switzerland: return "‹…›"
+        case .germany: return "\u{201A}…\u{2018}"
+        case .germanyBooks: return "›…‹"
+        case .poland: return "\u{201A}…\u{2019}"
+        case .sweden: return "\u{2019}…\u{2019}"
+        case .swedenBooks: return "›…›"
+        case .britishAmerican: return "\u{2018}…\u{2019}"
+        }
+    }
+
+    var innerExample: String {
+        switch self {
+        case .france: return "\u{201C}…\u{201D}"
+        case .poland: return "«…»"
+        default: return ""
+        }
+    }
+
+    static func selection(rawValue: String) -> Set<QuotationStyleOption> {
+        Set(rawValue.split(separator: ",").compactMap { QuotationStyleOption(rawValue: String($0)) })
+    }
+
+    static func rawValue(for selection: Set<QuotationStyleOption>) -> String {
+        allCases.filter { selection.contains($0) }.map(\.rawValue).joined(separator: ",")
     }
 }
 

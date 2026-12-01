@@ -34457,6 +34457,64 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3973(ユーザ報告): ごはんだけ が 語版だけ だった(語→版→だけ の組が強い)。日本語版 は変えない
+    func testGohanDake3973() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("ごはんだけ", "ご飯だけ"), ("ごはんだけたべた", "ご飯だけ食べた"), ("ごはん", "ご飯"),
+                                    ("たきこんだごはん", "炊き込んだご飯"), ("にほんごばんだけ", "日本語版だけ"), ("えいごばん", "英語版"),
+                                    ("にほんごはむずかしい", "日本語は難しい")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
+    // 3980・3981(ユーザ報告): すくろーるいち が スクロール一、いちじゅう/ひとえ に 一重 が無い・後ろ、にじゅう が 二十、ふたえ が 二枝 先頭。
+    // 調べていて見つけた ぺーじをひらく(頁)、らんきんぐいちい(一意)、ひとえに(単に)も
+    func testPositionPageIchiiHitoeNijuu3980() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("すくろーるいち", "スクロール位置"), ("まうすいち", "マウス位置"), ("かーそるいちをもどす", "カーソル位置を戻す"),
+                                    ("すくろーるいちど", "スクロール一度"), ("いち", "位置"),
+                                    ("ぺーじ", "ページ"), ("ぺーじをひらく", "ページを開く"), ("ぺーじすう", "ページ数"), ("ぜんぺーじ", "全ページ"),
+                                    ("いちい", "1位"), ("らんきんぐいちいになった", "ランキング1位になった"), ("だいいちい", "第1位"), ("ゆいいつの", "唯一の"),
+                                    ("いちじゅう", "一重"), ("ひとえ", "一重"), ("にじゅう", "二重"), ("ふたえ", "二重"), ("ひとえに", "ひとえに"),
+                                    ("にじゅうのいみ", "二重の意味"), ("にじゅうまる", "二重丸"),
+                                    ("にじゅうえん", "20円"), ("にじゅうにん", "20人"), ("にじゅうねん", "20年"), ("にじゅうにちに", "20日に")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
+    // 3979(ユーザ報告): のほか が 野甫か、のほかに の先頭が の他に、こくめい の先頭が 克明、のせいか/疲れのせいか眠い が 成果 だった。
+    // のほか(に) はかなを先・の他(に) を次、国名 を先頭(克明に記録する は連語表で残す)、の+せいか が助詞なしで次の語へ続くときは せい+か
+    func testNohokaKokumeiNoseika3979() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(Array(leadingCandidates3879("のほか").prefix(2)), ["のほか", "の他"])
+        XCTAssertEqual(Array(leadingCandidates3879("のほかに").prefix(2)), ["のほかに", "の他に"])
+        for (reading, expected) in [("こくめい", "国名"), ("こくめいにきろくする", "克明に記録する"), ("そのほか", "その他"),
+                                    ("のせいか", "のせいか"), ("つかれのせいかねむい", "疲れのせいか眠い"),
+                                    ("あめのせいかひとがすくない", "雨のせいか人が少ない"), ("きのせいかな", "気のせいかな"),
+                                    ("きのせいかもしれない", "気のせいかもしれない"), ("せいか", "成果"), ("どりょくのせいか", "努力の成果"),
+                                    ("どりょくのせいかがでた", "努力の成果が出た"), ("けんきゅうのせいかもじゅうぶんだ", "研究の成果も十分だ")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
+    // 3969(ユーザ報告): おきるかくりつは が 起きる確立は だった。述語の連体形の後ろの かくりつ は 確率。確立する の形は変えない
+    func testProbabilityAfterPredicate3969() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("おきるかくりつは", "起きる確率は"), ("おきるかくりつ", "起きる確率"), ("あめのふるかくりつ", "雨の降る確率"),
+                                    ("じこがおきるかくりつ", "事故が起きる確率"), ("あたるかくりつがたかい", "当たる確率が高い"), ("かくりつは", "確率は"),
+                                    ("かくりつした", "確立した"), ("ほうしんをかくりつする", "方針を確立する"), ("かくりつされた", "確立された")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
     // 3968(ユーザ報告): 詩 が辞書の し に無く、し/しを/しをかく のどれでも 詩 が出なかった。語彙に登録し、seed と連語表にも足す
     func testPoemShi3968() throws {
         try prepareRealLMDictionary()
@@ -34516,6 +34574,74 @@ extension KanaKanjiConverterRegressionTests {
                 isCommonWord: { self.converter.isCommonWordForCounterBlock($0) })
             XCTAssertEqual(boosted.first, expected, "1+\(reading): \(boosted.prefix(4))")
         }
+    }
+
+    // 3982(ユーザ報告・ユーザ指定): いいおっと に いい夫 が無い(っと のオノマトペ扱いで全かな)、にじゅっさい/にじっさい/じゅっさい に 歳 が無い、
+    // いちいをとる に 1位 が無い、きくように が 聴く/利く 先頭。にじゅうさい は使わない読みなので作らない
+    func testIiOttoAgeIchiiKikuyouni3982() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("いいおっと", "いい夫"), ("おっと", "夫"), ("ぱしゃっと", "ぱしゃっと"), ("でりぞっとでした", "でリゾットでした"),
+                                    ("にじゅっさい", "20歳"), ("にじっさい", "20歳"), ("じゅっさい", "10歳"), ("さんじゅっさい", "30歳"),
+                                    ("にじゅっさいになった", "20歳になった"), ("いっさい", "一切"), ("じっさい", "実際"), ("じっさいに", "実際に"),
+                                    ("いちいをとる", "1位をとる"), ("いちいになった", "1位になった"), ("いちいちうるさい", "いちいちうるさい"),
+                                    ("いちいんとして", "一員として"), ("きく", "聞く"), ("くすりがきくように", "薬が効くように")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+        XCTAssertEqual(Array(leadingCandidates3879("きくように").prefix(4)), ["聞くように", "効くように", "利くように", "聴くように"])
+        XCTAssertTrue(leadingCandidates3879("いちいをとる").contains("1位を取る"), "\(leadingCandidates3879("いちいをとる"))")
+        // 3983(ユーザ指定): かれがいちいだ が 彼が一意だ だった。一意な/一意に定まる/一意性 は残す
+        for (reading, expected) in [("かれがいちいだ", "彼が1位だ"), ("ぜんかいいちい", "前回1位"), ("いちいな", "一意な"),
+                                    ("いちいなこたえ", "一意な答え"), ("いちいにさだまる", "一意に定まる"), ("いちいせい", "一意性")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
+    // 3984(ユーザ指定): せいか を使う頻度の順に。調べていて見つけた せいかがっこう(成果学校)も
+    func testSeikaFrequencyOrder3984() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(Array(converter.candidates(for: "せいか", limit: 30, systemCandidateMode: .surface).prefix(21)),
+                       ["成果", "青果", "製菓", "生花", "盛夏", "聖火", "聖歌", "精華", "声価", "正価", "正課", "正貨", "西夏", "生果",
+                        "青花", "清華", "斉家", "世家", "正果", "井華", "井花"])
+        for (reading, expected) in [("せいかがっこう", "製菓学校"), ("せいかてん", "青果店"), ("どりょくのせいかがでた", "努力の成果が出た"),
+                                    ("のせいか", "のせいか")] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+    }
+
+    // 3982(ユーザ報告): X.12 で 序数の め を選んでいて、4+かいめ は 回め が先頭なのに、4+かいめに は 回目に・回目に(同じ形が 2 つ)だった
+    func testOrdinalMeWithParticleAfterDigit3982() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let saved = converter.withStateLock { converter.ordinalMeKanjiPreferred }
+        defer {
+            converter.withStateLock { converter.ordinalMeKanjiPreferred = saved }
+            converter.invalidateCandidateCache()
+        }
+        for (kanjiPreferred, cases) in [(false, [("かいめ", "回め"), ("かいめに", "回めに"), ("まいめを", "枚めを")]),
+                                         (true, [("かいめ", "回目"), ("かいめに", "回目に"), ("まいめを", "枚目を")])] {
+            converter.withStateLock { converter.ordinalMeKanjiPreferred = kanjiPreferred }
+            for (reading, expected) in cases {
+                converter.invalidateCandidateCache()
+                let single = converter.candidates(for: reading, limit: 12, systemCandidateMode: .surface)
+                let boosted = KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                    single, reading: reading, precedingCharacter: "4",
+                    suppressedCandidates: converter.store.suppressedCandidatesByReading()[reading] ?? [],
+                    ordinalMeKanaFirst: !kanjiPreferred,
+                    tailConversion: { self.converter.counterTailConversion($0) },
+                    isCommonWord: { self.converter.isCommonWordForCounterBlock($0) })
+                XCTAssertEqual(boosted.first, expected, "4+\(reading) kanji=\(kanjiPreferred): \(boosted.prefix(5))")
+                XCTAssertEqual(Set(boosted).count, boosted.count, "4+\(reading): 同じ候補が重なっている \(boosted.prefix(6))")
+            }
+        }
+        // 序数でない 目 は変えない
+        converter.withStateLock { converter.ordinalMeKanjiPreferred = false }
+        converter.invalidateCandidateCache()
+        XCTAssertEqual(leadingCandidates3879("ひとめに").first, "人目に")
     }
 
     // 3967(3964 で見つけた): こない が 庫内、みない が 南井(人名)の先頭だった(辞書の 1 位)。seed で並べる。こないだ は変えない

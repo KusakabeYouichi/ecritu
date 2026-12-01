@@ -153,6 +153,7 @@ public enum ITTermTable {
         "すいっちぼっと\tSwitchBot",
         "すいふと\tSwift",
         "すいふとゆーあい\tSwiftUI",
+        "すたーりんく\tStarlink",
         "すのーれぱーど\tSnow Leopard",
         "すぽてぃふぁい\tSpotify",
         "すぽてぃふぁいぷれみあむ\tSpotify Premium",

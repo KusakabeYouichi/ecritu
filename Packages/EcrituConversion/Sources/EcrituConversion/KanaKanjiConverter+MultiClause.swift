@@ -964,6 +964,24 @@ extension KanaKanjiConverter {
                     seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-件", default: 0] += Self.multiClauseMatterKenAfterNoBonus
                 }
 
+                // 文頭の ご+はん の 語(定数コメント参照。3973)
+                if start == 0, segmentReading == "ご", end + 1 < n, chars[end] == "は", chars[end + 1] == "ん" {
+                    seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-語", default: 0] -= Self.multiClauseSentenceInitialGoBeforeHanPenalty
+                }
+
+                // いちい+な は 一意な(1位な とは言わない)。seed 先頭の 1位 の加点(multiClauseSeedOrderNounBonusesByReading)を打ち消す(3983)
+                if segmentReading == "いちい", end < n, chars[end] == "な" {
+                    seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-1位", default: 0] -= 4500
+                }
+
+                // 〜のせいか(定数コメント参照。3979)
+                if segmentReading == "せいか", start > 0, chars[start - 1] == "の", end < n,
+                    !Self.multiClauseSeikaNounFollowers.contains(chars[end]) {
+                    for surface in Self.multiClauseSeikaNounSurfaces {
+                        seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0] -= Self.multiClauseReasonSeiKaPenalty
+                    }
+                }
+
                 // LM で薄い名詞(砂鉄。定数コメント参照。3968)
                 if let thin = Self.multiClauseThinNounBonusesByReading[segmentReading] {
                     seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + thin.surface, default: 0] += thin.bonus
@@ -3880,6 +3898,10 @@ extension KanaKanjiConverter {
                 !Self.multiClauseGeminateToAdverbTails.contains(where: {
                     reading != $0 && reading.hasSuffix($0)
                 }),
+                // 2 字の語+3 字の語(いい+夫)もオノマトペではない。いいおっと が全かな 4000 で いい+夫 に勝ち、全かなの結果として
+                // 捨てられて候補が無かった(3982、ユーザ報告)。ふわっと(ふ+ワット)は前が 1 字なので残る
+                !(reading.count == 5 && readingsWithScriptedDictWord.contains(String(reading.suffix(3)))
+                    && readingsWithScriptedDictWord.contains(String(reading.prefix(2)))),
                 // 漢字の直後はオノマトペでなく かな断片の誤爆(学主+うりせっと: 学習+リセット の せっと が
                 // 全かな素通りに 4000 で負けていた。3616)。ぱしゃっと 等は助詞/かなの直後か文頭に来る
                 prevIsBOS || !(prev.last.map(Self.isKanjiCharacter) ?? false) {
@@ -5053,6 +5075,19 @@ extension KanaKanjiConverter {
                             node.end == n || chars[node.end] != "が",
                             prevNode.isInflectionDerived || prevNode.isDictionaryFormPredicate {
                             cost -= Self.multiClauseHouAfterPredicateBonus
+                        }
+                        // カタカナの名詞+位置(定数コメント参照。3980)。整数 ID の判定を先に
+                        if node.surfaceID == SID.位置,
+                            node.end == n || Self.multiClauseKatakanaPositionFollowers.contains(chars[node.end]),
+                            !prevNode.isKanaIdentity, prevNode.isDictWord, prevNode.end - prevNode.start >= 2,
+                            Self.isKatakanaString(prevNode.surface) {
+                            cost -= Self.multiClauseKatakanaPositionBonus
+                        }
+                        // 述語の連体形+確率(定数コメント参照。3969)。整数 ID の判定を先に
+                        if node.surfaceID == SID.確率,
+                            node.end == n || !Self.multiClauseProbabilityAfterPredicateBlockedFollowers.contains(chars[node.end]),
+                            prevNode.isInflectionDerived || prevNode.isDictionaryFormPredicate {
+                            cost -= Self.multiClauseProbabilityAfterPredicateBonus
                         }
                         // 形容詞・連体詞+目(定数コメント参照。3791)。整数 ID の判定を先に
                         // 動詞+たい(居たい目)は除くため、辞書形の述語(形容詞の終止・連体形)だけ。後ろは助詞か文末だけ

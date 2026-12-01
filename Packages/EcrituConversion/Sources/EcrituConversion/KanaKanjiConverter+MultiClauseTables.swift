@@ -665,6 +665,10 @@ extension KanaKanjiConverter {
     static let multiClauseSentenceOrderBeforeParticleOnlyReadings: Set<String> = ["しょうか"]
     static let multiClauseSentenceOrderFollowerParticles: Set<Character> = ["に", "は", "が", "を", "も", "の", "で", "と", "へ", "や", "か", "、", "。"]
     static let multiClauseHouAfterPredicateBonus = 1000
+    // 述語の連体形+かくりつ は 確率(おきるかくりつは が 起きる確立は だった。確立 は する名詞で、述語に修飾されるのは 確率。
+    // ユーザ報告 3969)。後ろが し/さ/す/せ(確立する/確立された)のときは付けない
+    static let multiClauseProbabilityAfterPredicateBonus = 2000
+    static let multiClauseProbabilityAfterPredicateBlockedFollowers: Set<Character> = ["し", "さ", "す", "せ"]
     // 日付の和語の後ろがこの字(助詞の頭)か文末のときだけ、アラビア数字の形を並べる(3793)。語が続く形(三日坊主/二十日大根/
     // 二日酔い/四日市)は漢数字の形だけ
     static let multiClauseNativeWordDayFollowerCharacters: Set<Character> = ["に", "は", "が", "も", "を", "の", "で", "か", "ま", "と", "へ", "や", "お", "、", "。"]
@@ -1475,8 +1479,12 @@ extension KanaKanjiConverter {
         "じょうず": 800,
         // ごはん は ご飯 が dictionary_entries に無く(wc7629 のみ)、連文節では
         // 語+版 の分割合成が勝って 炊き込んだ語版 になっていた。seed 先頭(ご飯、
-        // uni6625)を a2 供給+ボーナスで分割より前へ(ユーザ指定 2554)
+        // uni6625)を a2 供給+ボーナスで分割より前へ(ユーザ指定 2554)。ごはんだけ の 語版だけ は、ここを上げると
+        // ごはんが炊ける/朝ごはんの支度 のかな先頭が崩れるので、文頭の 語 を下げて直す(multiClauseSentenceInitialGoBeforeHanPenalty)
         "ごはん": 2000,
+        // 順位の 1位(seed 先頭)を文の中でも。いちいをとる が 一+位 で 1位を取る が出なかった(ユーザ指定 3982)。
+        // かれがいちいだ が 彼が一意だ だった(が→一意 の組が強い。ユーザ指定 3983)ので 3000→4500。一意に決まる/一意な は残す
+        "いちい": 4500,
         // おもろまち は収穫底値(wc10496)+LM 未収録で、お諸町 等の分割に負ける。
         // かな正式表記の地名なので seed 供給+強ボーナスで連文節にも出す(2554)
         "おもろまち": 3000,
@@ -3790,6 +3798,16 @@ extension KanaKanjiConverter {
     // 理由の かな せい(所為)の直後に漢字・カタカナの語や敬称の さん は来ない(〜のせいで/のせいだ/のせいか)。
     // コルクのせいさん/赤ワインのせいさんが(生産)が せい+さん、せい+三 だった(learningBOX 検査 3667)
     static let multiClauseKanaSeiFollowedByContentPenalty = 6000
+    // 〜のせいか(理由の せい+疑問の か)。の の後ろの せいか が、助詞を挟まずに次の語や 、 へ続くときは 成果 などの名詞でなく
+    // せい+か と読む(つかれのせいかねむい が 疲れの成果眠い だった。ユーザ報告 3979)。助詞が続く(の成果が/の成果も)ときと
+    // 文末(努力の成果)は名詞のまま。も は 気のせいかもしれない と 努力の成果も の両方があるので触らない
+    static let multiClauseReasonSeiKaPenalty = 3000
+    // カタカナの名詞の直後の いち は 位置(スクロール位置/マウス位置/カーソル位置)。文末と助詞の前だけで、数(一度/一番)は
+    // 別の読みの範囲なので変わらない(すくろーるいち が スクロール一、まうすいち が マウス一 だった。ユーザ報告 3980)
+    static let multiClauseKatakanaPositionBonus = 2500
+    static let multiClauseKatakanaPositionFollowers: Set<Character> = ["が", "を", "に", "は", "も", "の", "で", "と", "へ", "や", "だ", "、"]
+    static let multiClauseSeikaNounFollowers: Set<Character> = ["が", "を", "に", "は", "も", "の", "で", "と", "へ", "や", "だ", "す", "ま", "か", "ば", "よ", "じ", "ら", "こ", "そ", "っ"]
+    static let multiClauseSeikaNounSurfaces: [String] = ["成果", "生家", "聖火", "聖歌", "製菓", "青果", "精華", "声価", "正課", "盛夏", "生花"]
     // 表外読みの活用形(喚ぶ/称ぶ/勁い/靭い/圧える)は、活用派生の下限に当たって LM の実績のある常用の字
     // (呼ばれ/強め/押さえ)より安くなる(クローンと喚ばれ、香りが勁め だった。learningBOX 検査 3668・3670)。
     // 字 → その表外読みの頭。連文節だけ下げ、単文節には残す
@@ -3853,6 +3871,9 @@ extension KanaKanjiConverter {
     ]
     // LM で薄い名詞を文の中で上げる(読み → 表記, 加点)。上の文の中の並びの表は 4 字以上の読みだけなので、3 字以下の読みはここに。
     // さてつだったのだろうか が さ+手伝ったのだろうか だった(砂鉄 7406+500 に 砂鉄→だった の組が無く 7200、さ+手伝った が 2700 安い。ユーザ指定 3968)
+    // 文頭の ご+はん の 語(ごはんだけ が 語版だけ だった。日本語版 の 語→版→だけ の組が強く、ご飯→だけ の組が無い。
+    // 文頭の 語 単独は 日本語版 の断片。ユーザ報告 3973)
+    static let multiClauseSentenceInitialGoBeforeHanPenalty = 3000
     static let multiClauseThinNounBonusesByReading: [String: (surface: String, bonus: Int)] = [
         "さてつ": ("砂鉄", 5000),
     ]
@@ -5458,6 +5479,8 @@ extension KanaKanjiConverter {
             add("事")
             // 形容詞・連体詞+目(3791)
             add("目")
+            // 述語の連体形+確率(3969)
+            add("確率")
             add("おき")
             add("かな")
             add("ぜ")
@@ -5751,6 +5774,7 @@ extension KanaKanjiConverter {
         static let かた = MultiClauseSymbols.id("かた")
         static let 事 = MultiClauseSymbols.id("事")
         static let 方 = MultiClauseSymbols.id("方")
+        static let 確率 = MultiClauseSymbols.id("確率")
         static let らん = MultiClauseSymbols.id("らん")
         static let せい = MultiClauseSymbols.id("せい")
         static let 欄 = MultiClauseSymbols.id("欄")

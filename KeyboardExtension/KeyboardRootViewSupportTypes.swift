@@ -2,6 +2,108 @@ import Foundation
 import SwiftUI
 import UIKit
 
+// 設定 F.3 guillemets(3975、ユーザ指定)。地域ごとの引用符の組をチェックボックスで選び、選んだ地域だけを
+// 記号パネルの[括弧と引用符]に国名つきの行で並べる(同じ字が複数の地域に出てもよい)。数字 clavier の『"』『'』の長押しにも効く。
+// 永続値は raw value のカンマ区切り。キーが無いときはすべて(戦略的初期設定と同じ。3976)、空文字は「どれも選ばない」
+enum QuotationStyle: String, CaseIterable, Equatable {
+    case france
+    case switzerland
+    case germany
+    case germanyBooks
+    case poland
+    case sweden
+    case swedenBooks
+    case britishAmerican
+
+    static let sharedDefaultsKey = "quotationStyles"
+    static let defaultSelection: [QuotationStyle] = allCases
+
+    var label: String {
+        switch self {
+        case .france: return "フランス"
+        case .switzerland: return "スイス"
+        case .germany: return "ドイツ"
+        case .germanyBooks: return "ドイツ(書籍)"
+        case .poland: return "ポーランド"
+        case .sweden: return "スウェーデン"
+        case .swedenBooks: return "スウェーデン(書籍)"
+        case .britishAmerican: return "英国/米国"
+        }
+    }
+
+    // 二重の組(開き・閉じ)
+    var doublePair: [String] {
+        switch self {
+        case .france, .switzerland: return ["«", "»"]
+        case .germany: return ["\u{201E}", "\u{201C}"]
+        case .germanyBooks: return ["»", "«"]
+        case .poland: return ["\u{201E}", "\u{201D}"]
+        case .sweden: return ["\u{201D}", "\u{201D}"]
+        case .swedenBooks: return ["»", "»"]
+        case .britishAmerican: return ["\u{201C}", "\u{201D}"]
+        }
+    }
+
+    // 一重の組(開き・閉じ)。フランスは一重を使わない
+    var singlePair: [String] {
+        switch self {
+        case .france: return []
+        case .switzerland: return ["‹", "›"]
+        case .germany: return ["\u{201A}", "\u{2018}"]
+        case .germanyBooks: return ["›", "‹"]
+        case .poland: return ["\u{201A}", "\u{2019}"]
+        case .sweden: return ["\u{2019}", "\u{2019}"]
+        case .swedenBooks: return ["›", "›"]
+        case .britishAmerican: return ["\u{2018}", "\u{2019}"]
+        }
+    }
+
+    // 引用の中の引用に、二重・一重とは別の組を使う地域だけ(3977、ユーザ指定)。どちらも二重の字
+    // フランス « » の内側に “ ”、ポーランド „ ” の内側に « »
+    var innerPair: [String] {
+        switch self {
+        case .france: return ["\u{201C}", "\u{201D}"]
+        case .poland: return ["«", "»"]
+        default: return []
+        }
+    }
+
+    // 記号パネルのキー。ショートカットの括弧と同じく、開きと閉じを両方打ってカーソルを間へ戻す(開き‸閉じ。3976、ユーザ指定)。
+    // 二重・一重・内側の順で、無い組は空文字。フランスの « » は内側に細い空白(U+202F)も入れ、カーソルは空白どうしの間(3977、ユーザ指定)
+    var pairKeySlots: [String] {
+        let marker = String(ShortcutCursorMarker.marker)
+        let doubleKey = self == .france
+            ? doublePair.joined(separator: "\u{202F}" + marker + "\u{202F}")
+            : doublePair.joined(separator: marker)
+        return [doubleKey, singlePair.joined(separator: marker), innerPair.joined(separator: marker)]
+    }
+
+    var pairKeys: [String] {
+        pairKeySlots.filter { !$0.isEmpty }
+    }
+
+    // 並びは allCases の順にそろえる(選んだ順ではない)
+    static func selection(rawValue: String?) -> [QuotationStyle] {
+        guard let rawValue else { return defaultSelection }
+        let chosen = Set(rawValue.split(separator: ",").compactMap { QuotationStyle(rawValue: String($0)) })
+        return allCases.filter { chosen.contains($0) }
+    }
+
+    // clavier の長押し: 選んだ地域の字を重ねずに並べる。『'』にはアポストロフィーの ’ をいつも残す
+    static func doubleQuoteCandidates(_ styles: [QuotationStyle]) -> [String] {
+        uniqued(styles.flatMap { $0.doublePair + $0.innerPair })
+    }
+
+    static func singleQuoteCandidates(_ styles: [QuotationStyle]) -> [String] {
+        uniqued(styles.flatMap(\.singlePair) + ["\u{2019}"])
+    }
+
+    private static func uniqued(_ symbols: [String]) -> [String] {
+        var seen = Set<String>()
+        return symbols.filter { seen.insert($0).inserted }
+    }
+}
+
 // 候補バー系の状態(未確定文字列/変換候補/選択位置/ラテン文字サジェスト)。毎打鍵で変わるのは
 // ここだけなので、rootView 差し替えではなく publish で更新して SwiftUI に差分再評価させる。
 final class KeyboardCandidateBarModel: ObservableObject {
@@ -375,7 +477,8 @@ extension KeyboardRootView {
 
         func symbols(
             basicOrder: BasicSymbolOrder,
-            temperatureUnit: TemperatureUnitPreference
+            temperatureUnit: TemperatureUnitPreference,
+            quotationStyles: [QuotationStyle] = QuotationStyle.defaultSelection
         ) -> [String] {
             switch self {
             case .basic:
@@ -388,9 +491,9 @@ extension KeyboardRootView {
                 case .ansi:
                     baseSymbols = Self.basicSymbolsANSI
                 }
-                return Self.basicSymbolsCommon + Self.basicSymbolsExtras + baseSymbols
+                return Self.basicSymbolsCommon + Self.basicSymbolsExtras + baseSymbols + Self.basicSymbolsFromNumberClavier
             case .brackets:
-                return Self.bracketAndQuoteSymbols
+                return Self.bracketSymbols + quotationStyles.flatMap(\.pairKeys)
             case .currency:
                 return Self.currencySymbols + Self.bitcoinSymbols + Self.cryptoAlternativeSymbols
             case .units:
@@ -437,10 +540,15 @@ extension KeyboardRootView {
             "◇", "◆", "☆", "★", "◎", "×", "※", "✓"
         ]
 
-        private static let bracketAndQuoteSymbols: [String] = [
+        // basic カテゴリーの末尾(区切り線の後ろ)。数字 clavier の長押しで出せて、ほかのカテゴリーに無かった記号(3971、ユーザ指定)。
+        // 同じく clavier にしか無かった … と 〜(U+301C)は、かな入力で出せるので入れない。括る記号の „ は括弧のカテゴリーへ(3972)
+        static let basicSymbolsFromNumberClavier: [String] = ["–", "—", "•", "§", "¡", "¿"]
+
+        // 括弧と和文の引用符。欧文の引用符はこの後ろに、設定 F.3 で選んだ地域ごとの行で並べる(QuotationStyle。3975、ユーザ指定)
+        static let bracketSymbols: [String] = [
             "(", ")", "[", "]", "{", "}", "<", ">",
             "『", "』", "「", "」", "【", "】", "〔", "〕", "〈", "〉", "《", "》",
-            "“", "”", "‘", "’", "«", "»", "‹", "›", "〝", "〟"
+            "〝", "〟"
         ]
 
         private static let currencySymbols: [String] = [
@@ -764,6 +872,8 @@ extension KeyboardRootView {
         @Binding var selectedSymbolCategory: KeyboardRootView.SymbolCategory
         let basicSymbolOrder: KeyboardRootView.BasicSymbolOrder
         let temperatureUnit: TemperatureUnitPreference
+        // 設定 F.3 で選んだ地域の引用符(3975)
+        var quotationStyles = QuotationStyle.defaultSelection
         let keyboardRowSpacing: CGFloat
         let symbolGridColumns: [GridItem]
         let emojiGridSpacing: CGFloat
@@ -790,6 +900,8 @@ extension KeyboardRootView {
                 ScrollView(.vertical, showsIndicators: false) {
                     symbolCategoryContentView
                         .padding(.vertical, 2)
+                        // 長押しの説明の吹き出しは、ここで全部のキーより手前に描く(3978)
+                        .symbolInspectBubbleHost()
                 }
                 .frame(height: fourRowAlignedTopContentHeight)
                 // 通貨記号の長押し吹き出しが最上段で見切れないようクリップを解除(iOS17+)。
@@ -863,21 +975,25 @@ extension KeyboardRootView {
         private var symbolCategoryContentView: some View {
             let symbols = selectedSymbolCategory.symbols(
                 basicOrder: basicSymbolOrder,
-                temperatureUnit: temperatureUnit
+                temperatureUnit: temperatureUnit,
+                quotationStyles: quotationStyles
             )
 
             switch selectedSymbolCategory {
             case .basic:
-                // 並びは 共通記号 → 図形 → ASCII/JIS。件数から素直に切る(末尾からの
+                // 並びは 共通記号 → 図形 → ASCII/JIS → 数字 clavier から(3971)。件数から素直に切る(末尾からの
                 // 逆算とマジックナンバーをやめた)。
                 let commonCount = KeyboardRootView.SymbolCategory.basicSymbolsCommon.count
                 let extrasCount = KeyboardRootView.SymbolCategory.basicSymbolsExtras.count
+                let clavierCount = KeyboardRootView.SymbolCategory.basicSymbolsFromNumberClavier.count
                 let commonEnd = min(symbols.count, commonCount)
                 let extrasEnd = min(symbols.count, commonCount + extrasCount)
+                let punctuationEnd = max(extrasEnd, symbols.count - clavierCount)
                 let commonSymbols = Array(symbols.prefix(commonEnd))
                 let shapeSymbols = Array(symbols[commonEnd..<extrasEnd])
-                let punctuationSymbols = Array(symbols.dropFirst(extrasEnd))
-                symbolGridSections([commonSymbols, shapeSymbols, punctuationSymbols])
+                let punctuationSymbols = Array(symbols[extrasEnd..<punctuationEnd])
+                let clavierSymbols = Array(symbols.dropFirst(punctuationEnd))
+                symbolGridSections([commonSymbols, shapeSymbols, punctuationSymbols, clavierSymbols])
 
             case .currency:
                 let cryptoCount = KeyboardRootView.SymbolCategory.cryptoAlternativeSymbols.count
@@ -896,6 +1012,15 @@ extension KeyboardRootView {
                     (bitcoinSymbols, tickers),
                     (cryptoSymbols, tickers)
                 ])
+
+            case .brackets:
+                // 括弧の後ろに、設定 F.3 で選んだ地域の引用符を 1 地域 1 行で国名つきに並べる(3975、ユーザ指定)
+                LazyVStack(alignment: .leading, spacing: keyboardRowSpacing) {
+                    symbolGridSection(KeyboardRootView.SymbolCategory.bracketSymbols)
+                    ForEach(quotationStyles, id: \.self) { style in
+                        quotationStyleRow(style)
+                    }
+                }
 
             case .units:
                 let numeroCount = KeyboardRootView.SymbolCategory.numeroSymbols.count
@@ -992,15 +1117,58 @@ extension KeyboardRootView {
                     let kind: SymbolInspectBubbleKind = KeyboardRootView.SymbolCategory.currencySubunitLabels[symbol] != nil
                         ? .subunit
                         : .standard
+                    // 長押しの説明はどの字にも出す(コードポイント・正式名・日本語の呼び名。3973)。通貨コード等はその 1 行めに添える
                     SymbolKeyButton(
                         symbol: symbol,
                         font: symbolFont,
-                        longPressLabel: labels?[symbol],
+                        longPressLabel: SymbolUnicodeNames.inspectText(for: symbol, leading: labels?[symbol]),
                         longPressLabelKind: kind
                     ) {
                         onTextInput(symbol)
                     }
                     .frame(height: compactEmojiKeyHeight)
+                }
+            }
+        }
+
+        // 引用符の 1 地域ぶんの行。列は記号の格子と同じ 8 列で、1 列めに国名(3 列めまではみ出してよい)、
+        // 4 列めに二重、5 列めに一重、6 列めに内側の組のキー。無い組の列は空ける(地域どうしで列をそろえる。3977)。
+        // キーはタップで開きと閉じを両方打ち、カーソルを間へ戻す(3976)
+        private func quotationStyleRow(_ style: QuotationStyle) -> some View {
+            let symbols = style.pairKeySlots
+            let symbolFont: Font = .system(size: 24, weight: .semibold, design: .rounded)
+            return LazyVGrid(columns: symbolGridColumns, spacing: emojiGridSpacing) {
+                // 国名は 1 列めの左端に寄せ、右の空き列へはみ出させる。frame で包むと枠が字の幅まで広がって格子に
+                // 中央寄せされ、左が切れた(3978、ユーザ報告)ので、大きさを持たない overlay で描く
+                Color.clear
+                    .frame(height: compactEmojiKeyHeight)
+                    .overlay(alignment: .leading) {
+                        Text(style.label)
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(0..<7, id: \.self) { slot in
+                    let index = slot - 2
+                    if index >= 0, index < symbols.count, !symbols[index].isEmpty {
+                        let symbol = symbols[index]
+                        SymbolKeyButton(
+                            symbol: symbol.filter { $0 != ShortcutCursorMarker.marker },
+                            font: symbolFont,
+                            longPressLabel: SymbolUnicodeNames.inspectText(for: symbol, leading: nil),
+                            longPressLabelKind: .standard
+                        ) {
+                            onTextInput(symbol)
+                        }
+                        .frame(height: compactEmojiKeyHeight)
+                    } else {
+                        Color.clear
+                            .frame(height: compactEmojiKeyHeight)
+                            .accessibilityHidden(true)
+                    }
                 }
             }
         }

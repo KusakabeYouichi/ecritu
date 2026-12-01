@@ -53,7 +53,7 @@ struct CalendarSettingsGroupSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            SettingsCardHeadline("F.3 カレンダー")
+            SettingsCardHeadline("F.4 カレンダー")
 
             settingsSubItem("週開始") {
                 Picker("週開始", selection: $weekStart) {
@@ -174,6 +174,95 @@ struct DegreSettingsSection: View {
         text += otherScaleNote
         return text
     }
+}
+
+// guillemets: 欧文の引用符を地域ごとに選ぶ(3975、ユーザ指定)。記号モードの[括弧と引用符]に国名つきの行で並び、
+// 数字入力の clavier の『"』『'』の長押しの候補にも出る
+struct GuillemetsSettingsSection: View {
+    @Binding var rawValue: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SettingsCardHeadline("F.3 guillemets")
+
+            // 表: 地域・二重・一重・内側・スイッチ(列をそろえて見比べられるように。3977、ユーザ指定)
+            // 列の間を詰め、地域の名前は縮めずに全部出す(スウェーデン(書籍)が見切れた。3980、ユーザ指摘)
+            Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 8) {
+                GridRow {
+                    Text("地域")
+                    Text("二重")
+                    Text("一重")
+                    Text("内側")
+                    Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+                ForEach(QuotationStyleOption.allCases) { option in
+                    GridRow(alignment: .center) {
+                        Text(option.label)
+                            .font(.subheadline)
+                            .lineLimit(1)
+                            .fixedSize()
+                        exampleText(option.doubleExample)
+                            .font(.callout)
+                            .fixedSize()
+                        exampleText(option.singleExample)
+                            .font(.callout)
+                            .fixedSize()
+                        exampleText(option.innerExample)
+                            .font(.callout)
+                            .fixedSize()
+                        Toggle(option.label, isOn: binding(for: option))
+                            .labelsHidden()
+                            .gridColumnAlignment(.trailing)
+                    }
+                }
+            }
+
+            Text(Self.description)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .settingsCardStyle()
+    }
+
+    // 引用符の例。中の … は灰色にして、開きと閉じの字を目立たせる(3979、ユーザ指定)。
+    // フランスの « » の内側の細い空白は、記号で示さず実際の U+202F を例に入れる(3980、ユーザ指定)
+    private func exampleText(_ example: String) -> Text {
+        guard example.count >= 3 else {
+            return Text(example)
+        }
+        let open = Text(String(example.prefix(1)))
+        let middle = Text(String(example.dropFirst().dropLast())).foregroundStyle(.secondary)
+        let close = Text(String(example.suffix(1)))
+        return open + middle + close
+    }
+
+    private func binding(for option: QuotationStyleOption) -> Binding<Bool> {
+        Binding(
+            get: { QuotationStyleOption.selection(rawValue: rawValue).contains(option) },
+            set: { isOn in
+                var selection = QuotationStyleOption.selection(rawValue: rawValue)
+                if isOn {
+                    selection.insert(option)
+                } else {
+                    selection.remove(option)
+                }
+                rawValue = QuotationStyleOption.rawValue(for: selection)
+            }
+        )
+    }
+
+    private static let description = "欧文の引用符は、国や地域によって使う字と組み合わせが違います。"
+        + "[内側]は、引用の中の引用に二重・一重とは別の組を使う地域の組です。"
+        + "選んだ地域の引用符が、記号モードの[括弧と引用符]に国名つきで 1 地域 1 行で並び(二重、一重、内側の組の順)、"
+        + "数字入力の clavier 配列の『\"』『'』の長押しの候補にも出ます。同じ字が複数の地域に出ることがあります。"
+        + "フランスは一重の引用符を使わず、« と » の内側に細い空白を入れます。記号モードのフランスの « » のキーは、"
+        + "この空白(U+202F)も入れて、カーソルを 2 つの空白の間に戻します。どれも選ばないと、記号モードには欧文の引用符が出ません"
+        + "(clavier の『'』の長押しのアポストロフィー ’ は残ります)。"
+        + "記号モードのキーは、ショートカットの括弧と同じく開きと閉じを両方入れて、カーソルを間に戻します。"
+        + "現代的初期設定と戦略的初期設定はすべての地域、保守的初期設定は英国/米国、フランス、スイス、ドイツです。"
 }
 
 struct FormatNumeriqueSettingsSection: View {
