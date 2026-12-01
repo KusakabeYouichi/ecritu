@@ -392,6 +392,35 @@ extension KeyboardLayoutMetricsTests {
         XCTAssertEqual(RawTouchLongPress.lastPressTouchKeyID, "⌫ kana")
     }
 
+    // 3992: 触れた瞬間のキーが絡む枠の重なりは、どちらへ流したかと重なった枠の名前を削除キーの記録に残す
+    @MainActor
+    func testOverlappingTouchDownFramesAreRecordedInDeleteKeyTrace() {
+        RawTouchLongPress.resetForTesting()
+        DeleteKeyTrace.resetForTesting()
+        defer {
+            RawTouchLongPress.resetForTesting()
+            DeleteKeyTrace.resetForTesting()
+        }
+        DeleteKeyTrace.isEnabled = true
+        let deleteFrame = CGRect(x: 300, y: 100, width: 80, height: 50)
+        RawTouchLongPress.register(keyID: "⌫ 古い面", frame: deleteFrame, firesOnTouchDown: true)
+        RawTouchLongPress.register(keyID: "⌫ kana", frame: deleteFrame, firesOnTouchDown: true)
+        RawTouchLongPress.register(keyID: "p", frame: CGRect(x: 200, y: 100, width: 80, height: 50))
+
+        // 重ならない位置(p だけ)では残さない
+        let first = ObjectIdentifier(NSObject())
+        RawTouchLongPress.touchBegan(id: first, at: CGPoint(x: 240, y: 120))
+        RawTouchLongPress.touchEnded(id: first, at: CGPoint(x: 240, y: 120), cancelled: false)
+        XCTAssertFalse(DeleteKeyTrace.lines.contains { $0.contains("枠の重なり") })
+
+        let second = ObjectIdentifier(NSObject())
+        RawTouchLongPress.touchBegan(id: second, at: CGPoint(x: 340, y: 120))
+        RawTouchLongPress.touchEnded(id: second, at: CGPoint(x: 340, y: 120), cancelled: false)
+        let lines = DeleteKeyTrace.lines.filter { $0.contains("生タッチ 枠の重なり") }
+        XCTAssertEqual(lines.count, 1, "\(DeleteKeyTrace.lines)")
+        XCTAssertTrue(lines.first?.contains("枠=⌫ kana / ⌫ 古い面") ?? false, "\(lines)")
+    }
+
     // 3992: 面を組み立てる処理が、組み立てる前に残った枠を捨てていること
     func testSetupKeyboardViewClearsRawTouchRegistrations() throws {
         let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()

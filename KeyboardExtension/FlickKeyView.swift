@@ -230,6 +230,13 @@ enum RawTouchLongPress {
             return
         }
         lastBeganSkipReason = ""
+        if DeleteKeyTrace.isEnabled {
+            // 重なった枠のどれを選ぶかは決まっていない。触れた瞬間のキーが絡む重なりだけ記録する(3992)
+            let overlapping = keyIDsContaining(point, frames: frames)
+            if overlapping.count > 1, overlapping.contains(where: { touchDownKeyIDs.contains($0) }) {
+                DeleteKeyTrace.record("生タッチ 枠の重なり 先=\(keyID) 枠=\(overlapping.joined(separator: " / "))")
+            }
+        }
         if touchDownKeyIDs.contains(keyID) {
             // 触れた瞬間に流す(削除キー 3525)。離すまで追跡し、.end/.cancel も同じ keyID へ流す
             activeKeyID = keyID
@@ -358,6 +365,11 @@ enum RawTouchLongPress {
         trackedTouchID = nil
         cancelPending()
         activeKeyID = nil
+    }
+
+    // 位置に重なる枠の名前(調査用 3992)。枠の中に入るものだけ(触れた瞬間のキーの外側の幅は数えない)
+    static func keyIDsContaining(_ point: CGPoint, frames: [String: CGRect]) -> [String] {
+        frames.filter { $0.value.contains(point) }.map(\.key).sorted()
     }
 
     // テスト用: 状態を初期に戻す
