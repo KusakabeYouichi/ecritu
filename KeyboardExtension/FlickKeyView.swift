@@ -73,6 +73,8 @@ enum RawTouchLongPress {
         let kind: Kind
         // 指の高さ(.move と .press。アクサン候補の盤へ真上に動いたかを見る 3613、国旗の一覧の指の下の項目 3699)
         var globalY: CGFloat = 0
+        // 合図を流したときに見えていた個体(3993)。受け手は自分の個体の合図だけを受け取る
+        var owner: ObjectIdentifier? = RawTouchLongPress.activeOwner
     }
 
     static let events = PassthroughSubject<Event, Never>()
@@ -83,10 +85,6 @@ enum RawTouchLongPress {
     // 生タッチ側で確定した押しの印は、SwiftUI の判定が届かないまま残っても次の接触で捨てる。念のため期限も置く
     static let consumedLifetime: TimeInterval = 1.5
 
-    private static var frames: [String: CGRect] = [:]
-    // 触れた瞬間に .press を流すキー(削除キー 3525)。それ以外は delay 後に .activate
-    private static var touchDownKeyIDs: Set<String> = []
-    private static var touchDownOutsets: [String: UIEdgeInsets] = [:]
     // 盤を出す前に指がフリックの向きへ動いたら、長押しを取りやめるキー(3951。フリックを持つキー: 数字 clavier の / . -)。
     // フリックの途中で盤を出さない。見るのは字が割り当てられた向きだけ(SwiftUI 側が向きを付けるのと同じ条件。
     // 字の無い向きへ揺れただけでは取りやめない)。登録が無いキー(フリックを持たないラテン文字)は、動いても時間で盤を出す
@@ -95,7 +93,41 @@ enum RawTouchLongPress {
         let directions: Set<FlickDirection>
     }
 
-    private static var flickCancels: [String: FlickCancel] = [:]
+    // キーボードの個体(KeyboardViewController)ごとの枠の表(3993)。1 つのプロセスに個体が何体も同居し(隠れた古い個体は
+    // ウインドウが隠れるだけで onDisappear が来ず、枠を外さない)、表が 1 つだと古い個体の別の面の枠が今の削除キーと重なって
+    // 合図を奪った(テスター報告 3991)。触れた位置は見えている個体(activeOwner)の表だけで探す。隠れた個体がまた見えたら、
+    // その個体が前に登録した表がそのまま効く(登録し直しを待たない)。nil はテストと個体を持たない登録
+    struct Table {
+        var frames: [String: CGRect] = [:]
+        // 触れた瞬間に .press を流すキー(削除キー 3525)。それ以外は delay 後に .activate
+        var touchDownKeyIDs: Set<String> = []
+        var touchDownOutsets: [String: UIEdgeInsets] = [:]
+        var flickCancels: [String: FlickCancel] = [:]
+    }
+
+    private static var tables: [ObjectIdentifier?: Table] = [:]
+    // 見えている個体。新しい面を組み立てるとき・見えるようになるときに個体が自分を立てる
+    private(set) static var activeOwner: ObjectIdentifier?
+    private static var frames: [String: CGRect] { tables[activeOwner]?.frames ?? [:] }
+    private static var touchDownKeyIDs: Set<String> { tables[activeOwner]?.touchDownKeyIDs ?? [] }
+    private static var touchDownOutsets: [String: UIEdgeInsets] { tables[activeOwner]?.touchDownOutsets ?? [:] }
+    private static var flickCancels: [String: FlickCancel] { tables[activeOwner]?.flickCancels ?? [:] }
+
+    // 見えている個体を切り替える。接触の追跡は前の個体のものなので捨てる
+    static func activate(owner: ObjectIdentifier?) {
+        guard activeOwner != owner else {
+            return
+        }
+        activeOwner = owner
+        trackedTouchID = nil
+        cancelPending()
+        activeKeyID = nil
+    }
+
+    // 個体が消えるとき、その個体の表を捨てる
+    static func dropTable(owner: ObjectIdentifier?) {
+        tables[owner] = nil
+    }
     private static var pendingBeganPoint: CGPoint = .zero
     private static var trackedTouchID: ObjectIdentifier?
     private static var pendingKeyID: String?
@@ -119,27 +151,33 @@ enum RawTouchLongPress {
     // いちばん近いキーへ届けるが、生タッチは枠の中しか見ず、枠の縁より外の削除は約 0.1 秒遅い SwiftUI 経由になっていた
     // (実機ログ: 削除 64 回のうち 13 回。どれも枠の上端から 1〜20pt 上)
     // flickCancel: 盤を出す前に指がこの向きへ動いたら長押しを取りやめる(フリックを持つキー。3951)
+    // owner: 登録する個体。キーは最初の登録で見えている個体(activeOwner)を覚え、以後の登録・外すときにも同じ個体を渡す
+    // (隠れた個体のキーの枠が変わっても、見えている個体の表に入らないように)
     static func register(
         keyID: String,
         frame: CGRect,
         firesOnTouchDown: Bool = false,
         outsets: UIEdgeInsets = .zero,
-        flickCancel: FlickCancel? = nil
+        flickCancel: FlickCancel? = nil,
+        owner: ObjectIdentifier?? = nil
     ) {
+        let owner = owner ?? activeOwner
+        var table = tables[owner] ?? Table()
         if frame.isEmpty {
-            frames[keyID] = nil
-            flickCancels[keyID] = nil
+            table.frames[keyID] = nil
+            table.flickCancels[keyID] = nil
         } else {
-            frames[keyID] = frame
-            flickCancels[keyID] = flickCancel
+            table.frames[keyID] = frame
+            table.flickCancels[keyID] = flickCancel
         }
         if firesOnTouchDown {
-            touchDownKeyIDs.insert(keyID)
-            touchDownOutsets[keyID] = outsets == .zero ? nil : outsets
+            table.touchDownKeyIDs.insert(keyID)
+            table.touchDownOutsets[keyID] = outsets == .zero ? nil : outsets
         } else {
-            touchDownKeyIDs.remove(keyID)
-            touchDownOutsets[keyID] = nil
+            table.touchDownKeyIDs.remove(keyID)
+            table.touchDownOutsets[keyID] = nil
         }
+        tables[owner] = table
     }
 
     // 接触の位置のキー。枠の中が先。どの枠にも入らなければ、触れた瞬間のキーの外側の幅まで広げて探す(いちばん近い枠)
@@ -177,14 +215,19 @@ enum RawTouchLongPress {
 
     // frame を渡したときは、その枠で登録されているときだけ外す。面の切り替えで同じ keyID の新しいキーが先に
     // 登録し、古いキーの onDisappear が後から来て新しい枠を消してしまうのを防ぐ(3525)
-    static func unregister(keyID: String, frame: CGRect? = nil) {
-        if let frame, let registered = frames[keyID], registered != frame {
+    static func unregister(keyID: String, frame: CGRect? = nil, owner: ObjectIdentifier?? = nil) {
+        let owner = owner ?? activeOwner
+        guard var table = tables[owner] else {
             return
         }
-        frames[keyID] = nil
-        touchDownKeyIDs.remove(keyID)
-        touchDownOutsets[keyID] = nil
-        flickCancels[keyID] = nil
+        if let frame, let registered = table.frames[keyID], registered != frame {
+            return
+        }
+        table.frames[keyID] = nil
+        table.touchDownKeyIDs.remove(keyID)
+        table.touchDownOutsets[keyID] = nil
+        table.flickCancels[keyID] = nil
+        tables[owner] = table
     }
 
     // 調査用: 登録してある枠(削除キーの空振りの切り分け。3794)
@@ -199,6 +242,9 @@ enum RawTouchLongPress {
     // .press を流した接触の、指が触れた時刻(UITouch.timestamp。稼働時間基準)。受け手(削除キー)が、遅れて届く SwiftUI の
     // ドラッグ判定が同じ接触かどうかを、触れた時刻どうしで見分けるのに使う(3794)
     static var lastPressTouchTimestamp: TimeInterval = 0
+    // lastPressTouchTimestamp の接触で .press を流した先のキー。時刻が合っても別のキー(面の切り替えで残った古い面の枠)へ
+    // 流した接触は、受け手にとって同じ接触ではない(3991)
+    static var lastPressTouchKeyID: String?
     // 直近の接触で .press を流さなかった理由(調査用。空なら流した)
     static var lastBeganSkipReason = ""
     // 直近の接触で .press を流したキー(流さなかったら nil)
@@ -227,10 +273,18 @@ enum RawTouchLongPress {
             return
         }
         lastBeganSkipReason = ""
+        if DeleteKeyTrace.isEnabled {
+            // 重なった枠のどれを選ぶかは決まっていない。触れた瞬間のキーが絡む重なりだけ記録する(3992)
+            let overlapping = keyIDsContaining(point, frames: frames)
+            if overlapping.count > 1, overlapping.contains(where: { touchDownKeyIDs.contains($0) }) {
+                DeleteKeyTrace.record("生タッチ 枠の重なり 先=\(keyID) 枠=\(overlapping.joined(separator: " / "))")
+            }
+        }
         if touchDownKeyIDs.contains(keyID) {
             // 触れた瞬間に流す(削除キー 3525)。離すまで追跡し、.end/.cancel も同じ keyID へ流す
             activeKeyID = keyID
             lastPressTouchTimestamp = timestamp ?? uptimeNow()
+            lastPressTouchKeyID = keyID
             lastBeganPressedKeyID = keyID
             // 高さも渡す(国旗の一覧が指の下の項目を求める。3699)
             events.send(Event(keyID: keyID, globalX: point.x, kind: .press, globalY: point.y))
@@ -342,12 +396,26 @@ enum RawTouchLongPress {
         pendingKeyID = nil
     }
 
+    // 個体が新しい面(ホスティングビュー)を組み立てる前に、その個体の表を捨てる(3992)。前の面のキーは onDisappear で
+    // 外すはずだが、ウインドウが隠れただけ(ビューは階層に残る)では onDisappear が来ず枠が残る(3993 にシミュレーターで確認。
+    // 3992 では面の中身を外す処理 stripHostingViewForRelease を疑ったが、そちらは onDisappear が来て枠も消える)。
+    // 3992 は全個体の表を 1 つにして全部捨てていたので、隠れた個体がまた見えたとき枠が無かった。今は個体ごと
+    static func clearRegistrations(owner: ObjectIdentifier?? = nil) {
+        tables[owner ?? activeOwner] = nil
+        trackedTouchID = nil
+        cancelPending()
+        activeKeyID = nil
+    }
+
+    // 位置に重なる枠の名前(調査用 3992)。枠の中に入るものだけ(触れた瞬間のキーの外側の幅は数えない)
+    static func keyIDsContaining(_ point: CGPoint, frames: [String: CGRect]) -> [String] {
+        frames.filter { $0.value.contains(point) }.map(\.key).sorted()
+    }
+
     // テスト用: 状態を初期に戻す
     static func resetForTesting() {
-        frames = [:]
-        touchDownKeyIDs = []
-        touchDownOutsets = [:]
-        flickCancels = [:]
+        tables = [:]
+        activeOwner = nil
         trackedTouchID = nil
         cancelPending()
         activeKeyID = nil
@@ -564,11 +632,17 @@ enum RawPressHighlight {
 // 対象のキーだけ RawTouchLongPress の合図を購読する(全キーに onReceive を付けると購読の分だけ SwiftUI 内部が太る)
 struct RawLongPressReceiver: ViewModifier {
     let enabled: Bool
+    // キーが枠を登録した個体(3993)。外側の nil は未登録(どの個体の合図も受ける)
+    var owner: ObjectIdentifier?? = nil
     let handler: (RawTouchLongPress.Event) -> Void
 
     func body(content: Content) -> some View {
         if enabled {
-            content.onReceive(RawTouchLongPress.events, perform: handler)
+            content.onReceive(RawTouchLongPress.events) { event in
+                if owner.map({ $0 == event.owner }) ?? true {
+                    handler(event)
+                }
+            }
         } else {
             content
         }
@@ -837,6 +911,8 @@ struct FlickKeyView: View {
     @State private var latestTouchLocationX: CGFloat = 0
     @State private var longPressAnchorLocationX: CGFloat = 0
     @State private var keyFrameInGlobal: CGRect = .zero
+    // 生タッチの枠を最初に登録したときに見えていた個体(3993)。外側の nil は未登録
+    @State private var rawTouchOwner: ObjectIdentifier?? = nil
     @State private var secondaryFlickPrimaryDirection: FlickDirection?
     @State private var secondaryFlickVerticalDirection: FlickDirection?
     @State private var secondaryFlickAnchorTranslation: CGSize = .zero
@@ -987,24 +1063,46 @@ struct FlickKeyView: View {
             RawPressHighlight.register(newValue, replacingFrame: keyFrameInGlobal)
             keyFrameInGlobal = newValue.frame
             if isRawLongPressDriven {
+                let owner = rawTouchOwner ?? RawTouchLongPress.activeOwner
+                if rawTouchOwner == nil {
+                    rawTouchOwner = .some(owner)
+                }
                 RawTouchLongPress.register(
                     keyID: newValue.keyID,
                     frame: newValue.frame,
-                    flickCancel: rawLongPressFlickCancel
+                    flickCancel: rawLongPressFlickCancel,
+                    owner: .some(owner)
                 )
             }
         }
-        .modifier(RawLongPressReceiver(enabled: isRawLongPressDriven, handler: handleRawLongPress))
+        .modifier(RawLongPressReceiver(enabled: isRawLongPressDriven, owner: rawTouchOwner, handler: handleRawLongPress))
         .onChange(of: isGestureInProgress) { _, inProgress in
             if !inProgress {
                 finalizeTouchInteractionState()
+            }
+        }
+        // ウインドウから外れて戻ったキーは、枠の値が同じなので onGeometryChange が来ず、onDisappear で外した登録が
+        // 戻らなかった(3993、シミュレーターで確認)。現れたら覚えている枠で登録し直す
+        .onAppear {
+            guard !keyFrameInGlobal.isEmpty else {
+                return
+            }
+            let entry = RawPressHighlight.Entry(keyID: rawLongPressKeyID, frame: keyFrameInGlobal)
+            RawPressHighlight.register(entry, replacingFrame: keyFrameInGlobal)
+            if isRawLongPressDriven, let rawTouchOwner {
+                RawTouchLongPress.register(
+                    keyID: rawLongPressKeyID,
+                    frame: keyFrameInGlobal,
+                    flickCancel: rawLongPressFlickCancel,
+                    owner: .some(rawTouchOwner)
+                )
             }
         }
         .onDisappear {
             finalizeTouchInteractionState()
             RawPressHighlight.unregister(RawPressHighlight.Entry(keyID: rawLongPressKeyID, frame: keyFrameInGlobal))
             if isRawLongPressDriven {
-                RawTouchLongPress.unregister(keyID: rawLongPressKeyID, frame: keyFrameInGlobal)
+                RawTouchLongPress.unregister(keyID: rawLongPressKeyID, frame: keyFrameInGlobal, owner: rawTouchOwner)
             }
         }
         .zIndex(isTouching ? KeyboardLayerZIndex.touchingKey : 0)

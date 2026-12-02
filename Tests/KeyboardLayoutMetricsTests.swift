@@ -369,6 +369,117 @@ extension KeyboardLayoutMetricsTests {
         XCTAssertFalse(RawTouchLongPress.takeConsumed(keyID: "c"), "印は 1 回だけ")
     }
 
+    // 3992(テスター報告 3991): 隠れたときに力ずくで外した面の削除キーの枠が残り、新しい面の削除キーと重なって合図を奪った。
+    // 新しい面を組み立てる前に枠を全部捨てれば、合図は新しい面の削除キーへ流れる
+    @MainActor
+    func testRawTouchPressGoesToTheNewFaceAfterClearingRegistrations() {
+        RawTouchLongPress.resetForTesting()
+        defer { RawTouchLongPress.resetForTesting() }
+        let deleteFrame = CGRect(x: 300, y: 100, width: 80, height: 50)
+        RawTouchLongPress.register(keyID: "⌫ 古い面", frame: deleteFrame, firesOnTouchDown: true)
+
+        RawTouchLongPress.clearRegistrations()
+        XCTAssertEqual(RawTouchLongPress.registeredKeyCount, 0)
+        RawTouchLongPress.register(keyID: "⌫ kana", frame: deleteFrame, firesOnTouchDown: true)
+
+        let touch = ObjectIdentifier(NSObject())
+        let events = collectRawLongPressEvents(timeout: 0.1) {
+            RawTouchLongPress.touchBegan(id: touch, at: CGPoint(x: 340, y: 120))
+            RawTouchLongPress.touchEnded(id: touch, at: CGPoint(x: 340, y: 120), cancelled: false)
+        }
+        XCTAssertEqual(events.map(\.kind), [.press, .end])
+        XCTAssertEqual(events.map(\.keyID), ["⌫ kana", "⌫ kana"])
+        XCTAssertEqual(RawTouchLongPress.lastPressTouchKeyID, "⌫ kana")
+    }
+
+    // 3992: 触れた瞬間のキーが絡む枠の重なりは、どちらへ流したかと重なった枠の名前を削除キーの記録に残す
+    @MainActor
+    func testOverlappingTouchDownFramesAreRecordedInDeleteKeyTrace() {
+        RawTouchLongPress.resetForTesting()
+        DeleteKeyTrace.resetForTesting()
+        defer {
+            RawTouchLongPress.resetForTesting()
+            DeleteKeyTrace.resetForTesting()
+        }
+        DeleteKeyTrace.isEnabled = true
+        let deleteFrame = CGRect(x: 300, y: 100, width: 80, height: 50)
+        RawTouchLongPress.register(keyID: "⌫ 古い面", frame: deleteFrame, firesOnTouchDown: true)
+        RawTouchLongPress.register(keyID: "⌫ kana", frame: deleteFrame, firesOnTouchDown: true)
+        RawTouchLongPress.register(keyID: "p", frame: CGRect(x: 200, y: 100, width: 80, height: 50))
+
+        // 重ならない位置(p だけ)では残さない
+        let first = ObjectIdentifier(NSObject())
+        RawTouchLongPress.touchBegan(id: first, at: CGPoint(x: 240, y: 120))
+        RawTouchLongPress.touchEnded(id: first, at: CGPoint(x: 240, y: 120), cancelled: false)
+        XCTAssertFalse(DeleteKeyTrace.lines.contains { $0.contains("枠の重なり") })
+
+        let second = ObjectIdentifier(NSObject())
+        RawTouchLongPress.touchBegan(id: second, at: CGPoint(x: 340, y: 120))
+        RawTouchLongPress.touchEnded(id: second, at: CGPoint(x: 340, y: 120), cancelled: false)
+        let lines = DeleteKeyTrace.lines.filter { $0.contains("生タッチ 枠の重なり") }
+        XCTAssertEqual(lines.count, 1, "\(DeleteKeyTrace.lines)")
+        XCTAssertTrue(lines.first?.contains("枠=⌫ kana / ⌫ 古い面") ?? false, "\(lines)")
+    }
+
+    // 3993: 枠の表は個体ごと。隠れた個体(A)の別の面の枠は、見えている個体(B)の削除キーの合図を奪わない。
+    // A がまた見えたら、A が前に登録した枠がそのまま効く(登録し直しを待たない)。合図には流したときの個体が付く
+    @MainActor
+    func testRawTouchRegistrationsAreScopedPerKeyboardInstance() {
+        RawTouchLongPress.resetForTesting()
+        defer { RawTouchLongPress.resetForTesting() }
+        let a = NSObject(), b = NSObject()
+        let ownerA = ObjectIdentifier(a), ownerB = ObjectIdentifier(b)
+        let deleteFrame = CGRect(x: 300, y: 100, width: 80, height: 50)
+        let point = CGPoint(x: 340, y: 120)
+
+        RawTouchLongPress.activate(owner: ownerA)
+        RawTouchLongPress.register(keyID: "⌫ number", frame: deleteFrame, firesOnTouchDown: true)
+        // B が組み立てられて見える。A は隠れただけで枠を外していない
+        RawTouchLongPress.activate(owner: ownerB)
+        RawTouchLongPress.clearRegistrations(owner: .some(ownerB))
+        RawTouchLongPress.register(keyID: "⌫ kana", frame: deleteFrame, firesOnTouchDown: true)
+        XCTAssertNil(RawTouchLongPress.registeredFrame(for: "⌫ number"), "B の表に A の枠は無い")
+
+        func press() -> [RawTouchLongPress.Event] {
+            let touch = ObjectIdentifier(NSObject())
+            return collectRawLongPressEvents(timeout: 0.1) {
+                RawTouchLongPress.touchBegan(id: touch, at: point)
+                RawTouchLongPress.touchEnded(id: touch, at: point, cancelled: false)
+            }
+        }
+        let onB = press()
+        XCTAssertEqual(onB.map(\.keyID), ["⌫ kana", "⌫ kana"])
+        XCTAssertEqual(onB.map(\.owner), [ownerB, ownerB])
+
+        // A がまた見えた: 登録し直さなくても A の枠が効く
+        RawTouchLongPress.activate(owner: ownerA)
+        let onA = press()
+        XCTAssertEqual(onA.map(\.keyID), ["⌫ number", "⌫ number"])
+        XCTAssertEqual(onA.map(\.owner), [ownerA, ownerA])
+
+        // A が消えたら表も捨てる。B の表は残る
+        RawTouchLongPress.dropTable(owner: ownerA)
+        XCTAssertNil(RawTouchLongPress.registeredFrame(for: "⌫ number"))
+        RawTouchLongPress.activate(owner: ownerB)
+        XCTAssertEqual(RawTouchLongPress.registeredFrame(for: "⌫ kana"), deleteFrame)
+        // B の個体を名指しして外す(キーは最初に登録した個体を覚えて渡す)。見えている個体が別でも外れる
+        RawTouchLongPress.activate(owner: nil)
+        RawTouchLongPress.unregister(keyID: "⌫ kana", frame: deleteFrame, owner: .some(ownerB))
+        RawTouchLongPress.activate(owner: ownerB)
+        XCTAssertNil(RawTouchLongPress.registeredFrame(for: "⌫ kana"))
+        withExtendedLifetime((a, b)) {}
+    }
+
+    // 3992: 面を組み立てる処理が、組み立てる前に残った枠を捨てていること
+    func testSetupKeyboardViewClearsRawTouchRegistrations() throws {
+        let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("KeyboardExtension/KeyboardViewController.swift"), encoding: .utf8)
+        let setup = try XCTUnwrap(source.range(of: "private func setupKeyboardView() {"))
+        let host = try XCTUnwrap(source.range(of: "UIHostingController(rootView:", range: setup.upperBound..<source.endIndex))
+        XCTAssertTrue(source[setup.upperBound..<host.lowerBound].contains("RawTouchLongPress.activate(owner: ObjectIdentifier(self))"))
+        XCTAssertTrue(source[setup.upperBound..<host.lowerBound].contains("RawTouchLongPress.clearRegistrations(owner: .some(ObjectIdentifier(self)))"))
+    }
+
     // 生タッチが上の段の g を起動したあと、SwiftUI が同じ接触を下の段の c に届けたら g を取り消す(3590 の実機)。
     // 以後の動きと離しは g へ流さない
     @MainActor
@@ -1318,5 +1429,118 @@ private extension RawPressHighlight.KeyState {
     // 押されている枠(1 つだけのときの確認用)
     var pressedFrame: CGRect? {
         pressedFrames.first
+    }
+}
+
+// テスト補助(3993): 生タッチの枠を登録する本物の削除キー(ActionKeyButton)を出し入れする入れ物
+@Observable
+private final class StripProbeModel {
+    var showsKey = true
+    var appear = 0
+    var disappear = 0
+}
+
+private struct StripProbeView: View {
+    let model: StripProbeModel
+    var body: some View {
+        VStack {
+            if model.showsKey {
+                ActionKeyButton(title: "⌫", repeatsWhileHolding: true, rawTouchKeyID: "⌫ probe", action: {})
+                    .frame(width: 80, height: 50)
+                    .onAppear { model.appear += 1 }
+                    .onDisappear { model.disappear += 1 }
+            } else {
+                Color.clear.frame(width: 80, height: 50)
+            }
+        }
+    }
+}
+
+extension KeyboardLayoutMetricsTests {
+    // 3993(テスター報告 3991 の調査): 削除キーの生タッチの枠が、面の出し入れのどの手順で残り・消えるか。
+    // 面の中身を外す手順(stripHostingViewForRelease)では onDisappear が来て枠は消える。残るのはウインドウを隠しただけの
+    // とき(onDisappear が来ない)。ウインドウから外して戻したキーは、3992 までは枠を外したまま登録し直さなかった
+    @MainActor
+    func testRawTouchFrameRegistrationAcrossFaceTeardown() {
+        let expectedAfter: [String: Bool] = [
+            "面の切り替え": false, "隠してから外す": false, "表示中に外す": false, "外すだけ(中身は残す)": false,
+            "隠すだけ": true, "隠して再表示": true, "隠したまま外す": false, "ウインドウから外して戻す": true,
+        ]
+        func settle() {
+            CATransaction.flush()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        }
+        func registered() -> String {
+            RawTouchLongPress.registeredFrame(for: "⌫ probe").map { NSCoder.string(for: $0) } ?? "なし"
+        }
+        for scenario in ["面の切り替え", "隠してから外す", "表示中に外す", "外すだけ(中身は残す)", "隠すだけ",
+                         "隠して再表示", "隠したまま外す", "ウインドウから外して戻す"] {
+            RawTouchLongPress.resetForTesting()
+            let model = StripProbeModel()
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 300))
+            let root = UIViewController()
+            window.rootViewController = root
+            window.isHidden = false
+            var host: UIHostingController<StripProbeView>? = UIHostingController(rootView: StripProbeView(model: model))
+            root.addChild(host!)
+            host!.view.frame = root.view.bounds
+            root.view.addSubview(host!.view)
+            host!.didMove(toParent: root)
+            settle()
+            var steps = ["表示 appear=\(model.appear) 枠=\(registered())"]
+            func strip() {
+                guard let h = host else { return }
+                h.willMove(toParent: nil)
+                h.view.removeFromSuperview()
+                h.removeFromParent()
+                for subview in h.view.subviews { subview.removeFromSuperview() }
+                h.view.layer.sublayers?.forEach { $0.removeFromSuperlayer() }
+                h.view.layer.contents = nil
+                host = nil
+            }
+            switch scenario {
+            case "面の切り替え":
+                model.showsKey = false
+            case "隠してから外す":
+                root.view.removeFromSuperview()
+                settle()
+                steps.append("隠した disappear=\(model.disappear) 枠=\(registered())")
+                strip()
+            case "表示中に外す":
+                strip()
+            case "外すだけ(中身は残す)":
+                host?.willMove(toParent: nil)
+                host?.view.removeFromSuperview()
+                host?.removeFromParent()
+                host = nil
+            case "隠して再表示":
+                window.isHidden = true
+                settle()
+                steps.append("隠した disappear=\(model.disappear) 枠=\(registered())")
+                window.isHidden = false
+                settle()
+                steps.append("再表示 appear=\(model.appear)")
+            case "隠したまま外す":
+                window.isHidden = true
+                settle()
+                steps.append("隠した disappear=\(model.disappear) 枠=\(registered())")
+                strip()
+            case "ウインドウから外して戻す":
+                root.view.removeFromSuperview()
+                settle()
+                steps.append("外した disappear=\(model.disappear) 枠=\(registered())")
+                window.addSubview(root.view)
+                settle()
+                steps.append("戻した appear=\(model.appear)")
+            default:
+                window.isHidden = true
+            }
+            settle()
+            steps.append("後 disappear=\(model.disappear) 枠=\(registered())")
+            XCTAssertEqual(RawTouchLongPress.registeredFrame(for: "⌫ probe") != nil, expectedAfter[scenario],
+                           "\(scenario): " + steps.joined(separator: " → "))
+            window.isHidden = true
+        }
+        RawTouchLongPress.resetForTesting()
     }
 }

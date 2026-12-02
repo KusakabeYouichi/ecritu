@@ -660,7 +660,8 @@ extension KanaKanjiConverter {
                     // 効かず 有るのね に負ける(あるのね 事件)。供給元に依らず確定させる。
                     var resolvedDFP = isDictionaryFormPredicate
                     if surface == segmentReading,
-                        Self.multiClauseKanaPredicateIdentities.contains(segmentReading) {
+                        Self.multiClauseKanaPredicateIdentities.contains(segmentReading)
+                            || (start == 0 && Self.multiClauseSentenceInitialKanaPredicateIdentities.contains(segmentReading)) {
                         resolvedDFP = true
                     }
                     // 漢字 1 字+助詞で始まる句の登録語(気がある/気を配る)は、手前の常用語を跨ぐなら床を与えない(定義コメント参照。3765)。
@@ -1169,7 +1170,8 @@ extension KanaKanjiConverter {
                     // (かな, かな)で登録が無く上の判定が false になるが、辞書形述語として扱う
                     // (のね/のよ クランプや床免除の対象=あるのね→有るのね 逆転の防止)。
                     if surface == segmentReading,
-                        Self.multiClauseKanaPredicateIdentities.contains(segmentReading) {
+                        Self.multiClauseKanaPredicateIdentities.contains(segmentReading)
+                            || (start == 0 && Self.multiClauseSentenceInitialKanaPredicateIdentities.contains(segmentReading)) {
                         seedIsDictionaryFormPredicate = true
                     }
                     // 辞書に無い活用派生形の seed(読んだ/呼んだ 等の並び矯正)は b2 と同じ
@@ -3916,6 +3918,12 @@ extension KanaKanjiConverter {
                 prevIsBOS || prevID == SID.もう || prevID == SID.まだ,
                 Self.multiClauseClauseInitialKanaExistentialPastsID.contains(readingID) {
                 base = min(base, Self.multiClauseKanaAdverbCost)
+            }
+            // 文頭のかな いる(3994)は 居る(7023)より少し安い値に揃える。文頭だけ述語として扱うと値段がかなの述語の底(約 3200)まで
+            // 下がり、いるかを の イルカを(3573)まで いる+か+を に負けた
+            if isKanaIdentity, prevIsBOS,
+                Self.multiClauseSentenceInitialKanaPredicateIdentities.contains(reading) {
+                base = Self.multiClauseSentenceInitialKanaIruCost
             }
             // 連語文脈でかな名詞を優先(ひび+入る=罅が入る)。かな ひび を 日々(LM5616)より安くする。
             if isCollocationPreferredKana {
@@ -7762,8 +7770,11 @@ extension KanaKanjiConverter {
                     let prevNode = nodes[pathIndices[pos - 1]]
                     return prevNode.isInflectionDerived || prevNode.isDictionaryFormPredicate
                 }()
+                // いる(3994)は文頭の節だけ。文の中(取り忘れて+いる)で 居る/要る の変種が 撮り忘れている を押し出した
                 let allowsSeedOrderFromKanaLead =
-                    Self.multiClauseSeedOrderVariantKanaLeadReadings.contains(alt.reading) || isYouNiAfterPredicate
+                    (Self.multiClauseSeedOrderVariantKanaLeadReadings.contains(alt.reading)
+                        && (pos == 0 || !Self.multiClauseSentenceInitialKanaPredicateIdentities.contains(alt.reading)))
+                    || isYouNiAfterPredicate
                 // 単独名詞になれない 1 字漢字(総/想: 定数コメント参照。2841)が名詞の位置(直後が格助詞/の/文末)に
                 // ある変種は seed 順で繰り上げない(seed の そう→層→総→想 は単文節の並び用)。DP の減点をそのまま使う
                 let isWeakStandaloneAltInNounSlot = weakStandaloneKanjiSurfaces.contains(alt.surface)

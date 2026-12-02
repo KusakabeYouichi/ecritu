@@ -109,12 +109,14 @@ final class KeyboardModeTransitionTests: XCTestCase {
     func testRepeatKeySwiftUIDragIsDroppedOnlyForSameContact() {
         let same = ActionKeyButton.isSameContactAsRawPress
         // 同じ接触: 触れた時刻がほぼ同じ(SwiftUI の通知の時刻は生タッチより 15〜25ms 早い)
-        XCTAssertTrue(same(1000.000, 1000.020, false))
-        XCTAssertTrue(same(1000.000, 1000.020, true))
+        XCTAssertTrue(same(1000.000, 1000.020, true, false))
+        XCTAssertTrue(same(1000.000, 1000.020, true, true))
         // 別の接触: 0.25 秒あとのタップを生タッチが拾えなかった → 捨てずに実行する
-        XCTAssertFalse(same(1000.250, 1000.000, false))
+        XCTAssertFalse(same(1000.250, 1000.000, true, false))
         // 触れた時刻が合わなくても、直近の接触を生タッチが実行済みなら捨てる(2 文字消える側へ倒さない)
-        XCTAssertTrue(same(1000.250, 1000.000, true))
+        XCTAssertTrue(same(1000.250, 1000.000, true, true))
+        // 3991(テスター報告): 時刻は合うが、生タッチは別のキー(切り替え前の面に残った枠)へ流れた → 捨てずに実行する
+        XCTAssertFalse(same(1000.000, 1000.020, false, false))
     }
 
     // 3291: 削除キー(押し続けるとリピートするキー)は 1 打鍵で 1 回だけ実行する
