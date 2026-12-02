@@ -333,8 +333,21 @@ private struct RawTouchDownKeyModifier: ViewModifier {
     @State private var frameInGlobal: CGRect = .zero
     // 最初に登録したときに見えていた個体(3993)。以後の登録・外す・合図の受け取りはこの個体の分だけ。外側の nil は未登録
     @State private var owner: ObjectIdentifier?? = nil
+    // 今登録している名前と枠(3996)。名前(面・配列で変わる)が変わっても同じビューが使い回されると、前の名前の枠が残った
+    @State private var registered: (keyID: String, frame: CGRect)?
+
+    private func unregisterRegistered() {
+        guard let registered else {
+            return
+        }
+        RawTouchLongPress.unregister(keyID: registered.keyID, frame: registered.frame, owner: owner)
+        self.registered = nil
+    }
 
     private func register(keyID: String, frame: CGRect) {
+        if let registered, registered.keyID != keyID || registered.frame != frame {
+            unregisterRegistered()
+        }
         // 枠はウインドウの座標。面の端までの残りは、面のウインドウの中の位置から求める(3945。面がウインドウの左端に
         // 無い配置でも狂わない)
         let surfaceFrame = RawTouchLongPress.surfaceView.map { $0.convert($0.bounds, to: nil) } ?? .zero
@@ -353,6 +366,7 @@ private struct RawTouchDownKeyModifier: ViewModifier {
             ),
             owner: .some(owner)
         )
+        registered = (keyID, frame)
     }
 
     func body(content: Content) -> some View {
@@ -368,6 +382,12 @@ private struct RawTouchDownKeyModifier: ViewModifier {
                 .onChange(of: topReach) { _, _ in
                     register(keyID: keyID, frame: frameInGlobal)
                 }
+                // 名前だけが変わった(枠は同じ)ときも付け替える(3996)
+                .onChange(of: keyID) { _, newKeyID in
+                    if !frameInGlobal.isEmpty {
+                        register(keyID: newKeyID, frame: frameInGlobal)
+                    }
+                }
                 .onReceive(RawTouchLongPress.events) { event in
                     // 隠れた個体の同じ名前のキーは受け取らない(3993)
                     if event.keyID == keyID, owner.map({ $0 == event.owner }) ?? true {
@@ -382,7 +402,7 @@ private struct RawTouchDownKeyModifier: ViewModifier {
                     }
                 }
                 .onDisappear {
-                    RawTouchLongPress.unregister(keyID: keyID, frame: frameInGlobal, owner: owner)
+                    unregisterRegistered()
                 }
         } else {
             content
