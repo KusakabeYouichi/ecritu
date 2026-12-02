@@ -35034,6 +35034,16 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 3995(ユーザ報告): たくさんかうだろうに が たくさんか+茹だろうに だった(茹だる/茹る の うだる 読み)
+    func testTakusanKauDarouUdaruDemotion3995() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("たくさんかうだろうに", "たくさん買うだろうに"), ("たくさんかうだろう", "たくさん買うだろう"),
+                                    ("らくしょうだった", "楽勝だった")] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, "\(reading): \(leadingCandidates3879(reading).prefix(4))")
+        }
+    }
+
     // 3990(ユーザ指定): こ の並び
     func testKoOrder3990() throws {
         try prepareRealLMDictionary()
