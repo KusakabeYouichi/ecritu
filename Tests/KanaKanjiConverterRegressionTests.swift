@@ -35024,6 +35024,23 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(leadingCandidates3879("きているのだ").first, "来ているのだ")
     }
 
+    // 3998(ユーザ指定): 語+助詞 の先頭が助詞で振動しない(しょうよか だけ 賞与か、しょうよが は 称誉が だった)。
+    // 終助詞・や・だ でも語の単文節の先頭にそろえる。しょうよ の単文節は 賞与 を先頭に
+    func testParticleTailDoesNotFlipLeadingWord3998() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(converter.candidates(for: "しょうよ", limit: 5, systemCandidateMode: .surface).first, "賞与")
+        // 区切りが変わる組(しょうよね=章+よね、しゅうまつや=州+松屋)はこの処理の対象外(語+助詞 の形のときだけそろえる)
+        for tail in ["が", "か", "は", "の", "を", "も", "や", "よ", "だ"] {
+            XCTAssertEqual(leadingCandidates3879("しょうよ" + tail).first, "賞与" + tail, "しょうよ\(tail)")
+        }
+        for tail in ["が", "か", "は", "の", "を", "も", "よ", "ね", "だ"] {
+            XCTAssertEqual(leadingCandidates3879("しゅうまつ" + tail).first, "週末" + tail, "しゅうまつ\(tail)")
+        }
+        XCTAssertEqual(leadingCandidates3879("いわゆるかぜや").first, "いわゆる風邪や")
+        XCTAssertEqual(leadingCandidates3879("けんきょさ").first, "謙虚さ")
+    }
+
     // 3996(ユーザ指定): めいしもらった は 名刺もらった→名刺貰った(名詞もらった だった)。名詞と動詞 は崩さない
     func testMeishiMoratta3996() throws {
         try prepareRealLMDictionary()

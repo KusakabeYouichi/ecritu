@@ -1606,7 +1606,7 @@ extension KanaKanjiConverter {
         let tail: String
         if normalized.count >= 4, Self.multiClauseCompoundParticles.contains(String(normalized.suffix(2))) {
             tail = String(normalized.suffix(2))
-        } else if let last = normalized.last, Self.multiClauseSingleTopParticleTails.contains(last) {
+        } else if let last = normalized.last, Self.multiClauseSingleTopLeadParticleTails.contains(last) {
             tail = String(last)
         } else {
             return candidates

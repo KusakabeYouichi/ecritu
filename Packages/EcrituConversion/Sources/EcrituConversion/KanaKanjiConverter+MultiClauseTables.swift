@@ -1198,6 +1198,11 @@ extension KanaKanjiConverter {
     static let multiClauseSupplementalPairBonus = 3000
     // 1字の格助詞(multiClauseCaseParticleSurfaces の1字分)+連体の の
     static let multiClauseSingleTopParticleTails: Set<Character> = ["に", "を", "が", "へ", "と", "で", "は", "も", "の"]
+    // 語+助詞 の先頭を語の単文節の先頭にそろえる(singleTopLeadBeforeParticle)ときの助詞。上の表に終助詞・並列の や・
+    // 言い切りの だ を足す(3998、ユーザ指定: しょうよか だけ 賞与か、しょうよが は 称誉が と助詞で先頭が振動していた)。
+    // 上の表はラティスの中でも使うので広げない(広げると いわゆるかぜや が いわゆる風や になった)。さ は接尾(謙虚さ)なので入れない
+    static let multiClauseSingleTopLeadParticleTails: Set<Character> = multiClauseSingleTopParticleTails
+        .union(["か", "や", "よ", "ね", "わ", "ぞ", "ぜ", "だ"])
 
     // seed の 2 番めの語にも小さく加点する読み(3770、ユーザ指定)。にっか は連文節でも ニッカ・日課・日華 の順にする
     // (LM は 日華 6925 < 日課 7272。Wikipedia の 日華事変 など)。先頭の ニッカ は下の表で加点
