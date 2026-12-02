@@ -35035,6 +35035,24 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertTrue(leadingCandidates3879("めいしもらった").contains("名刺貰った"))
     }
 
+    // 3996(ユーザ指定): そうはならない は かな先頭(層はならない だった)。そうにならない は 層にならない のまま(学習があっても)
+    func testSouWaNaranai3996() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func check() {
+            for (reading, expected) in [("そうはならない", "そうはならない"), ("そうにならない", "層にならない"), ("そうはいかない", "そうは行かない"),
+                                        ("そうはいっても", "そうは言っても"), ("そうはおもわない", "そうは思わない"), ("そうがあつい", "層が厚い")] {
+                XCTAssertEqual(leadingCandidates3879(reading).first, expected, "\(reading): \(leadingCandidates3879(reading).prefix(4))")
+            }
+        }
+        check()
+        _ = converter.learn(reading: "そう", candidate: "層")
+        _ = converter.learn(reading: "そうに", candidate: "層に")
+        converter.store.waitForPendingLearningPersists()
+        converter.invalidateCandidateCache()
+        check()
+    }
+
     // 3995(ユーザ指定): 安く/高く の後の かえる は 買える(安く変える だった)
     func testYasukuKaeru3995() throws {
         try prepareRealLMDictionary()
