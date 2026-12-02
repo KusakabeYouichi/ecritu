@@ -913,6 +913,9 @@ struct FlickKeyView: View {
     @State private var keyFrameInGlobal: CGRect = .zero
     // 生タッチの枠を最初に登録したときに見えていた個体(3993)。外側の nil は未登録
     @State private var rawTouchOwner: ObjectIdentifier?? = nil
+    // 生タッチの表に今登録している名前と枠(3996)。字が変わる(同じキーが別の面の字になる)・盤が空になるときに、前の登録を
+    // 確実に外すために覚える。以前は外す時点の字と盤の中身で外していて、AZERTY の o の枠がかなの面に残り削除キーの合図を奪った
+    @State private var rawTouchRegistration: RawPressHighlight.Entry?
     @State private var secondaryFlickPrimaryDirection: FlickDirection?
     @State private var secondaryFlickVerticalDirection: FlickDirection?
     @State private var secondaryFlickAnchorTranslation: CGSize = .zero
@@ -1062,20 +1065,13 @@ struct FlickKeyView: View {
         } action: { newValue in
             RawPressHighlight.register(newValue, replacingFrame: keyFrameInGlobal)
             keyFrameInGlobal = newValue.frame
-            if isRawLongPressDriven {
-                let owner = rawTouchOwner ?? RawTouchLongPress.activeOwner
-                if rawTouchOwner == nil {
-                    rawTouchOwner = .some(owner)
-                }
-                RawTouchLongPress.register(
-                    keyID: newValue.keyID,
-                    frame: newValue.frame,
-                    flickCancel: rawLongPressFlickCancel,
-                    owner: .some(owner)
-                )
-            }
+            syncRawTouchRegistration()
         }
         .modifier(RawLongPressReceiver(enabled: isRawLongPressDriven, owner: rawTouchOwner, handler: handleRawLongPress))
+        // 盤の中身が空になった(長押しが要らなくなった)キーは枠を外す(3996)
+        .onChange(of: isRawLongPressDriven) { _, _ in
+            syncRawTouchRegistration()
+        }
         .onChange(of: isGestureInProgress) { _, inProgress in
             if !inProgress {
                 finalizeTouchInteractionState()
@@ -1089,21 +1085,13 @@ struct FlickKeyView: View {
             }
             let entry = RawPressHighlight.Entry(keyID: rawLongPressKeyID, frame: keyFrameInGlobal)
             RawPressHighlight.register(entry, replacingFrame: keyFrameInGlobal)
-            if isRawLongPressDriven, let rawTouchOwner {
-                RawTouchLongPress.register(
-                    keyID: rawLongPressKeyID,
-                    frame: keyFrameInGlobal,
-                    flickCancel: rawLongPressFlickCancel,
-                    owner: .some(rawTouchOwner)
-                )
-            }
+            syncRawTouchRegistration()
         }
         .onDisappear {
             finalizeTouchInteractionState()
             RawPressHighlight.unregister(RawPressHighlight.Entry(keyID: rawLongPressKeyID, frame: keyFrameInGlobal))
-            if isRawLongPressDriven {
-                RawTouchLongPress.unregister(keyID: rawLongPressKeyID, frame: keyFrameInGlobal, owner: rawTouchOwner)
-            }
+            // 登録したときの名前と枠で外す。外す時点の盤の中身や字では決めない(3996)
+            unregisterRawTouch()
         }
         .zIndex(isTouching ? KeyboardLayerZIndex.touchingKey : 0)
     }
@@ -1759,6 +1747,37 @@ struct FlickKeyView: View {
 
     private var rawLongPressKeyID: String {
         RawTouchLongPress.keyID(for: kana)
+    }
+
+    // 生タッチの表の登録を今の字・枠・盤の中身に合わせる(3996)。名前か枠が変わった・長押しが要らなくなったら前の登録を外す
+    private func syncRawTouchRegistration() {
+        let current = RawPressHighlight.Entry(keyID: rawLongPressKeyID, frame: keyFrameInGlobal)
+        let wanted = isRawLongPressDriven && !keyFrameInGlobal.isEmpty ? current : nil
+        if let registered = rawTouchRegistration, registered != wanted {
+            unregisterRawTouch()
+        }
+        guard let wanted else {
+            return
+        }
+        let owner = rawTouchOwner ?? RawTouchLongPress.activeOwner
+        if rawTouchOwner == nil {
+            rawTouchOwner = .some(owner)
+        }
+        RawTouchLongPress.register(
+            keyID: wanted.keyID,
+            frame: wanted.frame,
+            flickCancel: rawLongPressFlickCancel,
+            owner: .some(owner)
+        )
+        rawTouchRegistration = wanted
+    }
+
+    private func unregisterRawTouch() {
+        guard let registered = rawTouchRegistration else {
+            return
+        }
+        RawTouchLongPress.unregister(keyID: registered.keyID, frame: registered.frame, owner: rawTouchOwner)
+        rawTouchRegistration = nil
     }
 
     // 生タッチ側からの合図。盤を出す/選択を動かす/離したら確定。SwiftUI のジェスチャーが既に届いている

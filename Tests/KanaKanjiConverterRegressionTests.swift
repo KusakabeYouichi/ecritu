@@ -35024,6 +35024,35 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(leadingCandidates3879("きているのだ").first, "来ているのだ")
     }
 
+    // 3996(ユーザ指定): めいしもらった は 名刺もらった→名刺貰った(名詞もらった だった)。名詞と動詞 は崩さない
+    func testMeishiMoratta3996() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("めいしもらった", "名刺もらった"), ("めいしをもらった", "名刺をもらった"), ("めいしをわたす", "名刺を渡す"),
+                                    ("めいしこうかん", "名刺交換"), ("めいしとどうし", "名詞と動詞"), ("このめいしは", "この名詞は")] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, "\(reading): \(leadingCandidates3879(reading).prefix(4))")
+        }
+        XCTAssertTrue(leadingCandidates3879("めいしもらった").contains("名刺貰った"))
+    }
+
+    // 3996(ユーザ指定): そうはならない は かな先頭(層はならない だった)。そうにならない は 層にならない のまま(学習があっても)
+    func testSouWaNaranai3996() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func check() {
+            for (reading, expected) in [("そうはならない", "そうはならない"), ("そうにならない", "層にならない"), ("そうはいかない", "そうは行かない"),
+                                        ("そうはいっても", "そうは言っても"), ("そうはおもわない", "そうは思わない"), ("そうがあつい", "層が厚い")] {
+                XCTAssertEqual(leadingCandidates3879(reading).first, expected, "\(reading): \(leadingCandidates3879(reading).prefix(4))")
+            }
+        }
+        check()
+        _ = converter.learn(reading: "そう", candidate: "層")
+        _ = converter.learn(reading: "そうに", candidate: "層に")
+        converter.store.waitForPendingLearningPersists()
+        converter.invalidateCandidateCache()
+        check()
+    }
+
     // 3995(ユーザ指定): 安く/高く の後の かえる は 買える(安く変える だった)
     func testYasukuKaeru3995() throws {
         try prepareRealLMDictionary()

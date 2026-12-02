@@ -1432,6 +1432,99 @@ private extension RawPressHighlight.KeyState {
     }
 }
 
+// テスト補助(3996): 長押しの盤を持つラテン文字のキー(FlickKeyView)の、字・盤の中身・出し入れを変える入れ物
+@Observable
+private final class LongPressKeyProbeModel {
+    var showsKey = true
+    var center = "o"
+    var candidates = ["ô", "ö", "ò"]
+}
+
+private struct LongPressKeyProbeView: View {
+    let model: LongPressKeyProbeModel
+    var body: some View {
+        VStack {
+            if model.showsKey {
+                FlickKeyView(
+                    kana: FlickKanaSet(label: model.center, center: model.center, up: "", right: "", down: "", left: ""),
+                    onCommit: { _ in },
+                    longPressCandidates: model.candidates
+                )
+                .frame(width: 40, height: 50)
+            } else {
+                Color.clear.frame(width: 40, height: 50)
+            }
+        }
+    }
+}
+
+extension KeyboardLayoutMetricsTests {
+    // 3996(実機 3994 の削除キーの記録: 生タッチ 枠の重なり 先=o 枠=o / ⌫ kana): かなの面に切り替えた後も AZERTY の o の
+    // 長押しの枠が残り、削除キーの合図を奪っていた。外すかどうかを外す時点の盤の中身で決めていたので、盤が空になってから
+    // 消えると外さなかった。字が変わったときも前の字の枠が残った
+    @MainActor
+    func testLongPressKeyFrameIsRemovedEvenIfCandidatesEmptiedFirst() {
+        func run(_ change: (LongPressKeyProbeModel) -> Void, label: String) {
+            RawTouchLongPress.resetForTesting()
+            defer { RawTouchLongPress.resetForTesting() }
+            let model = LongPressKeyProbeModel()
+            let host = UIHostingController(rootView: LongPressKeyProbeView(model: model))
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 300))
+            window.rootViewController = host
+            window.isHidden = false
+            defer { window.isHidden = true }
+            func settle() {
+                CATransaction.flush()
+                RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+            }
+            settle()
+            XCTAssertNotNil(RawTouchLongPress.registeredFrame(for: "o"), "\(label): 表示で登録")
+            change(model)
+            settle()
+            XCTAssertNil(RawTouchLongPress.registeredFrame(for: "o"), "\(label): o の枠が残った")
+        }
+        run({ $0.candidates = []; $0.showsKey = false }, label: "盤が空になってから消える")
+        run({ $0.candidates = [] }, label: "盤が空になる")
+        run({ $0.center = "p" }, label: "字が変わる")
+    }
+
+    // 3996: 削除キーも、同じビューのまま名前(面・配列で変わる)だけが変わったら前の名前の枠を外す
+    @MainActor
+    func testDeleteKeyFrameFollowsKeyIDChange() {
+        RawTouchLongPress.resetForTesting()
+        defer { RawTouchLongPress.resetForTesting() }
+        let model = DeleteKeyIDProbeModel()
+        let host = UIHostingController(rootView: DeleteKeyIDProbeView(model: model))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 300))
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        func settle() {
+            CATransaction.flush()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        }
+        settle()
+        XCTAssertNotNil(RawTouchLongPress.registeredFrame(for: "⌫ latin"))
+        model.keyID = "⌫ kana"
+        settle()
+        XCTAssertNil(RawTouchLongPress.registeredFrame(for: "⌫ latin"), "前の名前の枠が残った")
+        XCTAssertNotNil(RawTouchLongPress.registeredFrame(for: "⌫ kana"))
+    }
+}
+
+@Observable
+private final class DeleteKeyIDProbeModel {
+    var keyID = "⌫ latin"
+}
+
+private struct DeleteKeyIDProbeView: View {
+    let model: DeleteKeyIDProbeModel
+    var body: some View {
+        ActionKeyButton(title: "⌫", repeatsWhileHolding: true, rawTouchKeyID: model.keyID, action: {})
+            .frame(width: 80, height: 50)
+    }
+}
+
 // テスト補助(3993): 生タッチの枠を登録する本物の削除キー(ActionKeyButton)を出し入れする入れ物
 @Observable
 private final class StripProbeModel {

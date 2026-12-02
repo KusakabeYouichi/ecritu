@@ -7392,6 +7392,10 @@ extension KanaKanjiConverter {
             // 先頭に出ていた。提示層は「かな先頭の維持」しかしないため、エンジンが
             // かなを返さないと漢字が先頭のままになる
             && !shouldKeepKanaIdentityLeading(for: normalized)
+            // 指示副詞 そう+は で始まる全かな(そうはさせまい)はかなが正書。そう+は の組の加点(3996)で全かなが最良になると、
+            // ここで捨てられて そうはさせマイ が先頭になった
+            && !(pathIndices.count >= 2 && nodes[pathIndices[0]].isKanaIdentity && nodes[pathIndices[0]].reading == "そう"
+                && nodes[pathIndices[1]].surface == "は")
             // て/で の直後の 補助動詞 おく のかな(しないでおいた)を選んだ全かなは、かなが正書。おいた のかなは辞書語でなく
             // 素通りのノードで立つので、上の「全ノードが辞書語」の免除に入らず、しないでおいた が捨てられて しないで尾板 が
             // 先頭になった(3960)
