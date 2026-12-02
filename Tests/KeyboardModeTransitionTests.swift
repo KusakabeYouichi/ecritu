@@ -986,6 +986,19 @@ final class KeyboardModeTransitionTests: XCTestCase {
     // (App/SettingsModels.swift KaomojiCategoryChoice、別ターゲットなので直接参照不可)は
     // この並びを写している。導入時から設定側だけ辞書の反復順になっており食い違っていたので、
     // ここで並びを固定し、変えるときは設定側も同時に直す合図にする。
+    // 3997(ユーザ指定): 顔文字に和文の空白 U+3000 を入れない。いわゆる半角の空白 2 つにする(Mac 版と揃える)。
+    // ソースの全文で見る(分類・読み・旧来の表のどれにも、キーボードの拡張側の別の一覧にも)
+    func testKaomojiHasNoIdeographicSpace() throws {
+        XCTAssertFalse(KaomojiCatalog.entries.contains { $0.contains("\u{3000}") })
+        XCTAssertFalse(KaomojiCatalog.importedEntriesByReading.values.joined().contains { $0.contains("\u{3000}") })
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        for file in ["KeyboardExtension/KaomojiCatalog.swift", "KeyboardExtension/KeyboardViewController.swift"] {
+            let source = try String(contentsOf: root.appendingPathComponent(file), encoding: .utf8)
+            XCTAssertFalse(source.contains("\u{3000}"), file)
+        }
+        XCTAssertTrue(KaomojiCatalog.entries.contains("(  oдo)"))
+    }
+
     func testKaomojiDisplayCategoryOrderIsStable() {
         XCTAssertEqual(
             KaomojiCatalog.displayCategoryOrder,
