@@ -35024,6 +35024,16 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(leadingCandidates3879("きているのだ").first, "来ているのだ")
     }
 
+    // 3995(ユーザ指定): 安く/高く の後の かえる は 買える(安く変える だった)
+    func testYasukuKaeru3995() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("やすくかえる", "安く買える"), ("やすくかえた", "安く買えた"), ("やすくかえない", "安く買えない"),
+                                    ("たかくかえる", "高く買える"), ("やりかたをかえる", "やり方を変える"), ("いえにかえる", "家に帰る")] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, "\(reading): \(leadingCandidates3879(reading).prefix(4))")
+        }
+    }
+
     // 3990(ユーザ指定): こ の並び
     func testKoOrder3990() throws {
         try prepareRealLMDictionary()
