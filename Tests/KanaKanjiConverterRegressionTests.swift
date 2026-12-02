@@ -10375,7 +10375,8 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         // イル/入ル は完全一致 いる の末尾でのみ再供給される
         XCTAssertTrue(base.contains("イル") && base.contains("入ル"), "base=\(base)")
         let multi = converter.multiClauseCandidates(for: "いるので", systemCandidateMode: .surface)
-        XCTAssertEqual(multi.first, "居るので", "multi=\(multi.prefix(6))")
+        // 3994(ユーザ指定): 文頭の いる… はかな先頭(以前は 居るので を先頭にしていた)
+        XCTAssertEqual(Array(multi.prefix(2)), ["いるので", "居るので"], "multi=\(multi.prefix(6))")
         XCTAssertFalse(multi.contains("ゐるので"), "multi=\(multi.prefix(6))")
         XCTAssertNotEqual(multi.first, "入るので")
     }
@@ -35003,6 +35004,24 @@ extension KanaKanjiConverterRegressionTests {
         converter.invalidateCandidateCache()
         let kanjiFirst = leadingCandidates3879("にほんめのびーる")
         XCTAssertEqual(Array(kanjiFirst.prefix(2)), ["二本目のビール", "2本目のビール"], "\(kanjiFirst.prefix(5))")
+    }
+
+    // 3994(ユーザ指定): 文頭の いるのは 等を いる… を先頭に(居る… だった)。並びは いる→居る→要る→煎る→炒る(煎 を 炒 より前)
+    func testIruNoWaKanaFirst3994() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let expectedHeads = ["", "居", "要", "煎", "炒"]
+        XCTAssertEqual(Array(converter.candidates(for: "いる", limit: 30, systemCandidateMode: .surface).prefix(5)),
+                       ["いる", "居る", "要る", "煎る", "炒る"])
+        for tail in ["の", "のは", "のが", "ので", "のだ", "のです", "から", "けど"] {
+            let reading = "いる" + tail
+            let list = leadingCandidates3879(reading)
+            // 連文節の一覧は 4 件まで(5 番め以降は表示層が単文節から足す)
+            let expected = expectedHeads.prefix(4).map { ($0.isEmpty ? "いる" : $0 + "る") + tail }
+            XCTAssertEqual(Array(list.prefix(4)), expected, "\(reading): \(list.prefix(6))")
+        }
+        XCTAssertEqual(leadingCandidates3879("ここにいるのは").first, "ここにいるのは")
+        XCTAssertEqual(leadingCandidates3879("きているのだ").first, "来ているのだ")
     }
 
     // 3990(ユーザ指定): こ の並び
