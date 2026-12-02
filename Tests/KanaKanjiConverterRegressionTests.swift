@@ -32151,10 +32151,12 @@ extension KanaKanjiConverterRegressionTests {
     func testPasteableAfterNi3908() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
-        for (reading, second) in [("ふぇいすぶっくにはれる", "Facebookに貼れる"), ("かべにはれる", "壁に貼れる"), ("ここにはれる", "ここに貼れる")] {
+        // 4000(ユーザ指定)から 貼れる を先頭に(3908 では 2 番め)
+        for (reading, first) in [("かべにはれる", "壁に貼れる"), ("ここにはれる", "ここに貼れる")] {
             let list = leadingCandidates3879(reading)
-            XCTAssertEqual(list.dropFirst().first, second, "\(reading): \(list.prefix(5))")
+            XCTAssertEqual(list.first, first, "\(reading): \(list.prefix(5))")
         }
+        XCTAssertTrue(leadingCandidates3879("ふぇいすぶっくにはれる").prefix(2).contains("Facebookに貼れる"))
         // 晴れる/腫れる の文はそのまま
         XCTAssertEqual(leadingCandidates3879("きれいにはれた").first, "きれいに晴れた")
         XCTAssertEqual(leadingCandidates3879("そらがはれる").first, "空が晴れる")
@@ -35022,6 +35024,20 @@ extension KanaKanjiConverterRegressionTests {
         }
         XCTAssertEqual(leadingCandidates3879("ここにいるのは").first, "ここにいるのは")
         XCTAssertEqual(leadingCandidates3879("きているのだ").first, "来ているのだ")
+    }
+
+    // 4000(ユーザ報告): いかをさんこうに は 以下を参考に(凧を参考に だった)。に+はれる は 貼れる(テキストエディターに晴れる だった)
+    func testIkaWoSankouAndNiHareru4000() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("いかをさんこうに", "以下を参考に"), ("いかをさんこうにしてください", "以下を参考にしてください"),
+            ("いかをたべた", "イカを食べた"), ("いかのとおり", "以下の通り"),
+            ("てきすとえでぃたーにはれる", "テキストエディターに貼れる"), ("てきすとえでぃたーにはれるような", "テキストエディターに貼れるような"),
+            ("かべにはれる", "壁に貼れる"), ("そらがはれる", "空が晴れる"), ("めがはれる", "目が腫れる"),
+        ] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, "\(reading): \(leadingCandidates3879(reading).prefix(4))")
+        }
     }
 
     // 3999(ユーザ指定): ふ の単文節の並び
