@@ -35024,6 +35024,75 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(leadingCandidates3879("きているのだ").first, "来ているのだ")
     }
 
+    // 3999(ユーザ指定): ふ の単文節の並び
+    func testFuSingleOrder3999() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(Array(converter.candidates(for: "ふ", limit: 30, systemCandidateMode: .surface).prefix(20)),
+                       ["麩", "麸", "府", "負", "符", "歩", "腑", "譜", "斑", "ふ", "付", "附", "桴", "賦", "巫", "訃", "不", "二", "浮", "赴"])
+        XCTAssertEqual(Array(converter.candidates(for: "ひ", limit: 30, systemCandidateMode: .surface).prefix(20)),
+                       ["日", "火", "比", "碑", "妃", "陽", "非", "秘", "緋", "被", "脾", "ひ", "飛", "檜", "杼", "干", "婢", "一", "俾", "批"])
+        XCTAssertEqual(Array(converter.candidates(for: "き", limit: 30, systemCandidateMode: .surface).prefix(21)),
+                       ["気", "紀", "木", "記", "樹", "機", "期", "器", "き", "喜", "希", "起", "葱", "着", "圻", "桅", "企", "卉", "嬉", "揮", "耆"])
+        XCTAssertEqual(Array(converter.candidates(for: "そ", limit: 30, systemCandidateMode: .surface).prefix(20)),
+                       ["蘇", "酥", "租", "粗", "疎", "素", "楚", "そ", "祖", "曽", "麤", "疽", "祚", "沮", "泝", "溯", "甦", "疏", "蔬", "阻"])
+        XCTAssertEqual(Array(converter.candidates(for: "ぎ", limit: 30, systemCandidateMode: .surface).prefix(19)),
+                       ["儀", "義", "偽", "擬", "疑", "魏", "技", "議", "気", "着", "木", "樹", "妓", "祇", "柝", "戯", "ぎ", "欺", "紀"])
+        XCTAssertEqual(Array(converter.candidates(for: "ち", limit: 30, systemCandidateMode: .surface).prefix(16)),
+                       ["知", "血", "地", "智", "値", "稚", "痴", "茅", "ち", "治", "乳", "池", "遅", "緻", "躓", "家"])
+        // 1 字の並びは派生形と連文節に効かない(みなかった は 見なかった、のに は のに、はっしょうのちで は 発祥の地で)
+        XCTAssertEqual(converter.candidates(for: "みなかった", limit: 4, systemCandidateMode: .surface).first, "見なかった")
+        XCTAssertEqual(converter.candidates(for: "のに", limit: 4, systemCandidateMode: .surface).first, "のに")
+        XCTAssertEqual(leadingCandidates3879("にっぽんのわいんつくりのはっしょうのちで").first, "日本のワイン造りの発祥の地で")
+        XCTAssertEqual(Array(converter.candidates(for: "ご", limit: 30, systemCandidateMode: .surface).prefix(16)),
+                       ["御", "五", "誤", "後", "語", "碁", "呉", "伍", "ご", "棊", "子", "児", "仔", "期", "唔", "娘"])
+        XCTAssertEqual(Array(converter.candidates(for: "さ", limit: 30, systemCandidateMode: .surface).prefix(15)),
+                       ["さ", "差", "沙", "佐", "査", "鎖", "些", "然", "叉", "砂", "左", "嗟", "瑣", "蹉", "小"])
+        XCTAssertEqual(Array(converter.candidates(for: "は", limit: 30, systemCandidateMode: .surface).prefix(14)),
+                       ["は", "波", "派", "葉", "歯", "刃", "羽", "端", "破", "覇", "坡", "播", "巴", "葩"])
+        XCTAssertEqual(Array(converter.candidates(for: "う", limit: 30, systemCandidateMode: .surface).prefix(12)),
+                       ["う", "雨", "右", "鵜", "卯", "宇", "羽", "兎", "有", "于", "塢", "禹"])
+        XCTAssertEqual(Array(converter.candidates(for: "ほ", limit: 30, systemCandidateMode: .surface).prefix(12)),
+                       ["補", "穂", "帆", "歩", "保", "ほ", "葡", "捕", "堡", "圃", "浦", "舗"])
+        XCTAssertEqual(Array(converter.candidates(for: "み", limit: 30, systemCandidateMode: .surface).prefix(12)),
+                       ["み", "身", "実", "見", "味", "未", "魅", "巳", "躬", "箕", "御", "尓"])
+        XCTAssertEqual(Array(converter.candidates(for: "り", limit: 30, systemCandidateMode: .surface).prefix(11)),
+                       ["利", "理", "裏", "李", "里", "吏", "裡", "痢", "離", "梨", "励"])
+        XCTAssertEqual(Array(converter.candidates(for: "に", limit: 30, systemCandidateMode: .surface).prefix(10)),
+                       ["に", "煮", "荷", "似", "二", "尼", "弐", "丹", "仁", "尓"])
+        XCTAssertEqual(Array(converter.candidates(for: "や", limit: 30, systemCandidateMode: .surface).prefix(10)),
+                       ["や", "矢", "家", "屋", "夜", "野", "八", "箭", "輻", "埜"])
+        XCTAssertEqual(Array(converter.candidates(for: "ゆ", limit: 30, systemCandidateMode: .surface).prefix(10)),
+                       ["湯", "油", "柚", "由", "喩", "愈", "兪", "楡", "瑜", "ゆ"])
+        XCTAssertEqual(Array(converter.candidates(for: "ぶ", limit: 30, systemCandidateMode: .surface).prefix(10)),
+                       ["部", "分", "不", "武", "無", "麩", "麸", "ぶ", "歩", "嫵"])
+        XCTAssertEqual(Array(converter.candidates(for: "お", limit: 30, systemCandidateMode: .surface).prefix(9)),
+                       ["お", "御", "尾", "緒", "汚", "麻", "苧", "於", "雄"])
+        XCTAssertEqual(Array(converter.candidates(for: "げ", limit: 30, systemCandidateMode: .surface).prefix(9)),
+                       ["げ", "下", "毛", "外", "夏", "気", "偈", "花", "華"])
+        XCTAssertEqual(Array(converter.candidates(for: "け", limit: 30, systemCandidateMode: .surface).prefix(7)),
+                       ["け", "毛", "家", "気", "卦", "笥", "褻"])
+        XCTAssertEqual(Array(converter.candidates(for: "ぼ", limit: 30, systemCandidateMode: .surface).prefix(8)),
+                       ["簿", "母", "穂", "戊", "墓", "帆", "謨", "ぼ"])
+        XCTAssertEqual(Array(converter.candidates(for: "な", limit: 30, systemCandidateMode: .surface).prefix(6)),
+                       ["な", "菜", "名", "奈", "儺", "那"])
+        XCTAssertEqual(Array(converter.candidates(for: "の", limit: 30, systemCandidateMode: .surface).prefix(6)),
+                       ["の", "野", "乃", "之", "廼", "幅"])
+        XCTAssertEqual(Array(converter.candidates(for: "ず", limit: 30, systemCandidateMode: .surface).prefix(5)),
+                       ["ず", "図", "頭", "酢", "醋"])
+        XCTAssertEqual(Array(converter.candidates(for: "も", limit: 30, systemCandidateMode: .surface).prefix(4)), ["も", "藻", "喪", "裳"])
+        XCTAssertEqual(Array(converter.candidates(for: "で", limit: 30, systemCandidateMode: .surface).prefix(2)), ["で", "出"])
+        // 把 も助数詞(数字の後の は/ぱ/ば。かなの数詞 いっぱ は 一把)
+        XCTAssertTrue(converter.candidates(for: "いっぱ", limit: 20, systemCandidateMode: .surface).contains("一把"))
+        XCTAssertTrue(KanaKanjiConverter.digitContextAdditionalCounterSurfacesByReading["は"]?.contains("把") ?? false)
+        // 歩 は助数詞(数字の後 2歩、かなの数詞 いっぽ でも 1歩 が出る)
+        let ippo = leadingCandidates3879("いっぽ") + converter.candidates(for: "いっぽ", limit: 12, systemCandidateMode: .surface)
+        XCTAssertEqual(ippo.first, "一歩")
+        XCTAssertTrue(ippo.contains("1歩"), "\(ippo.prefix(6))")
+        XCTAssertTrue(converter.candidates(for: "にほ", limit: 12, systemCandidateMode: .surface).contains("2歩"))
+        XCTAssertEqual(leadingCandidates3879("さんぽ").first, "散歩")
+    }
+
     // 3998(ユーザ指定): 語+助詞 の先頭が助詞で振動しない(しょうよか だけ 賞与か、しょうよが は 称誉が だった)。
     // 終助詞・や・だ でも語の単文節の先頭にそろえる。しょうよ の単文節は 賞与 を先頭に
     func testParticleTailDoesNotFlipLeadingWord3998() throws {
