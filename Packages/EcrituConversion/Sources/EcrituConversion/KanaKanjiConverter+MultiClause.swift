@@ -861,8 +861,13 @@ extension KanaKanjiConverter {
                 // 日々を大切に/再度確認 等の非連語文脈は無影響。
                 if let collocation = Self.multiClauseNounBeforeVerbCollocations[segmentReading] {
                     var afterIdx = end
-                    if afterIdx < n, chars[afterIdx] == "は" || chars[afterIdx] == "が" || chars[afterIdx] == "を"
-                        || chars[afterIdx] == "に" {
+                    // の も読み飛ばす(いかのさしみ→イカの刺身。後ろの語が名詞の組。ユーザ指定 4001)。
+                    // 直後がそのまま指定の頭に合うとき(たくさん+のめる)は読み飛ばさない(読み飛ばすと たくさんのめると が崩れた)
+                    let matchesWithoutSkip = afterIdx < n
+                        && collocation.verbPrefixes.contains(where: { Self.spanString(chars, afterIdx..<n).hasPrefix($0) })
+                    if afterIdx < n, !matchesWithoutSkip,
+                        chars[afterIdx] == "は" || chars[afterIdx] == "が" || chars[afterIdx] == "を"
+                        || chars[afterIdx] == "に" || chars[afterIdx] == "の" {
                         afterIdx += 1
                     }
                     if afterIdx < n {
