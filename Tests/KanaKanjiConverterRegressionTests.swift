@@ -28943,7 +28943,10 @@ extension KanaKanjiConverterRegressionTests {
             throw XCTSkip("TEST_RUNNER_AUDIT_IN/AUDIT_OUT のときだけ実行")
         }
         try prepareRealLMDictionary()
-        try loadDeviceAddedVocabulary(includeSuppression: true)
+        // AUDIT_NO_DEVICE_VOCAB=1 で追加語彙・抑制を読まない(実機で共有設定の読み取りに失敗して空になった状態の再現。4002)
+        if ProcessInfo.processInfo.environment["AUDIT_NO_DEVICE_VOCAB"] == nil {
+            try loadDeviceAddedVocabulary(includeSuppression: true)
+        }
         // AUDIT_KAKIKAE=afterOnly 等で X.8 の設定を変えて検査する(3683)
         if let raw = ProcessInfo.processInfo.environment["AUDIT_KAKIKAE"], let preference = KanjiRewritePreference(rawValue: raw) {
             converter.setKanjiRewritePreference(preference)
@@ -28990,7 +28993,10 @@ extension KanaKanjiConverterRegressionTests {
             guard cols.count >= 2 else { continue }
             let reading = String(cols[0])
             let expected = String(cols[1])
-            converter.invalidateCandidateCache()
+            // AUDIT_KEEP_CACHE=1 で行ごとのキャッシュ消しをしない(打鍵ごとの途中の読みを順に並べ、実機の打ち方を再現する。4002)
+            if ProcessInfo.processInfo.environment["AUDIT_KEEP_CACHE"] == nil {
+                converter.invalidateCandidateCache()
+            }
             // 数字を含む読み(せいかいは1716ねんです)は、実機と同じく数字を確定済みの文字として扱う(3801)。数字の連なりで読みを
             // 切り、かなの部分を 1 つずつ変換する(直前の数字は precedingCharacter と単文節の数字接頭で渡す)。上位は先頭の連結だけ
             if reading.contains(where: { $0.isASCII && $0.isNumber }) {
