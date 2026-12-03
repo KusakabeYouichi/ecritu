@@ -35108,6 +35108,9 @@ extension KanaKanjiConverterRegressionTests {
                        ["儀", "義", "偽", "擬", "疑", "魏", "技", "議", "気", "着", "木", "樹", "妓", "祇", "柝", "戯", "ぎ", "欺", "紀"])
         XCTAssertEqual(Array(converter.candidates(for: "ち", limit: 30, systemCandidateMode: .surface).prefix(16)),
                        ["知", "血", "地", "智", "値", "稚", "痴", "茅", "ち", "治", "乳", "池", "遅", "緻", "躓", "家"])
+        // 4005(実機): 1 字の並びを決めた読みは連文節を返さない(候補欄が連文節の最良 樹 を先頭に置いていた)
+        XCTAssertEqual(converter.multiClauseCandidates(for: "き", systemCandidateMode: .surface), [])
+        XCTAssertEqual(Array(converter.candidates(for: "き", limit: 30, systemCandidateMode: .surface).prefix(5)), ["気", "紀", "木", "記", "樹"])
         // 1 字の並びは派生形と連文節に効かない(みなかった は 見なかった、のに は のに、はっしょうのちで は 発祥の地で)
         XCTAssertEqual(converter.candidates(for: "みなかった", limit: 4, systemCandidateMode: .surface).first, "見なかった")
         XCTAssertEqual(converter.candidates(for: "のに", limit: 4, systemCandidateMode: .surface).first, "のに")

@@ -252,6 +252,12 @@ extension KanaKanjiConverter {
         minReadingCountOverride: Int? = nil,
         precedingCharacter: Character? = nil
     ) -> [String] {
+        // 1 字の読みの単独の並びを決めた読み(singleKanaOrder、3999)では連文節を返さない。候補欄は連文節の最良を先頭に置くので、
+        // き が LM の 樹 で始まった(実機 4003、単文節は 気/紀/木/記/樹 の指定どおりだった。ユーザ報告 4005)
+        if precedingCharacter == nil,
+            KanaKanjiSeedDictionary.singleKanaOrder[KanaTextNormalizer.normalizedReading(reading)] != nil {
+            return []
+        }
         var candidates = multiClauseCandidatesBeforeKanjiRewrite(
             for: reading,
             systemCandidateMode: systemCandidateMode,
