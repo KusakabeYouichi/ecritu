@@ -229,12 +229,13 @@ private struct InitialPresetChooserBackground: View {
     var body: some View {
         let palettes = InitialPresetChooserView.presetOrder.map { ContentView.themeColorOption(for: $0).gradientColors }
         let count = max(palettes.count, 1)
-        // 色の帯の中心(画面の高さに対する割合)。カードは見出しの下から始まるので、等分より少し下げる
-        let bandCenter: (Int) -> CGFloat = { (CGFloat($0) + 0.5) / CGFloat(count) + 0.06 }
+        // 色の帯の中心(画面の高さに対する割合)。カードは見出しの下から始まるので、等分より少し下げる。
+        // 下の帯ほど多めに下げる(2 枚め・3 枚めのカードの色が、上のカードの横まで上がって見えた。ユーザ指定 4013)
+        let bandCenter: (Int) -> CGFloat = { (CGFloat($0) + 0.5) / CGFloat(count) + 0.06 + 0.06 * CGFloat($0) }
         ZStack {
             LinearGradient(
                 stops: palettes.enumerated().map { index, colors in
-                    Gradient.Stop(color: colors[1], location: bandCenter(index))
+                    Gradient.Stop(color: colors[1], location: min(bandCenter(index), 1))
                 },
                 startPoint: .top,
                 endPoint: .bottom
@@ -244,7 +245,8 @@ private struct InitialPresetChooserBackground: View {
                 ForEach(Array(palettes.enumerated()), id: \.offset) { index, colors in
                     Circle()
                         .fill(colors[0])
-                        .frame(width: side * 0.72, height: side * 0.72)
+                        // 丸は帯の間隔(高さの約 1/3)より少し大きいだけにする。大きいと隣のカードの横まで色がかかる(4013)
+                        .frame(width: side * 0.5, height: side * 0.5)
                         .blur(radius: 60)
                         .position(
                             x: proxy.size.width * (index.isMultiple(of: 2) ? 0.12 : 0.88),
