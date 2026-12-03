@@ -347,7 +347,9 @@ struct ConversionCacheSettingsSection: View {
 }
 
 // 削除キーの記録(テスト版。3968)。TestFlight から入れた版とデバッグ版だけに出す(呼び元で isTestFlightInstall を見る)。
-// キーボードが共有設定に書いた行(時刻・経路・判断だけ。打った文字は入らない)を数え、コピーと消去ができる
+// キーボードが共有設定に書いた行(時刻・経路・判断だけ。打った文字は入らない)を数え、コピーと消去ができる。
+// 提出用の版には型ごと入れない(4012。デバッグ版と、出荷前診断を入れた TestFlight 配布用の版だけ)
+#if DEBUG || ECRITU_PRERELEASE_DIAGNOSTICS
 struct DeleteKeyTraceSection: View {
     @State private var lines: [String] = []
     @State private var statusText: String?
@@ -423,6 +425,8 @@ struct DeleteKeyTraceSection: View {
         }
     }
 }
+
+#endif
 
 // キーボード/コンテナー診断の表示・コピー UI。開発ビルド専用(Release には型ごと存在しない。2785)
 #if DEBUG

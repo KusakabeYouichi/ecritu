@@ -184,11 +184,21 @@ enum RawTouchDownReach {
 // (アプリが共有設定 deleteKeyTraceEnabled に書く)とデバッグ版だけで動く。App Store 版は何も書かない
 // (ガイドライン 4.4.2。appendKeyboardDiagnosticsLog のコメント参照)。打った文字・入力欄の中身は入れない。
 // 時刻・経路の名前・判断・真偽・小さな数だけ。メインスレッドだけで使う
+// 4012: TestFlight の版かどうかはレシートの名前(sandboxReceipt)で見ているが、App Store の審査の環境も同じ名前になる。
+// 審査や App Store 版で動かないよう、デバッグ版と出荷前診断を入れた版(ECRITU_PRERELEASE_DIAGNOSTICS=1。TestFlight 配布用)だけに
+// コンパイルする。提出用(=0)では isEnabled が常に false で、記録も共有設定への書き込みも起きない
 enum DeleteKeyTrace {
     static let capacity = 120
     // 共有設定へ書く間隔の下限(秒)。打鍵ごとに書かない
     static let persistInterval: TimeInterval = 2
+    #if DEBUG || ECRITU_PRERELEASE_DIAGNOSTICS
     static var isEnabled = false
+    #else
+    static var isEnabled: Bool {
+        get { false }
+        set {}
+    }
+    #endif
     // 新しい行ほど後ろ。capacity を超えたら古い行から捨てる
     private(set) static var lines: [String] = []
     // 共有設定へ書く処理(KeyboardViewController が設定する)

@@ -6,7 +6,7 @@ import UIKit
 
 struct ContentView: View {
     static let sharedDefaults = UserDefaults(suiteName: SettingsKeys.appGroupID)
-    private static let editionUpdatedAtRaw: String = "20261204070416"
+    private static let editionUpdatedAtRaw: String = "20261204073354"
     static let diagnosticsTimestampFormatter: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -1511,10 +1511,13 @@ struct ContentView: View {
             fullAccessStatusCard
         }
 
-        // 削除キーの記録(テスト版。3968)。TestFlight から入れた版とデバッグ版だけ。App Store 版には出さない
+        // 削除キーの記録(テスト版。3968)。TestFlight から入れた版とデバッグ版だけ。App Store 版には出さない。
+        // 提出用の版にはカードのコードごと入れない(審査の環境も TestFlight と同じレシートの名前になる。4012)
+        #if DEBUG || ECRITU_PRERELEASE_DIAGNOSTICS
         if Self.isTestFlightInstall {
             DeleteKeyTraceSection()
         }
+        #endif
 
         // キーボード診断ログは開発ビルド専用(キーボード側の記録も
         // DEBUG 専用のため、リリースでは常に空。審査ガイドライン2.2対策)

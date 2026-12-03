@@ -277,7 +277,10 @@ enum RawTouchLongPress {
             // 重なった枠のどれを選ぶかは決まっていない。触れた瞬間のキーが絡む重なりだけ記録する(3992)
             let overlapping = keyIDsContaining(point, frames: frames)
             if overlapping.count > 1, overlapping.contains(where: { touchDownKeyIDs.contains($0) }) {
-                DeleteKeyTrace.record("生タッチ 枠の重なり 先=\(keyID) 枠=\(overlapping.joined(separator: " / "))")
+                // フリックキーの keyID はキーの中心の字なので、そのまま書くと触れたキーの字が記録に入る。触れた瞬間のキー
+                // (削除キーなど)だけ名前を書き、ほかは伏せる(打った文字を記録に入れない。4012)
+                let label: (String) -> String = { touchDownKeyIDs.contains($0) ? $0 : "ほかのキー" }
+                DeleteKeyTrace.record("生タッチ 枠の重なり 先=\(label(keyID)) 枠=\(overlapping.map(label).joined(separator: " / "))")
             }
         }
         if touchDownKeyIDs.contains(keyID) {
