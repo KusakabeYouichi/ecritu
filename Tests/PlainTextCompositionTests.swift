@@ -93,4 +93,31 @@ extension PlainTextCompositionTests {
         XCTAssertEqual(ComposingTextStyle(rawValue: "なにか"), .ecritu)
         XCTAssertTrue(PlainTextComposition.isTokushima(rawValue: "tokushima"))
     }
+
+    // 4011: 未確定の直前の字。mountain view は未確定が本文にあるので、文脈の最後(未確定のかな)でなく、その手前を見る
+    // (2+つも で 数字の直後と判定できず 2ツモ が先頭だった)
+    func testPrecedingCharacterSkipsCompositionInDocument() {
+        func preceding(_ context: String?, _ composing: String, tail: String, inDocument: Bool) -> Character? {
+            PlainTextComposition.precedingCharacter(
+                context: context, composingText: composing, prefixTail: tail, composingIsInDocument: inDocument
+            )
+        }
+        // mountain view: 未確定は本文の中
+        XCTAssertEqual(preceding("りんごを2つも", "つも", tail: "りんごを2", inDocument: true), "2")
+        XCTAssertNil(preceding("つも", "つも", tail: "", inDocument: true))
+        // カーソルが未確定の中にあるとき(左側だけが変換対象)も、左側の手前
+        XCTAssertEqual(preceding("A2つ", "つ", tail: "A2", inDocument: true), "2")
+        // 未確定(marked)を文脈に含めないホスト(ふつう): 文脈の最後がそのまま直前の字
+        XCTAssertEqual(preceding("りんごを2", "つも", tail: "りんごを2", inDocument: false), "2")
+        // 含めないホストで、確定済みの本文がたまたま未確定と同じかなで終わる: 除かない
+        XCTAssertEqual(preceding("いつも", "つも", tail: "いつも", inDocument: false), "も")
+        // 未確定(marked)を文脈に含めるホスト: 打ち始めに覚えた文脈+未確定 の形のときだけ除く
+        XCTAssertEqual(preceding("りんごを2つも", "つも", tail: "りんごを2", inDocument: false), "2")
+        XCTAssertNil(preceding("つも", "つも", tail: "", inDocument: false))
+        // 覚えた文脈と合わないとき(tokushima など)は文脈の最後
+        XCTAssertEqual(preceding("3つも", "つも", tail: "べつの文", inDocument: false), "も")
+        XCTAssertNil(preceding(nil, "つも", tail: "", inDocument: false))
+        XCTAssertNil(preceding("", "つも", tail: "", inDocument: true))
+        XCTAssertEqual(preceding("abc", "", tail: "", inDocument: false), "c")
+    }
 }

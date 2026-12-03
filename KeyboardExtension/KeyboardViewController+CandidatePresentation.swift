@@ -220,7 +220,8 @@ extension KeyboardViewController {
         let sequencer = candidateGenerationSequencer
         // 直前の確定済み文字は main で読んでから渡す(textDocumentProxy は UIKit の main 専用で、
         // 候補生成キューから読むと main の編集と順序が不定になる。セキュリティー検査 2026-10-25)
-        let precedingCharacter = textDocumentProxy.documentContextBeforeInput?.last
+        // 未確定が文脈に入っているとき(mountain view など)は、未確定の手前の字を見る(4011)
+        let precedingCharacter = precedingCharacterBeforeComposition(composingRawText: composingRawText)
         #if DEBUG
         // 調査用(3827): 段階ごとの時間(ConversionTimingProbe)
         let timingKickoffAt = CFAbsoluteTimeGetCurrent()
@@ -474,8 +475,9 @@ extension KeyboardViewController {
             return false
         }
 
-        // 直前の確定済みの文字は 1 回だけ読む(以前は下の 4 か所でそれぞれ読んでいた。3845)
-        let precedingCharacter = textDocumentProxy.documentContextBeforeInput?.last
+        // 直前の確定済みの文字は 1 回だけ読む(以前は下の 4 か所でそれぞれ読んでいた。3845)。
+        // 未確定が文脈に入っているとき(mountain view など)は、未確定の手前の字を見る(4011)
+        let precedingCharacter = precedingCharacterBeforeComposition(composingRawText: cacheKey.composingRawText)
         let supplementaryCandidates = supplementaryLexiconCandidates(for: cacheKey.reading)
 
         let merged: [String]

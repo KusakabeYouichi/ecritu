@@ -1322,7 +1322,17 @@ extension KanaKanjiConverter {
         // 供給していた。ユーザ報告 3640)
         if reading.hasPrefix("つ"), reading.count >= 4, tsuCounterAllowed, let tailConversion {
             let tail = String(reading.dropFirst())
-            if let converted = tailConversion(tail), converted != tail,
+            // 末尾が助詞で始まり(つ+もない/つ+のもの)、候補の上位に つ+助詞 のまま始まる形(つも無い/つの者)があるときは、
+            // その助詞を漢字にした変換形(藻ない/野茂の)を使わない(2+つもない が つ藻ない、2+つのもの が つ野茂の だった。4011)。
+            // つ+もって(持って)のように つ+助詞 の形が上位に無い読みは今までどおり。つ+かうか の か は助詞に数えない
+            let particleKeptByLeadingCandidate: Bool = {
+                guard let particle = tail.first, Self.counterTailParticleCharacters.contains(particle) else {
+                    return false
+                }
+                let head = "つ" + String(particle)
+                return candidates.prefix(3).contains { $0.hasPrefix(head) }
+            }()
+            if !particleKeptByLeadingCandidate, let converted = tailConversion(tail), converted != tail,
                 let first = converted.first, containsKanjiCandidate(String(first)),
                 converted.contains(where: { ("ぁ"..."ゖ").contains($0) }),
                 !suppressedCandidates.contains("つ" + converted) {
@@ -1464,6 +1474,11 @@ extension KanaKanjiConverter {
                 // 末尾の変換形は 交ぜ書き(も押したことない)が正解なので全漢字制限を外す
                 let particleLedTail = tail.count >= 3
                     && (tail.first.map { "もはがをにでとへのやか".contains($0) } ?? false)
+                // 末尾が 助詞+助詞 の 2 字(には/にも/とも/でも/では)なら変換形を作らない。末尾だけを変換すると 二は/二も が返り、
+                // 2+つには が つ二は、2+かいには が 回二は になる(4011)。助数詞+かな の形(つには/回には)は下で供給される
+                let tailIsParticlePair = tail.count == 2 && tail.allSatisfy { Self.counterTailParticleCharacters.contains($0) }
+                // 数えの つ で、読み全体がかなの語として先頭にあるとき(つもり)は、つ+変換形(つ森)を作らない(4011)
+                let tsuReadingIsKanaWord = counterReading == "つ" && candidates.first == reading
                 var matched: [String] = []
                 for surface in surfaces {
                     // 末尾の変換形(しけん→試験)も供給する(2次試験。かな形より先)。
@@ -1497,6 +1512,7 @@ extension KanaKanjiConverter {
                         return converted
                     }()
                     if !hasDictionaryCompoundWithSurface,
+                        !tailIsParticlePair, !tsuReadingIsKanaWord,
                         !counterPromotableKanaTails.contains(tail),
                         let convertedTail = contextualTail ?? tailConversion?(tail),
                         convertedTail != tail,
