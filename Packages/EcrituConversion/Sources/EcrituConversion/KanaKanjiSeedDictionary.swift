@@ -3075,6 +3075,8 @@ public enum KanaKanjiSeedDictionary {
 
         // ---- LM順乖離スイープの残渣一括是正(ユーザ承認 115読み、2548) ----
         // tools/audit_lm_rank_mismatch.py 第2段のNG残渣のうち、ユーザが承認した読みを
+        // れん は 連、練 の順(錬/蓮/練/恋/連 だった。ユーザ指定 4011)。後ろは今までの並びのまま
+        "れん": ["連", "練", "錬", "蓮", "恋"],
         // 機械生成で一括投入。一般昇格(applyLMDominantDictCandidateBoost)が届かない
         // 供給欠落(dict TopK外)・レイヤー競合をseedの供給+並び指定で解消する。
         // 現状エンジン先頭がかな識別の読みは [かな, LM最良] でかな先頭を保存、
