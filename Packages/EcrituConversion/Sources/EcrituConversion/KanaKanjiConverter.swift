@@ -446,6 +446,14 @@ public final class KanaKanjiConverter {
             }
             finalCandidates.insert(standard, at: 0)
         }
+        // 1 字の読みの単独の並び(ユーザ指定 3999、KanaKanjiSeedDictionary.singleKanaOrder)。最後の段で並べ替えるだけにして、
+        // 派生形や連文節には効かせない。表の語は辞書の候補に無くても足し、抑制した語は足さない。学習・追加語彙がある読みは触らない
+        if !hasDigitPrefix, context.userCandidates.isEmpty, context.learnedCandidates.isEmpty,
+            let order = KanaKanjiSeedDictionary.singleKanaOrder[normalizedReading] {
+            let suppressed = context.suppressedCandidatesByReading[normalizedReading] ?? []
+            let lead = order.filter { !suppressed.contains($0) }
+            finalCandidates = Array((lead + finalCandidates.filter { !lead.contains($0) }).prefix(limit))
+        }
         // て形のかなを漢字の後ろへ(定数コメント参照。なれている/なれてるんだけどねー。3748)
         if context.learnedCandidates.isEmpty, finalCandidates.first == normalizedReading,
             let entry = Self.teFormKanjiLeadStems.first(where: { normalizedReading.hasPrefix($0.kanaStem + "て") }) {

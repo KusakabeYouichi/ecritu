@@ -861,8 +861,13 @@ extension KanaKanjiConverter {
                 // 日々を大切に/再度確認 等の非連語文脈は無影響。
                 if let collocation = Self.multiClauseNounBeforeVerbCollocations[segmentReading] {
                     var afterIdx = end
-                    if afterIdx < n, chars[afterIdx] == "は" || chars[afterIdx] == "が" || chars[afterIdx] == "を"
-                        || chars[afterIdx] == "に" {
+                    // の も読み飛ばす(いかのさしみ→イカの刺身。後ろの語が名詞の組。ユーザ指定 4001)。
+                    // 直後がそのまま指定の頭に合うとき(たくさん+のめる)は読み飛ばさない(読み飛ばすと たくさんのめると が崩れた)
+                    let matchesWithoutSkip = afterIdx < n
+                        && collocation.verbPrefixes.contains(where: { Self.spanString(chars, afterIdx..<n).hasPrefix($0) })
+                    if afterIdx < n, !matchesWithoutSkip,
+                        chars[afterIdx] == "は" || chars[afterIdx] == "が" || chars[afterIdx] == "を"
+                        || chars[afterIdx] == "に" || chars[afterIdx] == "の" {
                         afterIdx += 1
                     }
                     if afterIdx < n {
@@ -3634,6 +3639,13 @@ extension KanaKanjiConverter {
             // 決まり、文として成立しない組み合わせが勝つ(柔らかくて農耕 等。2564)
             if let bonus = Self.multiClauseBigramPairBonusesID[bigramPairKey] {
                 penalty -= bonus
+            }
+            // 接尾の がる を単独の動詞として活用したかな(がりそう/がって/がらない)は語として立たない。形容詞+がる は
+            // 寒がり/欲しがり のように語幹ごと 1 ノードで出る。フリックがりそう が フリック+がりそう(が+理想 より安い)だった
+            // (ユーザ指摘 4001: 欲しがる はあるが フリックがる は無い)
+            if isInflectionDerived, isKanaIdentity, reading.first == "が",
+                Self.multiClauseStandaloneGaruKanaPrefixes.contains(where: { reading.hasPrefix($0) }) {
+                penalty += Self.multiClauseStandaloneGaruKanaPenalty
             }
             // 疑問の連体詞 どの の直後の名詞(定数コメント参照。3720)。辞書語で活用派生・辞書形述語でないもの。
             // かなの表層は 3 字以上だけ(どの+も の助詞を上げない。ぶどう は対象)
@@ -7230,7 +7242,8 @@ extension KanaKanjiConverter {
             print("MULTITRACE reading=\(normalized) bestTotal=\(bestTotal)")
             for (i, node) in nodes.enumerated() where best[i] < infinity {
                 let bp = backPointer[i] >= 0 ? nodes[backPointer[i]].surface : "BOS"
-                print("MULTITRACE node[\(i)] \(node.reading)→\(node.surface) cum=\(best[i]) prev=\(bp)\(pathIndices.contains(i) ? " *PATH" : "")")
+                print("MULTITRACE node[\(i)] \(node.reading)→\(node.surface) cum=\(best[i]) prev=\(bp)\(pathIndices.contains(i) ? " *PATH" : "")"
+                    + " [d\(node.isDictWord ? 1 : 0)i\(node.isInflectionDerived ? 1 : 0)c\(node.isCurated ? 1 : 0)k\(node.isKanaIdentity ? 1 : 0)p\(node.isDictionaryFormPredicate ? 1 : 0)s\(node.isSeedListed ? 1 : 0) wc=\(node.wordCost.map(String.init) ?? "-")]")
             }
         }
         #endif

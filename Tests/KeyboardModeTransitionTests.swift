@@ -497,6 +497,17 @@ final class KeyboardModeTransitionTests: XCTestCase {
         XCTAssertEqual(appleYaKey.down, "よ")
     }
 
+    // 4000(ユーザ指定): 数字 clavier の 1 段めは、シフトで上付き数字(以前は漢数字)、長押しで下付き数字
+    func testClavierDigitRowShiftSuperscriptAndLongPressSubscript() {
+        let shifted = FlickKanaLayout.numberRows(for: .ecritu, layoutMode: .clavier, isShifted: true)
+        XCTAssertEqual(shifted.first?.map(\.center), ["¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹", "⁰"])
+        let plain = FlickKanaLayout.numberRows(for: .ecritu, layoutMode: .clavier, isShifted: false)
+        XCTAssertEqual(plain.first?.map(\.center), ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"])
+        XCTAssertEqual(FlickKanaLayout.clavierLongPressCandidates(for: "2"), ["2", "₂"])
+        XCTAssertEqual(FlickKanaLayout.clavierLongPressCandidates(for: "²"), ["²", "₂"])
+        XCTAssertEqual(FlickKanaLayout.clavierLongPressCandidates(for: "0"), ["0", "₀"])
+    }
+
     // 3950: 数字 clavier の記号キーの長押しの候補(ユーザ指定の割り当て)。先頭は元の記号
     func testClavierSymbolLongPressCandidates() {
         let expected: [String: [String]] = [
@@ -539,7 +550,8 @@ final class KeyboardModeTransitionTests: XCTestCase {
                 XCTAssertFalse((0xFF00...0xFFEF).contains(scalar.value), "\(key): U+\(String(scalar.value, radix: 16))")
             }
         }
-        for key in ["#", "*", "+", ":", ";", ",", "@", "1", "(", "~", "・", "…", ""] {
+        // 数字(1)は 4000 から下付き数字の長押しを持つ(testClavierDigitRowShiftSuperscriptAndLongPressSubscript)
+        for key in ["#", "*", "+", ":", ";", ",", "@", "(", "~", "・", "…", ""] {
             XCTAssertEqual(FlickKanaLayout.clavierLongPressCandidates(for: key), [], key)
         }
 
@@ -986,6 +998,19 @@ final class KeyboardModeTransitionTests: XCTestCase {
     // (App/SettingsModels.swift KaomojiCategoryChoice、別ターゲットなので直接参照不可)は
     // この並びを写している。導入時から設定側だけ辞書の反復順になっており食い違っていたので、
     // ここで並びを固定し、変えるときは設定側も同時に直す合図にする。
+    // 3997(ユーザ指定): 顔文字に和文の空白 U+3000 を入れない。いわゆる半角の空白 2 つにする(Mac 版と揃える)。
+    // ソースの全文で見る(分類・読み・旧来の表のどれにも、キーボードの拡張側の別の一覧にも)
+    func testKaomojiHasNoIdeographicSpace() throws {
+        XCTAssertFalse(KaomojiCatalog.entries.contains { $0.contains("\u{3000}") })
+        XCTAssertFalse(KaomojiCatalog.importedEntriesByReading.values.joined().contains { $0.contains("\u{3000}") })
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        for file in ["KeyboardExtension/KaomojiCatalog.swift", "KeyboardExtension/KeyboardViewController.swift"] {
+            let source = try String(contentsOf: root.appendingPathComponent(file), encoding: .utf8)
+            XCTAssertFalse(source.contains("\u{3000}"), file)
+        }
+        XCTAssertTrue(KaomojiCatalog.entries.contains("(  oдo)"))
+    }
+
     func testKaomojiDisplayCategoryOrderIsStable() {
         XCTAssertEqual(
             KaomojiCatalog.displayCategoryOrder,
