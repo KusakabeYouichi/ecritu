@@ -625,6 +625,12 @@ extension KanaKanjiConverter {
                     (stemWordCosts[candidate] ?? 0) >= 9000 {
                     continue
                 }
+                // 連濁した読みの語(火矢=びや。ひや の連濁)に敬語接頭は付かない。連濁は複合語の後ろでしか起きず、お/ご の後ろでは
+                // 濁らない。ごびや が ご+火矢 の ご火矢 で、語尾や より先だった(4011、ユーザ報告)
+                if !userCandidateSet.contains(candidate),
+                    isSequentialVoicingHarvestSurface(candidate, reading: stem, includingMultiCharacterSurfaces: true) {
+                    continue
+                }
                 let resolvedClass = resolvedInflectionClass(
                     for: candidate,
                     baseReading: stem,
