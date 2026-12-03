@@ -35319,4 +35319,19 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(conditional.contains("層すれば"), "\(conditional.prefix(6))")
     }
 
+    // 4009(ユーザ指定): きんきんに は キンキンに(近々に だった。キンキン は候補に無かった)。語彙に登録し seed で先頭に
+    func testKinkinKatakanaFirst4009() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("きんきんに", "キンキンに"), ("きんきん", "キンキン"), ("きんきんにひえた", "キンキンに冷えた"),
+            ("きんきんにひやす", "キンキンに冷やす"), ("きんきんのびーる", "キンキンのビール"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+        let single = converter.candidates(for: "きんきん", limit: 12, systemCandidateMode: .surface)
+        XCTAssertEqual(Array(single.prefix(3)), ["キンキン", "きんきん", "近々"], "\(single.prefix(6))")
+    }
+
 }
