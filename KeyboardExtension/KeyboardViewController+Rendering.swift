@@ -424,8 +424,11 @@ extension KeyboardViewController {
             padSideBySideShowsNumberPad: padSideBySideShowsNumberPad(containerWidth: containerFrame.width),
             largePortraitExtraHeight: largePortraitExtraHeight,
             replacedLandscapeBottomInset: replacedLandscapeBottomInset(),
-            // 普通の iPhone は 0 に固定(高さが変わるたびに設定の差分で作り直さないように)
-            faceHeight: isFoldablePhone ? hostContentHeight : 0,
+            // 普通の iPhone は 0 に固定(高さが変わるたびに設定の差分で作り直さないように)。
+            // iPad 用の配列でも渡す(記号などの面の下段バーを最下段に揃えるため。portraitPanelSlack。4008)
+            faceHeight: isFoldablePhone || usesPadSideBySideLayout(containerWidth: containerFrame.width)
+                ? hostContentHeight
+                : 0,
             isFoldablePhone: isFoldablePhone,
             shortcutVocabulary: effectiveShortcutVocabularyForRender(),
             composingText: candidatePresentation.composingText,

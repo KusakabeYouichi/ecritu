@@ -1071,9 +1071,11 @@ struct KeyboardRootView: View {
         return min(designed, available)
     }
 
-    // 縦で、面が「4 段ぶん」の設計より高いぶん。Duo だけ(普通の iPhone は常に 0 で従来どおり)
+    // 縦で、面が「4 段ぶん」の設計より高いぶん。Duo と、iPad 用の配列を使う iPad(普通の iPhone は常に 0 で従来どおり)。
+    // iPad は窓が中身(候補欄+4 段)より数 pt 高く、iPad 用の配列は下寄せ・記号などの面は上寄せなので、
+    // 面の下段バーが iPad 用の配列の最下段より上に来ていた(4008、ユーザ報告)。余りを上のまとまりに回して下端を揃える
     var portraitPanelSlack: CGFloat {
-        guard isFoldablePhone, !isLandscapeLayout, faceHeight > 0 else {
+        guard isFoldablePhone || usesPadSideBySideLayout, !isLandscapeLayout, faceHeight > 0 else {
             return 0
         }
         let designed = fourRowDesignedHeight

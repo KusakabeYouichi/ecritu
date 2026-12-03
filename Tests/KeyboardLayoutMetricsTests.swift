@@ -1501,6 +1501,67 @@ extension KeyboardLayoutMetricsTests {
             }
         }
     }
+
+    // iPad 用の配列の最下段と、絵文字の面の下段バーは、下端が同じ位置に来る(4008、ユーザ報告)。
+    // iPad は窓が中身(候補欄+4 段)より高く、iPad 用の配列は下寄せ・面は上寄せだったので、余りのぶん面の下端が上にずれていた。
+    // 余りを面の上のまとまりに回して埋める(portraitPanelSlack)。窓の高さは iPad の申告(275)と、余りが大きい場合(290)の両方で確かめる
+    @MainActor
+    func testPadSideBySidePanelBottomEdgeMatchesPadFace() throws {
+        for width in [CGFloat(834), 1194] {
+            for height in [CGFloat(275), 290] {
+                var bottoms: [KeyboardInputMode: Int] = [:]
+                for mode in [KeyboardInputMode.kana, .emoji] {
+                    var root = makeTestKeyboardRootView(
+                        containerFrame: CGRect(x: 0, y: 0, width: width, height: height),
+                        initialInputMode: mode
+                    )
+                    root.layoutMetrics = .pad
+                    root.usesPadSideBySideLayout = true
+                    root.padSideBySideShowsNumberPad = width > 1000
+                    root.faceHeight = height
+                    let size = CGSize(width: width, height: height)
+                    let host = UIHostingController(
+                        rootView: root
+                            .environment(\.verticalSizeClass, .regular)
+                            .frame(width: size.width, height: size.height))
+                    host.safeAreaRegions = []
+                    let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+                    window.rootViewController = host
+                    window.isHidden = false
+                    defer { window.isHidden = true }
+                    // 面は自然な高さを測ってから置き直すので、1 度描いて落ち着かせてから測る
+                    _ = try renderedPixels(of: window, settling: host.view)
+                    bottoms[mode] = try XCTUnwrap(
+                        try lowestDrawnRow(of: window, settling: host.view),
+                        "幅\(width) 高さ\(height) \(mode): 何か描かれている"
+                    )
+                }
+                let kana = try XCTUnwrap(bottoms[.kana]), emoji = try XCTUnwrap(bottoms[.emoji])
+                XCTAssertLessThanOrEqual(abs(kana - emoji), 1, "幅\(width) 高さ\(height): 下端 かな=\(kana) 絵文字=\(emoji)")
+                // 下の余白は 20pt(キーの影のぶん 1〜2pt の幅を見る)
+                XCTAssertLessThanOrEqual(abs(kana - (Int(height) - 20)), 2, "幅\(width) 高さ\(height): かな の下端=\(kana)")
+            }
+        }
+    }
+}
+
+// 描かれたものの最下行(背景=左下隅の色と違う画素がある、いちばん下の行。倍率 1 なので pt)
+@MainActor
+private func lowestDrawnRow(of window: UIWindow, settling view: UIView) throws -> Int? {
+    let (buffer, width, height) = try renderedPixels(of: window, settling: view)
+    let cornerOffset = ((height - 1) * width) * 4
+    let corner = (Int(buffer[cornerOffset]), Int(buffer[cornerOffset + 1]), Int(buffer[cornerOffset + 2]))
+    for y in stride(from: height - 1, through: 0, by: -1) {
+        for x in 0..<width {
+            let offset = (y * width + x) * 4
+            if abs(Int(buffer[offset]) - corner.0) > 6
+                || abs(Int(buffer[offset + 1]) - corner.1) > 6
+                || abs(Int(buffer[offset + 2]) - corner.2) > 6 {
+                return y
+            }
+        }
+    }
+    return nil
 }
 
 // テスト補助(3943): 触れた瞬間の緑を、本物の FlickKeyView を描いて確かめるための入れ物。字だけを差し替えられる

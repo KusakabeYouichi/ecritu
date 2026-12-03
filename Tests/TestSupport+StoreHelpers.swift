@@ -60,7 +60,8 @@ func makeTestKeyboardRootView(
     kanaModeSwitcherRightFlickActionRawValue: String = "kaomoji",
     compactKeyboardSwitchKeyRightFlickActionRawValue: String = "kaomoji",
     compactKeyboardSwitchKeyUpFlickActionRawValue: String = "emoji",
-    candidateBarModel: KeyboardCandidateBarModel = KeyboardCandidateBarModel()
+    candidateBarModel: KeyboardCandidateBarModel = KeyboardCandidateBarModel(),
+    initialInputMode: KeyboardInputMode = .kana
 ) -> KeyboardRootView {
     KeyboardRootView(
         onTextInput: { _ in },
@@ -118,6 +119,6 @@ func makeTestKeyboardRootView(
         candidateBarModel: candidateBarModel,
         showsParenthesesWrapper: false,
         initialSpaceToastText: nil,
-        initialInputMode: .kana
+        initialInputMode: initialInputMode
     )
 }
