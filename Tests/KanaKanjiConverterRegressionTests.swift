@@ -35062,6 +35062,23 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(leadingCandidates3879("じしんのない").first, "自信のない")
     }
 
+    // 4003(ユーザ指定): つうじょうちょうしゅう は 通常徴収(通常長州 だった)、ばんの/めの/ません は断片で使う形を先頭に、
+    // しはらいずみ に 支払い済み 等、めったにつかわない は めったに(かな)
+    func testChoushuuBannoMenoMasenMettani4003() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("つうじょうちょうしゅう", "通常徴収"), ("とくべつちょうしゅう", "特別徴収"), ("ちょうしゅうはん", "長州藩"),
+            ("ばんの", "版の"), ("あいふぉんばんの", "iPhone版の"), ("めの", "めの"), ("ません", "ません"),
+            ("めったにつかわない", "めったに使わない"), ("めったにない", "めったにない"), ("これがいちばんの", "これが一番の"),
+        ] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, "\(reading): \(leadingCandidates3879(reading).prefix(4))")
+        }
+        XCTAssertEqual(Array(converter.candidates(for: "めの", limit: 4, systemCandidateMode: .surface).prefix(2)), ["めの", "目の"])
+        // 支払済/支払い済 の有無と並びは X.11(送り仮名の許容形)で変わるので、本則の 支払い済み が出ることだけ見る
+        XCTAssertTrue(converter.candidates(for: "しはらいずみ", limit: 8, systemCandidateMode: .surface).contains("支払い済み"))
+    }
+
     // 3999(ユーザ指定): ふ の単文節の並び
     func testFuSingleOrder3999() throws {
         try prepareRealLMDictionary()
