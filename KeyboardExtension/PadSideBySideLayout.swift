@@ -40,17 +40,29 @@ enum PadSideBySideLayout {
             : [.panelSwitches, .kana, .latin, .actions]
     }
 
-    // 列の幅の比(キー 1 つぶんを 1)。左右の列は文字の入るボタンなので少し広く取る
+    // 左端の面の切り替え(上から)。アイコンで出す(面選択のパレットと同じ字)
+    static let panelSwitchTitles = ["単漢字", "絵文字", "顔文字", "記号"]
+
+    // 縦画面でかなのキーを広げる倍率。横画面(11 インチ)のかなの幅がちょうどよい(ユーザ評価 4007)ので、
+    // 縦でもそれに近づける。ラテン文字はほぼそのまま(1 列あたり 48.9→48.1pt)
+    static let portraitKanaWidthScale: CGFloat = 1.25
+
+    // 列の幅の比(キー 1 つぶんを 1)。右端は文字の入るボタンなので少し広く取る。
+    // 左端はアイコンなので、縦画面では 1 にしてかなに幅を回す(横画面は 4007 の幅のまま)
     static func units(
         for column: Column,
         kanaLayoutMode: KanaLayoutMode,
-        latinLayoutMode: LatinLayoutMode
+        latinLayoutMode: LatinLayoutMode,
+        isPortrait: Bool = false
     ) -> CGFloat {
         switch column {
-        case .panelSwitches, .actions:
+        case .panelSwitches:
+            return isPortrait ? 1 : 1.5
+        case .actions:
             return 1.5
         case .kana:
-            return kanaLayoutMode == .fiveByTwo ? 5 : 3
+            let keys: CGFloat = kanaLayoutMode == .fiveByTwo ? 5 : 3
+            return isPortrait ? keys * portraitKanaWidthScale : keys
         case .latin:
             return latinLayoutMode == .flick ? 3 : 10
         case .number:
@@ -66,8 +78,10 @@ enum PadSideBySideLayout {
         latinLayoutMode: LatinLayoutMode,
         gap: CGFloat = columnGap
     ) -> [CGFloat] {
+        // 数字の列が無い=縦画面(columns(showsNumberPad:))
+        let isPortrait = !columns.contains(.number)
         let unitList = columns.map {
-            units(for: $0, kanaLayoutMode: kanaLayoutMode, latinLayoutMode: latinLayoutMode)
+            units(for: $0, kanaLayoutMode: kanaLayoutMode, latinLayoutMode: latinLayoutMode, isPortrait: isPortrait)
         }
         let totalUnits = unitList.reduce(0, +)
         guard totalUnits > 0 else {

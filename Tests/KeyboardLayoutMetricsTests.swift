@@ -1381,14 +1381,42 @@ extension KeyboardLayoutMetricsTests {
             latinLayoutMode: .qwerty
         )
         XCTAssertEqual(widths, [89, 178, 594, 178, 89])
-        // 縦画面 834pt(列の間 12×3)、かな 5×2・ラテン文字 3×3。比は 1.5:5:3:1.5 で 1 あたり 782/11
+        // 縦画面 834pt(列の間 12×3)、かな 5×2・ラテン文字 3×3。左端はアイコンで 1、かなは 1.25 倍。
+        // 比は 1:6.25:3:1.5 で 1 あたり 782/11.75(4008)
         let portrait = PadSideBySideLayout.columnWidths(
             columns: PadSideBySideLayout.columns(showsNumberPad: false),
             availableWidth: 818,
             kanaLayoutMode: .fiveByTwo,
             latinLayoutMode: .flick
         )
-        XCTAssertEqual(portrait, [106, 355, 213, 106])
+        XCTAssertEqual(portrait, [66, 415, 199, 99])
+    }
+
+    // 縦画面のかな 3×3 は、横画面のかな(178pt=1 キー約 59pt)に近い幅まで広げる。
+    // ラテン文字は 4007 の 488pt からほぼ変えない(ユーザ指定 4008: 縦はかなだけ狭すぎる)
+    func testPadSideBySidePortraitWidensKanaTowardLandscape() {
+        let portrait = PadSideBySideLayout.columnWidths(
+            columns: PadSideBySideLayout.columns(showsNumberPad: false),
+            availableWidth: 818,
+            kanaLayoutMode: .threeByThreePlusWa,
+            latinLayoutMode: .qwerty
+        )
+        // 比は 1:3.75:10:1.5 で 1 あたり 782/16.25
+        XCTAssertEqual(portrait, [48, 180, 481, 72])
+    }
+
+    // 左端の切り替えの並び: 上から 単漢字・絵文字・顔文字・記号(4008 で 記号 と 単漢字 を入れ替え)。
+    // どれも面選択のパレットのアイコンがある(字でなくアイコンで出す)
+    func testPadSideBySidePanelSwitchOrderAndIcons() {
+        XCTAssertEqual(PadSideBySideLayout.panelSwitchTitles, ["単漢字", "絵文字", "顔文字", "記号"])
+        XCTAssertEqual(
+            PadSideBySideLayout.panelSwitchTitles.compactMap { KeyboardPanelRouting.panelTarget(forPaletteLabel: $0) },
+            [.kanjiRadical, .emoji, .kaomoji, .symbols]
+        )
+        XCTAssertEqual(
+            PadSideBySideLayout.panelSwitchTitles.compactMap { LongPressVerticalCandidatePanel.iconByLabel[$0]?.text },
+            ["熙", "☺︎", "^_^", "⌘"]
+        )
     }
 
     // 数字の配列: clavier は calculette で出す。数値の欄で開いたときは iPhone と同じく téléphone
@@ -1430,11 +1458,11 @@ extension KeyboardLayoutMetricsTests {
     // 横画面 1194pt: かな(3×3)・ラテン文字(3×3 フリック)・数字がこの順。縦画面 834pt: 数字が無く、ラテン文字が右へ広がる
     @MainActor
     func testPadSideBySideSurfaceDrawsEachColumnInOrder() throws {
-        // 位置は列の幅(横: 141/282/282/282/141、縦: 130/260/260/130。列の間 12)とキー 3 つ(隙間 6)から手で求めた
+        // 位置は列の幅(横: 141/282/282/282/141、縦: 84/317/253/126(4008 で左端を細く・かなを広く)。列の間 12)とキー 3 つ(隙間 6)から手で求めた
         // 中心。段は下寄せ(下の余白 20、4 段 206pt)の 1 段め
         let cases: [(width: CGFloat, showsNumberPad: Bool, points: [String: CGFloat])] = [
             (1194, true, ["かな あ": 207, "ラテン文字 a": 597, "数字 8": 891]),
-            (834, false, ["かな あ": 192, "ラテン文字 a": 553])
+            (834, false, ["かな あ": 155, "ラテン文字 a": 473])
         ]
         let height: CGFloat = 290
         let rowCenterY: CGFloat = height - 20 - 206 + 23.5
@@ -1469,7 +1497,7 @@ extension KeyboardLayoutMetricsTests {
                 RawPressHighlight.touchEnded(id: touch)
                 let bounds = try XCTUnwrap(green, "幅\(testCase.width) \(label): キーが緑になる")
                 XCTAssertTrue(bounds.contains(point), "幅\(testCase.width) \(label) 緑=\(bounds)")
-                XCTAssertLessThan(bounds.width, 100, "幅\(testCase.width) \(label): 緑は 1 つのキーだけ 緑=\(bounds)")
+                XCTAssertLessThan(bounds.width, 130, "幅\(testCase.width) \(label): 緑は 1 つのキーだけ 緑=\(bounds)")
             }
         }
     }

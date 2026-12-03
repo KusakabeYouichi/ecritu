@@ -415,6 +415,8 @@ struct ActionKeyButton: View {
     var systemImageName: String? = nil
     var accessibilityLabel: String? = nil
     var fontSize: CGFloat = 16
+    // 字の書体を差し替えるとき(iPad の左端で 熙 を明朝で出す)。nil なら丸ゴシックの fontSize
+    var titleFontOverride: Font? = nil
     var titleOpacity: Double = 1
     var fixedWidth: CGFloat? = nil
     var isEnabled: Bool = true
@@ -520,7 +522,7 @@ struct ActionKeyButton: View {
                         .font(.system(size: fontSize, weight: .semibold))
                 } else {
                     Text(title)
-                        .font(.system(size: fontSize, weight: .semibold, design: .rounded))
+                        .font(titleFontOverride ?? .system(size: fontSize, weight: .semibold, design: .rounded))
                         .opacity(titleOpacity)
                 }
             }

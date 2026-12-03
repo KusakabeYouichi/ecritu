@@ -51,22 +51,28 @@ extension KeyboardRootView {
         return floor((fourRowDesignedHeight - keyboardRowSpacing * (count - 1)) / count)
     }
 
-    // MARK: - 左端(記号・絵文字・顔文字・単漢字)
+    // MARK: - 左端(単漢字・絵文字・顔文字・記号)
 
-    private static let padPanelSwitches: [(title: String, target: KeyboardPanelTarget)] = [
-        ("記号", .symbols),
-        ("絵文字", .emoji),
-        ("顔文字", .kaomoji),
-        ("単漢字", .kanjiRadical)
-    ]
+    // 並びは上から 単漢字・絵文字・顔文字・記号(ユーザ指定 4008)。字でなくアイコンで出して列を細くし、
+    // 縦画面のかなに幅を回す。アイコンは面選択のパレットと同じ(LongPressVerticalCandidatePanel.iconByLabel)
+    private static let padPanelSwitches: [(title: String, target: KeyboardPanelTarget)] = PadSideBySideLayout
+        .panelSwitchTitles.compactMap { title in
+            KeyboardPanelRouting.panelTarget(forPaletteLabel: title).map { (title, $0) }
+        }
 
     private var padPanelSwitchColumn: some View {
         VStack(spacing: keyboardRowSpacing) {
             ForEach(Self.padPanelSwitches.indices, id: \.self) { index in
                 let entry = Self.padPanelSwitches[index]
+                let icon = LongPressVerticalCandidatePanel.iconByLabel[entry.title]
+                let iconSize = (icon?.size ?? 16) * 1.5
                 ActionKeyButton(
-                    title: entry.title,
-                    fontSize: 16,
+                    title: icon?.text ?? entry.title,
+                    accessibilityLabel: entry.title,
+                    fontSize: iconSize,
+                    titleFontOverride: icon?.usesMincho == true
+                        ? .custom("HiraMinProN-W6", size: iconSize)
+                        : nil,
                     action: { openPadPanel(entry.target, title: entry.title) }
                 )
                     .frame(maxWidth: .infinity)
