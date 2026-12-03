@@ -70,4 +70,7 @@ public struct InputResult: Equatable {
     public var pendingConversion: LiveConversionRequest? = nil
     /// true なら記号の一覧を開く(z に続けて Space)
     public var opensSymbolPalette: Bool = false
+    /// true なら、続きやすい語の途中の末尾をかなで止めた表示(してく)を返した。
+    /// 少し待っても次の反映が無ければ、InputSession.settleLive() の結果を反映する(して区)
+    public var holdsLiveTail: Bool = false
 }

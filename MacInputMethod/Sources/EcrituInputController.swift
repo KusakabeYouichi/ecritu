@@ -22,6 +22,11 @@ final class EcrituInputController: IMKInputController {
     /// 反映のたびに進む番号。裏の仕事は、自分の番号が古くなっていたら何もしない(速く打ったときに古い変換をためない)
     private let liveGeneration = GenerationCounter()
 
+    /// 末尾をかなで止めた表示(してく)のまま、この時間だけ次の反映が無ければ変換した表示(して区)にする
+    private static let liveTailSettleDelay: TimeInterval = 0.4
+    /// 止めた表示を返したときに掛けるタイマー。反映のたびに掛け直すか捨てる
+    private var liveTailSettleTimer: Timer?
+
     override func recognizedEvents(_ sender: Any!) -> Int {
         let mask: NSEvent.EventTypeMask = [.keyDown, .leftMouseDown, .rightMouseDown]
         return Int(mask.rawValue)
@@ -152,6 +157,8 @@ final class EcrituInputController: IMKInputController {
     }
 
     private func commitAndClose(_ sender: Any!) {
+        // sender が入力欄でなく反映を通らないときも、止めた表示のタイマーは捨てる(欄を移った後で表示を書き換えない)
+        cancelLiveTailSettle()
         if let client = sender as? IMKTextInput {
             apply(session.commitAll(), to: client)
         }
@@ -182,6 +189,11 @@ final class EcrituInputController: IMKInputController {
             candidateWindow.close()
         }
         scheduleLiveConversion(result.pendingConversion)
+        if result.holdsLiveTail {
+            scheduleLiveTailSettle()
+        } else {
+            cancelLiveTailSettle()
+        }
         if result.opensSymbolPalette {
             // z に続けて Space。最後に見ていたタブで開く
             SymbolPaletteController.shared.show(for: self, tab: nil)
@@ -211,6 +223,25 @@ final class EcrituInputController: IMKInputController {
                 self.apply(result, to: client)
             }
         }
+    }
+
+    /// 末尾をかなで止めた表示を返したとき、少し待って変換した表示にするタイマーを掛け直す(前のは捨てる)。
+    /// メインで動かし、コントローラーは強くつかまない
+    private func scheduleLiveTailSettle() {
+        cancelLiveTailSettle()
+        let timer = Timer(timeInterval: Self.liveTailSettleDelay, repeats: false) { [weak self] _ in
+            guard let self, let client = self.client(), let result = self.session.settleLive() else {
+                return
+            }
+            self.apply(result, to: client)
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        liveTailSettleTimer = timer
+    }
+
+    private func cancelLiveTailSettle() {
+        liveTailSettleTimer?.invalidate()
+        liveTailSettleTimer = nil
     }
 
     /// 区切りごとの下線: 選択中の対象は太い下線、ほかは細い下線

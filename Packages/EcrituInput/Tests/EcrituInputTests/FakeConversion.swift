@@ -30,6 +30,36 @@ final class FakeConversion: ConversionProviding {
         "そら": ["", "空"],
         "に": ["2"],
         "さ": ["差", "左", "佐", "砂", "鎖", "詐", "査", "沙", "些", "嵯", "瑳", "作"],
+        // 末尾をかなで止める表示(LiveTailHoldTests)。本物の変換で 1 字ずつ伸ばした読みの 1 位に倣う
+        "して": ["して"],
+        "してく": ["して区", "してく", "四手区"],
+        "してくだ": ["して管", "してくだ"],
+        "してくださ": ["してくださ"],
+        "してください": ["してください"],
+        "ありがとう": ["ありがとう"],
+        "ありがとうご": ["ありがとう後"],
+        "ありがとうござ": ["ありがとう後座"],
+        "ありがとうござい": ["ありがとうご材"],
+        "きょうは": ["今日は"],
+        "きょうはあめ": ["今日は雨"],
+        "おねが": ["尾根が"],
+        "おねがい": ["お願い"],
+        "よこはま": ["横浜"],
+        "よこはまし": ["横浜市"],
+        "く": ["区"],
+        "よんで": ["読んで"],
+        "よんでく": ["読んで区"],
+        "いえの": ["家の"],
+        "いえのな": ["家の名"],
+        "いえのなか": ["家の中"],
+        "かくにんして": ["確認して"],
+        "かくにんしてく": ["確認して区"],
+        "ほんを": ["本を"],
+        "ほんをみ": ["本を見"],
+        "がっこうに": ["学校に"],
+        "がっこうにいき": ["学校に行き"],
+        "へやの": ["部屋野"],
+        "へやのし": ["部屋の市"],
     ]
 
     func candidates(reading: String, precedingText: String) -> [String] {
@@ -50,6 +80,42 @@ final class FakeConversion: ConversionProviding {
     func undoLastLearning() {
         undoCount += 1
     }
+}
+
+/// 求め終わった変換だけを待たずに返す偽の変換。candidates は「待って求める」呼び出しとして記録する
+final class DeferredFakeConversion: ConversionProviding {
+    private struct Key: Hashable {
+        var reading: String
+        var precedingText: String
+    }
+
+    let inner = FakeConversion()
+    private var cache: [Key: [String]] = [:]
+
+    func candidates(reading: String, precedingText: String) -> [String] {
+        let key = Key(reading: reading, precedingText: precedingText)
+        if let cached = cache[key] {
+            return cached
+        }
+        let result = inner.candidates(reading: reading, precedingText: precedingText)
+        cache[key] = result
+        return result
+    }
+
+    func cachedCandidates(reading: String, precedingText: String) -> [String]? {
+        cache[Key(reading: reading, precedingText: precedingText)]
+    }
+
+    func learn(reading: String, candidate: String) {
+        inner.learn(reading: reading, candidate: candidate)
+    }
+
+    func undoLastLearning() {
+        inner.undoLastLearning()
+    }
+
+    /// 待って求めた回数
+    var blockingCallCount: Int { inner.calls.count }
 }
 
 extension InputSession {

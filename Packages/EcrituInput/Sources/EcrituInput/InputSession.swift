@@ -57,8 +57,14 @@ public final class InputSession {
     private var pendingLiveInCall: LiveConversionRequest?
     /// 1 回の handle で記号の一覧を開くキー(z に続けて Space)を受けたか
     private var opensSymbolPaletteInCall = false
-    /// 入力中に最後に見せたライヴ変換(読み・そのときの直前の文字列・変換後)。入力を終えたら捨てる
-    private var lastShownLive: (reading: String, precedingText: String, candidate: String)?
+    /// 入力中に最後に見せたライヴ変換(読み・そのときの直前の文字列・変換後・かなで止めた末尾)。入力を終えたら捨てる。
+    /// 末尾を止めていたら candidate は止めた手前(base)で、heldTail がかなの末尾。止めていなければ heldTail は空
+    private var lastShownLive: (reading: String, precedingText: String, candidate: String, heldTail: String)?
+    /// 直前に返した表示が、続きやすい語の途中の末尾をかなで止めた表示だったか
+    private var shownHeldTail = false
+    /// settleLive で止めるのをやめたときの読みと直前の文字列。今の読みと直前の文字列がこれと同じ間は止めない
+    /// (読みが変わった後に削除で戻ったときも)。入力を終えたら捨てる
+    private var settledLive: (reading: String, precedingText: String)?
 
     /// 確定の直後に削除キーで学習を取り消せる時間(秒)
     private static let undoLearningWindow: TimeInterval = 15
@@ -166,11 +172,35 @@ public final class InputSession {
         return makeResult(handled: true)
     }
 
+    /// 末尾をかなで止めた表示(してく)のまま少し待ったときに呼ぶ。止めずに変換の 1 位(して区)を出した表示を返す。
+    /// 直前に返した表示が止めた表示でなければ nil。この後、読みと直前の文字列がこのときと同じ間は止めない
+    public func settleLive() -> InputResult? {
+        guard shownHeldTail, case .composing = state, displayOverride == .none else {
+            return nil
+        }
+        // 直前の呼び出しが自動確定の判定を先送りにした要求を残していたら、同じ読みの間は保つ(判定の印を落とさない)
+        let previousPending = pendingLiveInCall
+        committedInCall = ""
+        knownBestInCall = nil
+        pendingLiveInCall = nil
+        opensSymbolPaletteInCall = false
+        if let previousPending, previousPending.wantsAutoCommit,
+           previousPending.reading == composer.text, previousPending.precedingText == precedingText {
+            pendingLiveInCall = previousPending
+        }
+        settledLive = (composer.text, precedingText)
+        return makeResult(handled: true)
+    }
+
     /// request の変換を求めておく(求め終わるまで待つ)。裏のスレッドから呼ぶ。
-    /// 自動確定の判定を先送りにした要求なら、判定に要る変換(先頭と残り)も一緒に求める
+    /// 自動確定の判定を先送りにした要求なら、判定に要る変換(先頭と残り)も一緒に求める。
+    /// 末尾をかなで止める形で、止めた手前の読みの変換が要るなら、それも求める(読みの変換の後)
     public static func prewarm(_ request: LiveConversionRequest, conversion: ConversionProviding) {
         let text = request.reading
-        _ = filtered(conversion.candidates(reading: text, precedingText: request.precedingText), reading: text)
+        let best = filtered(conversion.candidates(reading: text, precedingText: request.precedingText), reading: text)[0]
+        for readingBefore in LiveTailHold.readingsNeedingBase(reading: text, best: best) {
+            _ = conversion.candidates(reading: readingBefore, precedingText: request.precedingText)
+        }
         guard request.wantsAutoCommit, text.count > readingLengthLimit else { return }
         let headLength = text.count - autoCommitKeepLength
         let headReading = String(text.prefix(headLength))
@@ -449,7 +479,8 @@ public final class InputSession {
         let length = composer.text.count
         let targetLength = shrinkByOne ? max(length - 1, 1) : length
         let candidates = fetchCandidates(reading: String(composer.text.prefix(targetLength)), precedingText: precedingText)
-        let index = !shrinkByOne && candidates.count >= 2 ? 1 : 0
+        // 1 位はもう見えているので 2 番めから。末尾をかなで止めた表示だったときは、1 位を見ていないので 1 番めから
+        let index = !shrinkByOne && !shownHeldTail && candidates.count >= 2 ? 1 : 0
         state = .selecting(Selection(targetLength: targetLength, candidates: candidates, index: index))
     }
 
@@ -537,11 +568,12 @@ public final class InputSession {
         displayOverride = .none
         state = .empty
         lastShownLive = nil
+        settledLive = nil
     }
 
     /// 入力中に見せたライヴ変換を覚える(次の打鍵で変換がまだ求まっていないときの表示に使う)
-    private func rememberShownLive(_ candidate: String) {
-        lastShownLive = (composer.text, precedingText, candidate)
+    private func rememberShownLive(_ candidate: String, heldTail: String = "") {
+        lastShownLive = (composer.text, precedingText, candidate, heldTail)
     }
 
     private func commit(_ text: String) {
@@ -586,7 +618,7 @@ public final class InputSession {
             }
             // 確定で読みと直前の文字列が変わった。残りの変換 Q を「見せていた変換」にしておく
             // (読みがその後に伸びていたら、Q に続けて伸びた分をかなで見せる)
-            lastShownLive = (rest, precedingText, tail)
+            lastShownLive = (rest, precedingText, tail, "")
         } else if text == composer.text {
             knownBestInCall = (text, whole)
         }
@@ -603,6 +635,23 @@ public final class InputSession {
                 segments.append(MarkedText.Segment(text: text, style: style))
             }
         }
+        // 打鍵・refresh の表示では、続きやすい語の途中の末尾(してく の く)をかなで止める。
+        // 確定に使う表示(deferrable = false)と、読みと直前の文字列が settleLive のときと同じ間は止めない
+        let settled = settledLive.map { $0.reading == composer.text && $0.precedingText == precedingText } ?? false
+        func addLive(_ best: String) {
+            if deferrable, !settled,
+               let held = LiveTailHold.split(reading: composer.text, best: best, baseBest: { [precedingText] in
+                   cachedBest(reading: $0, precedingText: precedingText)
+               }) {
+                add(held.base, .converted)
+                add(held.tail, .raw)
+                rememberShownLive(held.base, heldTail: held.tail)
+                shownHeldTail = true
+            } else {
+                add(best, .converted)
+                rememberShownLive(best)
+            }
+        }
         switch state {
         case .empty, .latinRun:
             return nil
@@ -610,21 +659,25 @@ public final class InputSession {
             switch displayOverride {
             case .none:
                 if let known = knownBestInCall, known.reading == composer.text {
-                    add(known.candidate, .converted)
-                    rememberShownLive(known.candidate)
+                    addLive(known.candidate)
                 } else if composer.isConvertible {
                     if !deferrable {
                         add(bestCandidate(reading: composer.text, precedingText: precedingText), .converted)
                     } else if let best = cachedBest(reading: composer.text, precedingText: precedingText) {
-                        add(best, .converted)
-                        rememberShownLive(best)
+                        addLive(best)
                     } else {
                         // まだ求まっていない。直前に見せていた変換が今の読みの先頭に当たるなら、それを残して
-                        // 打ち足した分だけをかなで続ける(全体をかなへ戻すと、打つたびに全体がちらつく)
+                        // 打ち足した分だけをかなで続ける(全体をかなへ戻すと、打つたびに全体がちらつく)。
+                        // 末尾をかなで止めていたら、止めた末尾もかなのまま続ける(して区 に戻さない)
                         if let shown = lastShownLive, shown.precedingText == precedingText,
                            composer.text.hasPrefix(shown.reading) {
                             add(shown.candidate, .converted)
-                            add(String(composer.text.dropFirst(shown.reading.count)), .raw)
+                            add(shown.heldTail + String(composer.text.dropFirst(shown.reading.count)), .raw)
+                            // 止めた末尾をかなで続けている表示も、止めた表示として扱う(settleLive の後で読みが同じ間は除く。
+                            // 変換がまだなので settleLive でも同じ表示になり、待つたびに繰り返すだけになる)
+                            if !shown.heldTail.isEmpty, !settled {
+                                shownHeldTail = true
+                            }
                         } else {
                             add(composer.text, .raw)
                         }
@@ -672,6 +725,12 @@ public final class InputSession {
             assertionFailure("確定した文字列に U+FF00...U+FFFD の文字が残っている")
         }
         #endif
+        // 入力を終えたら(削除で空にした・候補で全部確定した、も含む)止めるのをやめた印を捨てる
+        switch state {
+        case .composing, .selecting: break
+        case .empty, .latinRun: settledLive = nil
+        }
+        shownHeldTail = false
         let marked = currentMarked(deferrable: true)
         // 要る変換が残るのは入力中だけ(確定や選択へ移った後は要らない)
         var pending: LiveConversionRequest?
@@ -680,7 +739,7 @@ public final class InputSession {
         }
         return InputResult(
             handled: handled, committed: committedInCall, marked: marked, candidates: currentCandidates(),
-            pendingConversion: pending, opensSymbolPalette: opensSymbolPaletteInCall
+            pendingConversion: pending, opensSymbolPalette: opensSymbolPaletteInCall, holdsLiveTail: shownHeldTail
         )
     }
 

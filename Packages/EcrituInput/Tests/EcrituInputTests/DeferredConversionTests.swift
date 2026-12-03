@@ -1,42 +1,6 @@
 import XCTest
 @testable import EcrituInput
 
-/// 求め終わった変換だけを待たずに返す偽の変換。candidates は「待って求める」呼び出しとして記録する
-private final class DeferredFakeConversion: ConversionProviding {
-    private struct Key: Hashable {
-        var reading: String
-        var precedingText: String
-    }
-
-    let inner = FakeConversion()
-    private var cache: [Key: [String]] = [:]
-
-    func candidates(reading: String, precedingText: String) -> [String] {
-        let key = Key(reading: reading, precedingText: precedingText)
-        if let cached = cache[key] {
-            return cached
-        }
-        let result = inner.candidates(reading: reading, precedingText: precedingText)
-        cache[key] = result
-        return result
-    }
-
-    func cachedCandidates(reading: String, precedingText: String) -> [String]? {
-        cache[Key(reading: reading, precedingText: precedingText)]
-    }
-
-    func learn(reading: String, candidate: String) {
-        inner.learn(reading: reading, candidate: candidate)
-    }
-
-    func undoLastLearning() {
-        inner.undoLastLearning()
-    }
-
-    /// 待って求めた回数
-    var blockingCallCount: Int { inner.calls.count }
-}
-
 /// 打鍵を待たせないライヴ変換(D1〜D8)。
 /// 変換がまだ求まっていない間はかなを表示し、求まった後の refresh で差し替える
 final class DeferredConversionTests: XCTestCase {
