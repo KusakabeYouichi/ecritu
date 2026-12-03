@@ -620,6 +620,20 @@ extension KanaKanjiConverter {
                     let unigrams = store.wordLMUnigramCosts(for: crossing.map(\.surface))
                     return Set(crossing.filter { (unigrams[$0.surface] ?? Int.max) <= maxUnigram }.map(\.start))
                 }
+                // 手前に 2 字以上・この区間の中に 2 字以上かかる常用語(計画=けい|かく)が跨いでいるか(活用形の登録語の床外し。4009)
+                func crossesCommonWordFromLeftByTwoOrMore(maxUnigram: Int) -> Bool {
+                    guard start >= 2 else {
+                        return false
+                    }
+                    let crossing = (max(0, start - Self.multiClauseMaxSegmentReadingCount)...(start - 2)).flatMap { nodesStartingAt[$0] }
+                        .map { nodes[$0] }
+                        .filter { $0.end >= start + 2 && $0.end < end && $0.isDictWord && !$0.isCurated && !$0.isInflectionDerived && !$0.isKanaIdentity }
+                        .map(\.surface)
+                    guard !crossing.isEmpty else {
+                        return false
+                    }
+                    return (store.wordLMUnigramCosts(for: crossing).values.min() ?? Int.max) <= maxUnigram
+                }
                 var crossedCommonWordMinUnigramCache: Int??
                 func crossesCommonWordFromLeft(maxUnigram: Int = Self.multiClauseLearnedCrossedCommonWordMaxUnigram) -> Bool {
                     if crossedCommonWordMinUnigramCache == nil {
@@ -708,6 +722,16 @@ extension KanaKanjiConverter {
                         // きたんだが→着たんだが になった真因(テストは misc を読まないため
                         // 再現しなかった)。派生フラグを合流させる(2514)
                         surfaces[index].isInflectionDerived = true
+                        // 活用形そのものの登録語(隠して=かくして。うまくかくして のための登録)が、手前から続く常用語(計画 4068)を
+                        // 跨ぐなら床を与えない(句の登録語の 3765 と同じ)。けいかくして が 系+隠して(床)の 系隠して になり、
+                        // 計画して(派生 7200)を跨いでいた(4009、ユーザ報告)。床を外しても活用派生の定額は残る。
+                        // 短い登録語(来た=きた)は床で守っている並びが多いので 4 字以上に限る。跨ぐ常用語は、手前に 2 字以上・
+                        // この区間の中に 2 字以上かかるものだけ(けい|かく)。1 字ずつの重なり(は|な の 花 が なかった、な|つ の 夏 が
+                        // 作り方 を跨ぐ扱いになり、ことは無かった/そんなつくり方 と崩れた。全網 2 件)は偶然なので数えない
+                        if segmentReading.count >= Self.multiClauseInflectedCuratedCrossedCommonWordMinReadingCount,
+                            crossesCommonWordFromLeftByTwoOrMore(maxUnigram: Self.multiClausePhraseCrossedCommonWordMaxUnigram) {
+                            surfaces[index].isCurated = false
+                        }
                     } else if isInflectionDerived,
                         let index = surfaces.firstIndex(where: { $0.surface == surface }),
                         !surfaces[index].isInflectionDerived,

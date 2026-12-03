@@ -35254,4 +35254,21 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 4009(ユーザ報告): けいかくしてください が 系隠してください。活用形そのものの登録語 隠して(うまくかくして のための misc 登録)が
+    // 床つきのノードになり、計画(4068)を跨いで 系+隠して が 計画して(派生 7200)に勝っていた。手前の常用語を跨ぐときは床を外す。
+    // うまくかくして(跨がない)は 隠して のまま
+    func testInflectedCuratedFormDoesNotCrossCommonWord4009() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("けいかくして", "計画して"), ("けいかくしてください", "計画してください"), ("けいかくしている", "計画している"),
+            ("けいかくしております", "計画しております"), ("けいかくしてくださいね", "計画してくださいね"),
+            ("けいかくする", "計画する"), ("けいかくした", "計画した"),
+            ("うまくかくして", "うまく隠して"), ("かくして", "隠して"), ("かおをかくして", "顔を隠して"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
 }

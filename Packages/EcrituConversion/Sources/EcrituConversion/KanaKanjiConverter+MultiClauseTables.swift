@@ -5079,6 +5079,8 @@ extension KanaKanjiConverter {
     static let multiClauseSeedOrderNeedsKanaPrevReadings: Set<String> = ["いない"]
     // 句の登録語が跨ぐと床を外す常用語の unigram 上限(時期 4556 は対象、た+き の 滝 5874 は対象外=起きた気がする を守る。3765)
     static let multiClausePhraseCrossedCommonWordMaxUnigram = 5000
+    // 活用形そのものの登録語(隠して)にも同じ床外しを掛ける、読みの長さの下限(4009。来た=きた 等の短い登録語は対象外)
+    static let multiClauseInflectedCuratedCrossedCommonWordMinReadingCount = 4
     // 同じ床外しを「跨ぐ常用語が直前の漢字ノードと同じ位置から始まる」ときだけ広げる上限(3634-3635)。びょうきになる が
     // 秒(4933)+気になる(床 1500)の 秒気になる、ゆうきがある が 言う+気がある の 言う気がある になっていた(ユーザ報告)。
     // 病気 5456/元気 5912/勇気 6037 を対象に、平気 6911 は外。上の上限を上げる案は 滝 5874 で 起きた気がする が崩れるため
