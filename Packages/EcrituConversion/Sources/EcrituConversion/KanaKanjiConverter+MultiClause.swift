@@ -621,7 +621,17 @@ extension KanaKanjiConverter {
                     return Set(crossing.filter { (unigrams[$0.surface] ?? Int.max) <= maxUnigram }.map(\.start))
                 }
                 // 手前に 2 字以上・この区間の中に 2 字以上かかる常用語(計画=けい|かく)が跨いでいるか(活用形の登録語の床外し。4009)
+                var derivedCrossingPenalizedSurfaces = Set<String>()
+                var crossesByTwoOrMoreCache: Bool?
                 func crossesCommonWordFromLeftByTwoOrMore(maxUnigram: Int) -> Bool {
+                    if let cached = crossesByTwoOrMoreCache {
+                        return cached
+                    }
+                    let result = computeCrossesCommonWordFromLeftByTwoOrMore(maxUnigram: maxUnigram)
+                    crossesByTwoOrMoreCache = result
+                    return result
+                }
+                func computeCrossesCommonWordFromLeftByTwoOrMore(maxUnigram: Int) -> Bool {
                     guard start >= 2 else {
                         return false
                     }
@@ -692,6 +702,16 @@ extension KanaKanjiConverter {
                         if !starts.isEmpty {
                             phraseCrossedCommonWordStartsByNodeKey["\(start)-\(end)-\(surface)"] = starts
                         }
+                    }
+                    // 活用形のノード(隠してく/隠していきたい)が、手前から続く常用語(計画)を 2 字以上ずつ跨ぐなら減点する(定数コメント参照。4010)
+                    if isInflectionDerived, surface != segmentReading,
+                        segmentReading.count >= Self.multiClauseInflectedCuratedCrossedCommonWordMinReadingCount,
+                        containsKanji(surface),
+                        !derivedCrossingPenalizedSurfaces.contains(surface),
+                        crossesCommonWordFromLeftByTwoOrMore(maxUnigram: Self.multiClausePhraseCrossedCommonWordMaxUnigram) {
+                        derivedCrossingPenalizedSurfaces.insert(surface)
+                        seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                            -= Self.multiClauseDerivedNodeCrossingCommonWordPenalty
                     }
                     if seenSurfaces.insert(surface).inserted {
                         surfaces.append((surface, isDictWord, isCurated, isInflectionDerived, wordCost, resolvedDFP))

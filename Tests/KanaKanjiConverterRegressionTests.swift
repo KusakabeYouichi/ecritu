@@ -35334,4 +35334,28 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(single.prefix(3)), ["キンキン", "きんきん", "近々"], "\(single.prefix(6))")
     }
 
+    // 4010(ユーザ報告): けいかくしてく が 系隠してく、けいかくしていきたい が 系隠していきたい(打っている途中で 計画 と 系隠 が
+    // 入れ替わった)。計画してく という 1 ノードは無く、系+隠してく(活用形の 1 ノード)が 計画+し+て+く より安かった。
+    // 活用形のノードが手前から続く常用語(計画)を 2 字以上ずつ跨ぐときは減点する。1 字ずつ伸ばしたどの形も 計画 で始まる
+    func testDerivedNodeDoesNotSplitCommonWordWhileTyping4010() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for full in ["けいかくしてください", "けいかくしています", "けいかくしておきます", "けいかくしていきたい", "けいかくしてみる",
+                     "けいかくしてくれた", "けいかくしてほしい", "けいかくしてもらう"] {
+            for count in 4...full.count {
+                let reading = String(full.prefix(count))
+                let list = leadingCandidates3879(reading)
+                guard let first = list.first else { continue }
+                XCTAssertTrue(first.hasPrefix("計画"), "\(reading): \(list.prefix(4))")
+            }
+        }
+        for (reading, expected) in [
+            ("けいかくしてください", "計画してください"), ("けいかくしています", "計画しています"), ("けいかくしてくれた", "計画してくれた"),
+            ("うまくかくして", "うまく隠して"), ("かおをかくしていた", "顔を隠していた"), ("きょうはれた", "今日晴れた"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
 }
