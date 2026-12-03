@@ -35295,4 +35295,28 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(KanaKanjiConverter.isNumeralIchiContext(prefix: "かたん", following: ""))
     }
 
+    // 4009(ユーザ報告): そう→層 を学習していると そうすれば が 層すれば、そうしないと が 層しないと。学習した候補は
+    // サ変の推論の対象になり、辞書(seed)の名詞 層 から 層する が作られていた。辞書にある名詞を学習で選んだだけではサ変にしない。
+    // そうよ が 送輿 だったのも直す(seed)
+    func testLearnedDictionaryNounIsNotInferredAsSuruVerb4009() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func check(_ label: String) {
+            for (reading, expected) in [
+                ("そうすれば", "そうすれば"), ("そうしないと", "そうしないと"), ("そうする", "そうする"), ("そうして", "そうして"),
+                ("そうしたら", "そうしたら"), ("そうすればいい", "そうすればいい"), ("そうよ", "そうよ"), ("そうがあつい", "層が厚い"),
+            ] {
+                let list = leadingCandidates3879(reading)
+                XCTAssertEqual(list.first, expected, "\(label) \(reading): \(list.prefix(6))")
+            }
+        }
+        check("学習前")
+        _ = converter.learn(reading: "そう", candidate: "層")
+        converter.store.waitForPendingLearningPersists()
+        converter.invalidateCandidateCache()
+        check("学習後")
+        let conditional = leadingCandidates3879("そうすれば")
+        XCTAssertFalse(conditional.contains("層すれば"), "\(conditional.prefix(6))")
+    }
+
 }
