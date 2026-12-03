@@ -35271,4 +35271,28 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 4009(ユーザ指定): いち は 一 より 位置 を連文節でも先に(かたんいち が 下端一 だった)。数の 一 の文脈
+    // (文頭の 一から、一足す一、一日 の直後)と LM に組のある 世界一/日本一、いちばんの意味の 学年一 は 一 のまま。
+    // 調整中に見つけた 一か八か(一カバ地下 だった)・一日一善(1日一千 だった)は語彙に登録
+    func testIchiPrefersPositionOverNumeralOne4009() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("かたんいち", "下端位置"), ("じょうたんいち", "上端位置"), ("しゅうりょういち", "終了位置"), ("げんざいいち", "現在位置"),
+            ("いちがずれる", "位置がずれる"), ("いちをそろえる", "位置を揃える"), ("かたんのいち", "下端の位置"), ("いち", "位置"),
+            ("せかいいち", "世界一"), ("にほんいち", "日本一"), ("うちゅういち", "宇宙一"), ("がくねんいち", "学年一"),
+            ("いちからやりなおす", "一からやり直す"), ("いちからつくる", "一から作る"), ("いちたすいち", "一足す一"),
+            ("いちど", "一度"), ("いちばん", "一番"), ("いちかばちか", "一か八か"), ("いちにちいちぜん", "一日一善"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+        XCTAssertTrue(KanaKanjiConverter.isNumeralIchiContext(prefix: "", following: "からやりなおす"))
+        XCTAssertTrue(KanaKanjiConverter.isNumeralIchiContext(prefix: "いちたす", following: ""))
+        XCTAssertTrue(KanaKanjiConverter.isNumeralIchiContext(prefix: "いちにち", following: "かい"))
+        XCTAssertTrue(KanaKanjiConverter.isNumeralIchiContext(prefix: "さんぶんの", following: "です"))
+        XCTAssertFalse(KanaKanjiConverter.isNumeralIchiContext(prefix: "かいし", following: "から"))
+        XCTAssertFalse(KanaKanjiConverter.isNumeralIchiContext(prefix: "かたん", following: ""))
+    }
+
 }

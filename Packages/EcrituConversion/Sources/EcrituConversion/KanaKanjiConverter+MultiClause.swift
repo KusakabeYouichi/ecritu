@@ -1242,7 +1242,11 @@ extension KanaKanjiConverter {
                     // 名詞 seed 順の opt-in(にほん→日本 等)は先頭候補ノードにボーナスを与え、
                     // 数量詞複合(2本/二本)や分割に連文節でも勝たせる(値は読み別)。
                     if let bonus = Self.multiClauseSeedOrderNounBonusesByReading[segmentReading],
-                        surface == Self.multiClauseSeed(segmentReading)?.first {
+                        surface == Self.multiClauseSeed(segmentReading)?.first,
+                        // いち は数の 一 の文脈(一から/一足す一/一日一回)では 位置 に加点しない(定義コメント参照。4009)
+                        !(segmentReading == "いち" && Self.isNumeralIchiContext(
+                            prefix: prefixReadingByStart[start], following: Self.spanString(chars, end..<n)
+                        )) {
                         seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface] = bonus
                     }
                     // seed の 2 番めにも小さく加点する読み(定数コメント参照。3770)
