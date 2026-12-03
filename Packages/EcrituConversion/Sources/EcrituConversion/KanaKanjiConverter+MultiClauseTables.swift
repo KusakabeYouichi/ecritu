@@ -1224,6 +1224,24 @@ extension KanaKanjiConverter {
         return prefix.hasSuffix("いちにち") || prefix.hasSuffix("ぶんの")
     }
 
+    // きんきん+に の後ろに語が続き、それが キンキン の述語(冷える/冷やす/凍る/冷たい・なる・する)でないときは 近々に(4010、ユーザ指定)。
+    // キンキン を登録して seed の先頭に置いた(4009)ら、きんきんにかいさいする が キンキンに開催する になった。
+    // きんきんに だけ・きんきんにひえた・きんきんのびーる・きんきんする は キンキン のまま
+    static let multiClauseKinkinPredicateHeads: [String] = [
+        "ひえ", "ひや", "こお", "つめた", "なる", "なっ", "なり", "なれ", "なら", "する", "して", "した", "しま", "しよ", "しな", "しと",
+    ]
+    static func isSoonKinkinContext(following: String) -> Bool {
+        guard following.hasPrefix("に"), following.count >= 2 else {
+            return false
+        }
+        let afterParticle = String(following.dropFirst())
+        // 打っている途中(きんきんにひ)も キンキン のまま(述語の頭の途中まで一致していれば キンキン)
+        return !multiClauseKinkinPredicateHeads.contains { afterParticle.hasPrefix($0) || $0.hasPrefix(afterParticle) }
+    }
+    // 上の文脈での 近々 の加点と キンキン(登録語の床つき)の減点
+    static let multiClauseSoonKinkinBonus = 1500
+    static let multiClauseSoonKinkinKatakanaPenalty = 6000
+
     static let multiClauseSeedOrderNounBonusesByReading: [String: Int] = [
         "にほん": 800, "ほうだい": 800, "おん": 800, "うち": 800, "そうりょう": 4200,
         // 青み/茶色み/苦み、泡持ち(seed 先頭。文の中では 青味/苦味/泡持 が先だった。3800、一括検査 3767)

@@ -35334,6 +35334,30 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(single.prefix(3)), ["キンキン", "きんきん", "近々"], "\(single.prefix(6))")
     }
 
+    // 4010(ユーザ指定): きんきんに の後ろに語が続き、それが キンキン の述語(冷える/冷やす・なる・する)でないときは 近々に。
+    // キンキン を先頭にした(4009)ら きんきんにかいさいする が キンキンに開催する になっていた。打っている途中(きんきんにひ)は キンキン のまま
+    func testKinkinBecomesSoonBeforeOtherPredicates4010() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("きんきんにかいさいする", "近々に開催する"), ("きんきんにかいさい", "近々に開催"), ("きんきんにはっぴょうします", "近々に発表します"),
+            ("きんきんにおうかがいします", "近々にお伺いします"), ("きんきんにいく", "近々に行く"), ("きんきんにあいましょう", "近々に会いましょう"),
+            ("きんきんに", "キンキンに"), ("きんきんにひえた", "キンキンに冷えた"), ("きんきんにひやしたびーる", "キンキンに冷やしたビール"),
+            ("きんきんになる", "キンキンになる"), ("きんきんにする", "キンキンにする"), ("きんきんのびーる", "キンキンのビール"),
+            ("あたまがきんきんする", "頭がキンキンする"), ("びーるをきんきんにひやす", "ビールをキンキンに冷やす"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+        let typing = leadingCandidates3879("きんきんにひ")
+        XCTAssertTrue(typing.first?.hasPrefix("キンキン") ?? false, "\(typing.prefix(4))")
+        XCTAssertTrue(KanaKanjiConverter.isSoonKinkinContext(following: "にかいさいする"))
+        XCTAssertFalse(KanaKanjiConverter.isSoonKinkinContext(following: "に"))
+        XCTAssertFalse(KanaKanjiConverter.isSoonKinkinContext(following: "にひ"))
+        XCTAssertFalse(KanaKanjiConverter.isSoonKinkinContext(following: "にひえた"))
+        XCTAssertFalse(KanaKanjiConverter.isSoonKinkinContext(following: "のびーる"))
+    }
+
     // 4010(ユーザ報告): けいかくしてく が 系隠してく、けいかくしていきたい が 系隠していきたい(打っている途中で 計画 と 系隠 が
     // 入れ替わった)。計画してく という 1 ノードは無く、系+隠してく(活用形の 1 ノード)が 計画+し+て+く より安かった。
     // 活用形のノードが手前から続く常用語(計画)を 2 字以上ずつ跨ぐときは減点する。1 字ずつ伸ばしたどの形も 計画 で始まる
