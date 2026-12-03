@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "0658BE8407265F734E26F2F0F93B862B"
+               BlueprintIdentifier = "FF2F6E1E2B8387DB53FDEEEACFC977CC"
                BuildableName = "ecritu.app"
                BlueprintName = "EcrituPourMac"
                ReferencedContainer = "container:EcrituPourMac.xcodeproj">
@@ -30,7 +30,7 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "0658BE8407265F734E26F2F0F93B862B"
+            BlueprintIdentifier = "FF2F6E1E2B8387DB53FDEEEACFC977CC"
             BuildableName = "ecritu.app"
             BlueprintName = "EcrituPourMac"
             ReferencedContainer = "container:EcrituPourMac.xcodeproj">
@@ -41,7 +41,7 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "0976A80195E5A12597D8520FCF9FD37D"
+               BlueprintIdentifier = "B3FD2C64437B9CE62677244CE0A42EF4"
                BuildableName = "EcrituPourMacTests.xctest"
                BlueprintName = "EcrituPourMacTests"
                ReferencedContainer = "container:EcrituPourMac.xcodeproj">
@@ -63,7 +63,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "0658BE8407265F734E26F2F0F93B862B"
+            BlueprintIdentifier = "FF2F6E1E2B8387DB53FDEEEACFC977CC"
             BuildableName = "ecritu.app"
             BlueprintName = "EcrituPourMac"
             ReferencedContainer = "container:EcrituPourMac.xcodeproj">
@@ -80,7 +80,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "0658BE8407265F734E26F2F0F93B862B"
+            BlueprintIdentifier = "FF2F6E1E2B8387DB53FDEEEACFC977CC"
             BuildableName = "ecritu.app"
             BlueprintName = "EcrituPourMac"
             ReferencedContainer = "container:EcrituPourMac.xcodeproj">

@@ -17,6 +17,19 @@ enum SymbolCatalog {
         Section(title: title, symbols: kept(symbols))
     }
 
+    /// マウスを乗せたときに出す Unicode の名前(例: ★ → BLACK STAR)。名前の無い文字は U+F8FF の形で出す。
+    /// 2 字以上の記号(N° など)は名前を + でつなぐ。絵文字のタブも同じ出し方(旗を除く)
+    static func unicodeName(of symbol: String) -> String {
+        symbol.unicodeScalars.map { scalar -> String in
+            let code = String(format: "U+%04X", scalar.value)
+            guard let raw = String(scalar).applyingTransform(.toUnicodeName, reverse: false),
+                  raw.hasPrefix("\\N{"), raw.hasSuffix("}") else {
+                return code
+            }
+            return String(raw.dropFirst(3).dropLast())
+        }.joined(separator: " + ")
+    }
+
     /// ASCII だけでできた記号と、先に出た記号を落とす
     private static func kept(_ symbols: [String]) -> [String] {
         var seen = Set<String>()

@@ -30,6 +30,9 @@ APP_SOURCES = %w[
   SettingsWindowController.swift
   SymbolCatalog.swift
   SymbolPaletteController.swift
+  PaletteTab.swift
+  EmojiPaletteCatalog.swift
+  KaomojiPaletteCatalog.swift
 ].freeze
 # テスト束にも直接コンパイルする本体のファイル(アプリは main.swift を持つので @testable import しない)
 SOURCES_SHARED_WITH_TESTS = %w[
@@ -37,6 +40,15 @@ SOURCES_SHARED_WITH_TESTS = %w[
   ConversionService.swift
   ConversionSettings.swift
   SymbolCatalog.swift
+  PaletteTab.swift
+  EmojiPaletteCatalog.swift
+  KaomojiPaletteCatalog.swift
+].freeze
+# iPhone 版のファイルを写さずにアプリとテスト束の両方へコンパイルする(Foundation だけで書かれたもの)。
+# 絵文字と顔文字の一覧の中身。iPhone 版を直せば Mac にも入る
+KEYBOARD_EXTENSION_SOURCES = %w[
+  AppleEmojiCatalog.swift
+  KaomojiCatalog.swift
 ].freeze
 TEST_SOURCES = %w[
   ConversionServiceTests.swift
@@ -44,6 +56,9 @@ TEST_SOURCES = %w[
   KeyEventTranslatorTests.swift
   InfoPlistTests.swift
   SymbolCatalogTests.swift
+  PaletteTabTests.swift
+  EmojiPaletteCatalogTests.swift
+  KaomojiPaletteCatalogTests.swift
 ].freeze
 ICON_FILE = 'ecritu.tiff'
 # 設定画面の先頭に出す画像。iPhone のアプリの見出しと同じもの(App/Assets.xcassets の AppLogoDisplay)を写さずに参照する
@@ -118,6 +133,7 @@ default_dictionary_names = Dir.children(File.join(ROOT_DIR, 'KeyboardExtension',
                               .sort
 default_dictionary_references = default_dictionary_names.map { |name| default_dictionary_group.new_file(name) }
 initial_vocab_references = INITIAL_VOCAB_FILES.map { |name| keyboard_group.new_file(name) }
+keyboard_source_references = KEYBOARD_EXTENSION_SOURCES.map { |name| keyboard_group.new_file(name) }
 
 ios_app_group = main_group.new_group('App', '../App')
 settings_header_image_reference = ios_app_group.new_file(SETTINGS_HEADER_IMAGE)
@@ -139,7 +155,7 @@ configure_target(app, xcconfig_reference, {
   'INFOPLIST_FILE' => 'Resources/Info.plist',
   'GENERATE_INFOPLIST_FILE' => 'NO'
 })
-app.add_file_references(APP_SOURCES.map { |name| source_references[name] })
+app.add_file_references(APP_SOURCES.map { |name| source_references[name] } + keyboard_source_references)
 app.add_resources(resource_references + [info_strings_group, settings_header_image_reference])
 link_package_product(project, app, conversion_package, 'EcrituConversion')
 link_package_product(project, app, input_package, 'EcrituInput')
@@ -151,7 +167,7 @@ configure_target(tests, xcconfig_reference, {
   'PRODUCT_BUNDLE_IDENTIFIER' => '$(ECRITU_MAC_BUNDLE_IDENTIFIER).tests',
   'GENERATE_INFOPLIST_FILE' => 'YES'
 })
-tests.add_file_references(SOURCES_SHARED_WITH_TESTS.map { |name| source_references[name] } + test_references)
+tests.add_file_references(SOURCES_SHARED_WITH_TESTS.map { |name| source_references[name] } + keyboard_source_references + test_references)
 tests.add_resources(resource_references)
 link_package_product(project, tests, conversion_package, 'EcrituConversion')
 link_package_product(project, tests, input_package, 'EcrituInput')

@@ -45,7 +45,7 @@ final class EcrituInputController: IMKInputController {
         case .session(let key):
             let result = session.handle(key)
             apply(result, to: client)
-            // 入力層が受けなかった Esc(未確定が無いとき)は、記号の一覧が見えていれば閉じる。アプリへは通さない
+            // 入力層が受けなかった Esc(未確定が無いとき)は、記号・絵文字・顔文字の一覧が見えていれば閉じる。アプリへは通さない
             if key == .escape, !result.handled, SymbolPaletteController.shared.isVisible {
                 SymbolPaletteController.shared.close()
                 return true
@@ -92,9 +92,9 @@ final class EcrituInputController: IMKInputController {
     /// 入力メニューに足す項目。IMK は項目の action をこのコントローラーへ送る(sender は項目を入れた辞書)ので target は置かない
     override func menu() -> NSMenu! {
         let menu = NSMenu()
-        menu.addItem(NSMenuItem(title: "記号…", action: #selector(showSymbolPalette(_:)), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: "設定…", action: #selector(showPreferences(_:)), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: "学習をリセット…", action: #selector(resetLearning(_:)), keyEquivalent: ""))
+        for item in InputMenuItem.allCases {
+            menu.addItem(NSMenuItem(title: item.title, action: Selector(item.actionName), keyEquivalent: ""))
+        }
         return menu
     }
 
@@ -117,12 +117,27 @@ final class EcrituInputController: IMKInputController {
         conversionService.resetLearningAndCaches()
     }
 
-    /// 入力メニューの [記号…]
+    /// 入力メニューの [記号…](操作の名前は InputMenuItem.actionName)
     @objc private func showSymbolPalette(_ sender: Any!) {
-        SymbolPaletteController.shared.show(for: self)
+        showPalette(from: .symbols)
     }
 
-    /// 記号の一覧でクリックした記号を、今入力している場所に入れる。未確定があれば先に確定する
+    /// 入力メニューの [絵文字…]
+    @objc private func showEmojiPalette(_ sender: Any!) {
+        showPalette(from: .emoji)
+    }
+
+    /// 入力メニューの [顔文字…]
+    @objc private func showKaomojiPalette(_ sender: Any!) {
+        showPalette(from: .kaomoji)
+    }
+
+    /// 一覧のウインドウを、入力メニューの項目のタブ(InputMenuItem.paletteTab)で開く
+    private func showPalette(from item: InputMenuItem) {
+        SymbolPaletteController.shared.show(for: self, tab: item.paletteTab)
+    }
+
+    /// 一覧のウインドウでクリックした記号・絵文字・顔文字を、今入力している場所に入れる。未確定があれば先に確定する
     func insertSymbol(_ symbol: String) {
         guard let client = client() else {
             return
@@ -168,7 +183,8 @@ final class EcrituInputController: IMKInputController {
         }
         scheduleLiveConversion(result.pendingConversion)
         if result.opensSymbolPalette {
-            SymbolPaletteController.shared.show(for: self)
+            // z に続けて Space。最後に見ていたタブで開く
+            SymbolPaletteController.shared.show(for: self, tab: nil)
         }
     }
 
