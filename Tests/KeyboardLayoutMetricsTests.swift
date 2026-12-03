@@ -1506,6 +1506,54 @@ extension KeyboardLayoutMetricsTests {
         XCTAssertEqual(PadSideBySideLayout.toggledShiftState(.locked), .off)
     }
 
+    // 4013(ユーザ指定): iPad のラテン文字の束。QWERTY にも右シフト、最下段の / と . の間に[123]、
+    // [123]で出す数字と記号の配列は iPhone の clavier の 3 段+最下段(空白の位置に[abc]、削除の位置に右シフト)
+    func testPadSideBySideLatinBlockRightShiftAndNumberSwitch() {
+        let shiftToken = FlickKanaLayout.latinShiftKeyToken
+        func centers(_ row: [FlickKanaSet]) -> [String] {
+            row.map { $0.center == shiftToken ? "⇧" : $0.center }
+        }
+        // QWERTY の 3 段めに右シフトを足す。iPhone の行(latinRows)は 左シフト+7 字のまま
+        let qwerty = FlickKanaLayout.latinRows(for: .littlebear, layoutMode: .qwerty)
+        XCTAssertEqual(centers(qwerty[2]), ["⇧", "z", "x", "c", "v", "b", "n", "m"])
+        let padQwerty = PadSideBySideLayout.latinRowsAddingRightShift(qwerty, layoutMode: .qwerty)
+        XCTAssertEqual(centers(padQwerty[2]), ["⇧", "z", "x", "c", "v", "b", "n", "m", "⇧"])
+        XCTAssertEqual(Set(padQwerty[2].map(\.id)).count, 9, "左右のシフトは別のキーとして並ぶ")
+        XCTAssertEqual(padQwerty[0], qwerty[0])
+        XCTAssertEqual(padQwerty[1], qwerty[1])
+        // AZERTY はもとから左右にある。3×3 は変えない
+        let azerty = FlickKanaLayout.latinRows(for: .littlebear, layoutMode: .azerty)
+        XCTAssertEqual(PadSideBySideLayout.latinRowsAddingRightShift(azerty, layoutMode: .azerty), azerty)
+        XCTAssertEqual(centers(azerty[2]), ["⇧", "w", "x", "c", "v", "b", "n", "⇧"])
+        let flick = FlickKanaLayout.latinRows(for: .littlebear, layoutMode: .flick)
+        XCTAssertEqual(PadSideBySideLayout.latinRowsAddingRightShift(flick, layoutMode: .flick), flick)
+
+        // 最下段(アポストロフィーの右): / と . の間に切り替えのキー
+        let toNumbers = PadSideBySideLayout.latinNumbersSwitchToken
+        let toLetters = PadSideBySideLayout.latinLettersSwitchToken
+        XCTAssertEqual(PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: false, isShifted: false), ["@", "/", toNumbers, ".", "-"])
+        XCTAssertEqual(PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: false, isShifted: true), ["@", "/", toNumbers, ".", "-"])
+        XCTAssertEqual(PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: true, isShifted: false), ["@", "/", toLetters, ".", "-"])
+        XCTAssertEqual(PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: true, isShifted: true), ["・", "〜", toLetters, "…", "±"])
+        XCTAssertTrue(PadSideBySideLayout.isLatinBlockSwitchToken(toNumbers))
+        XCTAssertTrue(PadSideBySideLayout.isLatinBlockSwitchToken(toLetters))
+        XCTAssertFalse(PadSideBySideLayout.isLatinBlockSwitchToken("/"))
+        XCTAssertFalse(PadSideBySideLayout.isLatinBlockSwitchToken(shiftToken))
+
+        // 数字と記号の配列の上 3 段は iPhone の clavier と同じ行。3 段めは 左シフト+6 字+右シフト(iPad は削除に差し替えない)
+        let clavier = FlickKanaLayout.numberRows(for: .littlebear, layoutMode: .clavier)
+        XCTAssertEqual(centers(clavier[0]), ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"])
+        XCTAssertEqual(centers(clavier[1]), ["#", "$", "%", "&", "*", "+", "=", ":", ";", ","])
+        XCTAssertEqual(centers(clavier[2]), ["⇧", "(", ")", "[", "]", "{", "}", "⇧"])
+        let shifted = FlickKanaLayout.numberRows(for: .littlebear, layoutMode: .clavier, isShifted: true)
+        XCTAssertEqual(centers(shifted[2]), ["⇧", "<", ">", "『", "』", "「", "」", "⇧"])
+
+        // シフトは 1 字で戻り、固定は戻らない(ラテン文字と同じ)
+        XCTAssertEqual(PadSideBySideLayout.shiftStateAfterNumberKey(.on), .off)
+        XCTAssertEqual(PadSideBySideLayout.shiftStateAfterNumberKey(.locked), .locked)
+        XCTAssertEqual(PadSideBySideLayout.shiftStateAfterNumberKey(.off), .off)
+    }
+
     // iPad 用の配列の高さは面に依らず、4 段(かな 3×3 と同じ)で申告する。
     // 面ごとの申告(iPad の表)のままだと QWERTY(compactActionRow)だけ低く、面を替えるたびに跳ねる
     func testPadSideBySideHeightUsesOneFourRowProfile() {

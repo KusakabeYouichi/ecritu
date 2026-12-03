@@ -142,6 +142,48 @@ enum PadSideBySideLayout {
         return (text.uppercased(), shiftState == .on ? .off : .locked)
     }
 
+    // MARK: - ラテン文字の束の 右シフト・[123]/[abc](4013、ユーザ指定)
+
+    // ラテン文字の束を 数字と記号の配列へ切り替えるキー([123])と、戻すキー([abc])の印
+    static let latinNumbersSwitchToken = "__pad_latin_numbers__"
+    static let latinLettersSwitchToken = "__pad_latin_letters__"
+
+    static func isLatinBlockSwitchToken(_ value: String) -> Bool {
+        value == latinNumbersSwitchToken || value == latinLettersSwitchToken
+    }
+
+    // QWERTY の 3 段めは 左シフト+7 字で、右シフトが無い(iPhone は右端が削除)。iPad は削除が右端の列にあるので、
+    // AZERTY と同じく右シフトを足す。AZERTY(もとから左右にある)と 3×3 は変えない
+    static func latinRowsAddingRightShift(
+        _ rows: [[FlickKanaSet]],
+        layoutMode: LatinLayoutMode
+    ) -> [[FlickKanaSet]] {
+        guard layoutMode == .qwerty, rows.count >= 3,
+            !rows[2].contains(where: { $0.label == FlickKanaLayout.latinRightShiftKey.label }) else {
+            return rows
+        }
+        var result = rows
+        result[2].append(FlickKanaLayout.latinRightShiftKey)
+        return result
+    }
+
+    // QWERTY/AZERTY の最下段の、アポストロフィーの右に並べるキー。/ と . の間に切り替えのキーを置く。
+    // 数字と記号の配列のときは iPhone の clavier の最下段と同じ記号(シフト中は ・ 〜 … ±)で、iPhone が空白を置く
+    // 位置に[abc]。空白・削除は右端の列にあるので、この束には置かない
+    static func typewriterBottomRowKeys(showsNumbers: Bool, isShifted: Bool) -> [String] {
+        guard showsNumbers else {
+            return ["@", "/", latinNumbersSwitchToken, ".", "-"]
+        }
+        return isShifted
+            ? ["・", "〜", latinLettersSwitchToken, "…", "±"]
+            : ["@", "/", latinLettersSwitchToken, ".", "-"]
+    }
+
+    // 数字と記号の配列で 1 字打ったあとのシフト。ラテン文字と同じく 1 字で戻り、固定は戻らない
+    static func shiftStateAfterNumberKey(_ state: LatinShiftState) -> LatinShiftState {
+        state == .on ? .off : state
+    }
+
     // シフトのキーのタップ。切る・入れるの 2 つ(固定は長押し)
     static func toggledShiftState(_ state: LatinShiftState) -> LatinShiftState {
         state == .off ? .on : .off

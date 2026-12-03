@@ -262,24 +262,57 @@ extension KeyboardRootView {
         )
     }
 
+    // ラテン文字の束に 数字と記号の配列を出しているか(QWERTY/AZERTY のときだけ。3×3 には切り替えのキーが無い)
+    private var padLatinBlockShowsNumbers: Bool {
+        usesTypewriterLatinLayout && inputState.padLatinBlockShowsNumbers
+    }
+
+    // [123]/[abc]。シフトは切り替えのたびに切る(ラテン文字の大文字のシフトを、記号のシフトとして持ち越さない)
+    private func setPadLatinBlockShowsNumbers(_ showsNumbers: Bool) {
+        inputState.padLatinBlockShowsNumbers = showsNumbers
+        if latinShiftState != .off {
+            latinShiftState = .off
+        }
+    }
+
+    // 数字と記号の配列のキー。かなの未確定があれば確定してから入れる(ラテン文字のキーと同じ)
+    private func commitPadLatinBlockNumberText(_ text: String) {
+        if text == FlickKanaLayout.latinShiftKeyToken {
+            togglePadLatinShift()
+            return
+        }
+        commitPadDirectText(text)
+        let nextShiftState = PadSideBySideLayout.shiftStateAfterNumberKey(latinShiftState)
+        if latinShiftState != nextShiftState {
+            latinShiftState = nextShiftState
+        }
+    }
+
     private var padLatinRows: [[FlickKanaSet]] {
         let rows = FlickKanaLayout.latinRows(for: directionProfile, layoutMode: latinLayoutMode)
         guard usesTypewriterLatinLayout else {
             return rows
         }
-        // QWERTY/AZERTY の最下段: アポストロフィーと @ / . -(上フリックは iPhone の配列と同じ。3951)
-        let symbolKeys = ["@", "/", ".", "-"].map { symbol in
-            FlickKanaSet(
-                label: symbol,
-                center: symbol,
-                up: FlickKanaLayout.typewriterSymbolUpFlick(for: symbol),
-                right: "",
-                down: "",
-                left: "",
-                usesProfileDependentGuideOrder: false
+        let showsNumbers = padLatinBlockShowsNumbers
+        let isShifted = latinShiftState != .off
+        // 上の 3 段: ラテン文字(QWERTY は右シフトを足す)か、iPhone の clavier と同じ 数字・記号・括弧の 3 段(4013、ユーザ指定)。
+        // clavier の 3 段めは 左シフト+6 字+右シフト。iPhone の縦画面は右シフトを削除に差し替えるが、iPad は削除が
+        // 右端の列にあるので右シフトのまま
+        let upperRows = showsNumbers
+            ? FlickKanaLayout.numberRows(
+                for: directionProfile,
+                layoutMode: .clavier,
+                temperatureUnit: temperatureUnit,
+                isShifted: isShifted
             )
+            : PadSideBySideLayout.latinRowsAddingRightShift(rows, layoutMode: latinLayoutMode)
+        // 最下段: アポストロフィーと @ / [123] . -(上フリックは iPhone の配列と同じ。3951)。数字と記号の配列では[abc]
+        let bottomKeys = PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: showsNumbers, isShifted: isShifted).map { key in
+            PadSideBySideLayout.isLatinBlockSwitchToken(key)
+                ? FlickKanaSet(label: key, center: key, up: "", right: "", down: "", left: "", usesProfileDependentGuideOrder: false)
+                : FlickKanaLayout.typewriterSymbolKey(key)
         }
-        return rows + [[Self.latinApostropheKey] + symbolKeys]
+        return upperRows + [[Self.latinApostropheKey] + bottomKeys]
     }
 
     private var padLatinGuideDisplayMode: FlickGuideDisplayMode {
@@ -312,6 +345,35 @@ extension KeyboardRootView {
                 isLocked: latinShiftState == .locked,
                 onTap: togglePadLatinShift,
                 onLongPress: lockPadLatinShift
+            )
+        } else if PadSideBySideLayout.isLatinBlockSwitchToken(kana.center) {
+            let showsNumbers = kana.center == PadSideBySideLayout.latinNumbersSwitchToken
+            ActionKeyButton(
+                title: showsNumbers ? "123" : "abc",
+                accessibilityLabel: showsNumbers ? "数字と記号" : "ラテン文字",
+                fontSize: 18,
+                action: { setPadLatinBlockShowsNumbers(showsNumbers) }
+            )
+        } else if padLatinBlockShowsNumbers {
+            FlickKeyView(
+                kana: kana,
+                onCommit: commitPadLatinBlockNumberText,
+                mainLabelFontSize: clavierMainKeyFontSize(for: kana.center),
+                mainLabelFontWeight: .semibold,
+                flickGuideDisplayModeOverride: .off,
+                showsDirectionalHints: false,
+                // 長押しの候補は iPhone の clavier と同じ(下付き数字・近い記号・引用符。3950/3975/4000)
+                longPressCandidates: Self.longPressCandidates(
+                    center: kana.center,
+                    inputMode: .number,
+                    latinLayoutMode: latinLayoutMode,
+                    numberLayoutMode: .clavier,
+                    isShifted: latinShiftState != .off,
+                    quotationStyles: quotationStyles
+                ),
+                onTouchStateChanged: { isTouching in
+                    updateActiveLayer(isTouching, layerIndex: rowIndex)
+                }
             )
         } else {
             let isLetter = isLatinAlphabetKey(kana.center)
