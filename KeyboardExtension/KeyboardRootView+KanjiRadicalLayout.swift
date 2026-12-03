@@ -48,7 +48,8 @@ private enum RadicalGridSupport {
         layout.minimumInteritemSpacing = itemSpacing
         layout.minimumLineSpacing = itemSpacing
         layout.sectionInset = UIEdgeInsets(top: 2, left: 0, bottom: 2, right: 0)
-        let view = UICollectionView(frame: .zero, collectionViewLayout: layout)
+        // 幅が変わったらセルの大きさを測り直す(定義コメント参照。4010)
+        let view = WidthTrackingGridCollectionView(frame: .zero, collectionViewLayout: layout)
         view.backgroundColor = .clear
         view.showsVerticalScrollIndicator = false
         view.showsHorizontalScrollIndicator = false
@@ -129,7 +130,11 @@ struct KanjiCharacterGridCollectionView: UIViewRepresentable {
         let coordinator = context.coordinator
         let formChanged = coordinator.parent.formKey != formKey
         let itemsChanged = coordinator.parent.items.count != items.count || formChanged
+        let columnCountChanged = coordinator.parent.columnCount != columnCount
         coordinator.parent = self
+        if columnCountChanged {
+            uiView.collectionViewLayout.invalidateLayout()
+        }
         if let layout = uiView.collectionViewLayout as? UICollectionViewFlowLayout {
             layout.minimumInteritemSpacing = itemSpacing
             layout.minimumLineSpacing = itemSpacing
@@ -534,7 +539,11 @@ struct RadicalFormGridCollectionView: UIViewRepresentable {
         let coordinator = context.coordinator
         let itemsChanged = coordinator.parent.items.count != items.count
             || coordinator.parent.strokeChoices != strokeChoices
+        let columnCountChanged = coordinator.parent.columnCount != columnCount
         coordinator.parent = self
+        if columnCountChanged {
+            uiView.collectionViewLayout.invalidateLayout()
+        }
         if let layout = uiView.collectionViewLayout as? UICollectionViewFlowLayout {
             layout.minimumInteritemSpacing = itemSpacing
             layout.minimumLineSpacing = itemSpacing

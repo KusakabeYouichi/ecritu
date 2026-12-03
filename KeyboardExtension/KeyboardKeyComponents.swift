@@ -2226,7 +2226,11 @@ struct EmojiGridCollectionView: UIViewRepresentable {
         let coordinator = context.coordinator
         let categoryChanged = coordinator.parent.categoryKey != categoryKey
         let sectionsChanged = coordinator.parent.sections != sections
+        let columnCountChanged = coordinator.parent.columnCount != columnCount
         coordinator.parent = self
+        if columnCountChanged {
+            uiView.collectionViewLayout.invalidateLayout()
+        }
         if let layout = uiView.collectionViewLayout as? UICollectionViewFlowLayout {
             layout.minimumInteritemSpacing = itemSpacing
             layout.minimumLineSpacing = itemSpacing
@@ -2455,7 +2459,22 @@ struct EmojiGridCollectionView: UIViewRepresentable {
 
 // 国旗の吹き出し用に、レイアウトと窓への出入りを知らせるだけのコレクションビュー(3699)。見えている枠はスクロールでは
 // 変わらないが、layoutSubviews はスクロール中も呼ばれる(登録は辞書の上書きだけなので負担は小さい)
-final class EmojiGridUICollectionView: UICollectionView {
+// 幅が変わったらセルの大きさを測り直す格子(4010)。iPad は向きで列数を変える(PadSideBySideLayout.panelColumnCount)が、
+// 回転しても前の向きで測ったセル幅のまま並べ直され、絵文字が縦で 11 列(横 16 列の幅)、部首が横で 14 列、字が横で 17 列に
+// なっていた(ユーザ報告)。開いた順・回した順で列数が変わる。列数だけが変わったとき(updateUIView)も測り直す
+class WidthTrackingGridCollectionView: UICollectionView {
+    private var lastLaidOutWidth: CGFloat = -1
+
+    override func layoutSubviews() {
+        if abs(bounds.width - lastLaidOutWidth) > 0.5 {
+            lastLaidOutWidth = bounds.width
+            collectionViewLayout.invalidateLayout()
+        }
+        super.layoutSubviews()
+    }
+}
+
+final class EmojiGridUICollectionView: WidthTrackingGridCollectionView {
     var onPlacementChange: (() -> Void)?
 
     override func layoutSubviews() {

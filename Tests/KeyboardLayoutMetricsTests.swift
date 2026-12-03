@@ -1441,6 +1441,47 @@ extension KeyboardLayoutMetricsTests {
         XCTAssertEqual(root.panelGridColumnCount(.kanjiCharacters, phone: 9), 16)
     }
 
+    // 4010(ユーザ報告): iPad で回転すると、前の向きで測ったセル幅のまま並べ直され、絵文字が縦で 11 列(横 16 列の幅)になっていた。
+    // 幅が変わったらセルの大きさを測り直す(WidthTrackingGridCollectionView)。横 1178pt・16 列 → 縦 818pt・12 列 → 横 に戻す
+    @MainActor
+    func testGridRemeasuresCellsWhenWidthAndColumnCountChange() {
+        final class Source: NSObject, UICollectionViewDataSource, UICollectionViewDelegateFlowLayout {
+            var columnCount = 16
+            func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int { 60 }
+            func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
+                collectionView.dequeueReusableCell(withReuseIdentifier: "cell", for: indexPath)
+            }
+            func collectionView(
+                _ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, sizeForItemAt indexPath: IndexPath
+            ) -> CGSize {
+                let available = collectionView.bounds.width - 2 * CGFloat(columnCount - 1)
+                return CGSize(width: floor(available / CGFloat(columnCount)), height: 28)
+            }
+        }
+        let layout = UICollectionViewFlowLayout()
+        layout.minimumInteritemSpacing = 2
+        layout.minimumLineSpacing = 2
+        let source = Source()
+        let grid = WidthTrackingGridCollectionView(frame: CGRect(x: 0, y: 0, width: 1178, height: 158), collectionViewLayout: layout)
+        grid.register(UICollectionViewCell.self, forCellWithReuseIdentifier: "cell")
+        grid.dataSource = source
+        grid.delegate = source
+        func firstRowCount() -> Int {
+            grid.setNeedsLayout()
+            grid.layoutIfNeeded()
+            let frames = (0..<30).compactMap { grid.layoutAttributesForItem(at: IndexPath(item: $0, section: 0))?.frame }
+            guard let top = frames.first?.minY else { return 0 }
+            return frames.filter { abs($0.minY - top) < 0.5 }.count
+        }
+        XCTAssertEqual(firstRowCount(), 16, "横")
+        source.columnCount = 12
+        grid.frame = CGRect(x: 0, y: 0, width: 818, height: 158)
+        XCTAssertEqual(firstRowCount(), 12, "縦(測り直さないと 11)")
+        source.columnCount = 16
+        grid.frame = CGRect(x: 0, y: 0, width: 1178, height: 158)
+        XCTAssertEqual(firstRowCount(), 16, "横に戻す(測り直さないと 17)")
+    }
+
     // 数字の配列: clavier は calculette で出す。数値の欄で開いたときは iPhone と同じく téléphone
     func testPadSideBySideNumberLayoutMapsClavier() {
         XCTAssertEqual(PadSideBySideLayout.numberLayoutMode(setting: .clavier, initialInputMode: .kana), .calculette)
