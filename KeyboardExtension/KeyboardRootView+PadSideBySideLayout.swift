@@ -216,14 +216,15 @@ extension KeyboardRootView {
 
     // MARK: - ラテン文字・数字(かなのまま入れる)
 
-    // かなの未確定があれば、モード切替と同じ経路で確定してから入れる
-    // (commitPendingComposingTextBeforeInputModeSwitch。かな識別は学習しない)。
-    // 未確定が無ければ VC 側で何もしない
+    // かなの未確定があれば確定し、その字を後ろに続けて 1 回で入れる(VC の handlePadDirectTextInput)。
+    // 確定してから別に入れると、字が確定した文字列の前に入った(4010、ユーザ報告。同じ回の 2 つの編集の順がホストで
+    // 入れ替わる理由は突き止めていない。1 回の編集にまとめれば順は決まる)
     private func commitPadDirectText(_ text: String) {
-        if inputMode == .kana {
-            onCommitComposingTextBeforePadDirectInput()
+        if inputMode == .kana, let onPadDirectTextInput {
+            onPadDirectTextInput(text)
+        } else {
+            onTextInput(text)
         }
-        onTextInput(text)
     }
 
     private func commitPadLatinText(_ text: String) {

@@ -199,9 +199,10 @@ struct KeyboardRootView: View {
     var usesPadSideBySideLayout = false
     // iPad 用の配列で数字を出すか(横画面だけ。縦は幅が足りないので隠す)
     var padSideBySideShowsNumberPad = false
-    // iPad 用の配列で、かなの未確定中にラテン文字・数字のキーを押したときの確定。
-    // モード切替の確定と同じ経路(かな識別の学習はしない。[かな]チップの明示タップではないため)
-    var onCommitComposingTextBeforePadDirectInput: () -> Void = {}
+    // iPad 用の配列で、かなのままラテン文字・数字のキーを押したとき。かなの未確定があれば確定し、その字を後ろに続けて入れる
+    // (VC の handlePadDirectTextInput)。確定と字を別々に入れると、字が確定した文字列の前に入った(4010、ユーザ報告)。
+    // nil(テスト等)なら onTextInput にそのまま渡す
+    var onPadDirectTextInput: ((String) -> Void)?
     // 大きな画面の iPhone(Duo の内画面)を縦で使うとき、申告に足した高さ。段と間隔に配る(3570)
     var largePortraitExtraHeight: CGFloat = 0
     var isLargePhonePortrait: Bool { largePortraitExtraHeight > 0 && !isLandscapeLayout }

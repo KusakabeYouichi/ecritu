@@ -580,8 +580,8 @@ extension KeyboardViewController {
         rootView.usesWideLandscapeLayout = configuration.usesWideLandscapeLayout
         rootView.usesPadSideBySideLayout = configuration.usesPadSideBySideLayout
         rootView.padSideBySideShowsNumberPad = configuration.padSideBySideShowsNumberPad
-        rootView.onCommitComposingTextBeforePadDirectInput = { [weak self] in
-            self?.commitPendingComposingTextBeforeInputModeSwitch()
+        rootView.onPadDirectTextInput = { [weak self] text in
+            self?.handlePadDirectTextInput(text)
         }
         rootView.largePortraitExtraHeight = configuration.largePortraitExtraHeight
         rootView.replacedLandscapeBottomInset = configuration.replacedLandscapeBottomInset
