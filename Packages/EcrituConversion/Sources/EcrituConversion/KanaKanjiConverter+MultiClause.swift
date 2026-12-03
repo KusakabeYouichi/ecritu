@@ -622,6 +622,7 @@ extension KanaKanjiConverter {
                 }
                 // 手前に 2 字以上・この区間の中に 2 字以上かかる常用語(計画=けい|かく)が跨いでいるか(活用形の登録語の床外し。4009)
                 var derivedCrossingPenalizedSurfaces = Set<String>()
+                var releaseVerbAfterNiPenalizedSurfaces = Set<String>()
                 var crossesByTwoOrMoreCache: Bool?
                 func crossesCommonWordFromLeftByTwoOrMore(maxUnigram: Int) -> Bool {
                     if let cached = crossesByTwoOrMoreCache {
@@ -702,6 +703,25 @@ extension KanaKanjiConverter {
                         if !starts.isEmpty {
                             phraseCrossedCommonWordStartsByNodeKey["\(start)-\(end)-\(surface)"] = starts
                         }
+                    }
+                    // に の直後の 放っ…(はなって/はなった)は、には+なっ… の取り違えが普通(定数コメント参照。4011)
+                    if isInflectionDerived, start >= 1, chars[start - 1] == "に",
+                        surface.hasPrefix("放っ"), segmentReading.hasPrefix("はなっ"),
+                        !releaseVerbAfterNiPenalizedSurfaces.contains(surface),
+                        !Self.isReleaseVerbContext(beforeNi: Self.spanString(chars, 0..<(start - 1))) {
+                        releaseVerbAfterNiPenalizedSurfaces.insert(surface)
+                        seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                            -= Self.multiClauseReleaseVerbAfterNiPenalty
+                    }
+                    // 文頭の は+しない… で、は を飲み込む一字漢字の活用形(派しないで/破しません)を減点する(定数コメント参照。4011)。
+                    // 名詞の直後の同じ形(テスト+派しなくて。3294)は transitionCost 側で減点済みで、文頭には掛かっていなかった
+                    if isInflectionDerived, start == 0, n >= 4, chars[0] == "は", segmentReading.hasPrefix("はし"),
+                        surface.count >= 2, let head = surface.first, containsKanji(String(head)), surface.dropFirst().first == "し",
+                        !releaseVerbAfterNiPenalizedSurfaces.contains(surface),
+                        Self.multiClauseBOSHaSuruNegationHeads.contains(where: { Self.spanString(chars, 1..<n).hasPrefix($0) }) {
+                        releaseVerbAfterNiPenalizedSurfaces.insert(surface)
+                        seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                            -= Self.multiClauseParticleSwallowingKanjiVerbPenalty
                     }
                     // 活用形のノード(隠してく/隠していきたい)が、手前から続く常用語(計画)を 2 字以上ずつ跨ぐなら減点する(定数コメント参照。4010)
                     if isInflectionDerived, surface != segmentReading,
@@ -2828,6 +2848,9 @@ extension KanaKanjiConverter {
             }
             return false
         }
+        // 文頭の は+しない…(定数コメント参照。4011)
+        let sentenceInitialHaSuruNegation: Bool = n >= 4 && chars[0] == "は"
+            && Self.multiClauseBOSHaSuruNegationHeads.contains { Self.spanString(chars, 1..<n).hasPrefix($0) }
         func sentenceInitialParticleOverlapPenalty(for node: MultiClauseNode) -> Int {
             guard hasScriptedDictWordFromStart, node.start == 0, node.isKanaIdentity,
                 Self.multiClauseBOSPenalizedParticles.contains(node.surface) else {
@@ -5402,6 +5425,15 @@ extension KanaKanjiConverter {
                         // それは「格助詞+係助詞」を跨いで動詞が始まる形(にはもう→に食もう)で、
                         // まさに減点したい経路。打ち消すと transitionCost の減点(2500)が
                         // ここでの払い戻し(2000)に食われて効かなくなる(実機報告で発覚)
+                        // 文頭の は+しない…(はしないでしょ/はしません/はしていない)は、〜はしない の後ろ半分から打った断片。
+                        // は の文頭の減点(2000)と、橋(はし)が跨ぐぶんの追加減点(3500)を払い戻す(定数コメント参照。4011)
+                        if sentenceInitialHaSuruNegation, prevNode.start == 0, prevNode.end == 1, prevNode.isKanaIdentity,
+                            prevNode.surfaceID == SID.は, node.isKanaIdentity {
+                            cost -= Self.multiClauseBOSParticlePenalty
+                            if hasScriptedDictWordFromStart {
+                                cost -= Self.multiClauseSentenceInitialParticleOverlapPenalty
+                            }
+                        }
                         if prevNode.start == 0, prevNode.isKanaIdentity,
                             Self.multiClauseBOSParticleBeforePredicateExemptParticlesID.contains(prevNode.surfaceID),
                             // 辞書形の述語(強い/来る)も派生述語と同じ扱い。がつよい が 月+よい になっていた(ユーザ報告 3537)
@@ -7504,6 +7536,10 @@ extension KanaKanjiConverter {
                 let before = prefixReadingByStart[node.start]
                 return before.hasSuffix("ないで") || before.hasSuffix("して")
             })
+            // 文頭の は+しない…(はしないで/はしませんでした)を選んだ全かなは、かなが正書(定数コメント参照。4011)。しないで は辞書語でなく
+            // 素通りのノードなので、捨てられて単文節の 派しないで が先頭になった
+            && !(sentenceInitialHaSuruNegation && pathIndices.count >= 2 && nodes[pathIndices[0]].surfaceID == SID.は
+                && nodes[pathIndices[0]].end == 1)
             // 動詞の辞書形+かなの まい(あるまいし/するまい)を選んだ全かなは、かなが正書(うどんじゃあるまいし が捨てられ、
             // 饂飩じゃあるまいし が先頭になる。3851、ユーザ指定)
             && !pathIndices.indices.contains(where: { position in
