@@ -5128,6 +5128,9 @@ extension KanaKanjiConverter {
     // けいかくしてく が 系+隠してく(12225)、けいかくしていきたい が 系+隠していきたい で、計画 を割っていた
     // (計画してく という 1 ノードは無く、計画+し+て+く は 17901)。打っている途中で 計画 と 系隠 が入れ替わる
     static let multiClauseDerivedNodeCrossingCommonWordPenalty = 6500
+    // 文末の活用形の同点を単文節の先頭にそろえるときの、読みの長さの下限(定義は使う側のコメント。4010)
+    static let multiClauseFinalDerivedTieBreakMinReadingCount = 4
+    static let multiClauseFinalDerivedTieBreakExcludedPrevSurfaces: Set<String> = ["が", "を", "に", "で", "へ"]
     // 同じ床外しを「跨ぐ常用語が直前の漢字ノードと同じ位置から始まる」ときだけ広げる上限(3634-3635)。びょうきになる が
     // 秒(4933)+気になる(床 1500)の 秒気になる、ゆうきがある が 言う+気がある の 言う気がある になっていた(ユーザ報告)。
     // 病気 5456/元気 5912/勇気 6037 を対象に、平気 6911 は外。上の上限を上げる案は 滝 5874 で 起きた気がする が崩れるため

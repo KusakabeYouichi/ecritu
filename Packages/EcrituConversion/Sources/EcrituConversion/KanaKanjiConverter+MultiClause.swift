@@ -7298,6 +7298,28 @@ extension KanaKanjiConverter {
                 break
             }
         }
+        // 文末の活用形が同点の兄弟(欠けなくなる/掛けなくなる/書けなくなる。どれも活用派生の定額で、直前も同じ)から選ばれたときは、
+        // 単文節の先頭(書けなくなる)にそろえる(4010、ユーザ報告)。とかけなくなる/こうするとかけなくなる が と欠けなくなる だった。
+        // 単文節の かけない/かけなくなる は 書け が先頭なのに、連文節は基底 かける の並び(欠け が先)のままで、同点はその順で決まっていた。
+        // 同点のときだけ差し替える(加点・減点で差が付いている並びは変えない)。読み 4 字以上に限る(単文節を 1 回引くので)。
+        // 格助詞 が/を/に/で/へ の直後は対象外(名詞+助詞+動詞 は連語の領分。歯がかけなくなる が 歯が書けなくなる になった)
+        if pathIndices.count >= 2, let lastIndex = pathIndices.last,
+            !Self.multiClauseFinalDerivedTieBreakExcludedPrevSurfaces.contains(nodes[pathIndices[pathIndices.count - 2]].surface) {
+            let last = nodes[lastIndex]
+            if last.isInflectionDerived, !last.isKanaIdentity, last.end == n,
+                last.reading.count >= Self.multiClauseFinalDerivedTieBreakMinReadingCount {
+                let tied = nodesStartingAt[last.start].filter { idx in
+                    idx != lastIndex && nodes[idx].end == last.end && nodes[idx].isInflectionDerived && !nodes[idx].isKanaIdentity
+                        && best[idx] == best[lastIndex] && backPointer[idx] == backPointer[lastIndex]
+                }
+                if !tied.isEmpty,
+                    let singleTop = candidates(for: last.reading, limit: 1, systemCandidateMode: systemCandidateMode).first,
+                    singleTop != last.surface,
+                    let replacement = tied.first(where: { nodes[$0].surface == singleTop }) {
+                    pathIndices[pathIndices.count - 1] = replacement
+                }
+            }
+        }
         #if DEBUG
         // 時限トレース(2642): MULTI_TRACE=1 のときだけ、全ノードの累積コストと選択経路を吐く
         if traceEnabled {

@@ -35382,4 +35382,23 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 4010(ユーザ報告): あおになってる が 青土なってる(稀な 青土=あおに が 青+に より安かった)。
+    // とかけなくなる が と欠けなくなる(文末の活用形が同点のとき、連文節は基底 かける の並びで 欠け を選んでいた。単文節は 書け が先頭)。
+    // 同点は単文節の先頭にそろえる。格助詞の直後(歯が欠けなくなる/迷惑を掛けない)は連語の領分なので変えない
+    func testAoNiNatteruAndFinalDerivedTieFollowsSingleClauseTop4010() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("あおになってる", "青になってる"), ("あおになる", "青になる"), ("あおになっている", "青になっている"),
+            ("あかになってる", "赤になってる"), ("しんごうがあおになってる", "信号が青になってる"), ("あおにさい", "青二才"),
+            ("とかけなくなる", "と書けなくなる"), ("とかけない", "と書けない"), ("とかけなくなった", "と書けなくなった"),
+            ("こうするとかけなくなる", "こうすると書けなくなる"), ("そうしないとかけない", "そうしないと書けない"),
+            ("かけなくなる", "書けなくなる"), ("とかける", "と書ける"), ("もじがかけなくなる", "文字が書けなくなる"),
+            ("はがかけなくなる", "歯が欠けなくなる"), ("めいわくをかけない", "迷惑を掛けない"), ("えがかけない", "絵が描けない"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
 }
