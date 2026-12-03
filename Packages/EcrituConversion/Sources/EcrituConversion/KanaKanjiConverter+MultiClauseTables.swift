@@ -4352,6 +4352,9 @@ extension KanaKanjiConverter {
         // なっていた(ユーザ報告 2887)
         "ほぼ",
     ]
+    // 接尾の がる を単独で活用したかな(がり/がっ/がら/がる/がれ/がろ で始まる活用派生のかな)の上乗せ(4001)
+    static let multiClauseStandaloneGaruKanaPrefixes: [String] = ["がり", "がっ", "がら", "がる", "がれ", "がろ"]
+    static let multiClauseStandaloneGaruKanaPenalty = 4000
     static let multiClausePassthroughPerCharCost = 7000 // 未変換かな 1文字あたり(点1: 余りを強く減点)
     static let multiClauseKatakanaNativeCost = 3000 // native 読みなのにカタカナ実体(何でもカタカナ化の抑止)
     // 追加語彙/学習語彙(sacoche/misc.plist 等のキュレーション or 学習)由来の語は強く優遇する。実コストは

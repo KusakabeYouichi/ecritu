@@ -35043,6 +35043,14 @@ extension KanaKanjiConverterRegressionTests {
         ] {
             XCTAssertEqual(leadingCandidates3879(reading).first, expected, "\(reading): \(leadingCandidates3879(reading).prefix(4))")
         }
+        // 4001(ユーザ指定): フリックがりそう は フリックが理想(名詞に がる は付かない)。寒がりそう は崩さない
+        XCTAssertEqual(leadingCandidates3879("ふりっくがりそう").first, "フリックが理想")
+        XCTAssertEqual(leadingCandidates3879("これがりそうです").first, "これが理想です")
+        XCTAssertEqual(leadingCandidates3879("さむがりそう").first, "寒がりそう")
+        XCTAssertEqual(leadingCandidates3879("こどもがほしがりそう").first, "子供が欲しがりそう")
+        // 文頭の ほしがりそう(星が理想 だった。形容詞+がる に 様態の そう の形を足した)
+        XCTAssertEqual(leadingCandidates3879("ほしがりそう").first, "欲しがりそう")
+        XCTAssertEqual(leadingCandidates3879("ほしがりそうな").first, "欲しがりそうな")
         // 刺身/刺し身 は X.11(送り仮名の許容形)で変わるので イカの だけ見る
         XCTAssertTrue(leadingCandidates3879("いかのさしみ").first?.hasPrefix("イカの") ?? false, "\(leadingCandidates3879("いかのさしみ").prefix(3))")
         XCTAssertEqual(leadingCandidates3879("じしんのない").first, "自信のない")
