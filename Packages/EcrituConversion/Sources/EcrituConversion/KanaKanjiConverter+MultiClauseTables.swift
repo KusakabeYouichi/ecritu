@@ -4770,6 +4770,9 @@ extension KanaKanjiConverter {
     static let multiClauseHomophoneDemotionExactOnlyReadings: Set<String> = ["いた"]
     static let multiClauseHomophoneDemotionsByReading: [String: [String: Int]] = [
         "かんりょう": ["官僚": 800],
+        // 青土(あおに=顔料の土。稀)。あおになってる が 青土+なってる(8290)で 青+に+なってる(9120)に勝っていた(4010、ユーザ報告)。
+        // あおになる/あおになった は 青に〜 で正しく、縮約の なってる だけ崩れていた。同じ語の 青丹(8700)は元から届かないので触らない
+        "あおに": ["青土": 2500],
         // 頭(とう)は助数詞(3頭)だけ。数字の後ろは助数詞の別の経路で組む(糖を が 頭を。3812、ユーザ指摘)
         "とう": ["頭": 5000],
         // 勝(かち): 主読み しょう(3勝/勝率)の LM 統計(勝 4795、勝→だ 3344)を借りて 勝ちだな/価値だな に勝っていた。
