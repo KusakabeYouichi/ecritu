@@ -222,35 +222,35 @@ private struct InitialPresetCard: View {
     }
 }
 
-// 背景: 3 つのテーマカラーを斜めに流し、ぼかした丸を重ねる
+// 背景: カードの並び(presetOrder)と同じ順に、それぞれの初期設定のテーマカラーを上から下へ流し、ぼかした丸を左右交互に重ねる。
+// 色を名指しで並べると、カードの順を変えたときに背景だけ前の順のまま残る(4011 で 戦略的・現代的・保守的 に変えたら、
+// 青のカードの後ろが桜色、桜色のカードの後ろが青になった。ユーザ指摘 4012)。並びから作るので、順を変えても合う
 private struct InitialPresetChooserBackground: View {
     var body: some View {
-        let bleu = KeyboardBackgroundThemeOption.bleu.gradientColors
-        let sakura = KeyboardBackgroundThemeOption.sakura.gradientColors
-        let chartreuse = KeyboardBackgroundThemeOption.chartreuse.gradientColors
+        let palettes = InitialPresetChooserView.presetOrder.map { ContentView.themeColorOption(for: $0).gradientColors }
+        let count = max(palettes.count, 1)
+        // 色の帯の中心(画面の高さに対する割合)。カードは見出しの下から始まるので、等分より少し下げる
+        let bandCenter: (Int) -> CGFloat = { (CGFloat($0) + 0.5) / CGFloat(count) + 0.06 }
         ZStack {
             LinearGradient(
-                colors: [sakura[1], bleu[1], chartreuse[1]],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
+                stops: palettes.enumerated().map { index, colors in
+                    Gradient.Stop(color: colors[1], location: bandCenter(index))
+                },
+                startPoint: .top,
+                endPoint: .bottom
             )
             GeometryReader { proxy in
                 let side = max(proxy.size.width, proxy.size.height)
-                Circle()
-                    .fill(sakura[0])
-                    .frame(width: side * 0.75, height: side * 0.75)
-                    .blur(radius: 60)
-                    .offset(x: -side * 0.30, y: -side * 0.22)
-                Circle()
-                    .fill(bleu[0])
-                    .frame(width: side * 0.70, height: side * 0.70)
-                    .blur(radius: 60)
-                    .offset(x: proxy.size.width - side * 0.42, y: proxy.size.height * 0.30)
-                Circle()
-                    .fill(chartreuse[0])
-                    .frame(width: side * 0.70, height: side * 0.70)
-                    .blur(radius: 60)
-                    .offset(x: -side * 0.18, y: proxy.size.height - side * 0.40)
+                ForEach(Array(palettes.enumerated()), id: \.offset) { index, colors in
+                    Circle()
+                        .fill(colors[0])
+                        .frame(width: side * 0.72, height: side * 0.72)
+                        .blur(radius: 60)
+                        .position(
+                            x: proxy.size.width * (index.isMultiple(of: 2) ? 0.12 : 0.88),
+                            y: proxy.size.height * bandCenter(index)
+                        )
+                }
             }
         }
     }
