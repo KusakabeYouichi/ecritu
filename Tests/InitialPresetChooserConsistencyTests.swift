@@ -146,6 +146,32 @@ final class InitialPresetChooserConsistencyTests: XCTestCase {
         XCTAssertEqual(occurrences(of: ".", in: order), caseNames.count)
     }
 
+    // 4011(ユーザ指定): カードは 戦略的・現代的・保守的 の順(アイコンのメニューと同じ)。最初に選ばれているのは現代的。
+    // 戦略的(かなが 5×2)をうっかり選ばないよう、カードより上の文と戦略的のカードの文で、残りの 2 つへ誘導する
+    func testChooserOrderIsStrategicFirstAndSteersToTheOtherTwo() throws {
+        let chooser = try source("App/InitialPresetChooserView.swift")
+        let order = try slice(chooser, from: "static let presetOrder: [SettingsBasePreset] = [", to: "]")
+        XCTAssertTrue(order.hasSuffix("[.strategic, .contemporary, .conservative"), order)
+        XCTAssertTrue(chooser.contains("@State private var selection: SettingsBasePreset = .contemporary"))
+
+        let note = try slice(chooser, from: "static let steeringNote = \"", to: "\"\n")
+        let recommendation = try XCTUnwrap(note.range(of: "[現代的初期設定]か[保守的初期設定]を選んでください"))
+        let caution = try XCTUnwrap(note.range(of: "[戦略的初期設定]はかなの並びが違い(5×2)"))
+        XCTAssertTrue(recommendation.upperBound < caution.lowerBound, "勧める 2 つを先に書く")
+        // 誘導の文は見出しの中(カードの ForEach より上)に出す
+        let header = try slice(chooser, from: "private var header: some View {", to: "\n    }\n")
+        XCTAssertTrue(header.contains("Text(Self.steeringNote)"))
+        let body = try slice(chooser, from: "var body: some View {", to: "\n    }\n")
+        let headerRange = try XCTUnwrap(body.range(of: "header\n"))
+        let cardsRange = try XCTUnwrap(body.range(of: "ForEach(Self.presetOrder"))
+        XCTAssertTrue(headerRange.upperBound < cardsRange.lowerBound)
+
+        let audience = try slice(chooser, from: "var chooserAudience: String {", to: "\n    }\n")
+        let strategicAudience = try XCTUnwrap(audience.split(separator: "\n").first { $0.contains("case .strategic:") })
+        XCTAssertTrue(strategicAudience.contains("かなの並びが大きく変わります"))
+        XCTAssertTrue(strategicAudience.contains("人だけに"))
+    }
+
     // 3987: 診断ログのコピーに削除キーの記録も入る(別の画面にしか無いと、テスターが診断ログだけを送ってきて記録が届かない)。
     // logs の後、flight file の前に置き、普段のコピーと詳細コピーのどちらにも入れる
     func testDiagnosticsExportIncludesDeleteKeyTrace() throws {
