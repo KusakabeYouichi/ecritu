@@ -35523,4 +35523,25 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertTrue(long.first?.hasPrefix("語尾や") ?? false, "\(long.prefix(6))")
     }
 
+    // 4013(ユーザ報告): ひくめにし が 卑め西(低め西 が 2 番め)、ひくめにして が 卑めにして。〜めにし(高め/多め/早め)も 〜め西 だった。
+    // 入力の終わりの にし は 〜にして を打っている途中の形。直前が 〜め・形容動詞の語幹のときだけ(東と西/駅の西/川西 は変えない)
+    func testTrailingNiShiAfterMeAndNaAdjectiveStem4013() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("ひくめにし", "低めにし"), ("ひくめに", "低めに"), ("ひくめにして", "低めにして"), ("ひくめにする", "低めにする"),
+            ("ひくめにした", "低めにした"), ("ひくめて", "低めて"), ("たかめにし", "高めにし"), ("おおめにし", "多めにし"),
+            ("はやめにし", "早めにし"), ("すくなめにし", "少なめにし"), ("しずかにし", "静かにし"), ("げんきにし", "元気にし"),
+            ("だいじにし", "大事にし"),
+            ("ひがしとにし", "東と西"), ("えきのにし", "駅の西"), ("とうきょうのにし", "東京の西"), ("かわにし", "川西"), ("おおにし", "大西"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+        let hikume = leadingCandidates3879("ひくめにし")
+        XCTAssertFalse(hikume.prefix(3).contains { $0.hasPrefix("卑") }, "卑め は 低め・低目 の後ろ: \(hikume.prefix(6))")
+        let single = converter.candidates(for: "ひくめ", limit: 6, systemCandidateMode: .surface)
+        XCTAssertEqual(single.first, "低め", "\(single)")
+    }
+
 }

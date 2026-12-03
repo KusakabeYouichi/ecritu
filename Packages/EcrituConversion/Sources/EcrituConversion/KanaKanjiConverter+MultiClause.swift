@@ -5425,6 +5425,17 @@ extension KanaKanjiConverter {
                         // それは「格助詞+係助詞」を跨いで動詞が始まる形(にはもう→に食もう)で、
                         // まさに減点したい経路。打ち消すと transitionCost の減点(2500)が
                         // ここでの払い戻し(2000)に食われて効かなくなる(実機報告で発覚)
+                        // 入力の終わりの にし(低め+にし)は 〜にして を打っている途中。西 に負けないよう下げる(定数コメント参照。4013)
+                        // 直前は 〜め(低め/多め)か、形容動詞の語幹(きれい/静か/元気。prev→な の実績で見る)に限る。語なら何でも、にすると
+                        // 東と西 が 日+が+しと+にし、駅の西 が 浴野+にし、川西 が 川+にし になった
+                        if node.end == n, node.isKanaIdentity, node.reading == "にし", prevNode.reading.count >= 2,
+                            !prevNode.isInflectionDerived, !prevNode.isDictionaryFormPredicate,
+                            !Self.multiClauseCaseParticleSurfacesID.contains(prevNode.surfaceID),
+                            !Self.multiClauseCompoundParticlesID.contains(prevNode.surfaceID),
+                            (prevNode.surface.hasSuffix("め") && !prevNode.isKanaIdentity)
+                                || (store.wordLMBigramCost(prev: prevNode.surface, cur: "な") ?? Int.max) <= Self.multiClauseNaAdjectiveBigramThreshold {
+                            cost = min(cost, Self.multiClauseTrailingNiShiCost)
+                        }
                         // 文頭の は+しない…(はしないでしょ/はしません/はしていない)は、〜はしない の後ろ半分から打った断片。
                         // は の文頭の減点(2000)と、橋(はし)が跨ぐぶんの追加減点(3500)を払い戻す(定数コメント参照。4011)
                         if sentenceInitialHaSuruNegation, prevNode.start == 0, prevNode.end == 1, prevNode.isKanaIdentity,
