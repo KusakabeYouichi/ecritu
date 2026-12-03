@@ -554,6 +554,8 @@
 	<dict><key>phrase</key><string>七転び八起き</string><key>shortcut</key><string>ななころびやおき</string></dict>	<!-- 七転び八起き: 辞書に句として無く、八起き(やおき)という語も無いので 七頃+ビヤ+沖 だった(ユーザ報告 3952) -->
 	<dict><key>phrase</key><string>キンキン</string><key>shortcut</key><string>きんきん</string></dict>	<!-- キンキン(よく冷えたさま・高い声): 辞書に無く きんきんに が 近々に だった(ユーザ指定 4009)。seed でも先頭に置く -->
 	<dict><key>phrase</key><string>一か八か</string><key>shortcut</key><string>いちかばちか</string></dict>	<!-- 一か八か: 辞書に句として無く 一+カバ+地下 だった(位置 の調整中に見つけた。4009) -->
+	<dict><key>phrase</key><string>絵文字</string><key>shortcut</key><string>えもじ</string></dict>	<!-- 絵文字: 言語モデルの値段が高く(9839)、連文節で他の割れ方に負けやすい(4011)。顔文字 と組で登録 -->
+	<dict><key>phrase</key><string>顔文字</string><key>shortcut</key><string>かおもじ</string></dict>	<!-- 顔文字: 値段が高く(9390)、えもじとかおもじ が 絵文字+とか+お文字 だった(ユーザ報告 4011) -->
 	<dict><key>phrase</key><string>一日一善</string><key>shortcut</key><string>いちにちいちぜん</string></dict>	<!-- 一日一善: 辞書に句として無く 1日+一千 だった(4009) -->
 	<dict><key>phrase</key><string>消火器</string><key>shortcut</key><string>しょうかき</string></dict>	<!-- 消火器: 辞書の 1 位だが、しょうかきをつかう が 消化+気+を遣う に割れていた(ユーザ指定 3962 で見つけた) -->
 	<dict><key>phrase</key><string>消火栓</string><key>shortcut</key><string>しょうかせん</string></dict>	<!-- 消火栓: 辞書に無く、しょうかせん が 小河川 だった(3962 で見つけた) -->
