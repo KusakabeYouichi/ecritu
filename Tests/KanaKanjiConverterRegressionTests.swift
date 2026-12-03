@@ -35544,4 +35544,28 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(single.first, "低め", "\(single)")
     }
 
+    // 4014(ユーザ報告): かってないいぶんだ が 勝手ないイブンだ。勝手ない とは言わないのに、が を落とした 名詞+ない(時間ない)の加点が
+    // 勝手+ない に付いていた(勝手→が は 勝手が違う で強い)。いぶん の先頭は イブン(人名の部品)でなく 異聞
+    func testKatteNaIibunAndIbunOrder4014() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("かってないいぶんだ", "勝手な言い分だ"), ("かってないいぶん", "勝手な言い分"), ("かってないいぶんばかり", "勝手な言い分ばかり"),
+            ("かってないいかた", "勝手な言い方"), ("みがってないいぶん", "身勝手な言い分"), ("かれのいいぶん", "彼の言い分"),
+            ("かってがちがう", "勝手が違う"), ("かってなひと", "勝手な人"),
+            // が を落とした 名詞+ない は今までどおり
+            ("じかんない", "時間ない"), ("もんだいない", "問題ない"), ("へんじないし", "返事ないし"), ("げんきない", "元気ない"),
+            // な+いい+名詞 を な+言い分 に取られない
+            ("きれいないいぶんしょう", "きれいないい文章"), ("いいぶんしょう", "いい文章"), ("ちょうどいいぶんりょう", "ちょうどいい分量"),
+            ("かってない", "買ってない"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+        let katte = leadingCandidates3879("かってないいぶんだ")
+        XCTAssertFalse(katte.contains { $0.hasPrefix("勝手ない") }, "\(katte.prefix(6))")
+        let ibun = converter.candidates(for: "いぶん", limit: 8, systemCandidateMode: .surface)
+        XCTAssertEqual(Array(ibun.prefix(4)), ["異聞", "遺文", "異文", "イブン"], "\(ibun)")
+    }
+
 }
