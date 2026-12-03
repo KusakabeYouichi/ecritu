@@ -1419,6 +1419,28 @@ extension KeyboardLayoutMetricsTests {
         )
     }
 
+    // iPad の面の一覧は詰めて並べる(ユーザ指定 4010): 絵文字 縦 12/横 16、顔文字 8、記号 16、部首 縦 10/横 15、字 縦 12/横 16。
+    // iPhone(iPad 用の配列を使わないとき)は従来の 絵文字 9・顔文字 5・記号 8 のまま
+    @MainActor
+    func testPadSideBySidePanelGridsUseDenserColumns() {
+        typealias Grid = PadSideBySideLayout.PanelGrid
+        let expected: [(Grid, portrait: Int, landscape: Int)] = [
+            (.emoji, 12, 16), (.kaomoji, 8, 8), (.symbols, 16, 16), (.radicals, 10, 15), (.kanjiCharacters, 12, 16)
+        ]
+        for (grid, portrait, landscape) in expected {
+            XCTAssertEqual(PadSideBySideLayout.panelColumnCount(grid, isLandscape: false), portrait, "\(grid) 縦")
+            XCTAssertEqual(PadSideBySideLayout.panelColumnCount(grid, isLandscape: true), landscape, "\(grid) 横")
+        }
+        var root = makeTestKeyboardRootView(containerFrame: CGRect(x: 0, y: 0, width: 834, height: 275))
+        XCTAssertEqual([root.emojiGridColumns.count, root.symbolGridColumns.count, root.kaomojiMaxColumns], [9, 8, 5], "iPhone")
+        root.usesPadSideBySideLayout = true
+        XCTAssertEqual([root.emojiGridColumns.count, root.symbolGridColumns.count, root.kaomojiMaxColumns], [12, 16, 8], "iPad 縦")
+        XCTAssertEqual(root.panelGridColumnCount(.radicals, phone: 7), 10)
+        root.padSideBySideShowsNumberPad = true
+        XCTAssertEqual([root.emojiGridColumns.count, root.symbolGridColumns.count, root.kaomojiMaxColumns], [16, 16, 8], "iPad 横")
+        XCTAssertEqual(root.panelGridColumnCount(.kanjiCharacters, phone: 9), 16)
+    }
+
     // 数字の配列: clavier は calculette で出す。数値の欄で開いたときは iPhone と同じく téléphone
     func testPadSideBySideNumberLayoutMapsClavier() {
         XCTAssertEqual(PadSideBySideLayout.numberLayoutMode(setting: .clavier, initialInputMode: .kana), .calculette)

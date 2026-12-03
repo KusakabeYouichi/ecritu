@@ -304,7 +304,7 @@ struct KeyboardRootView: View {
     let compactEmojiKeyHeight: CGFloat = 28
     let compactKaomojiKeyHeight: CGFloat = 30
     let emojiGridSpacing: CGFloat = 2
-    let kaomojiMaxColumns = 5
+    var kaomojiMaxColumns: Int { panelGridColumnCount(.kaomoji, phone: 5) }
     let kaomojiMinKeyWidth: CGFloat = 52
     let kaomojiHorizontalPadding: CGFloat = 8
     let kaomojiFontSize: CGFloat = 18

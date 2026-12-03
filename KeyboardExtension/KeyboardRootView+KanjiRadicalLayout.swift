@@ -25,6 +25,8 @@ extension KeyboardRootView {
             onSwitchToKana: { switchInputMode(.kana) },
             onSelectModePalette: { _ = selectModePalette($0) },
             paletteColumnCount: modePaletteColumnCount,
+            radicalColumnCount: panelGridColumnCount(.radicals, phone: 7),
+            characterColumnCount: panelGridColumnCount(.kanjiCharacters, phone: 9),
             returnKeyWidth: modePanelReturnKeyWidth,
             deleteKeyWidth: modePanelDeleteKeyWidth,
             onDeleteBackward: onDeleteBackward,
@@ -718,6 +720,9 @@ struct KeyboardRootKanjiRadicalSectionView: View {
     let onSelectModePalette: (String) -> Void
     // 横画面は 2 列に折る(3171)
     var paletteColumnCount: Int = 1
+    // 一覧の列数(部首・字)。iPad では詰めて並べる(4010)
+    var radicalColumnCount: Int = 7
+    var characterColumnCount: Int = 9
     // 下段バーの端のキー幅(3189)
     var returnKeyWidth: CGFloat = 56
     var deleteKeyWidth: CGFloat = 56
@@ -729,7 +734,7 @@ struct KeyboardRootKanjiRadicalSectionView: View {
     }
 
     private var radicalColumns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: emojiGridSpacing), count: 7)
+        Array(repeating: GridItem(.flexible(), spacing: emojiGridSpacing), count: radicalColumnCount)
     }
 
     var body: some View {
@@ -739,7 +744,7 @@ struct KeyboardRootKanjiRadicalSectionView: View {
                 // 字グリッドは UICollectionView(セル再利用。吹き出しもその中で描く。2783)
                 KanjiCharacterGridCollectionView(
                     items: RadicalPickerListing.characterListItems(entries: onLookupEntries(form.radical)),
-                    columnCount: 9,
+                    columnCount: characterColumnCount,
                     itemSpacing: emojiGridSpacing,
                     itemHeight: compactEmojiKeyHeight,
                     formKey: form.id,

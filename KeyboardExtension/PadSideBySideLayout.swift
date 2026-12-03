@@ -43,6 +43,32 @@ enum PadSideBySideLayout {
     // 左端の面の切り替え(上から)。アイコンで出す(面選択のパレットと同じ字)
     static let panelSwitchTitles = ["単漢字", "絵文字", "顔文字", "記号"]
 
+    // 記号・絵文字・顔文字・単漢字の面の一覧
+    enum PanelGrid {
+        case emoji
+        case kaomoji
+        case symbols
+        case radicals
+        case kanjiCharacters
+    }
+
+    // iPad での一覧の列数(顔文字は 1 行に並べる上限)。iPhone の列数(絵文字 9・顔文字 5・記号 8・部首 7・字 9)のままだと
+    // 幅が広いぶん間が空くので、詰めてぎっしり並べる(ユーザ指定 4010)
+    static func panelColumnCount(_ grid: PanelGrid, isLandscape: Bool) -> Int {
+        switch grid {
+        case .emoji:
+            return isLandscape ? 16 : 12
+        case .kaomoji:
+            return 8
+        case .symbols:
+            return 16
+        case .radicals:
+            return isLandscape ? 15 : 10
+        case .kanjiCharacters:
+            return isLandscape ? 16 : 12
+        }
+    }
+
     // 縦画面でかなのキーを広げる倍率。横画面(11 インチ)のかなの幅がちょうどよい(ユーザ評価 4007)ので、
     // 縦でもそれに近づける。ラテン文字はほぼそのまま(1 列あたり 48.9→48.1pt)
     static let portraitKanaWidthScale: CGFloat = 1.25
