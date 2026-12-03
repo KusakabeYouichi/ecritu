@@ -35079,6 +35079,19 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertTrue(converter.candidates(for: "しはらいずみ", limit: 8, systemCandidateMode: .surface).contains("支払い済み"))
     }
 
+    // 4004(ユーザ指定): かもしれん はかなを先頭(醸し蓮 だった)。文字/キー/キーボード の後の うつ は 打つ(売って だった)
+    func testKamoshirenAndKeyUtsu4004() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("かもしれん", "かもしれん"), ("かもしれんね", "かもしれんね"), ("そうかもしれんな", "そうかもしれんな"),
+            ("もじうって", "文字打って"), ("きーうって", "キー打って"), ("きーぼーどうって", "キーボード打って"),
+            ("もじをうって", "文字を打って"), ("もじをうる", "文字を売る"),
+        ] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, "\(reading): \(leadingCandidates3879(reading).prefix(4))")
+        }
+    }
+
     // 3999(ユーザ指定): ふ の単文節の並び
     func testFuSingleOrder3999() throws {
         try prepareRealLMDictionary()
