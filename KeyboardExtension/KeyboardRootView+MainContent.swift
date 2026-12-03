@@ -10,7 +10,10 @@ extension KeyboardRootView {
         // この分岐は 300 行超の巨大な条件型になり、Xcode 27 の最適化が壊れた値を retain して落ちる。
         // かな入力の本流はここを通らないので、型消去による再構築の不利は受けない
         // (モード切替のときだけ通り、そこでは元々作り直しになる)
-        if inputMode == .formattedNumber {
+        // iPad 用の配列も AnyView で包み、iPhone の分岐の型に混ぜない(定義は +PadSideBySideLayout)
+        if usesPadSideBySideMainContent {
+            AnyView(padSideBySideMainContent)
+        } else if inputMode == .formattedNumber {
             AnyView(formattedNumberKeyboardView)
         } else if inputMode == .emoji {
             switch emojiInputSubmode {

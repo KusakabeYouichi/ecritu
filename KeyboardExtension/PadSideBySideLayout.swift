@@ -1,0 +1,120 @@
+import CoreGraphics
+import Foundation
+
+// iPad 用の配列(かな・ラテン文字・数字を同時に並べる。docs/ipad-keyboard-layout-plan.md)の判定と寸法。
+// ビューに依らない純関数だけを置き、条件と列の構成を単体テストで固定する。iPhone の経路はここを通らない
+enum PadSideBySideLayout {
+    // 列の並び(左から)。数字は横画面だけ
+    enum Column: Equatable {
+        case panelSwitches
+        case kana
+        case latin
+        case number
+        case actions
+    }
+
+    // キーボードの幅がこれ未満(Slide Over 等)なら iPhone の配列のまま(計画の「保険」)
+    static let minimumContainerWidth: CGFloat = 700
+    // 列と列の間。段の中の隙間より広くして、かな・ラテン文字・数字のまとまりを見分けやすくする
+    static let columnGap: CGFloat = 12
+
+    // iPad の配列を使うか。端末が iPad で、キーボードの幅が 700pt 以上のとき
+    static func isEnabled(isPad: Bool, containerWidth: CGFloat) -> Bool {
+        isPad && containerWidth >= minimumContainerWidth
+    }
+
+    // iPad の配列で描く入力モード。記号・絵文字・顔文字・単漢字・書式化数値は従来の面のまま
+    static func applies(to inputMode: KeyboardInputMode) -> Bool {
+        switch inputMode {
+        case .kana, .latin, .number:
+            return true
+        case .emoji, .formattedNumber:
+            return false
+        }
+    }
+
+    // 縦画面は幅が足りないので数字を隠す
+    static func columns(showsNumberPad: Bool) -> [Column] {
+        showsNumberPad
+            ? [.panelSwitches, .kana, .latin, .number, .actions]
+            : [.panelSwitches, .kana, .latin, .actions]
+    }
+
+    // 列の幅の比(キー 1 つぶんを 1)。左右の列は文字の入るボタンなので少し広く取る
+    static func units(
+        for column: Column,
+        kanaLayoutMode: KanaLayoutMode,
+        latinLayoutMode: LatinLayoutMode
+    ) -> CGFloat {
+        switch column {
+        case .panelSwitches, .actions:
+            return 1.5
+        case .kana:
+            return kanaLayoutMode == .fiveByTwo ? 5 : 3
+        case .latin:
+            return latinLayoutMode == .flick ? 3 : 10
+        case .number:
+            return 3
+        }
+    }
+
+    // 列ごとの幅。使える幅から列の間を引き、残りを比で分ける
+    static func columnWidths(
+        columns: [Column],
+        availableWidth: CGFloat,
+        kanaLayoutMode: KanaLayoutMode,
+        latinLayoutMode: LatinLayoutMode,
+        gap: CGFloat = columnGap
+    ) -> [CGFloat] {
+        let unitList = columns.map {
+            units(for: $0, kanaLayoutMode: kanaLayoutMode, latinLayoutMode: latinLayoutMode)
+        }
+        let totalUnits = unitList.reduce(0, +)
+        guard totalUnits > 0 else {
+            return columns.map { _ in 0 }
+        }
+        let gaps = gap * CGFloat(max(columns.count - 1, 0))
+        let unitWidth = max(0, availableWidth - gaps) / totalUnits
+        return unitList.map { floor($0 * unitWidth) }
+    }
+
+    // 数字の配列。clavier は横に 10 列で幅が足りないので、iPhone の横画面と同じく calculette で出す。
+    // 数値の欄で開いたときに téléphone にするのは iPhone と同じ(effectiveNumberLayoutMode と揃える。2568)
+    static func numberLayoutMode(
+        setting: NumberLayoutMode,
+        initialInputMode: KeyboardInputMode
+    ) -> NumberLayoutMode {
+        guard setting == .clavier else {
+            return setting
+        }
+        return initialInputMode == .number ? .telephone : .calculette
+    }
+
+    // ラテン文字のキーで出す文字と、出したあとのシフト。かなのまま打つので KeyboardModeTransition のシフト
+    // (ラテン文字モードでだけ効く)は使えず、ここで決める。シフトは 1 字で戻り、固定は戻らない
+    static func latinOutput(
+        _ text: String,
+        shiftState: LatinShiftState
+    ) -> (text: String, nextShiftState: LatinShiftState) {
+        guard shiftState != .off, isLatinLetter(text) else {
+            return (text, shiftState)
+        }
+        return (text.uppercased(), shiftState == .on ? .off : .locked)
+    }
+
+    // シフトのキーのタップ。切る・入れるの 2 つ(固定は長押し)
+    static func toggledShiftState(_ state: LatinShiftState) -> LatinShiftState {
+        state == .off ? .on : .off
+    }
+
+    // 高さの申告に使う面の種類。iPad の配列では面を替えても高さが跳ねないよう、どの面も同じ種類で申告する
+    // (iPad の表は面ごとに上限が違い、ラテン文字 QWERTY・数字・絵文字の面でそれぞれ高さが変わる)
+    static let heightProfile: KeyboardViewController.PortraitHeightProfile = .kanaThreeByThree
+
+    private static func isLatinLetter(_ value: String) -> Bool {
+        guard value.count == 1, let scalar = value.unicodeScalars.first else {
+            return false
+        }
+        return CharacterSet.letters.contains(scalar)
+    }
+}

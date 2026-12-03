@@ -59,6 +59,9 @@ extension KeyboardViewController {
         let bottomSafeAreaOutsideFrame: CGFloat
         // 広い横画面(iPhone Duo の内画面。3570)。開閉・回転で変わったら差分検出で面を作り直す
         var usesWideLandscapeLayout: Bool = false
+        // iPad 用の配列(PadSideBySideLayout)を使うか・数字を出すか。回転・幅の変化で面を作り直す
+        var usesPadSideBySideLayout: Bool = false
+        var padSideBySideShowsNumberPad: Bool = false
         // 大きな画面の iPhone(Duo の内画面)を縦で使うとき、ホストが申告より高い窓を渡してくるぶん(3570)
         var largePortraitExtraHeight: CGFloat = 0
         // 横向きでカメラのぶん膨らんだ下の安全領域の代わりに、面の下に空ける量(Duo の外画面。3570)
@@ -417,6 +420,8 @@ extension KeyboardViewController {
             containerFrame: containerFrame,
             bottomSafeAreaOutsideFrame: bottomSafeAreaOutsideKeyboardFrame(),
             usesWideLandscapeLayout: isWideLandscapePhone(),
+            usesPadSideBySideLayout: usesPadSideBySideLayout(containerWidth: containerFrame.width),
+            padSideBySideShowsNumberPad: padSideBySideShowsNumberPad(containerWidth: containerFrame.width),
             largePortraitExtraHeight: largePortraitExtraHeight,
             replacedLandscapeBottomInset: replacedLandscapeBottomInset(),
             // 普通の iPhone は 0 に固定(高さが変わるたびに設定の差分で作り直さないように)
@@ -570,6 +575,11 @@ extension KeyboardViewController {
         rootView.layoutMetrics = layoutMetrics
         rootView.kanaYaBracketMode = rootViewYaBracketMode
         rootView.usesWideLandscapeLayout = configuration.usesWideLandscapeLayout
+        rootView.usesPadSideBySideLayout = configuration.usesPadSideBySideLayout
+        rootView.padSideBySideShowsNumberPad = configuration.padSideBySideShowsNumberPad
+        rootView.onCommitComposingTextBeforePadDirectInput = { [weak self] in
+            self?.commitPendingComposingTextBeforeInputModeSwitch()
+        }
         rootView.largePortraitExtraHeight = configuration.largePortraitExtraHeight
         rootView.replacedLandscapeBottomInset = configuration.replacedLandscapeBottomInset
         rootView.faceHeight = configuration.faceHeight
@@ -713,6 +723,24 @@ extension KeyboardViewController {
     static func roundedToHalfPoint(_ rect: CGRect) -> CGRect {
         func r(_ v: CGFloat) -> CGFloat { (v * 2).rounded() / 2 }
         return CGRect(x: r(rect.minX), y: r(rect.minY), width: r(rect.width), height: r(rect.height))
+    }
+
+    // iPad 用の配列を使うか(端末が iPad で、キーボードの幅が 700pt 以上。PadSideBySideLayout)。
+    // 互換モードの iPhone 専用版は idiom が .phone なので対象外
+    func usesPadSideBySideLayout(containerWidth: CGFloat) -> Bool {
+        PadSideBySideLayout.isEnabled(
+            isPad: traitCollection.userInterfaceIdiom == .pad,
+            containerWidth: containerWidth
+        )
+    }
+
+    // iPad 用の配列で数字を出すか。キーボードの幅が画面の短辺より広い(横画面)ときだけ
+    func padSideBySideShowsNumberPad(containerWidth: CGFloat) -> Bool {
+        let screenBounds = view.window?.windowScene?.screen.fixedCoordinateSpace.bounds ?? UIScreen.main.bounds
+        return KeyboardLayoutMetrics.isLandscapeTransitionTarget(
+            targetWidth: containerWidth,
+            shorterScreenEdge: min(screenBounds.width, screenBounds.height)
+        )
     }
 
     // iPad のフローティングキーボード(画面中央の小さな箱)か。互換モードの iPhone 専用拡張も

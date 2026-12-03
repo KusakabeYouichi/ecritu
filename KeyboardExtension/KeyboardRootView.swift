@@ -195,6 +195,13 @@ struct KeyboardRootView: View {
     var layoutMetrics: KeyboardLayoutMetrics = .phone
     // 広い横画面(iPhone Duo の内画面。3570)。生成後に代入する。普通の iPhone・iPad は常に false
     var usesWideLandscapeLayout = false
+    // iPad 用の配列(かな・ラテン文字・数字を同時に並べる)を使うか。生成後に代入する。iPhone は常に false
+    var usesPadSideBySideLayout = false
+    // iPad 用の配列で数字を出すか(横画面だけ。縦は幅が足りないので隠す)
+    var padSideBySideShowsNumberPad = false
+    // iPad 用の配列で、かなの未確定中にラテン文字・数字のキーを押したときの確定。
+    // モード切替の確定と同じ経路(かな識別の学習はしない。[かな]チップの明示タップではないため)
+    var onCommitComposingTextBeforePadDirectInput: () -> Void = {}
     // 大きな画面の iPhone(Duo の内画面)を縦で使うとき、申告に足した高さ。段と間隔に配る(3570)
     var largePortraitExtraHeight: CGFloat = 0
     var isLargePhonePortrait: Bool { largePortraitExtraHeight > 0 && !isLandscapeLayout }
