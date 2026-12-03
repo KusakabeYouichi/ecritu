@@ -209,6 +209,7 @@ extension ContentView {
 
         defaults.removeObject(forKey: SettingsKeys.keyboardDiagnosticsLogLines)
         defaults.removeObject(forKey: SettingsKeys.keyboardDiagnosticsCriticalLogLines)
+        defaults.removeObject(forKey: SettingsKeys.footprintPeakLines)
         defaults.removeObject(forKey: SettingsKeys.keyboardDiagnosticsFlightRecorderEvents)
         defaults.removeObject(forKey: SettingsKeys.keyboardDiagnosticsSessionActive)
         defaults.removeObject(forKey: SettingsKeys.keyboardDiagnosticsSessionOwnerToken)
@@ -396,6 +397,14 @@ extension ContentView {
             sections.append("(記録なし)")
         } else {
             sections.append(contentsOf: deleteKeyTraceLines)
+        }
+        // footprint の高水位(4002)。診断ログは約 10 分で流れるので、50MB 以上の最大の更新はここに直近 40 行を残す
+        sections.append("--- メモリの高水位 ---")
+        let footprintPeakLines = Self.sharedDefaults?.stringArray(forKey: SettingsKeys.footprintPeakLines) ?? []
+        if footprintPeakLines.isEmpty {
+            sections.append("(記録なし)")
+        } else {
+            sections.append(contentsOf: footprintPeakLines)
         }
         sections.append("--- flight file (crash-safe) ---")
         var flightLines = keyboardDiagnosticsFlightFileTailLines()

@@ -43,11 +43,18 @@ final class MemoryForensicsTests: XCTestCase {
     // 値は注入する(実際の fp に依存しない)。他テストと静的状態を共有するので、桁違いに大きい値で進める
     func testFootprintHighWaterEmitsOnlyOnNewPeak() {
         var captured: [String] = []
+        // 4002: 流れない置き場(peakSink)にも同じ 2 行を渡す
+        var peaks: [[String]] = []
         MemoryForensics.logSink = { captured.append($0) }
-        defer { MemoryForensics.logSink = nil }
+        MemoryForensics.peakSink = { peaks.append($0) }
+        defer {
+            MemoryForensics.logSink = nil
+            MemoryForensics.peakSink = nil
+        }
 
         XCTAssertTrue(MemoryForensics.noteFootprintHighWater("テスト1", footprintMB: 10_000))
         XCTAssertEqual(captured.count, 2, "高水位行+帰属行: \(captured)")
+        XCTAssertEqual(peaks, [captured], "\(peaks)")
         XCTAssertTrue(captured[0].contains("MEMFORENSICS高水位(fp)") && captured[0].contains("op=テスト1"), "\(captured)")
         XCTAssertTrue(captured[1].hasPrefix("MEMFORENSICS帰属@高水位(fp)"), "\(captured)")
         // 1MB 未満の更新と、下がった値は刻まない

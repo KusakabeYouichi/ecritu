@@ -158,4 +158,15 @@ final class InitialPresetChooserConsistencyTests: XCTestCase {
         let traceIndex = try XCTUnwrap(export.range(of: "\"--- 削除キーの記録 ---\"")).lowerBound
         XCTAssertLessThan(logsIndex, traceIndex)
     }
+
+    // 4002(ユーザ指定): footprint の高水位の記録(流れない置き場)も診断ログのコピーに入れ、診断ログを消すときに一緒に消す
+    func testDiagnosticsExportIncludesFootprintPeaks() throws {
+        let diagnostics = try source("App/ContentView+Diagnostics.swift")
+        let export = try functionBody("func keyboardDiagnosticsExportText(detail: Bool = false) -> String {", in: diagnostics)
+        let section = try slice(export, from: "sections.append(\"--- メモリの高水位 ---\")", to: "sections.append(\"--- flight file (crash-safe) ---\")")
+        XCTAssertTrue(section.contains("stringArray(forKey: SettingsKeys.footprintPeakLines)"))
+        XCTAssertFalse(section.contains("detail"), "普段のコピーにも入れる")
+        let clear = try functionBody("func clearKeyboardDiagnosticsState() {", in: diagnostics)
+        XCTAssertTrue(clear.contains("removeObject(forKey: SettingsKeys.footprintPeakLines)"))
+    }
 }
