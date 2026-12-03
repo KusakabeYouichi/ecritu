@@ -465,6 +465,9 @@ extension KanaKanjiConverter {
                 // サ変名詞の側(勉強せん。3727)も 1 字の名詞(害/得)とは組まない(がいせん→害せん にしない)
                 && !(Self.kansaiContractionReadingSuffixes.contains(rule.readingSuffix)
                     && rule.baseReadingSuffix.isEmpty && $0.count < 2)
+                // サ変名詞 揣摩(しま)は、活用形の読みが する の丁寧形と丸ごと重なる(しま+せん=しません、しま+して=しまして、
+                // しま+した=しました)。しません/それはしません/しませんでした が 揣摩せん… になっていた(4011)。名詞の 揣摩 は残す
+                && !(rule.baseReadingSuffix.isEmpty && baseReading == "しま" && $0 == "揣摩")
         }
 
         guard !baseCandidates.isEmpty else {
