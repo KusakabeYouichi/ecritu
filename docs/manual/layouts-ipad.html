@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第9章(続) 配列リファレンス(iPad) — écritu 操作マニュアル</title>
+<link rel="stylesheet" href="assets/manual.css">
+<script src="assets/manual.js" defer></script>
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="index.html">écritu 操作マニュアル</a>
+  <nav class="crumbs"><a href="index.html">目次</a> › 第9章(続) 配列リファレンス(iPad)</nav>
+</header>
+<main>
+  <h1><span class="chapno">第9章(続)</span>配列リファレンス(iPad)</h1>
+  <p class="lede">iPad では、画面の広さを生かして<b>かな・ラテン文字・数字を横に並べた</b>専用の配列になります。かなのキーボードのまま、隣のラテン文字や数字のキーをそのまま打てるので、モードを切り替える操作がほとんど要りません。このページでは、iPad の配列の構成と、iPhone との違いを説明します。キーの中身(フリックの割り当て)は iPhone と同じなので、各キーの詳細は<a href="layouts-kana.html">かな</a>・<a href="layouts-latin-number.html">ラテン文字と数字</a>のページを参照してください。</p>
+
+  <!-- ================================================================ -->
+  <h2 id="ipad-overview">全体の構成</h2>
+  <figure class="hero-shot">
+    <img src="assets/ipad-kana-latin.png" alt="iPad の縦画面の配列。左端に面を切り替える4つのキー、その右にかな3×3+わ、ラテン文字 AZERTY、右端に削除・変換・確定のキーが並ぶ。上に候補欄がある" width="688" height="220">
+    <figcaption>iPad の縦画面(かな3×3+わ・ラテン文字 AZERTY。現代的初期設定)。かなを打っている途中なので、右端は[変換][確定]の表示</figcaption>
+  </figure>
+  <p>左から順に、次の束が並びます。上には iPhone の縦画面と同じ候補欄が1本あります。</p>
+  <div class="tablewrap"><table class="spec">
+    <tr><th>束</th><th>内容</th></tr>
+    <tr><td>左端</td><td>面を切り替える4つのキー。上から <kbd>熙</kbd>(単漢字)・<kbd><span class="smiley">☺︎</span></kbd>(絵文字)・<kbd>^_^</kbd>(顔文字)・<kbd>⌘</kbd>(記号)</td></tr>
+    <tr><td>かな</td><td>設定[<a href="settings.html">L.1 かな配列</a>]で選んだ配列(3×3+わ / 5×2)。最下段に修飾キーと読点キーが入ります</td></tr>
+    <tr><td>ラテン文字</td><td>設定[L.2 ラテン文字配列]で選んだ配列(QWERTY / AZERTY / 3×3)</td></tr>
+    <tr><td>数字</td><td>設定[L.3 数字配列]で選んだ配列(calculette / téléphone)。出る条件は<a href="#ipad-orientation">下の表</a>のとおり</td></tr>
+    <tr><td>右端</td><td>上から <kbd>⌫</kbd>・空白・<kbd>⏎</kbd>。かなを打っている途中は、空白が[変換]、<kbd>⏎</kbd> が[確定]になります</td></tr>
+  </table></div>
+  <p>iPhone の左下にある <kbd>abc</kbd> <kbd>123</kbd> <kbd>あい</kbd> のモード切り替えのキーは、iPad の配列にはありません。かな・ラテン文字・数字がいつも見えているからです。</p>
+
+  <h3 id="ipad-direct-input">かなのまま、ラテン文字と数字を打つ</h3>
+  <p>かなを打っている途中(未確定の文字があるとき)にラテン文字や数字のキーを押すと、<b>かなを確定してから</b>、その字が後ろに入ります。変換の候補を選んでいる途中なら、選んでいる候補で確定します。確定の操作をはさまずに『東京2026』『ワイン wine』のように続けて打てます。</p>
+
+  <!-- ================================================================ -->
+  <h2 id="ipad-orientation">縦画面と横画面</h2>
+  <p>横画面では、かな・ラテン文字・数字の3つがいつも並びます。縦画面は幅が狭いので、ラテン文字の配列によって数字の出し方が変わります。</p>
+  <div class="tablewrap"><table class="spec">
+    <tr><th>ラテン文字の配列</th><th>縦画面</th><th>横画面</th></tr>
+    <tr><td>QWERTY / AZERTY</td><td>数字の列は出ません。最下段の <kbd>123</kbd> で、ラテン文字の束を数字と記号の配列に切り替えます(<a href="#ipad-latin-numbers">次の節</a>)</td><td>数字の列が出ます。<kbd>123</kbd> も使えます</td></tr>
+    <tr><td>3×3</td><td>数字の列が出ます(かなが 3×3+わ でも 5×2 でも)</td><td>数字の列が出ます</td></tr>
+  </table></div>
+  <figure class="hero-shot">
+    <img src="assets/ipad-three-blocks.png" alt="iPad の縦画面で、かな3×3+わ、ラテン文字3×3、数字 téléphone の3つが並んでいる" width="688" height="220">
+    <figcaption>ラテン文字が 3×3 のときの縦画面(保守的初期設定の配列)。数字の列も並びます</figcaption>
+  </figure>
+  <ul>
+    <li>数字の列は calculette か téléphone で出ます。設定で clavier を選んでいるときは、calculette になります(clavier は横に10列あり、列に収まらないため。電話番号など数値を入れる欄では téléphone)。clavier の並びは <kbd>123</kbd> で使えます。</li>
+    <li>iPhone の横画面にある候補サイドバーは、iPad では使いません。縦でも横でも、候補は上の候補欄に出ます。</li>
+  </ul>
+
+  <!-- ================================================================ -->
+  <h2 id="ipad-latin">ラテン文字の束(QWERTY / AZERTY)</h2>
+  <ul>
+    <li>文字の3段の下に、記号の段 <kbd>'</kbd> <kbd>@</kbd> <kbd>/</kbd> <kbd>123</kbd> <kbd>.</kbd> <kbd>-</kbd> があります。空白と削除は右端の束にあるので、この段には入りません。</li>
+    <li>シフトは左右にあります(QWERTY も AZERTY も)。タップすると次の1字だけ大文字になり、長押しすると固定されます。</li>
+    <li>文字のキーを長押しすると、アクセント付きの文字を選べます(iPhone と同じ。<a href="layouts-latin-number.html#latin-long-press">ラテン文字と数字のページ</a>)。</li>
+    <li>記号のキーは上フリックでもう1つの記号が入ります(<kbd>@</kbd>→『?』、<kbd>/</kbd>→『&amp;』、<kbd>.</kbd>→『,』、<kbd>-</kbd>→『+』)。<kbd>'</kbd> の左フリックは『’』です。</li>
+  </ul>
+
+  <h3 id="ipad-latin-numbers">[123]で数字と記号の配列に切り替える</h3>
+  <figure class="hero-shot">
+    <img src="assets/ipad-latin-numbers.png" alt="iPad の縦画面で、ラテン文字の束が数字と記号の配列に替わったところ。1段めに1〜0、2段めと3段めに記号、最下段の中央に abc のキーがある" width="688" height="220">
+    <figcaption><kbd>123</kbd> を押したところ。ラテン文字の束だけが替わり、かなと右端の束はそのまま使えます</figcaption>
+  </figure>
+  <p>最下段の <kbd>123</kbd> を押すと、ラテン文字の束が数字と記号の配列に替わります。並びは iPhone の数字配列 clavier と同じで、同じ位置の <kbd>abc</kbd> を押すとラテン文字に戻ります。</p>
+  <div class="tablewrap"><table class="spec">
+    <tr><th>段</th><th>ふつう</th><th>シフト中</th></tr>
+    <tr><td>1段め</td><td>1 2 3 4 5 6 7 8 9 0</td><td>¹ ² ³ ⁴ ⁵ ⁶ ⁷ ⁸ ⁹ ⁰</td></tr>
+    <tr><td>2段め</td><td># $ % &amp; * + = : ; ,</td><td>! ? ' " ~ _ ^ ` \ |</td></tr>
+    <tr><td>3段め</td><td>( ) [ ] { }</td><td>&lt; &gt; 『 』 「 」</td></tr>
+    <tr><td>最下段</td><td>' @ / <kbd>abc</kbd> . -</td><td>' ・ 〜 <kbd>abc</kbd> … ±</td></tr>
+  </table></div>
+  <ul>
+    <li>3段めの両端がシフトです。タップで次の1字だけ、長押しで固定。<kbd>123</kbd> と <kbd>abc</kbd> を行き来すると、シフトは切れます。</li>
+    <li>キーの長押しで出る候補(下付き数字、近い記号、引用符)は、iPhone の clavier と同じです。</li>
+    <li>ここで打つ数字や記号も、かなを打っている途中なら、かなを確定してから入ります。</li>
+  </ul>
+  <p class="note"><b>ラテン文字が 3×3 のとき:</b><kbd>123</kbd> のキーはありません。数字は隣の数字の列で打ちます。</p>
+
+  <!-- ================================================================ -->
+  <h2 id="ipad-panels">絵文字・顔文字・記号・単漢字の面</h2>
+  <figure class="hero-shot">
+    <img src="assets/ipad-emoji-panel.png" alt="iPad の縦画面の絵文字の面。国旗が12列で並び、下にカテゴリーのバーがある" width="688" height="220">
+    <figcaption>絵文字の面(国旗のカテゴリー)。iPad では1行に入る数が増えます</figcaption>
+  </figure>
+  <p>左端のキーを押すと、キーボード全体がその面に替わります。面の左下の <kbd>あい</kbd> を押すと、もとの配列に戻ります。面の使い方は iPhone と同じです(<a href="emoji.html">第6章</a>)。iPad では幅が広いぶん、1行に並ぶ数が増えます。</p>
+  <div class="tablewrap"><table class="spec">
+    <tr><th>面</th><th>縦画面</th><th>横画面</th></tr>
+    <tr><td>絵文字</td><td>12列</td><td>16列</td></tr>
+    <tr><td>顔文字</td><td colspan="2">1行に8個まで</td></tr>
+    <tr><td>記号</td><td colspan="2">16列</td></tr>
+    <tr><td>単漢字(部首)</td><td>10列</td><td>15列</td></tr>
+    <tr><td>単漢字(字)</td><td>12列</td><td>16列</td></tr>
+  </table></div>
+  <p class="note"><b>書式化数値の面について:</b>iPad の配列には、書式化数値の面を開くキーがまだありません。キーボードをフローティングにすると iPhone と同じ配列になり(下の節)、そこからは開けます。</p>
+
+  <!-- ================================================================ -->
+  <h2 id="ipad-phone-layout">iPhone と同じ配列になるとき</h2>
+  <p>キーボードの幅が狭いとき(700pt 未満)は、iPad でも iPhone と同じ配列で出ます。画面の中央に小さく浮かべる表示(フローティング)や、Slide Over で開いたアプリがこれに当たります。Split View で画面を2つに分けていても、キーボード自体は画面の幅いっぱいに出るので、iPad の配列のままです。</p>
+</main>
+<footer class="pager">
+  <a class="prev" href="layouts-landscape.html">← 第9章(続) 配列リファレンス(横画面)</a>
+  <a href="index.html">目次</a>
+  <a class="next" href="trouble.html">第10章 困ったとき →</a>
+</footer>
+</body>
+</html>

@@ -14,9 +14,11 @@
 
 écritu (えくりちゅ)は、『同じことを毎回選ばされない』ことを第一義に設計された日本語フリック入力キーボードです。『?』を打つたびに『?』『⁉』『¿』から選ぶ、句読点や括弧を打つたびに確定する、などの操作を無くしました。記号や数字やラテン文字に未確定の状態はなく、打った瞬間にいつも同じ形で入るので、選ぶ場面そのものがありません。
 
-## キーワード(100字以内・現在87字)
+## キーワード(100字以内・現在92字)
 
-エクリチュ,キーボード,フリック,日本語入力,かな,IM,連文節,変換,絵文字,顔文字,記号,辞書,フランス語,日付,句読点,漢字,文字入力,セキュア,ワイン用語,ぶどう品種
+エクリチュ,キーボード,フリック,日本語入力,かな,IM,連文節,変換,絵文字,顔文字,記号,辞書,フランス語,日付,句読点,漢字,文字入力,セキュア,ワイン用語,ぶどう品種,iPad
+
+(2026-12-04 下書き: 1.1.2 で iPad に対応するので iPad を足した。87 字 → 92 字。提出時に ASC へ反映する)
 
 (2026-12-02 ユーザ指定: キーボード・フリック・セキュア を足し、旧仮名・部首・単位・旧かな・括弧 を外した。1.1.1 の 88 字には キーボード が無く、キーボード の検索で上位 200 件に出なかった。次の版の提出で ASC に反映する)
 
@@ -42,6 +44,9 @@
 ■ 欧文もサジェスト
 フランス語・ドイツ語・イタリア語・英語の入力補完を搭載(オフライン辞書)。アクセント付き文字も長押しで。URIの欄などでは自動的にラテン文字入力モードで開きます。
 
+■ iPad では、かな・ラテン文字・数字を並べて
+iPad では、画面の広さを生かした専用の配列になります。かなのキーボードの隣にラテン文字と数字のキーが並び、モードを切り替えずにそのまま打てます。かなを打っている途中でラテン文字や数字のキーを押せば、かなを確定してから続けて入ります。
+
 ■ 細かな設定
 かな配列(5×2 / 3×3+わ)、フリック方向(hanabi / littlebear / écritu)、ラテン文字配列(AZERTY / QWERTY / 3×3)、テーマとアクセントカラー、フリックガイドの表示方法など、細部まで好みに合わせられます。
 
@@ -55,6 +60,18 @@
 ## 著作権
 
 © 2026 Kusakabe Youichi
+
+## What's New(1.1.2・下書き 2026-12-04)
+
+・iPad に対応しました。iPad では、かな・ラテン文字・数字を横に並べた専用の配列になり、モードを切り替えずに打てます。ラテン文字が QWERTY・AZERTY のときは、[123]のキーで数字と記号の配列に切り替えられます。
+・空白キーを長押しすると、キーボードがトラックパッドになり、カーソルを左右と上下に動かせます。
+・初めてアプリを開いたときに、3つの初期設定(戦略的・現代的・保守的)から選べるようになりました。あとからいつでも変えられます。
+・数字の clavier 配列で、シフトで上付きの数字、長押しで下付きの数字や近い記号を入力できるようになりました。記号キーは上へのフリックでもう1つの記号が入ります。
+・記号パネルに欧文の引用符を加え、地域ごとの引用符を設定で選べるようになりました。記号を長押しすると、その記号の名前が出ます。
+・和装の用語、旧国名と藩の名前、年忌と法要の語などを語彙に加えました。
+・変換の精度を多数改善しました。
+
+(下書きの注: 1.1.1(3746)から 4016 までの機能のコミットから拾った。提出前に、入れる項目と順番を決める。記号そのもの(上付きの 2 など)は 409 を避けて言葉で書いてある。ASC へ貼るときは pbcopy で)
 
 ## What's New(1.1.1)
 
@@ -81,10 +98,10 @@
 
 ## 審査ノート(Notes for Review 欄)
 
-App Group を用いて本体アプリとキーボード拡張の間で設定・学習語彙を共有するためにフルアクセスを使用します。フルアクセスは任意で、オフでもほとんどの入力・変換機能が動作します(学習と設定の反映だけが行なわれません)。ネットワーク通信を行なうコードは含まれておらず、入力内容が端末外へ送信されることはありません。連絡先名の変換候補機能は初期設定でオフで、ユーザーが設定でオンにしたときだけ許可を求め、本体アプリのみが連絡先を読み取り、氏名(姓・名・ミドルネーム)・ニックネーム・会社名と読みの対応表を iOS のファイル保護(Data Protection)を掛けて端末内に保存します(バックアップ対象外)。また、設定により iOS のユーザ辞書に登録された単語を変換候補に使うことができます。その単語と読みの対応表も同じく端末内に保存し、端末外へは送信しません。パスワード・ワンタイムコード・カード番号等のフィールドでは学習を行いません。アプリは iPhone 専用ですが、iPad の互換モードでもキーボードは一覧に出て使えます(フローティングからフル表示へ切り替えた直後に面が出ないときは、キーボードを閉じて開き直してください。iOS 側の挙動です)。キーボード拡張は約 80MB の変換辞書を同梱し、完全オフラインで動作します。
+App Group を用いて本体アプリとキーボード拡張の間で設定・学習語彙を共有するためにフルアクセスを使用します。フルアクセスは任意で、オフでもほとんどの入力・変換機能が動作します(学習と設定の反映だけが行なわれません)。ネットワーク通信を行なうコードは含まれておらず、入力内容が端末外へ送信されることはありません。連絡先名の変換候補機能は初期設定でオフで、ユーザーが設定でオンにしたときだけ許可を求め、本体アプリのみが連絡先を読み取り、氏名(姓・名・ミドルネーム)・ニックネーム・会社名と読みの対応表を iOS のファイル保護(Data Protection)を掛けて端末内に保存します(バックアップ対象外)。また、設定により iOS のユーザ辞書に登録された単語を変換候補に使うことができます。その単語と読みの対応表も同じく端末内に保存し、端末外へは送信しません。パスワード・ワンタイムコード・カード番号等のフィールドでは学習を行いません。アプリは iPhone と iPad の両対応です(1.1.2 から)。iPad では、かな・ラテン文字・数字のキーを横に並べた専用の配列で表示します。iPad のフローティング表示など、キーボードの幅が狭いときは iPhone と同じ配列になります。キーボード拡張は約 80MB の変換辞書を同梱し、完全オフラインで動作します。
 
 (英語で求められた場合)
-Full Access is used solely to share settings and the learned vocabulary between the container app and the keyboard extension via an App Group. Full Access is optional: most input and conversion features work without it (only learning persistence and settings sync are skipped). The app contains no networking code; nothing typed ever leaves the device. The app is iPhone-only; in iPad compatibility mode the keyboard still appears in the keyboard list and works (if the keyboard does not appear right after switching from floating to full-width, close and reopen it — this is iOS behavior). The optional contact-name feature is off by default, asks for permission only when the user turns it on in Settings, reads contacts only in the container app, and stores a mapping of contact names (given, family and middle names), nicknames and company names to their readings on device protected by iOS Data Protection and excluded from backups. Depending on a setting, the keyboard can also use the words registered in the iOS user dictionary as conversion candidates; that word-to-reading mapping is likewise stored only on the device and never sent off it. No learning occurs in password, one-time-code or credit-card fields. The keyboard extension bundles an ~80 MB conversion dictionary and works fully offline.
+Full Access is used solely to share settings and the learned vocabulary between the container app and the keyboard extension via an App Group. Full Access is optional: most input and conversion features work without it (only learning persistence and settings sync are skipped). The app contains no networking code; nothing typed ever leaves the device. The app runs on both iPhone and iPad (universal since 1.1.2). On iPad the keyboard uses a dedicated layout that shows the kana, Latin and number keys side by side; when the keyboard is narrow (for example the floating keyboard) it falls back to the iPhone layout. The optional contact-name feature is off by default, asks for permission only when the user turns it on in Settings, reads contacts only in the container app, and stores a mapping of contact names (given, family and middle names), nicknames and company names to their readings on device protected by iOS Data Protection and excluded from backups. Depending on a setting, the keyboard can also use the words registered in the iOS user dictionary as conversion candidates; that word-to-reading mapping is likewise stored only on the device and never sent off it. No learning occurs in password, one-time-code or credit-card fields. The keyboard extension bundles an ~80 MB conversion dictionary and works fully offline.
 
 ## 輸出コンプライアンス(暗号化)
 

@@ -183,6 +183,10 @@ enum PadSideBySideLayout {
         value == latinNumbersSwitchToken || value == latinLettersSwitchToken
     }
 
+    // QWERTY/AZERTY の束の字の大きさ(pt)。ラテン文字と、[123]で出す数字と記号(最下段も)を同じ大きさにそろえる
+    // (数字と記号は iPhone の clavier の 26 だったので、[123]を押すと字が大きくなった。ユーザ指定 4019)
+    static let typewriterBlockKeyFontSize: CGFloat = 24
+
     // QWERTY の 3 段めは 左シフト+7 字で、右シフトが無い(iPhone は右端が削除)。iPad は削除が右端の列にあるので、
     // AZERTY と同じく右シフトを足す。AZERTY(もとから左右にある)と 3×3 は変えない
     static func latinRowsAddingRightShift(

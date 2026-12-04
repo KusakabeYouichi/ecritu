@@ -440,7 +440,8 @@ extension KeyboardViewController {
         }
     }
 
-    // 調査用(3827): 変換時間を集め、まとまった数ごとに要約を共有設定へ足す(デバッグ版だけ呼ばれる)。main で呼ぶ
+    // 調査用(3827): 変換時間を集め、まとまった数ごとに要約を共有設定へ足す。main で呼ぶ。デバッグ版だけにコンパイルする(4016)
+    #if DEBUG
     func recordConversionTiming(_ sample: ConversionTimingSample) {
         guard let line = conversionTimingProbe.record(sample), let sharedDefaults else {
             return
@@ -454,6 +455,7 @@ extension KeyboardViewController {
         }
         sharedDefaults.set(stored, forKey: SharedDefaultsKeys.keyboardConversionTimingSummaries)
     }
+    #endif
 
     // 戻り値: 結果を画面に使ったか(次の打鍵に追い越されていたら false)
     @discardableResult

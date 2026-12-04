@@ -697,7 +697,15 @@ extension KanaKanjiConverter {
                     }
                     // 漢字 1 字+助詞で始まる句の登録語(気がある/気を配る)は、手前の常用語を跨ぐなら床を与えない(定義コメント参照。3765)。
                     // 登録語全体に掛けると 来た/ほうが/断線 のように床で守っている語まで崩れた(全網 15 件)
-                    let isCurated = isCurated && !(Self.isKanjiHeadParticlePhrase(surface) && crossesCommonWordFromLeft(maxUnigram: Self.multiClausePhraseCrossedCommonWordMaxUnigram))
+                    let isCurated = isCurated && !(Self.isKanjiHeadParticlePhrase(surface)
+                        && (surface.dropFirst().first == "の"
+                            // の で始まる句(巳の日)は基準を上げる代わりに、跨ぐ語の手前の部分が助詞のときは数えない
+                            // (それは+気のせい の は|き を 破棄 が跨ぐ扱いになり、それは木のせいだ になった。定数コメント参照。4016)
+                            ? crossedCommonWordStartsFromLeft(maxUnigram: Self.multiClauseNoPhraseCrossedCommonWordMaxUnigram).contains { crossStart in
+                                let left = Self.spanString(chars, crossStart..<start)
+                                return left != "の" && !Self.multiClauseCaseParticleSurfaces.contains(left)
+                            }
+                            : crossesCommonWordFromLeft(maxUnigram: Self.multiClausePhraseCrossedCommonWordMaxUnigram)))
                     if isCurated, Self.isKanjiHeadParticlePhrase(surface) {
                         let starts = crossedCommonWordStartsFromLeft(maxUnigram: Self.multiClausePhraseCrossedCommonWordFromPrevStartMaxUnigram)
                         if !starts.isEmpty {
@@ -1952,6 +1960,18 @@ extension KanaKanjiConverter {
                 //      名詞化(北)に負ける。来〜 を明示ノードで供給(北 とは競合させ LM に委ねる)。
                 if let kuruSurface = Self.multiClauseKuruFormSurfaces[segmentReading] {
                     add(kuruSurface, isDictWord: true, isCurated: false, isInflectionDerived: true)
+                }
+
+                // (b4d) 入力の終わりの 格助詞+上一段の裸の連用形(目を閉じ/光を浴び/彼を信じ/要求に応じ。4017、ユーザ報告: とじ に 閉じ が出ない)。
+                //      〜を閉じて/〜を信じる を打っている途中の形。語幹の読みに名詞(綴じ/阿鼻/神事/王子)があると一段の連用形を
+                //      供給しない決まり(vowelStemContinuativeNounBaseReadings)のため、目を綴じ/光を阿毘/彼を神事 だった。
+                //      入力の終わりで、直前が格助詞のときだけ、最もよく使う動詞の語幹を活用派生として足す(文の途中は今までどおり)
+                if end == n, start > 0, len >= 2, len <= 4,
+                    let tail = segmentReading.last, Self.upperIchidanStemTailCharacters.contains(tail),
+                    !Self.upperIchidanBareContinuativeMultiClauseExcludedReadings.contains(segmentReading),
+                    Self.multiClauseCaseParticleSurfaces.contains(String(chars[start - 1])),
+                    let stem = upperIchidanBareContinuatives(for: segmentReading).first {
+                    add(stem, isDictWord: true, isCurated: false, isInflectionDerived: true)
                 }
 
                 // (b5) 連用形+に(目的: 食べに来る/飲みに行く)ノード。動詞の連用形は活用
@@ -5431,6 +5451,14 @@ extension KanaKanjiConverter {
                         if node.surface == "言い分", prevNode.surfaceID == SID.な, prevNode.isKanaIdentity,
                             node.end == n || Self.multiClauseNaIibunFollowerCharacters.contains(chars[node.end]) {
                             cost -= Self.multiClauseNaIibunBonus
+                        }
+                        // て/で 形の直後の かな なきゃ/なくちゃ(絡んでなきゃ/知っとかなきゃ の 〜ていなきゃ の縮約)。かなの なきゃ は値段が高く(10004)、
+                        // からんでなきゃ が 刈らん+出なきゃ だった(4018、ユーザ報告)。活用派生の て/で 形の直後と、名詞の後ろの
+                        // 断定の で(学生でなきゃ/それでなきゃ。学生+出なきゃ だった。調べる途中で見つけた崩れ)の直後だけ下げる
+                        if node.isKanaIdentity, Self.multiClauseTeFormNakyaReadings.contains(node.reading),
+                            (prevNode.isInflectionDerived && (prevNode.surface.last.map({ $0 == "て" || $0 == "で" }) ?? false))
+                                || (prevNode.isKanaIdentity && prevNode.surface == "で" && prevNode.start > 0) {
+                            cost = min(cost, Self.multiClauseTeFormNakyaCost)
                         }
                         // 入力の終わりの にし(低め+にし)は 〜にして を打っている途中。西 に負けないよう下げる(定数コメント参照。4013)
                         // 直前は 〜め(低め/多め)か、形容動詞の語幹(きれい/静か/元気。prev→な の実績で見る)に限る。語なら何でも、にすると

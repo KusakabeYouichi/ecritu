@@ -360,7 +360,7 @@ extension KeyboardRootView {
             FlickKeyView(
                 kana: kana,
                 onCommit: commitPadLatinBlockNumberText,
-                mainLabelFontSize: clavierMainKeyFontSize(for: kana.center),
+                mainLabelFontSize: PadSideBySideLayout.typewriterBlockKeyFontSize,
                 mainLabelFontWeight: .semibold,
                 flickGuideDisplayModeOverride: .off,
                 showsDirectionalHints: false,
@@ -382,7 +382,7 @@ extension KeyboardRootView {
             FlickKeyView(
                 kana: padDisplayedLatinKana(kana),
                 onCommit: commitPadLatinText,
-                mainLabelFontSize: usesTypewriterLatinLayout ? 24 : 28,
+                mainLabelFontSize: usesTypewriterLatinLayout ? PadSideBySideLayout.typewriterBlockKeyFontSize : 28,
                 mainLabelFontWeight: usesTypewriterLatinLayout ? .semibold : .bold,
                 flickGuideDisplayModeOverride: padLatinGuideDisplayMode,
                 showsDirectionalHints: padLatinGuideDisplayMode == .fourDirections,

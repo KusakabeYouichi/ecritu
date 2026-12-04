@@ -834,7 +834,8 @@ extension ContentView {
 
     // 提出用の版が消す、診断の記録のキー(4012)。デバッグ版・TestFlight の版が共有設定に書いたもので、提出用の版は書かないし読まない。
     // 直近の変換の記録(keyboardConversionLastTrace)は最後に打った読みと候補を含むので、デバッグ版を入れたことのある端末に
-    // 残さない。キーボードが提出用の版でも使う印(オーナー権・フェイルセーフ・版の印・セッションの印)は入れない
+    // 残さない。キーボードが提出用の版でも使う印(オーナー権・フェイルセーフ・版の印)は入れない。
+    // セッションの印(動作中・ID・終了時刻)は 4016 から提出用の版が書かなくなったので、残りを消す
     static let leftoverDiagnosticsKeys: [String] = [
         SettingsKeys.keyboardConversionLastTrace,
         "keyboardConversionTimingSummaries",
@@ -842,6 +843,9 @@ extension ContentView {
         SettingsKeys.keyboardDiagnosticsCriticalLogLines,
         SettingsKeys.keyboardDiagnosticsFlightRecorderEvents,
         SettingsKeys.keyboardDiagnosticsLastEvent,
+        SettingsKeys.keyboardDiagnosticsSessionActive,
+        SettingsKeys.keyboardDiagnosticsLastSessionID,
+        SettingsKeys.keyboardDiagnosticsLastHeartbeat,
         SettingsKeys.keyboardDiagnosticsRegistrationHistory,
         SettingsKeys.keyboardDiagnosticsLaunchCount,
         SettingsKeys.keyboardDiagnosticsAttachFailureCount,

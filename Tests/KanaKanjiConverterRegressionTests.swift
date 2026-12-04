@@ -35568,4 +35568,139 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(ibun.prefix(4)), ["異聞", "遺文", "異文", "イブン"], "\(ibun)")
     }
 
+    // 4016(Mac 版で見つかった崩れ): やすみのひ が やす巳の日。登録語 巳の日(床つき)が 休み を 1 字跨いで、休み+の+日 より安かった。
+    // 休み の言語モデルの値段(6601)が床を外す基準(5000)より高く、今までの床外しに掛からなかった。の で始まる句の登録語は基準を 7000 に。
+    // 跨ぐ語の手前が助詞のとき(それは+気のせい)は数えない。単文節の やすみ も 休み が先頭(八角 が先頭だった)
+    func testYasumiNoHiDoesNotSplitIntoSnakeDay4016() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("やすみのひ", "休みの日"), ("やすみのひに", "休みの日に"), ("やすみのひは", "休みの日は"), ("つぎのやすみのひ", "次の休みの日"),
+            ("みのひ", "巳の日"), ("とらのひ", "寅の日"), ("つちのとみのひ", "己巳の日"), ("きょうはみのひ", "今日は巳の日"),
+            ("きのせい", "気のせい"), ("それはきのせいだ", "それは気のせいだ"), ("おきたきがする", "起きた気がする"),
+            ("あさのみ", "麻の実"), ("かきのたね", "柿の種"), ("やすみます", "休みます"), ("なつやすみ", "夏休み"), ("やすみじかん", "休み時間"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+        let single = converter.candidates(for: "やすみ", limit: 6, systemCandidateMode: .surface)
+        XCTAssertEqual(single.first, "休み", "\(single)")
+    }
+
+    // 4016(ユーザ報告): いかもやってください が 衣かもやってください(衣+かも+やってください)。以下+も を先に。イカも食べる は変えない
+    func testIkaMoPrefersIkaBelow4016() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("いかもやってください", "以下もやってください"), ("いかもやる", "以下もやる"), ("いかもやってみて", "以下もやってみて"),
+            ("いかもおなじ", "以下も同じ"), ("いかもどうよう", "以下も同様"), ("いかも", "以下も"),
+            ("いかもたべる", "イカも食べる"), ("いかをたべる", "イカを食べる"), ("いかのとおり", "以下の通り"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+        let list = leadingCandidates3879("いかもやってください")
+        XCTAssertEqual(Array(list.prefix(2)), ["以下もやってください", "イカもやってください"], "\(list.prefix(6))")
+    }
+
+    // 4017(ユーザ報告): とじ に 閉じ が出なかった。語幹の読みに名詞(綴じ/阿鼻/神事/王子)がある上一段は、裸の連用形を供給しない決まりだった。
+    // 単文節は最もよく使う動詞の連用形を 2 番めに、連文節は入力の終わりの 格助詞+連用形 だけに足す。連用形がもう出ている読み(落ち/感じ)は変えない
+    func testUpperIchidanBareContinuative4017() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("とじ", ["綴じ", "閉じ"]), ("あび", ["阿鼻", "浴び"]), ("しんじ", ["神事", "信じ"]), ("おうじ", ["王子", "応じ"]), ("はじ", ["土師", "恥じ"]),
+            ("おち", ["落ち"]), ("かんじ", ["感じ"]), ("おき", ["起き"]), ("のび", ["伸び"]),
+        ] {
+            let list = converter.candidates(for: reading, limit: 12, systemCandidateMode: .surface)
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading): \(list.prefix(6))")
+        }
+        XCTAssertEqual(converter.candidates(for: "すぎ", limit: 12, systemCandidateMode: .surface).filter { $0.hasSuffix("過ぎ") }, ["過ぎ"])
+        for (reading, expected) in [
+            ("めをとじ", "目を閉じ"), ("ほんをとじ", "本を閉じ"), ("ひかりをあび", "光を浴び"), ("かれをしんじ", "彼を信じ"),
+            ("ようきゅうにおうじ", "要求に応じ"), ("めをとじて", "目を閉じて"), ("いえにおり", "家におり"), ("めにみえ", "目に見え"),
+            ("はしをわたる", "橋を渡る"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
+    // 4017(ユーザ報告): 活用の種類の用語。かみいちだんかつよう が 上市段活用、かみいちだんかつようどうし が 上市段活用同士 だった
+    func testConjugationClassTerms4017() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("かみいちだん", "上一段"), ("かみいちだんかつよう", "上一段活用"), ("かみいちだんかつようどうし", "上一段活用動詞"),
+            ("かみにだん", "上二段"), ("かみにだんかつよう", "上二段活用"), ("しもいちだん", "下一段"), ("しもいちだんかつよう", "下一段活用"),
+            ("しもいちだんかつようどうし", "下一段活用動詞"), ("しもにだん", "下二段"), ("しもにだんかつよう", "下二段活用"),
+            ("よだんかつよう", "四段活用"), ("ごだん", "五段"), ("ごだんかつよう", "五段活用"), ("ごだんかつようどうし", "五段活用動詞"),
+            ("かぎょうへんかく", "カ行変格"), ("かぎょうへんかくかつよう", "カ行変格活用"), ("さぎょうへんかく", "サ行変格"),
+            ("さぎょうへんかくかつよう", "サ行変格活用"), ("らぎょうへんかく", "ラ行変格"), ("かつようどうし", "活用動詞"),
+            ("よだん", "余談"), ("かへん", "可変"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
+    // 4017(ユーザ報告): 2+ばんめ に 把んめ(把+んめ)が先頭に出た。2+ばんめに/ばんめは は X.12 が『め が先』でも 番目に、番めに の順だった
+    func testDigitBanmeOrdinalKanaFirst4017() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let merged = digitContextLeadingCandidates4011(reading)
+            let me = converter.applyMeSuffixPreferences(reading: reading, to: merged)
+            return KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                me, reading: reading, precedingCharacter: "2",
+                ordinalMeKanaFirst: true,
+                tailConversion: { self.converter.counterTailConversion($0) },
+                isCommonWord: { self.converter.isCommonWordForCounterBlock($0) }
+            )
+        }
+        let banme = presented("ばんめ")
+        XCTAssertFalse(banme.contains("把んめ"), "\(banme.prefix(6))")
+        // ばんめ 単独の め/目 の順は単文節の X.12 の段が決める(テストの converter は既定の設定)。ここでは 2 つとも出ることだけ
+        XCTAssertTrue(banme.prefix(2).contains("番め") && banme.prefix(2).contains("番目"), "\(banme.prefix(6))")
+        for (reading, expected) in [("ばんめに", ["番めに", "番目に"]), ("ばんめは", ["番めは", "番目は"])] {
+            let list = presented(reading)
+            XCTAssertEqual(Array(list.prefix(2)), expected, "\(reading): \(list.prefix(6))")
+        }
+        let kaime = presented("かいめに")
+        XCTAssertEqual(kaime.first, "回めに", "\(kaime.prefix(6))")
+    }
+
+    // 4018(ユーザ報告): からんでなきゃ が 刈らん出なきゃ(かなの なきゃ が高く、刈らん+出なきゃ が安かった)。調べる途中で見つけた
+    // 学生でなきゃ/それでなきゃ(学生出なきゃ)も。まぐろ/じゃこ は かな、漢字、カタカナ の順(文の中も かな を先に)
+    func testTeFormNakyaAndMaguroJako4018() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("からんでなきゃ", "絡んでなきゃ"), ("からんでなくちゃ", "絡んでなくちゃ"), ("みてなきゃ", "見てなきゃ"), ("からんでない", "絡んでない"),
+            ("がくせいでなきゃ", "学生でなきゃ"), ("それでなきゃ", "それでなきゃ"), ("でなきゃ", "でなきゃ"),
+            ("まぐろがすき", "まぐろが好き"), ("じゃこをたべる", "じゃこを食べる"), ("ちりめんじゃこ", "ちりめんじゃこ"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+        XCTAssertEqual(Array(converter.candidates(for: "まぐろ", limit: 6, systemCandidateMode: .surface).prefix(3)), ["まぐろ", "鮪", "マグロ"])
+        XCTAssertEqual(Array(converter.candidates(for: "じゃこ", limit: 6, systemCandidateMode: .surface).prefix(3)), ["じゃこ", "雑魚", "ジャコ"])
+    }
+
+    // 4018(ユーザ報告): しっとかなきゃ が 嫉妬かなきゃ(〜とく の縮約の なきゃ/なくちゃ/なければ の形が無かった)。
+    // まぐろのさしみ は まぐろの刺し身(マグロ→の が強かった)、まぐろのあかみ は 赤身(赤み だった)
+    func testTokuContractionNakyaAndMaguroNo4018() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("しっとかなきゃ", "知っとかなきゃ"), ("しっとかなくちゃ", "知っとかなくちゃ"), ("しっておかなきゃ", "知っておかなきゃ"),
+            ("みとかなきゃ", "見とかなきゃ"), ("きめとかなきゃ", "決めとかなきゃ"), ("かくにんしとかなきゃ", "確認しとかなきゃ"),
+            ("しっとかない", "知っとかない"),
+            ("まぐろのさしみ", "まぐろの刺し身"), ("まぐろのあかみ", "まぐろの赤身"), ("じゃこのつくだに", "じゃこの佃煮"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
 }

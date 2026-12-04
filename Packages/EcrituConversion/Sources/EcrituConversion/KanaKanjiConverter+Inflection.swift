@@ -668,6 +668,40 @@ extension KanaKanjiConverter {
         store.systemInflectionMetadata(for: reading)
     }
 
+    // 上一段の裸の連用形(4017、ユーザ報告: とじ に 閉じ が出ない)。一段の連用形(語幹)は、語幹の読みに辞書語があると
+    // 供給しない(溜め/占め/始め などが既存の並びを崩した。vowelStemContinuativeNounBaseReadings のコメント)。そのため
+    // 語幹の読みに名詞がある上一段(とじ=綴じ・徒事、あび=阿鼻、しんじ=神事、おうじ=王子、はじ=恥)では 閉じ/浴び/信じ/応じ/恥じ が
+    // 1 つも出なかった。落ち/起き/伸び/借り は辞書に名詞の形があるので出ていた。
+    // 上一段(語幹の末尾が い段)だけ、辞書が一段と申告する動詞のうち最もよく使う 1 語(語のコストが最も低い)の語幹を、単文節の
+    // 最終段で 2 番めに足す。その連用形がもう出ているとき(落ち/起き/感じ/過ぎ)は足さない
+    // (全部の動詞を足すと 堕ち/墜ち/経過ぎ/藉り のような稀な形が上に並んだ)。点数の段・連文節には入れない
+    // (派生の定額が辞書語より安くなり、文の割れ方を変えるため)。下一段(え段)は今までどおり
+    static let upperIchidanStemTailCharacters: Set<Character> = ["い", "き", "し", "ち", "に", "ひ", "み", "り", "ぎ", "じ", "び", "ぴ"]
+    static let upperIchidanBareContinuativeInsertionIndex = 1
+    // 連文節で足さない読み。おり は 居る の連用形のかな(家におり/〜しており)で、下り にすると 家に下り になった
+    static let upperIchidanBareContinuativeMultiClauseExcludedReadings: Set<String> = ["おり"]
+    func upperIchidanBareContinuatives(for reading: String) -> [String] {
+        guard reading.count >= 2, let tail = reading.last, Self.upperIchidanStemTailCharacters.contains(tail) else {
+            return []
+        }
+        let baseReading = reading + "る"
+        let classMap = inflectionMetadata(for: baseReading).classMap
+        guard !classMap.isEmpty else {
+            return []
+        }
+        let wordCosts = store.wordCosts(for: baseReading)
+        return systemCandidates(for: baseReading, mode: .surface).compactMap { verb -> (stem: String, cost: Int)? in
+            guard classMap[verb] == InflectionClass.vowelStem, verb.hasSuffix("る"), verb.count >= 2,
+                let head = verb.unicodeScalars.first, (0x4E00...0x9FFF).contains(head.value),
+                let cost = wordCosts[verb], cost < CandidateScore.harvestTierWordCostFloor else {
+                return nil
+            }
+            return (String(verb.dropLast()), cost)
+        }
+        .sorted { $0.cost < $1.cost }
+        .map(\.stem)
+    }
+
     func adjectiveGaruMetadata(
         for reading: String
     ) -> (allowedCandidates: Set<String>, hasMetadata: Bool) {

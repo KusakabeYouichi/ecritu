@@ -1405,6 +1405,18 @@ extension KeyboardLayoutMetricsTests {
         XCTAssertEqual(portrait, [48, 180, 481, 72])
     }
 
+    // 4019(ユーザ指定): QWERTY/AZERTY の束は、ラテン文字も[123]の数字と記号(最下段も)も 24pt にそろえる。
+    // 数字と記号は iPhone の clavier の大きさ(26)を使っていて、[123]を押すと字が大きくなった
+    func testPadTypewriterBlockUsesOneFontSize() throws {
+        XCTAssertEqual(PadSideBySideLayout.typewriterBlockKeyFontSize, 24)
+        let source = try String(
+            contentsOfFile: "\(ecrituRepositoryRoot)/KeyboardExtension/KeyboardRootView+PadSideBySideLayout.swift", encoding: .utf8
+        )
+        XCTAssertFalse(source.contains("clavierMainKeyFontSize"), "[123]の配列で iPhone の clavier の大きさを使わない")
+        XCTAssertEqual(source.components(separatedBy: "PadSideBySideLayout.typewriterBlockKeyFontSize").count - 1, 2,
+                       "ラテン文字と数字と記号の 2 か所で同じ大きさを使う")
+    }
+
     // 4015(ユーザ指定): 左端のアイコン。熙 は横画面でひと回り、縦画面でふた回り小さく。^_^ は縦横とも少しだけ小さく。
     // 絵文字・記号は 1.5 倍のまま
     func testPadSideBySidePanelSwitchIconScales() {

@@ -568,7 +568,8 @@ extension MemoryForensics {
     }
 }
 
-// mach_vm_region_recurse も同様に直接束ねる(自タスクへの照会は entitlement 不要)。
+// mach_vm_region_recurse も同様に直接束ねる(自タスクへの照会は entitlement 不要)。呼ぶのはデバッグ版の計測だけ(4016)
+#if DEBUG
 @_silgen_name("mach_vm_region_recurse")
 private func ecritu_mach_vm_region_recurse(
     _ targetTask: mach_port_name_t,
@@ -578,3 +579,4 @@ private func ecritu_mach_vm_region_recurse(
     _ info: UnsafeMutablePointer<Int32>,
     _ infoCount: UnsafeMutablePointer<mach_msg_type_number_t>
 ) -> kern_return_t
+#endif

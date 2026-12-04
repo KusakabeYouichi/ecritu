@@ -311,8 +311,10 @@ final class KeyboardViewController: UIInputViewController {
     var pendingRefreshKeyboardStateRequests = 0
     var isRefreshKeyboardStateAsyncScheduled = false
     let candidateGenerationSequencer = CandidateGenerationSequencer()
-    // 調査用(3827): 変換時間の集計。main からだけ触る
+    // 調査用(3827): 変換時間の集計。main からだけ触る。デバッグ版だけ(4016)
+    #if DEBUG
     var conversionTimingProbe = ConversionTimingProbe()
+    #endif
     let candidateBarModel = KeyboardCandidateBarModel()
     var settledCandidatePresentation: CandidatePresentation?
     var settledCandidatePresentationKey: CandidatePresentationCacheKey?
@@ -704,6 +706,8 @@ final class KeyboardViewController: UIInputViewController {
         // KeyboardMemoryForensics.swift を削除(grep MEMFORENSICS)
         // 出力先は「そのとき生きている個体」を書き込み時に選ぶ(2721)。以前は viewDidLoad の個体を
         // weak で捕まえていたため、その個体の deinit 直後に発火する測定(個体deinit の窓)が黙って落ちた
+        // 台帳の出力先を設定するのはデバッグ版だけ(呼ぶ側が #if DEBUG の中にしか無い。提出用の版に書き込みのコードを残さない。4016)
+        #if DEBUG
         MemoryForensics.driftExtraContext = { KeyboardViewController.liveControllerIdleSummary() }
         MemoryForensics.logSink = { line in
             DispatchQueue.main.async {
@@ -724,6 +728,7 @@ final class KeyboardViewController: UIInputViewController {
                 defaults.set(Array(stored.suffix(40)), forKey: SharedDefaultsKeys.footprintPeakLines)
             }
         }
+        #endif
         MemoryForensics.noteOperation("起動")
         updateKeyboardDiagnosticsHeartbeat(event: "viewDidLoad", appendLog: true)
         recordKeyboardDiagnosticsAppGroupHealth()
