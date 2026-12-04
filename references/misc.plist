@@ -554,6 +554,36 @@
 	<dict><key>phrase</key><string>七転び八起き</string><key>shortcut</key><string>ななころびやおき</string></dict>	<!-- 七転び八起き: 辞書に句として無く、八起き(やおき)という語も無いので 七頃+ビヤ+沖 だった(ユーザ報告 3952) -->
 	<dict><key>phrase</key><string>キンキン</string><key>shortcut</key><string>きんきん</string></dict>	<!-- キンキン(よく冷えたさま・高い声): 辞書に無く きんきんに が 近々に だった(ユーザ指定 4009)。seed でも先頭に置く -->
 	<dict><key>phrase</key><string>一か八か</string><key>shortcut</key><string>いちかばちか</string></dict>	<!-- 一か八か: 辞書に句として無く 一+カバ+地下 だった(位置 の調整中に見つけた。4009) -->
+	<!-- 動詞の活用の種類(4017、ユーザ報告: かみいちだんかつよう が 上市段活用、かみいちだんかつようどうし が 上市段活用同士)。部品(上二段/下一段/カ行変格 ほか)と 〜活用、〜活用動詞、活用動詞 を登録(〜活用+どうし は 同士 が先だった)。四段 は よだん=余談 を押しのけるので 四段活用 だけ -->
+	<dict><key>phrase</key><string>上一段活用</string><key>shortcut</key><string>かみいちだんかつよう</string></dict>
+	<dict><key>phrase</key><string>上二段</string><key>shortcut</key><string>かみにだん</string></dict>
+	<dict><key>phrase</key><string>上二段活用</string><key>shortcut</key><string>かみにだんかつよう</string></dict>
+	<dict><key>phrase</key><string>下一段</string><key>shortcut</key><string>しもいちだん</string></dict>
+	<dict><key>phrase</key><string>下一段活用</string><key>shortcut</key><string>しもいちだんかつよう</string></dict>
+	<dict><key>phrase</key><string>下二段</string><key>shortcut</key><string>しもにだん</string></dict>
+	<dict><key>phrase</key><string>下二段活用</string><key>shortcut</key><string>しもにだんかつよう</string></dict>
+	<dict><key>phrase</key><string>四段活用</string><key>shortcut</key><string>よだんかつよう</string></dict>
+	<dict><key>phrase</key><string>五段</string><key>shortcut</key><string>ごだん</string></dict>
+	<dict><key>phrase</key><string>五段活用</string><key>shortcut</key><string>ごだんかつよう</string></dict>
+	<dict><key>phrase</key><string>カ行変格</string><key>shortcut</key><string>かぎょうへんかく</string></dict>
+	<dict><key>phrase</key><string>カ行変格活用</string><key>shortcut</key><string>かぎょうへんかくかつよう</string></dict>
+	<dict><key>phrase</key><string>サ行変格</string><key>shortcut</key><string>さぎょうへんかく</string></dict>
+	<dict><key>phrase</key><string>サ行変格活用</string><key>shortcut</key><string>さぎょうへんかくかつよう</string></dict>
+	<dict><key>phrase</key><string>ナ行変格</string><key>shortcut</key><string>なぎょうへんかく</string></dict>
+	<dict><key>phrase</key><string>ナ行変格活用</string><key>shortcut</key><string>なぎょうへんかくかつよう</string></dict>
+	<dict><key>phrase</key><string>ラ行変格</string><key>shortcut</key><string>らぎょうへんかく</string></dict>
+	<dict><key>phrase</key><string>ラ行変格活用</string><key>shortcut</key><string>らぎょうへんかくかつよう</string></dict>
+	<dict><key>phrase</key><string>上一段活用動詞</string><key>shortcut</key><string>かみいちだんかつようどうし</string></dict>
+	<dict><key>phrase</key><string>上二段活用動詞</string><key>shortcut</key><string>かみにだんかつようどうし</string></dict>
+	<dict><key>phrase</key><string>下一段活用動詞</string><key>shortcut</key><string>しもいちだんかつようどうし</string></dict>
+	<dict><key>phrase</key><string>下二段活用動詞</string><key>shortcut</key><string>しもにだんかつようどうし</string></dict>
+	<dict><key>phrase</key><string>四段活用動詞</string><key>shortcut</key><string>よだんかつようどうし</string></dict>
+	<dict><key>phrase</key><string>五段活用動詞</string><key>shortcut</key><string>ごだんかつようどうし</string></dict>
+	<dict><key>phrase</key><string>カ行変格活用動詞</string><key>shortcut</key><string>かぎょうへんかくかつようどうし</string></dict>
+	<dict><key>phrase</key><string>サ行変格活用動詞</string><key>shortcut</key><string>さぎょうへんかくかつようどうし</string></dict>
+	<dict><key>phrase</key><string>ナ行変格活用動詞</string><key>shortcut</key><string>なぎょうへんかくかつようどうし</string></dict>
+	<dict><key>phrase</key><string>ラ行変格活用動詞</string><key>shortcut</key><string>らぎょうへんかくかつようどうし</string></dict>
+	<dict><key>phrase</key><string>活用動詞</string><key>shortcut</key><string>かつようどうし</string></dict>
 	<dict><key>phrase</key><string>絵文字</string><key>shortcut</key><string>えもじ</string></dict>	<!-- 絵文字: 言語モデルの値段が高く(9839)、連文節で他の割れ方に負けやすい(4011)。顔文字 と組で登録 -->
 	<dict><key>phrase</key><string>顔文字</string><key>shortcut</key><string>かおもじ</string></dict>	<!-- 顔文字: 値段が高く(9390)、えもじとかおもじ が 絵文字+とか+お文字 だった(ユーザ報告 4011) -->
 	<dict><key>phrase</key><string>一日一善</string><key>shortcut</key><string>いちにちいちぜん</string></dict>	<!-- 一日一善: 辞書に句として無く 1日+一千 だった(4009) -->
