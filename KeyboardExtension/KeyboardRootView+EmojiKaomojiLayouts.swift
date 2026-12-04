@@ -4,12 +4,25 @@ import CoreFoundation
 import Darwin
 
 extension KeyboardRootView {
+    // 一覧の列数。iPad 用の配列を使うときは詰めて並べる(PadSideBySideLayout.panelColumnCount。4010)。iPhone は従来の数
+    func panelGridColumnCount(_ grid: PadSideBySideLayout.PanelGrid, phone: Int) -> Int {
+        usesPadSideBySideLayout
+            ? PadSideBySideLayout.panelColumnCount(grid, isLandscape: padSideBySideIsLandscape)
+            : phone
+    }
+
     var emojiGridColumns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: emojiGridSpacing), count: 9)
+        Array(
+            repeating: GridItem(.flexible(), spacing: emojiGridSpacing),
+            count: panelGridColumnCount(.emoji, phone: 9)
+        )
     }
 
     var symbolGridColumns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: emojiGridSpacing), count: 8)
+        Array(
+            repeating: GridItem(.flexible(), spacing: emojiGridSpacing),
+            count: panelGridColumnCount(.symbols, phone: 8)
+        )
     }
 
     var kaomojiSearchReadingColumns: [GridItem] {

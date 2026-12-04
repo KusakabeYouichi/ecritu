@@ -533,6 +533,9 @@ enum FlickKanaLayout {
         case right
     }
 
+    // 右シフトのキー。iPad 用の配列が QWERTY の 3 段めに足す(4013)。iPhone の行(latinRows)は変えない
+    static let latinRightShiftKey = shiftKey(position: .right)
+
     private static func shiftKey(position: ShiftPosition) -> FlickKanaSet {
         let label: String = {
             switch position {

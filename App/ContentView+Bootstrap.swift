@@ -811,19 +811,61 @@ extension ContentView {
         }
     }
 
-    // TestFlight から入れた版か(3968)。TestFlight の版はレシートが sandboxReceipt。デバッグ版は記録を確かめるため true
+    // 削除キーの記録(3968)を使える版か。デバッグ版は記録を確かめるため true。出荷前診断を入れた版(TestFlight 配布用。
+    // ECRITU_PRERELEASE_DIAGNOSTICS=1)は、TestFlight から入れたとき(レシートが sandboxReceipt)だけ true。
+    // 提出用の版(=0)は常に false: レシートの名前は App Store の審査の環境でも sandboxReceipt になるので、レシートだけで
+    // 判定すると審査員の画面に[削除キーの記録(テスト版)]が出て、キーボードも記録する(4012、提出前の検査)
     static let isTestFlightInstall: Bool = {
         #if DEBUG
         return true
-        #else
+        #elseif ECRITU_PRERELEASE_DIAGNOSTICS
         return Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+        #else
+        return false
         #endif
     }()
 
     // 削除キーの判断の記録(DeleteKeyTrace 3968)をキーボードに許すかを、開くたびに共有設定へ書く。App Store 版へ
-    // 入れ替えた後に開けば false に戻る
+    // 入れ替えた後に開けば false に戻る(提出用の版のキーボードは、この印に関わらず記録しない。4012)
     static func publishDeleteKeyTraceEnabled() {
         sharedDefaults?.set(isTestFlightInstall, forKey: SettingsKeys.deleteKeyTraceEnabled)
+        removeLeftoverDiagnosticsIfSubmissionBuild()
+    }
+
+    // 提出用の版が消す、診断の記録のキー(4012)。デバッグ版・TestFlight の版が共有設定に書いたもので、提出用の版は書かないし読まない。
+    // 直近の変換の記録(keyboardConversionLastTrace)は最後に打った読みと候補を含むので、デバッグ版を入れたことのある端末に
+    // 残さない。キーボードが提出用の版でも使う印(オーナー権・フェイルセーフ・版の印・セッションの印)は入れない
+    static let leftoverDiagnosticsKeys: [String] = [
+        SettingsKeys.keyboardConversionLastTrace,
+        "keyboardConversionTimingSummaries",
+        SettingsKeys.keyboardDiagnosticsLogLines,
+        SettingsKeys.keyboardDiagnosticsCriticalLogLines,
+        SettingsKeys.keyboardDiagnosticsFlightRecorderEvents,
+        SettingsKeys.keyboardDiagnosticsLastEvent,
+        SettingsKeys.keyboardDiagnosticsRegistrationHistory,
+        SettingsKeys.keyboardDiagnosticsLaunchCount,
+        SettingsKeys.keyboardDiagnosticsAttachFailureCount,
+        SettingsKeys.keyboardDiagnosticsAttachLateRecoveryCount,
+        SettingsKeys.keyboardDiagnosticsSpareControllerCount,
+        "keyboardLaunchTimingHistory",
+        "keyboardLaunchSlowTimingHistory",
+        SettingsKeys.containerBootstrapTimingHistory,
+        SettingsKeys.containerBootstrapSlowTimingHistory,
+        SettingsKeys.deleteKeyTraceLines,
+        SettingsKeys.footprintPeakLines,
+    ]
+
+    // 提出用の版(デバッグ版でも、出荷前診断を入れた版でもない)だけ: 残っている診断の記録を消す。アプリを開くたびに呼ぶが、
+    // 残っているキーだけを消すので 2 回め以降は何も書かない
+    static func removeLeftoverDiagnosticsIfSubmissionBuild() {
+        #if !DEBUG && !ECRITU_PRERELEASE_DIAGNOSTICS
+        guard let defaults = sharedDefaults else {
+            return
+        }
+        for key in leftoverDiagnosticsKeys where defaults.object(forKey: key) != nil {
+            defaults.removeObject(forKey: key)
+        }
+        #endif
     }
 
     func handleContainerAppAppear() {

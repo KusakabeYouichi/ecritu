@@ -146,6 +146,108 @@ final class InitialPresetChooserConsistencyTests: XCTestCase {
         XCTAssertEqual(occurrences(of: ".", in: order), caseNames.count)
     }
 
+    // 4011(ユーザ指定): カードは 戦略的・現代的・保守的 の順(アイコンのメニューと同じ)。最初に選ばれているのは現代的。
+    // 戦略的(かなが 5×2)をうっかり選ばないよう、カードより上の文と戦略的のカードの文で、残りの 2 つへ誘導する
+    func testChooserOrderIsStrategicFirstAndSteersToTheOtherTwo() throws {
+        let chooser = try source("App/InitialPresetChooserView.swift")
+        let order = try slice(chooser, from: "static let presetOrder: [SettingsBasePreset] = [", to: "]")
+        XCTAssertTrue(order.hasSuffix("[.strategic, .contemporary, .conservative"), order)
+        XCTAssertTrue(chooser.contains("@State private var selection: SettingsBasePreset = .contemporary"))
+
+        let note = try slice(chooser, from: "static let steeringNote = \"", to: "\"\n")
+        let recommendation = try XCTUnwrap(note.range(of: "[現代的初期設定]か[保守的初期設定]を選んでください"))
+        let caution = try XCTUnwrap(note.range(of: "[戦略的初期設定]はかなの並びが違い(5×2)"))
+        XCTAssertTrue(recommendation.upperBound < caution.lowerBound, "勧める 2 つを先に書く")
+        // 誘導の文は見出しの中(カードの ForEach より上)に出す
+        let header = try slice(chooser, from: "private var header: some View {", to: "\n    }\n")
+        XCTAssertTrue(header.contains("Text(Self.steeringNote)"))
+        let body = try slice(chooser, from: "var body: some View {", to: "\n    }\n")
+        let headerRange = try XCTUnwrap(body.range(of: "header\n"))
+        let cardsRange = try XCTUnwrap(body.range(of: "ForEach(Self.presetOrder"))
+        XCTAssertTrue(headerRange.upperBound < cardsRange.lowerBound)
+
+        let audience = try slice(chooser, from: "var chooserAudience: String {", to: "\n    }\n")
+        let strategicAudience = try XCTUnwrap(audience.split(separator: "\n").first { $0.contains("case .strategic:") })
+        XCTAssertTrue(strategicAudience.contains("かなの並びが大きく変わります"))
+        XCTAssertTrue(strategicAudience.contains("人だけに"))
+    }
+
+    // 4012(ユーザ指摘): 背景はカードの並びから作る。色を名指しで並べると、順を変えたとき背景だけ前の順のまま残る
+    // (青のカードの後ろが桜色、桜色のカードの後ろが青になった)
+    func testChooserBackgroundFollowsCardOrder() throws {
+        let chooser = try source("App/InitialPresetChooserView.swift")
+        let background = try slice(chooser, from: "private struct InitialPresetChooserBackground: View {", to: "\n}\n")
+        XCTAssertTrue(background.contains("InitialPresetChooserView.presetOrder.map { ContentView.themeColorOption(for: $0).gradientColors }"))
+        for named in ["KeyboardBackgroundThemeOption.bleu", "KeyboardBackgroundThemeOption.sakura", "KeyboardBackgroundThemeOption.chartreuse"] {
+            XCTAssertFalse(background.contains(named), "色を名指しで並べない: \(named)")
+        }
+        // 上から下へ(並びの順)。斜めにすると、縦に並ぶカードと色の帯がずれる
+        XCTAssertTrue(background.contains("startPoint: .top,"))
+        XCTAssertTrue(background.contains("endPoint: .bottom"))
+    }
+
+    // 4012(提出前の検査): 削除キーの記録は、デバッグ版と出荷前診断を入れた版(TestFlight 配布用)だけにコンパイルする。
+    // TestFlight かどうかをレシートの名前だけで見ると、同じ名前になる審査の環境でカードが出て、キーボードも記録する
+    func testDeleteKeyTraceIsCompiledOutOfSubmissionBuilds() throws {
+        let bootstrap = try source("App/ContentView+Bootstrap.swift")
+        let install = try slice(bootstrap, from: "static let isTestFlightInstall: Bool = {", to: "}()")
+        let receiptRange = try XCTUnwrap(install.range(of: "lastPathComponent == \"sandboxReceipt\""))
+        let prereleaseRange = try XCTUnwrap(install.range(of: "#elseif ECRITU_PRERELEASE_DIAGNOSTICS"))
+        let elseRange = try XCTUnwrap(install.range(of: "#else\n        return false"))
+        XCTAssertTrue(prereleaseRange.upperBound < receiptRange.lowerBound, "レシートを見るのは出荷前診断を入れた版だけ")
+        XCTAssertTrue(receiptRange.upperBound < elseRange.lowerBound, "提出用の版は常に false")
+
+        let content = try source("App/ContentView.swift")
+        let card = try slice(content, from: "#if DEBUG || ECRITU_PRERELEASE_DIAGNOSTICS\n        if Self.isTestFlightInstall {", to: "#endif")
+        XCTAssertTrue(card.contains("DeleteKeyTraceSection()"))
+        XCTAssertEqual(occurrences(of: "DeleteKeyTraceSection()", in: content), 1, "カードを出す場所は条件つきの 1 か所だけ")
+        let sections = try source("App/SettingsSectionViews.swift")
+        XCTAssertTrue(sections.contains("#if DEBUG || ECRITU_PRERELEASE_DIAGNOSTICS\nstruct DeleteKeyTraceSection: View {"))
+
+        let components = try source("KeyboardExtension/KeyboardKeyComponents.swift")
+        let trace = try slice(components, from: "enum DeleteKeyTrace {", to: "private(set) static var lines")
+        XCTAssertTrue(trace.contains("#if DEBUG || ECRITU_PRERELEASE_DIAGNOSTICS\n    static var isEnabled = false\n    #else"))
+        XCTAssertTrue(trace.contains("get { false }"), "提出用の版では常に切")
+        let start = try functionBody("func startDeleteKeyTrace() {", in: try source("KeyboardExtension/KeyboardViewController+Diagnostics.swift"))
+        XCTAssertTrue(start.contains("#elseif ECRITU_PRERELEASE_DIAGNOSTICS\n        let isEnabled = defaults?.bool(forKey: SharedDefaultsKeys.deleteKeyTraceEnabled) ?? false"))
+        XCTAssertTrue(start.contains("#else\n        // 提出用の版(App Store・審査)は、アプリが書いた印に関わらず記録しない(4012)\n        let isEnabled = false"))
+
+        // 枠の重なりの行に、触れた瞬間のキー以外のキーの名前(フリックキーは中心の字)を書かない
+        let flick = try source("KeyboardExtension/FlickKeyView.swift")
+        XCTAssertFalse(flick.contains("先=\\(keyID) 枠=\\(overlapping.joined"))
+        XCTAssertTrue(flick.contains("touchDownKeyIDs.contains($0) ? $0 : \"ほかのキー\""))
+    }
+
+    // 4012(提出前の検査): 提出用の版は、デバッグ版・TestFlight の版が残した診断の記録を消す(直近の変換の記録は読みと候補を含む)。
+    // キーボードが提出用の版でも使う印は消さない
+    func testSubmissionBuildRemovesLeftoverDiagnostics() throws {
+        let bootstrap = try source("App/ContentView+Bootstrap.swift")
+        let keys = try slice(bootstrap, from: "static let leftoverDiagnosticsKeys: [String] = [", to: "\n    ]")
+        for expected in [
+            "SettingsKeys.keyboardConversionLastTrace", "\"keyboardConversionTimingSummaries\"", "SettingsKeys.keyboardDiagnosticsLogLines",
+            "SettingsKeys.keyboardDiagnosticsCriticalLogLines", "SettingsKeys.keyboardDiagnosticsFlightRecorderEvents",
+            "SettingsKeys.deleteKeyTraceLines", "SettingsKeys.footprintPeakLines", "\"keyboardLaunchTimingHistory\"",
+            "SettingsKeys.containerBootstrapTimingHistory",
+        ] {
+            XCTAssertTrue(keys.contains(expected), "消すキーに \(expected) が無い")
+        }
+        for kept in ["SessionOwnerToken", "FailSafeProfile", "InstallMarker", "SessionActive", "LastSessionID", "LastHeartbeat", "deleteKeyTraceEnabled"] {
+            XCTAssertFalse(keys.contains(kept), "提出用の版でも使う印は消さない: \(kept)")
+        }
+        // 文字列で書いたキー名は、キーボード側の定義と同じ
+        let controller = try source("KeyboardExtension/KeyboardViewController.swift")
+        XCTAssertTrue(controller.contains("static let keyboardConversionTimingSummaries = \"keyboardConversionTimingSummaries\""))
+        let keyboardSources = try ["KeyboardExtension/KeyboardViewController+Diagnostics.swift", "KeyboardExtension/KeyboardViewController.swift"]
+            .map { try source($0) }.joined()
+        XCTAssertTrue(keyboardSources.contains("\"keyboardLaunchTimingHistory\""))
+        XCTAssertTrue(keyboardSources.contains("\"keyboardLaunchSlowTimingHistory\""))
+
+        let remove = try functionBody("static func removeLeftoverDiagnosticsIfSubmissionBuild() {", in: bootstrap)
+        XCTAssertTrue(remove.contains("#if !DEBUG && !ECRITU_PRERELEASE_DIAGNOSTICS"))
+        let publish = try functionBody("static func publishDeleteKeyTraceEnabled() {", in: bootstrap)
+        XCTAssertTrue(publish.contains("removeLeftoverDiagnosticsIfSubmissionBuild()"))
+    }
+
     // 3987: 診断ログのコピーに削除キーの記録も入る(別の画面にしか無いと、テスターが診断ログだけを送ってきて記録が届かない)。
     // logs の後、flight file の前に置き、普段のコピーと詳細コピーのどちらにも入れる
     func testDiagnosticsExportIncludesDeleteKeyTrace() throws {
@@ -157,5 +259,16 @@ final class InitialPresetChooserConsistencyTests: XCTestCase {
         let logsIndex = try XCTUnwrap(export.range(of: "\"--- logs ---\"")).lowerBound
         let traceIndex = try XCTUnwrap(export.range(of: "\"--- 削除キーの記録 ---\"")).lowerBound
         XCTAssertLessThan(logsIndex, traceIndex)
+    }
+
+    // 4002(ユーザ指定): footprint の高水位の記録(流れない置き場)も診断ログのコピーに入れ、診断ログを消すときに一緒に消す
+    func testDiagnosticsExportIncludesFootprintPeaks() throws {
+        let diagnostics = try source("App/ContentView+Diagnostics.swift")
+        let export = try functionBody("func keyboardDiagnosticsExportText(detail: Bool = false) -> String {", in: diagnostics)
+        let section = try slice(export, from: "sections.append(\"--- メモリの高水位 ---\")", to: "sections.append(\"--- flight file (crash-safe) ---\")")
+        XCTAssertTrue(section.contains("stringArray(forKey: SettingsKeys.footprintPeakLines)"))
+        XCTAssertFalse(section.contains("detail"), "普段のコピーにも入れる")
+        let clear = try functionBody("func clearKeyboardDiagnosticsState() {", in: diagnostics)
+        XCTAssertTrue(clear.contains("removeObject(forKey: SettingsKeys.footprintPeakLines)"))
     }
 }

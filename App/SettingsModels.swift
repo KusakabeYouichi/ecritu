@@ -252,6 +252,8 @@ enum SettingsKeys {
     // 行はキーボードが書く [String](時刻・経路・判断だけ)。KeyboardExtension 側 SharedDefaultsKeys と同一キー文字列
     static let deleteKeyTraceEnabled = "deleteKeyTraceEnabled"
     static let deleteKeyTraceLines = "deleteKeyTraceLines"
+    // footprint の高水位の記録(4002)。キーボードが書く [String](時刻・fp・内訳だけ)。KeyboardExtension 側と同一キー文字列
+    static let footprintPeakLines = "keyboardFootprintPeakLines"
     // iOS のユーザ辞書(UILexicon)から拡張が作る 読み→候補 の表の署名(3305。表そのものは 3318 からファイル)。拡張が書き、
     // 「iOS のユーザ辞書の単語」を「使わない」にしたときにアプリ側からも消す。KeyboardExtension 側
     // SharedDefaultsKeys と同一キー文字列

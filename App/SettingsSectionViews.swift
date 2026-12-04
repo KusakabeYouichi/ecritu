@@ -347,7 +347,9 @@ struct ConversionCacheSettingsSection: View {
 }
 
 // 削除キーの記録(テスト版。3968)。TestFlight から入れた版とデバッグ版だけに出す(呼び元で isTestFlightInstall を見る)。
-// キーボードが共有設定に書いた行(時刻・経路・判断だけ。打った文字は入らない)を数え、コピーと消去ができる
+// キーボードが共有設定に書いた行(時刻・経路・判断だけ。打った文字は入らない)を数え、コピーと消去ができる。
+// 提出用の版には型ごと入れない(4012。デバッグ版と、出荷前診断を入れた TestFlight 配布用の版だけ)
+#if DEBUG || ECRITU_PRERELEASE_DIAGNOSTICS
 struct DeleteKeyTraceSection: View {
     @State private var lines: [String] = []
     @State private var statusText: String?
@@ -424,6 +426,8 @@ struct DeleteKeyTraceSection: View {
     }
 }
 
+#endif
+
 // キーボード/コンテナー診断の表示・コピー UI。開発ビルド専用(Release には型ごと存在しない。2785)
 #if DEBUG
 // ワイン用語優先(デバッグ版専用。3805、ユーザ指定)。設定の末尾に置き、メニューには出さない。対象の語は表(WineTermPriority)から
@@ -431,6 +435,7 @@ struct DeleteKeyTraceSection: View {
 struct WineTermPrioritySettingsSection: View {
     @AppStorage(WineTermPriority.sharedDefaultsKey, store: ContentView.sharedDefaults)
     private var isEnabled = true
+    @State private var showsEntryList = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -449,13 +454,21 @@ struct WineTermPrioritySettingsSection: View {
 
             Divider()
 
-            Text("対象の語(全 \(WineTermPriority.entries.count) 読み。読み: ワイン用語(押しのける一般語))")
-                .font(.footnote.weight(.semibold))
-
-            Text(WineTermPriority.descriptionLines.joined(separator: "\n"))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .textSelection(.enabled)
+            // 一覧(193 行)は畳んでおき、開いたときだけ組む(4011)。開いたまま置くと、この 1 つの Text の組版で主スレッドが
+            // 1〜3.5 秒(シミュレーター。実機はもっと長い)止まった。設定カードの最後の塊なので、アプリを開いて 1 秒ほど後に
+            // 画面全体が固まり、設定のセグメントをタップしても反応しなかった(ユーザ報告。部品を 1 つずつ外して測った)
+            DisclosureGroup(isExpanded: $showsEntryList) {
+                if showsEntryList {
+                    Text(WineTermPriority.descriptionLines.joined(separator: "\n"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } label: {
+                Text("対象の語(全 \(WineTermPriority.entries.count) 読み。読み: ワイン用語(押しのける一般語))")
+                    .font(.footnote.weight(.semibold))
+            }
         }
         .settingsCardStyle()
     }
@@ -502,10 +515,6 @@ struct KeyboardDiagnosticsSection: View {
     // 続けて押したとき、前の回の予約が表示を早く消さないようにする(最後の回の予約だけが消す。3837)
     @State private var reloadedBadgeGeneration = 0
     @State private var copiedBadgeGeneration = 0
-
-    private var logText: String {
-        logLines.joined(separator: "\n")
-    }
 
     // 最終ハートビートが 24 時間より古い(または一度も無い)ときの警告文(3464)
     static let heartbeatStaleThreshold: TimeInterval = 24 * 3600
@@ -685,13 +694,20 @@ struct KeyboardDiagnosticsSection: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             } else {
+                // 行ごとに分け、見えている行だけ組む(4011)。以前は全文を 1 つの Text にしていて、ログが 139KB(320 行)あると
+                // 組版だけで 2.5 秒(シミュレーター。実機はもっと長い)主スレッドが止まった。設定カードの最後の塊なので、
+                // アプリを開いて 1 秒ほど後に画面全体が固まり、設定のセグメントをタップしても反応しなかった(ユーザ報告)
                 ScrollView {
-                    Text(logText)
-                        .font(.system(size: 11, weight: .regular, design: .monospaced))
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 8)
+                    LazyVStack(alignment: .leading, spacing: 2) {
+                        ForEach(Array(logLines.enumerated()), id: \.offset) { _, line in
+                            Text(line)
+                                .font(.system(size: 11, weight: .regular, design: .monospaced))
+                                .textSelection(.enabled)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
                 }
                 .frame(maxHeight: 220)
                 .background(

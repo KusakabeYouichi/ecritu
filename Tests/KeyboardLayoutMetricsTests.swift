@@ -1337,6 +1337,409 @@ extension KeyboardLayoutMetricsTests {
     private func makeRootView(containerWidth: CGFloat) -> KeyboardRootView {
         makeTestKeyboardRootView(containerFrame: CGRect(x: 0, y: 0, width: containerWidth, height: 203))
     }
+
+    // MARK: - iPad 用の配列(PadSideBySideLayout。docs/ipad-keyboard-layout-plan.md)
+
+    // iPad で幅 700pt 以上のときだけ。iPhone(互換モードを含む)と Slide Over 等の狭い幅は iPhone の配列のまま
+    func testPadSideBySideLayoutOnlyForWidePad() {
+        XCTAssertTrue(PadSideBySideLayout.isEnabled(isPad: true, containerWidth: 1194), "11 インチの横画面")
+        XCTAssertTrue(PadSideBySideLayout.isEnabled(isPad: true, containerWidth: 834), "11 インチの縦画面")
+        XCTAssertTrue(PadSideBySideLayout.isEnabled(isPad: true, containerWidth: 700), "ちょうど 700pt")
+        XCTAssertFalse(PadSideBySideLayout.isEnabled(isPad: true, containerWidth: 699), "700pt 未満")
+        XCTAssertFalse(PadSideBySideLayout.isEnabled(isPad: true, containerWidth: 320), "Slide Over")
+        XCTAssertFalse(PadSideBySideLayout.isEnabled(isPad: false, containerWidth: 1194), "iPhone は幅に依らない")
+        XCTAssertFalse(PadSideBySideLayout.isEnabled(isPad: false, containerWidth: 951), "Duo の内画面")
+    }
+
+    // かな・ラテン文字・数字の面だけ。記号・絵文字・顔文字・単漢字・書式化数値は従来の面
+    func testPadSideBySideLayoutAppliesToTextModesOnly() {
+        XCTAssertTrue(PadSideBySideLayout.applies(to: .kana))
+        XCTAssertTrue(PadSideBySideLayout.applies(to: .latin))
+        XCTAssertTrue(PadSideBySideLayout.applies(to: .number))
+        XCTAssertFalse(PadSideBySideLayout.applies(to: .emoji))
+        XCTAssertFalse(PadSideBySideLayout.applies(to: .formattedNumber))
+    }
+
+    // 並びは 左端・かな・ラテン文字・数字・右端。縦画面は数字を隠す
+    func testPadSideBySideColumnsHideNumberPadInPortrait() {
+        XCTAssertEqual(
+            PadSideBySideLayout.columns(showsNumberPad: true),
+            [.panelSwitches, .kana, .latin, .number, .actions]
+        )
+        XCTAssertEqual(
+            PadSideBySideLayout.columns(showsNumberPad: false),
+            [.panelSwitches, .kana, .latin, .actions]
+        )
+    }
+
+    // 列の幅: 横画面 1194pt(余白 8×2、列の間 12×4)、かな 3×3・QWERTY。比は 1.5:3:10:3:1.5 で 1 あたり 1130/19
+    func testPadSideBySideColumnWidthsFollowKeyCounts() {
+        let widths = PadSideBySideLayout.columnWidths(
+            columns: PadSideBySideLayout.columns(showsNumberPad: true),
+            availableWidth: 1178,
+            kanaLayoutMode: .threeByThreePlusWa,
+            latinLayoutMode: .qwerty
+        )
+        XCTAssertEqual(widths, [89, 178, 594, 178, 89])
+        // 縦画面 834pt(列の間 12×3)、かな 5×2・ラテン文字 3×3。左端はアイコンで 1、かなは 1.25 倍。
+        // 比は 1:6.25:3:1.5 で 1 あたり 782/11.75(4008)
+        let portrait = PadSideBySideLayout.columnWidths(
+            columns: PadSideBySideLayout.columns(showsNumberPad: false),
+            availableWidth: 818,
+            kanaLayoutMode: .fiveByTwo,
+            latinLayoutMode: .flick
+        )
+        XCTAssertEqual(portrait, [66, 415, 199, 99])
+    }
+
+    // 縦画面のかな 3×3 は、横画面のかな(178pt=1 キー約 59pt)に近い幅まで広げる。
+    // ラテン文字は 4007 の 488pt からほぼ変えない(ユーザ指定 4008: 縦はかなだけ狭すぎる)
+    func testPadSideBySidePortraitWidensKanaTowardLandscape() {
+        let portrait = PadSideBySideLayout.columnWidths(
+            columns: PadSideBySideLayout.columns(showsNumberPad: false),
+            availableWidth: 818,
+            kanaLayoutMode: .threeByThreePlusWa,
+            latinLayoutMode: .qwerty
+        )
+        // 比は 1:3.75:10:1.5 で 1 あたり 782/16.25
+        XCTAssertEqual(portrait, [48, 180, 481, 72])
+    }
+
+    // 4015(ユーザ指定): 左端のアイコン。熙 は横画面でひと回り、縦画面でふた回り小さく。^_^ は縦横とも少しだけ小さく。
+    // 絵文字・記号は 1.5 倍のまま
+    func testPadSideBySidePanelSwitchIconScales() {
+        func size(_ title: String, _ isLandscape: Bool) -> CGFloat {
+            let base = LongPressVerticalCandidatePanel.iconByLabel[title]?.size ?? 0
+            return base * PadSideBySideLayout.panelSwitchIconScale(title: title, isLandscape: isLandscape)
+        }
+        XCTAssertEqual(size("単漢字", true), 20.8, accuracy: 0.01)
+        XCTAssertEqual(size("単漢字", false), 18.4, accuracy: 0.01)
+        XCTAssertEqual(size("顔文字", true), 17.55, accuracy: 0.01)
+        XCTAssertEqual(size("顔文字", false), 17.55, accuracy: 0.01)
+        XCTAssertEqual(size("絵文字", true), 33, accuracy: 0.01)
+        XCTAssertEqual(size("絵文字", false), 33, accuracy: 0.01)
+        XCTAssertEqual(size("記号", true), 22.5, accuracy: 0.01)
+        XCTAssertEqual(size("記号", false), 22.5, accuracy: 0.01)
+        XCTAssertLessThan(size("単漢字", false), size("単漢字", true))
+        XCTAssertLessThan(size("単漢字", true), 24)
+    }
+
+    // 4014(ユーザ指定): 縦画面でも、ラテン文字が 3×3 のときは数字の列を出す(列が少なく幅が余る。かなは 3×3+わ でも 5×2 でも)。
+    // QWERTY/AZERTY の縦画面は今までどおり隠す([123]で切り替える)。横画面はいつも出す
+    func testPadSideBySidePortraitShowsNumberPadForFlickLatin() {
+        func shows(_ isLandscape: Bool, _ kana: KanaLayoutMode, _ latin: LatinLayoutMode) -> Bool {
+            PadSideBySideLayout.showsNumberPad(isLandscape: isLandscape, kanaLayoutMode: kana, latinLayoutMode: latin)
+        }
+        XCTAssertTrue(shows(false, .threeByThreePlusWa, .flick))
+        XCTAssertFalse(shows(false, .threeByThreePlusWa, .qwerty))
+        XCTAssertFalse(shows(false, .threeByThreePlusWa, .azerty))
+        XCTAssertTrue(shows(false, .fiveByTwo, .flick))
+        XCTAssertFalse(shows(false, .fiveByTwo, .qwerty))
+        XCTAssertFalse(shows(false, .fiveByTwo, .azerty))
+        for kana in [KanaLayoutMode.threeByThreePlusWa, .fiveByTwo] {
+            for latin in [LatinLayoutMode.flick, .qwerty, .azerty] {
+                XCTAssertTrue(shows(true, kana, latin))
+            }
+        }
+        // 縦画面 834pt(列の間 12×4)。数字も並べるときは かなを広げず、どのキーも同じ幅。比は 1:3:3:3:1.5 で 1 あたり 770/11.5
+        let widths = PadSideBySideLayout.columnWidths(
+            columns: PadSideBySideLayout.columns(showsNumberPad: true),
+            availableWidth: 818,
+            kanaLayoutMode: .threeByThreePlusWa,
+            latinLayoutMode: .flick,
+            isPortrait: true
+        )
+        XCTAssertEqual(widths, [66, 200, 200, 200, 100])
+        // かな 5×2: 比は 1:5:3:3:1.5 で 1 あたり 770/13.5(1 キー約 57pt)
+        let fiveByTwo = PadSideBySideLayout.columnWidths(
+            columns: PadSideBySideLayout.columns(showsNumberPad: true),
+            availableWidth: 818,
+            kanaLayoutMode: .fiveByTwo,
+            latinLayoutMode: .flick,
+            isPortrait: true
+        )
+        XCTAssertEqual(fiveByTwo, [57, 285, 171, 171, 85])
+        // 横画面の幅の決め方は変えない(isPortrait を省く=数字の列があれば横画面)
+        XCTAssertEqual(
+            PadSideBySideLayout.columnWidths(
+                columns: PadSideBySideLayout.columns(showsNumberPad: true), availableWidth: 1178,
+                kanaLayoutMode: .threeByThreePlusWa, latinLayoutMode: .qwerty, isPortrait: false
+            ),
+            [89, 178, 594, 178, 89]
+        )
+    }
+
+    // 左端の切り替えの並び: 上から 単漢字・絵文字・顔文字・記号(4008 で 記号 と 単漢字 を入れ替え)。
+    // どれも面選択のパレットのアイコンがある(字でなくアイコンで出す)
+    func testPadSideBySidePanelSwitchOrderAndIcons() {
+        XCTAssertEqual(PadSideBySideLayout.panelSwitchTitles, ["単漢字", "絵文字", "顔文字", "記号"])
+        XCTAssertEqual(
+            PadSideBySideLayout.panelSwitchTitles.compactMap { KeyboardPanelRouting.panelTarget(forPaletteLabel: $0) },
+            [.kanjiRadical, .emoji, .kaomoji, .symbols]
+        )
+        XCTAssertEqual(
+            PadSideBySideLayout.panelSwitchTitles.compactMap { LongPressVerticalCandidatePanel.iconByLabel[$0]?.text },
+            ["熙", "☺︎", "^_^", "⌘"]
+        )
+    }
+
+    // iPad の面の一覧は詰めて並べる(ユーザ指定 4010): 絵文字 縦 12/横 16、顔文字 8、記号 16、部首 縦 10/横 15、字 縦 12/横 16。
+    // iPhone(iPad 用の配列を使わないとき)は従来の 絵文字 9・顔文字 5・記号 8 のまま
+    @MainActor
+    func testPadSideBySidePanelGridsUseDenserColumns() {
+        typealias Grid = PadSideBySideLayout.PanelGrid
+        let expected: [(Grid, portrait: Int, landscape: Int)] = [
+            (.emoji, 12, 16), (.kaomoji, 8, 8), (.symbols, 16, 16), (.radicals, 10, 15), (.kanjiCharacters, 12, 16)
+        ]
+        for (grid, portrait, landscape) in expected {
+            XCTAssertEqual(PadSideBySideLayout.panelColumnCount(grid, isLandscape: false), portrait, "\(grid) 縦")
+            XCTAssertEqual(PadSideBySideLayout.panelColumnCount(grid, isLandscape: true), landscape, "\(grid) 横")
+        }
+        var root = makeTestKeyboardRootView(containerFrame: CGRect(x: 0, y: 0, width: 834, height: 275))
+        XCTAssertEqual([root.emojiGridColumns.count, root.symbolGridColumns.count, root.kaomojiMaxColumns], [9, 8, 5], "iPhone")
+        root.usesPadSideBySideLayout = true
+        XCTAssertEqual([root.emojiGridColumns.count, root.symbolGridColumns.count, root.kaomojiMaxColumns], [12, 16, 8], "iPad 縦")
+        XCTAssertEqual(root.panelGridColumnCount(.radicals, phone: 7), 10)
+        root.padSideBySideIsLandscape = true
+        XCTAssertEqual([root.emojiGridColumns.count, root.symbolGridColumns.count, root.kaomojiMaxColumns], [16, 16, 8], "iPad 横")
+        XCTAssertEqual(root.panelGridColumnCount(.kanjiCharacters, phone: 9), 16)
+    }
+
+    // 4010(ユーザ報告): iPad で回転すると、前の向きで測ったセル幅のまま並べ直され、絵文字が縦で 11 列(横 16 列の幅)になっていた。
+    // 幅が変わったらセルの大きさを測り直す(WidthTrackingGridCollectionView)。横 1178pt・16 列 → 縦 818pt・12 列 → 横 に戻す
+    @MainActor
+    func testGridRemeasuresCellsWhenWidthAndColumnCountChange() {
+        final class Source: NSObject, UICollectionViewDataSource, UICollectionViewDelegateFlowLayout {
+            var columnCount = 16
+            func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int { 60 }
+            func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
+                collectionView.dequeueReusableCell(withReuseIdentifier: "cell", for: indexPath)
+            }
+            func collectionView(
+                _ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, sizeForItemAt indexPath: IndexPath
+            ) -> CGSize {
+                let available = collectionView.bounds.width - 2 * CGFloat(columnCount - 1)
+                return CGSize(width: floor(available / CGFloat(columnCount)), height: 28)
+            }
+        }
+        let layout = UICollectionViewFlowLayout()
+        layout.minimumInteritemSpacing = 2
+        layout.minimumLineSpacing = 2
+        let source = Source()
+        let grid = WidthTrackingGridCollectionView(frame: CGRect(x: 0, y: 0, width: 1178, height: 158), collectionViewLayout: layout)
+        grid.register(UICollectionViewCell.self, forCellWithReuseIdentifier: "cell")
+        grid.dataSource = source
+        grid.delegate = source
+        func firstRowCount() -> Int {
+            grid.setNeedsLayout()
+            grid.layoutIfNeeded()
+            let frames = (0..<30).compactMap { grid.layoutAttributesForItem(at: IndexPath(item: $0, section: 0))?.frame }
+            guard let top = frames.first?.minY else { return 0 }
+            return frames.filter { abs($0.minY - top) < 0.5 }.count
+        }
+        XCTAssertEqual(firstRowCount(), 16, "横")
+        source.columnCount = 12
+        grid.frame = CGRect(x: 0, y: 0, width: 818, height: 158)
+        XCTAssertEqual(firstRowCount(), 12, "縦(測り直さないと 11)")
+        source.columnCount = 16
+        grid.frame = CGRect(x: 0, y: 0, width: 1178, height: 158)
+        XCTAssertEqual(firstRowCount(), 16, "横に戻す(測り直さないと 17)")
+    }
+
+    // 数字の配列: clavier は calculette で出す。数値の欄で開いたときは iPhone と同じく téléphone
+    func testPadSideBySideNumberLayoutMapsClavier() {
+        XCTAssertEqual(PadSideBySideLayout.numberLayoutMode(setting: .clavier, initialInputMode: .kana), .calculette)
+        XCTAssertEqual(PadSideBySideLayout.numberLayoutMode(setting: .clavier, initialInputMode: .number), .telephone)
+        XCTAssertEqual(PadSideBySideLayout.numberLayoutMode(setting: .calculette, initialInputMode: .number), .calculette)
+        XCTAssertEqual(PadSideBySideLayout.numberLayoutMode(setting: .telephone, initialInputMode: .kana), .telephone)
+    }
+
+    // ラテン文字のシフト: 1 回なら 1 字だけ大文字、固定なら続く。ラテン文字でない記号はシフトを消費しない
+    func testPadSideBySideLatinShift() {
+        func output(_ text: String, _ shift: LatinShiftState) -> String {
+            let result = PadSideBySideLayout.latinOutput(text, shiftState: shift)
+            return "\(result.text) \(result.nextShiftState)"
+        }
+        XCTAssertEqual(output("a", .on), "A off")
+        XCTAssertEqual(output("é", .on), "É off")
+        XCTAssertEqual(output("a", .locked), "A locked")
+        XCTAssertEqual(output("a", .off), "a off")
+        XCTAssertEqual(output("@", .on), "@ on")
+        XCTAssertEqual(PadSideBySideLayout.toggledShiftState(.off), .on)
+        XCTAssertEqual(PadSideBySideLayout.toggledShiftState(.on), .off)
+        XCTAssertEqual(PadSideBySideLayout.toggledShiftState(.locked), .off)
+    }
+
+    // 4013(ユーザ指定): iPad のラテン文字の束。QWERTY にも右シフト、最下段の / と . の間に[123]、
+    // [123]で出す数字と記号の配列は iPhone の clavier の 3 段+最下段(空白の位置に[abc]、削除の位置に右シフト)
+    func testPadSideBySideLatinBlockRightShiftAndNumberSwitch() {
+        let shiftToken = FlickKanaLayout.latinShiftKeyToken
+        func centers(_ row: [FlickKanaSet]) -> [String] {
+            row.map { $0.center == shiftToken ? "⇧" : $0.center }
+        }
+        // QWERTY の 3 段めに右シフトを足す。iPhone の行(latinRows)は 左シフト+7 字のまま
+        let qwerty = FlickKanaLayout.latinRows(for: .littlebear, layoutMode: .qwerty)
+        XCTAssertEqual(centers(qwerty[2]), ["⇧", "z", "x", "c", "v", "b", "n", "m"])
+        let padQwerty = PadSideBySideLayout.latinRowsAddingRightShift(qwerty, layoutMode: .qwerty)
+        XCTAssertEqual(centers(padQwerty[2]), ["⇧", "z", "x", "c", "v", "b", "n", "m", "⇧"])
+        XCTAssertEqual(Set(padQwerty[2].map(\.id)).count, 9, "左右のシフトは別のキーとして並ぶ")
+        XCTAssertEqual(padQwerty[0], qwerty[0])
+        XCTAssertEqual(padQwerty[1], qwerty[1])
+        // AZERTY はもとから左右にある。3×3 は変えない
+        let azerty = FlickKanaLayout.latinRows(for: .littlebear, layoutMode: .azerty)
+        XCTAssertEqual(PadSideBySideLayout.latinRowsAddingRightShift(azerty, layoutMode: .azerty), azerty)
+        XCTAssertEqual(centers(azerty[2]), ["⇧", "w", "x", "c", "v", "b", "n", "⇧"])
+        let flick = FlickKanaLayout.latinRows(for: .littlebear, layoutMode: .flick)
+        XCTAssertEqual(PadSideBySideLayout.latinRowsAddingRightShift(flick, layoutMode: .flick), flick)
+
+        // 最下段(アポストロフィーの右): / と . の間に切り替えのキー
+        let toNumbers = PadSideBySideLayout.latinNumbersSwitchToken
+        let toLetters = PadSideBySideLayout.latinLettersSwitchToken
+        XCTAssertEqual(PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: false, isShifted: false), ["@", "/", toNumbers, ".", "-"])
+        XCTAssertEqual(PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: false, isShifted: true), ["@", "/", toNumbers, ".", "-"])
+        XCTAssertEqual(PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: true, isShifted: false), ["@", "/", toLetters, ".", "-"])
+        XCTAssertEqual(PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: true, isShifted: true), ["・", "〜", toLetters, "…", "±"])
+        XCTAssertTrue(PadSideBySideLayout.isLatinBlockSwitchToken(toNumbers))
+        XCTAssertTrue(PadSideBySideLayout.isLatinBlockSwitchToken(toLetters))
+        XCTAssertFalse(PadSideBySideLayout.isLatinBlockSwitchToken("/"))
+        XCTAssertFalse(PadSideBySideLayout.isLatinBlockSwitchToken(shiftToken))
+
+        // 数字と記号の配列の上 3 段は iPhone の clavier と同じ行。3 段めは 左シフト+6 字+右シフト(iPad は削除に差し替えない)
+        let clavier = FlickKanaLayout.numberRows(for: .littlebear, layoutMode: .clavier)
+        XCTAssertEqual(centers(clavier[0]), ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"])
+        XCTAssertEqual(centers(clavier[1]), ["#", "$", "%", "&", "*", "+", "=", ":", ";", ","])
+        XCTAssertEqual(centers(clavier[2]), ["⇧", "(", ")", "[", "]", "{", "}", "⇧"])
+        let shifted = FlickKanaLayout.numberRows(for: .littlebear, layoutMode: .clavier, isShifted: true)
+        XCTAssertEqual(centers(shifted[2]), ["⇧", "<", ">", "『", "』", "「", "」", "⇧"])
+
+        // シフトは 1 字で戻り、固定は戻らない(ラテン文字と同じ)
+        XCTAssertEqual(PadSideBySideLayout.shiftStateAfterNumberKey(.on), .off)
+        XCTAssertEqual(PadSideBySideLayout.shiftStateAfterNumberKey(.locked), .locked)
+        XCTAssertEqual(PadSideBySideLayout.shiftStateAfterNumberKey(.off), .off)
+    }
+
+    // iPad 用の配列の高さは面に依らず、4 段(かな 3×3 と同じ)で申告する。
+    // 面ごとの申告(iPad の表)のままだと QWERTY(compactActionRow)だけ低く、面を替えるたびに跳ねる
+    func testPadSideBySideHeightUsesOneFourRowProfile() {
+        let metrics = KeyboardLayoutMetrics.pad
+        XCTAssertEqual(PadSideBySideLayout.heightProfile, .kanaThreeByThree)
+        XCTAssertNotEqual(
+            metrics.preferredHeight(inputs(.compactActionRow, landscape: true, shorterScreenEdge: 834, bottomInset: 20, hasExpandedHeader: true)),
+            metrics.preferredHeight(inputs(.kanaThreeByThree, landscape: true, shorterScreenEdge: 834, bottomInset: 20, hasExpandedHeader: true))
+        )
+    }
+
+    // 本物の面を描き、各列のキーが置かれた位置で生タッチすると、そのキー 1 つが緑になることを確かめる。
+    // 横画面 1194pt: かな(3×3)・ラテン文字(3×3 フリック)・数字がこの順。縦画面 834pt: 数字が無く、ラテン文字が右へ広がる
+    @MainActor
+    func testPadSideBySideSurfaceDrawsEachColumnInOrder() throws {
+        // 位置は列の幅(横: 141/282/282/282/141、縦のラテン文字 3×3: 66/200/200/200/100(4014 で数字の列も出す)、
+        // 縦の QWERTY: 48/180/481/72(4008 で左端を細く・かなを広く)。列の間 12)とキーの数(隙間 6)から手で求めた中心。
+        // 段は下寄せ(下の余白 20、4 段 206pt)の 1 段め
+        let cases: [(width: CGFloat, showsNumberPad: Bool, latin: LatinLayoutMode, points: [String: CGFloat])] = [
+            (1194, true, .flick, ["かな あ": 207, "ラテン文字 a": 597, "数字 8": 891]),
+            (834, false, .flick, ["かな あ": 119, "ラテン文字 a": 331, "数字 8": 612]),
+            (834, false, .qwerty, ["かな あ": 96, "ラテン文字 q": 282])
+        ]
+        let height: CGFloat = 290
+        let rowCenterY: CGFloat = height - 20 - 206 + 23.5
+        for testCase in cases {
+            RawPressHighlight.resetForTesting()
+            defer { RawPressHighlight.resetForTesting() }
+            var root = makeTestKeyboardRootView(
+                containerFrame: CGRect(x: 0, y: 0, width: testCase.width, height: height),
+                latinLayoutMode: testCase.latin
+            )
+            root.layoutMetrics = .pad
+            root.usesPadSideBySideLayout = true
+            root.padSideBySideIsLandscape = testCase.showsNumberPad
+            let size = CGSize(width: testCase.width, height: height)
+            let host = UIHostingController(
+                rootView: root
+                    .environment(\.verticalSizeClass, .regular)
+                    .frame(width: size.width, height: size.height))
+            host.safeAreaRegions = []
+            let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+            window.rootViewController = host
+            window.isHidden = false
+            defer { window.isHidden = true }
+
+            // 触れる前に 1 度描いて落ち着かせる(最初の描画の前に触れると、キーの枠がまだ登録されておらず緑にならない)
+            XCTAssertNil(try renderedGreenBounds(of: window, settling: host.view), "幅\(testCase.width): 触れる前は緑が無い")
+            let finger = NSObject()
+            let touch = ObjectIdentifier(finger)
+            for (label, x) in testCase.points {
+                let point = CGPoint(x: x, y: rowCenterY)
+                RawPressHighlight.touchBegan(id: touch, at: point)
+                let green = try renderedGreenBounds(of: window, settling: host.view)
+                RawPressHighlight.touchEnded(id: touch)
+                let bounds = try XCTUnwrap(green, "幅\(testCase.width) \(label): キーが緑になる")
+                XCTAssertTrue(bounds.contains(point), "幅\(testCase.width) \(label) 緑=\(bounds)")
+                XCTAssertLessThan(bounds.width, 130, "幅\(testCase.width) \(label): 緑は 1 つのキーだけ 緑=\(bounds)")
+            }
+        }
+    }
+
+    // iPad 用の配列の最下段と、絵文字の面の下段バーは、下端が同じ位置に来る(4008、ユーザ報告)。
+    // iPad は窓が中身(候補欄+4 段)より高く、iPad 用の配列は下寄せ・面は上寄せだったので、余りのぶん面の下端が上にずれていた。
+    // 余りを面の上のまとまりに回して埋める(portraitPanelSlack)。窓の高さは iPad の申告(275)と、余りが大きい場合(290)の両方で確かめる
+    @MainActor
+    func testPadSideBySidePanelBottomEdgeMatchesPadFace() throws {
+        for width in [CGFloat(834), 1194] {
+            for height in [CGFloat(275), 290] {
+                var bottoms: [KeyboardInputMode: Int] = [:]
+                for mode in [KeyboardInputMode.kana, .emoji] {
+                    var root = makeTestKeyboardRootView(
+                        containerFrame: CGRect(x: 0, y: 0, width: width, height: height),
+                        initialInputMode: mode
+                    )
+                    root.layoutMetrics = .pad
+                    root.usesPadSideBySideLayout = true
+                    root.padSideBySideIsLandscape = width > 1000
+                    root.faceHeight = height
+                    let size = CGSize(width: width, height: height)
+                    let host = UIHostingController(
+                        rootView: root
+                            .environment(\.verticalSizeClass, .regular)
+                            .frame(width: size.width, height: size.height))
+                    host.safeAreaRegions = []
+                    let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+                    window.rootViewController = host
+                    window.isHidden = false
+                    defer { window.isHidden = true }
+                    // 面は自然な高さを測ってから置き直すので、1 度描いて落ち着かせてから測る
+                    _ = try renderedPixels(of: window, settling: host.view)
+                    bottoms[mode] = try XCTUnwrap(
+                        try lowestDrawnRow(of: window, settling: host.view),
+                        "幅\(width) 高さ\(height) \(mode): 何か描かれている"
+                    )
+                }
+                let kana = try XCTUnwrap(bottoms[.kana]), emoji = try XCTUnwrap(bottoms[.emoji])
+                XCTAssertLessThanOrEqual(abs(kana - emoji), 1, "幅\(width) 高さ\(height): 下端 かな=\(kana) 絵文字=\(emoji)")
+                // 下の余白は 20pt(キーの影のぶん 1〜2pt の幅を見る)
+                XCTAssertLessThanOrEqual(abs(kana - (Int(height) - 20)), 2, "幅\(width) 高さ\(height): かな の下端=\(kana)")
+            }
+        }
+    }
+}
+
+// 描かれたものの最下行(背景=左下隅の色と違う画素がある、いちばん下の行。倍率 1 なので pt)
+@MainActor
+private func lowestDrawnRow(of window: UIWindow, settling view: UIView) throws -> Int? {
+    let (buffer, width, height) = try renderedPixels(of: window, settling: view)
+    let cornerOffset = ((height - 1) * width) * 4
+    let corner = (Int(buffer[cornerOffset]), Int(buffer[cornerOffset + 1]), Int(buffer[cornerOffset + 2]))
+    for y in stride(from: height - 1, through: 0, by: -1) {
+        for x in 0..<width {
+            let offset = (y * width + x) * 4
+            if abs(Int(buffer[offset]) - corner.0) > 6
+                || abs(Int(buffer[offset + 1]) - corner.1) > 6
+                || abs(Int(buffer[offset + 2]) - corner.2) > 6 {
+                return y
+            }
+        }
+    }
+    return nil
 }
 
 // テスト補助(3943): 触れた瞬間の緑を、本物の FlickKeyView を描いて確かめるための入れ物。字だけを差し替えられる

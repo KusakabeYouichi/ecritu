@@ -195,6 +195,22 @@ struct KeyboardRootView: View {
     var layoutMetrics: KeyboardLayoutMetrics = .phone
     // 広い横画面(iPhone Duo の内画面。3570)。生成後に代入する。普通の iPhone・iPad は常に false
     var usesWideLandscapeLayout = false
+    // iPad 用の配列(かな・ラテン文字・数字を同時に並べる)を使うか。生成後に代入する。iPhone は常に false
+    var usesPadSideBySideLayout = false
+    // iPad 用の配列が横画面か。生成後に代入する
+    var padSideBySideIsLandscape = false
+    // iPad 用の配列で数字の列を出すか。横画面と、縦画面でも ラテン文字が 3×3 のとき(幅が余る。4014、ユーザ指定)
+    var padSideBySideShowsNumberPad: Bool {
+        PadSideBySideLayout.showsNumberPad(
+            isLandscape: padSideBySideIsLandscape,
+            kanaLayoutMode: kanaLayoutMode,
+            latinLayoutMode: latinLayoutMode
+        )
+    }
+    // iPad 用の配列で、かなのままラテン文字・数字のキーを押したとき。かなの未確定があれば確定し、その字を後ろに続けて入れる
+    // (VC の handlePadDirectTextInput)。確定と字を別々に入れると、字が確定した文字列の前に入った(4010、ユーザ報告)。
+    // nil(テスト等)なら onTextInput にそのまま渡す
+    var onPadDirectTextInput: ((String) -> Void)?
     // 大きな画面の iPhone(Duo の内画面)を縦で使うとき、申告に足した高さ。段と間隔に配る(3570)
     var largePortraitExtraHeight: CGFloat = 0
     var isLargePhonePortrait: Bool { largePortraitExtraHeight > 0 && !isLandscapeLayout }
@@ -297,7 +313,7 @@ struct KeyboardRootView: View {
     let compactEmojiKeyHeight: CGFloat = 28
     let compactKaomojiKeyHeight: CGFloat = 30
     let emojiGridSpacing: CGFloat = 2
-    let kaomojiMaxColumns = 5
+    var kaomojiMaxColumns: Int { panelGridColumnCount(.kaomoji, phone: 5) }
     let kaomojiMinKeyWidth: CGFloat = 52
     let kaomojiHorizontalPadding: CGFloat = 8
     let kaomojiFontSize: CGFloat = 18
@@ -1064,9 +1080,11 @@ struct KeyboardRootView: View {
         return min(designed, available)
     }
 
-    // 縦で、面が「4 段ぶん」の設計より高いぶん。Duo だけ(普通の iPhone は常に 0 で従来どおり)
+    // 縦で、面が「4 段ぶん」の設計より高いぶん。Duo と、iPad 用の配列を使う iPad(普通の iPhone は常に 0 で従来どおり)。
+    // iPad は窓が中身(候補欄+4 段)より数 pt 高く、iPad 用の配列は下寄せ・記号などの面は上寄せなので、
+    // 面の下段バーが iPad 用の配列の最下段より上に来ていた(4008、ユーザ報告)。余りを上のまとまりに回して下端を揃える
     var portraitPanelSlack: CGFloat {
-        guard isFoldablePhone, !isLandscapeLayout, faceHeight > 0 else {
+        guard isFoldablePhone || usesPadSideBySideLayout, !isLandscapeLayout, faceHeight > 0 else {
             return 0
         }
         let designed = fourRowDesignedHeight

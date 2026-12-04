@@ -465,6 +465,9 @@ extension KanaKanjiConverter {
                 // サ変名詞の側(勉強せん。3727)も 1 字の名詞(害/得)とは組まない(がいせん→害せん にしない)
                 && !(Self.kansaiContractionReadingSuffixes.contains(rule.readingSuffix)
                     && rule.baseReadingSuffix.isEmpty && $0.count < 2)
+                // サ変名詞 揣摩(しま)は、活用形の読みが する の丁寧形と丸ごと重なる(しま+せん=しません、しま+して=しまして、
+                // しま+した=しました)。しません/それはしません/しませんでした が 揣摩せん… になっていた(4011)。名詞の 揣摩 は残す
+                && !(rule.baseReadingSuffix.isEmpty && baseReading == "しま" && $0 == "揣摩")
         }
 
         guard !baseCandidates.isEmpty else {
@@ -488,6 +491,10 @@ extension KanaKanjiConverter {
             )
         ).union(initialCandidatesForBase)
         let userOwnCandidateSet = initialOrUserCandidateSet
+        // 学習しただけの候補(追加語彙には無い)。辞書の名詞を学習で選んだだけではサ変にしない(inferredSuruVerbInflectionClass。4009)
+        let learnedOnlyCandidateSet = initialOrUserCandidateSet
+            .subtracting(ajoutVocabulary[baseReading] ?? [])
+            .subtracting(initialCandidatesForBase)
         var results: [String] = []
         var contributingBases: [String] = []
         // 丁寧の意志・勧誘(〜ましょう/〜ましょうか)も意志形と同じに扱う(靄りましょう。3823)
@@ -515,7 +522,8 @@ extension KanaKanjiConverter {
                     for: candidate,
                     baseReading: baseReading,
                     rule: rule,
-                    userCandidateSet: userOwnCandidateSet
+                    userCandidateSet: userOwnCandidateSet,
+                    learnedOnlyCandidateSet: learnedOnlyCandidateSet
                 )
                 ?? inferredExplicitSuruInflectionClass(
                     for: candidate,
@@ -700,7 +708,8 @@ extension KanaKanjiConverter {
         for candidate: String,
         baseReading: String,
         rule: InflectionRule,
-        userCandidateSet: Set<String>
+        userCandidateSet: Set<String>,
+        learnedOnlyCandidateSet: Set<String> = []
     ) -> String? {
         guard rule.baseReadingSuffix.isEmpty,
             rule.allowedClasses == .suru,
@@ -722,6 +731,16 @@ extension KanaKanjiConverter {
         // 載っていない候補(りんご→林檎、ぶどう→葡萄 等)は「辞書がサ変ではないと判定」
         // とみなして推論しない。ユーザ追加の候補のみ推論で救済する。
         guard userCandidateSet.contains(candidate) else {
+            return nil
+        }
+        // 学習で選んだだけの辞書の名詞(そう→層)も、辞書がサ変でないと判定した語なので推論しない。層 を学習すると
+        // 層すれば/層しないと が作られ、そうすれば/そうしないと の先頭に来ていた(4009、ユーザ報告)。
+        // 辞書に無い語(追加語彙の 魔改造、学習した造語)は従来どおり推論する。辞書の語かどうかは seed の供給も含めて見る
+        // (層 は そう の辞書の行に無く、seed が供給している)
+        // 活用の表(inflection_classes)を持つ辞書のときだけ(表が無い辞書では「表に無い=サ変でない」と言えない)
+        if learnedOnlyCandidateSet.contains(candidate),
+            store.hasSystemInflectionMetadataTable,
+            systemCandidates(for: baseReading, mode: .lesDeux).contains(candidate) {
             return nil
         }
         // 同じ読みに辞書のサ変名詞(更新/行進/交信)が既に在るなら、pos 無しの curated(香信=椎茸)は名詞として

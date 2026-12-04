@@ -117,6 +117,10 @@ extension KeyboardViewController {
     }
 
     func portraitHeightProfile() -> PortraitHeightProfile {
+        // iPad 用の配列では面を替えても高さを変えない(PadSideBySideLayout.heightProfile)
+        if usesPadSideBySideLayout(containerWidth: pendingSizeTransitionTargetSize?.width ?? view.bounds.width) {
+            return PadSideBySideLayout.heightProfile
+        }
         switch currentInputMode {
         case .emoji:
             return .emoji

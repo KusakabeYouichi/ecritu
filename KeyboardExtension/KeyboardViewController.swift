@@ -581,6 +581,9 @@ final class KeyboardViewController: UIInputViewController {
         // 行は [String](時刻・経路・判断だけ。打った文字は入らない)。App 側 SettingsKeys と同一キー文字列
         static let deleteKeyTraceEnabled = "deleteKeyTraceEnabled"
         static let deleteKeyTraceLines = "deleteKeyTraceLines"
+        // footprint の高水位(プロセス生涯の最大を 50MB 以上で更新したとき)の行と帰属(vmTags)。診断ログ(約 10 分で
+        // 流れる)とは別に直近 40 行を残す(4002、ユーザ指定: 53MB の時の記録が流れて取れなかった)。App 側 SettingsKeys と同一
+        static let footprintPeakLines = "keyboardFootprintPeakLines"
         // 設定変更の世代カウンタ(コンテナ app が変更のたび +1)。サスペンド中のキーボードが
         // Darwin 通知を取りこぼしても、次のキーボード表示でこの値の変化を見て共有キャッシュを
         // 破棄し、学習リセット等を確実に反映する。App 側 SettingsKeys と同一キー文字列。
@@ -707,6 +710,18 @@ final class KeyboardViewController: UIInputViewController {
                 let live = KeyboardViewController.liveControllerCensus.allObjects
                 let target = live.first(where: { $0.viewIfLoaded?.window != nil }) ?? live.first
                 target?.appendKeyboardDiagnosticsLog(line, critical: true, file: #fileID, line: #line, function: "MemoryForensics")
+            }
+        }
+        // footprint の高水位の行は、流れない置き場(直近 40 行)にも残す(4002)。時刻は診断ログと同じ UTC の ISO 8601
+        MemoryForensics.peakSink = { lines in
+            let stamp = ISO8601DateFormatter().string(from: Date())
+            Self.diagnosticsWriteQueue.async {
+                guard let defaults = UserDefaults(suiteName: SharedDefaultsKeys.appGroupID) else {
+                    return
+                }
+                var stored = defaults.stringArray(forKey: SharedDefaultsKeys.footprintPeakLines) ?? []
+                stored.append(contentsOf: lines.map { "\(stamp) \($0)" })
+                defaults.set(Array(stored.suffix(40)), forKey: SharedDefaultsKeys.footprintPeakLines)
             }
         }
         MemoryForensics.noteOperation("起動")

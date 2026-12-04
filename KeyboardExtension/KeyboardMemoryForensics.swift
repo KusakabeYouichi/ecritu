@@ -64,6 +64,8 @@ enum MemoryForensics {
     // region 走査のみで確保ゼロ・クラス表不使用なので安全)を 1 行残す。操作終端(noteOperation)のほか、
     // 削除キーのバッジが fp を読む経路(updateMemoryFailSafeProfile)からも呼ぶので、変換していない瞬間の上昇も拾う
     nonisolated(unsafe) private static var footprintHighWaterMB: Double = 0
+    // 高水位の行の、流れない置き場(4002。KeyboardViewController が App Group の footprintPeakLines へ足す)
+    nonisolated(unsafe) static var peakSink: (([String]) -> Void)?
     static let footprintHighWaterThresholdMB: Double = 50
     static let footprintHighWaterStepMB: Double = 1
 
@@ -87,15 +89,17 @@ enum MemoryForensics {
 
         var stats = malloc_statistics_t()
         malloc_zone_statistics(nil, &stats)
-        logSink?(
-            "MEMFORENSICS高水位(fp) \(String(format: "%.1f", previous))→\(String(format: "%.1f", footprint))"
-                + " op=\(tag())"
-                + " alloc=\(String(format: "%.1f", Double(stats.size_allocated) / 1_048_576))"
-                + " used=\(String(format: "%.1f", Double(stats.size_in_use) / 1_048_576))"
-                + " \(loadSummary)"
-                + (driftExtraContext.map { " " + $0() } ?? "")
-        )
-        logSink?("MEMFORENSICS帰属@高水位(fp) \(vmRegionSummaryByTag())")
+        let line = "MEMFORENSICS高水位(fp) \(String(format: "%.1f", previous))→\(String(format: "%.1f", footprint))"
+            + " op=\(tag())"
+            + " alloc=\(String(format: "%.1f", Double(stats.size_allocated) / 1_048_576))"
+            + " used=\(String(format: "%.1f", Double(stats.size_in_use) / 1_048_576))"
+            + " \(loadSummary)"
+            + (driftExtraContext.map { " " + $0() } ?? "")
+        let attribution = "MEMFORENSICS帰属@高水位(fp) \(vmRegionSummaryByTag())"
+        logSink?(line)
+        logSink?(attribution)
+        // 診断ログは約 10 分で流れるので、別の置き場にも残す(4002)
+        peakSink?([line, attribution])
         return true
         #else
         return false

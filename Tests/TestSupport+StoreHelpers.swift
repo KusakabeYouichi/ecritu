@@ -60,7 +60,9 @@ func makeTestKeyboardRootView(
     kanaModeSwitcherRightFlickActionRawValue: String = "kaomoji",
     compactKeyboardSwitchKeyRightFlickActionRawValue: String = "kaomoji",
     compactKeyboardSwitchKeyUpFlickActionRawValue: String = "emoji",
-    candidateBarModel: KeyboardCandidateBarModel = KeyboardCandidateBarModel()
+    candidateBarModel: KeyboardCandidateBarModel = KeyboardCandidateBarModel(),
+    initialInputMode: KeyboardInputMode = .kana,
+    latinLayoutMode: LatinLayoutMode = .flick
 ) -> KeyboardRootView {
     KeyboardRootView(
         onTextInput: { _ in },
@@ -82,7 +84,7 @@ func makeTestKeyboardRootView(
         kanaLayoutMode: kanaLayoutMode,
         kanaModifierPlacementMode: .postfix,
         numberLayoutMode: .calculette,
-        latinLayoutMode: .flick,
+        latinLayoutMode: latinLayoutMode,
         accentPaletteRawValue: "emeraude",
         isSystemDictionaryFallback: false,
         hasFullAccess: true,
@@ -118,6 +120,6 @@ func makeTestKeyboardRootView(
         candidateBarModel: candidateBarModel,
         showsParenthesesWrapper: false,
         initialSpaceToastText: nil,
-        initialInputMode: .kana
+        initialInputMode: initialInputMode
     )
 }

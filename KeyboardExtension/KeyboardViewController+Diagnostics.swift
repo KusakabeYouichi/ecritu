@@ -971,8 +971,11 @@ extension KeyboardViewController {
         let defaults = sharedDefaults
         #if DEBUG
         let isEnabled = true
-        #else
+        #elseif ECRITU_PRERELEASE_DIAGNOSTICS
         let isEnabled = defaults?.bool(forKey: SharedDefaultsKeys.deleteKeyTraceEnabled) ?? false
+        #else
+        // 提出用の版(App Store・審査)は、アプリが書いた印に関わらず記録しない(4012)
+        let isEnabled = false
         #endif
         DeleteKeyTrace.isEnabled = isEnabled
         guard isEnabled, let defaults else {

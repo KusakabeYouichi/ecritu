@@ -184,11 +184,21 @@ enum RawTouchDownReach {
 // (アプリが共有設定 deleteKeyTraceEnabled に書く)とデバッグ版だけで動く。App Store 版は何も書かない
 // (ガイドライン 4.4.2。appendKeyboardDiagnosticsLog のコメント参照)。打った文字・入力欄の中身は入れない。
 // 時刻・経路の名前・判断・真偽・小さな数だけ。メインスレッドだけで使う
+// 4012: TestFlight の版かどうかはレシートの名前(sandboxReceipt)で見ているが、App Store の審査の環境も同じ名前になる。
+// 審査や App Store 版で動かないよう、デバッグ版と出荷前診断を入れた版(ECRITU_PRERELEASE_DIAGNOSTICS=1。TestFlight 配布用)だけに
+// コンパイルする。提出用(=0)では isEnabled が常に false で、記録も共有設定への書き込みも起きない
 enum DeleteKeyTrace {
     static let capacity = 120
     // 共有設定へ書く間隔の下限(秒)。打鍵ごとに書かない
     static let persistInterval: TimeInterval = 2
+    #if DEBUG || ECRITU_PRERELEASE_DIAGNOSTICS
     static var isEnabled = false
+    #else
+    static var isEnabled: Bool {
+        get { false }
+        set {}
+    }
+    #endif
     // 新しい行ほど後ろ。capacity を超えたら古い行から捨てる
     private(set) static var lines: [String] = []
     // 共有設定へ書く処理(KeyboardViewController が設定する)
@@ -415,6 +425,8 @@ struct ActionKeyButton: View {
     var systemImageName: String? = nil
     var accessibilityLabel: String? = nil
     var fontSize: CGFloat = 16
+    // 字の書体を差し替えるとき(iPad の左端で 熙 を明朝で出す)。nil なら丸ゴシックの fontSize
+    var titleFontOverride: Font? = nil
     var titleOpacity: Double = 1
     var fixedWidth: CGFloat? = nil
     var isEnabled: Bool = true
@@ -520,7 +532,7 @@ struct ActionKeyButton: View {
                         .font(.system(size: fontSize, weight: .semibold))
                 } else {
                     Text(title)
-                        .font(.system(size: fontSize, weight: .semibold, design: .rounded))
+                        .font(titleFontOverride ?? .system(size: fontSize, weight: .semibold, design: .rounded))
                         .opacity(titleOpacity)
                 }
             }
@@ -2224,7 +2236,11 @@ struct EmojiGridCollectionView: UIViewRepresentable {
         let coordinator = context.coordinator
         let categoryChanged = coordinator.parent.categoryKey != categoryKey
         let sectionsChanged = coordinator.parent.sections != sections
+        let columnCountChanged = coordinator.parent.columnCount != columnCount
         coordinator.parent = self
+        if columnCountChanged {
+            uiView.collectionViewLayout.invalidateLayout()
+        }
         if let layout = uiView.collectionViewLayout as? UICollectionViewFlowLayout {
             layout.minimumInteritemSpacing = itemSpacing
             layout.minimumLineSpacing = itemSpacing
@@ -2453,7 +2469,22 @@ struct EmojiGridCollectionView: UIViewRepresentable {
 
 // 国旗の吹き出し用に、レイアウトと窓への出入りを知らせるだけのコレクションビュー(3699)。見えている枠はスクロールでは
 // 変わらないが、layoutSubviews はスクロール中も呼ばれる(登録は辞書の上書きだけなので負担は小さい)
-final class EmojiGridUICollectionView: UICollectionView {
+// 幅が変わったらセルの大きさを測り直す格子(4010)。iPad は向きで列数を変える(PadSideBySideLayout.panelColumnCount)が、
+// 回転しても前の向きで測ったセル幅のまま並べ直され、絵文字が縦で 11 列(横 16 列の幅)、部首が横で 14 列、字が横で 17 列に
+// なっていた(ユーザ報告)。開いた順・回した順で列数が変わる。列数だけが変わったとき(updateUIView)も測り直す
+class WidthTrackingGridCollectionView: UICollectionView {
+    private var lastLaidOutWidth: CGFloat = -1
+
+    override func layoutSubviews() {
+        if abs(bounds.width - lastLaidOutWidth) > 0.5 {
+            lastLaidOutWidth = bounds.width
+            collectionViewLayout.invalidateLayout()
+        }
+        super.layoutSubviews()
+    }
+}
+
+final class EmojiGridUICollectionView: WidthTrackingGridCollectionView {
     var onPlacementChange: (() -> Void)?
 
     override func layoutSubviews() {

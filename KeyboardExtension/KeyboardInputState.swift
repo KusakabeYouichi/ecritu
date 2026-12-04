@@ -14,6 +14,9 @@ final class KeyboardInputState {
     var kanaCharacterMode: KanaCharacterMode = .hiragana
     var latinShiftState: LatinShiftState = .off
     var lastLatinShiftTapAt: Date? = nil
+    // iPad 用の配列: ラテン文字の束(QWERTY/AZERTY)に、数字と記号の配列を出しているか([123]/[abc]のキーで切り替える。4013)。
+    // 面(inputMode)は変えない。かな・右端の列はそのまま使える。iPhone では使わない
+    var padLatinBlockShowsNumbers = false
     var emojiInputSubmode: EmojiInputSubmode = .emoji
     var spaceToastText: String? = nil
     var spaceToastOpacity: Double = 0

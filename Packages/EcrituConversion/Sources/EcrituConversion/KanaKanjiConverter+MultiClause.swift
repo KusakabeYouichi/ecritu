@@ -252,6 +252,12 @@ extension KanaKanjiConverter {
         minReadingCountOverride: Int? = nil,
         precedingCharacter: Character? = nil
     ) -> [String] {
+        // 1 字の読みの単独の並びを決めた読み(singleKanaOrder、3999)では連文節を返さない。候補欄は連文節の最良を先頭に置くので、
+        // き が LM の 樹 で始まった(実機 4003、単文節は 気/紀/木/記/樹 の指定どおりだった。ユーザ報告 4005)
+        if precedingCharacter == nil,
+            KanaKanjiSeedDictionary.singleKanaOrder[KanaTextNormalizer.normalizedReading(reading)] != nil {
+            return []
+        }
         var candidates = multiClauseCandidatesBeforeKanjiRewrite(
             for: reading,
             systemCandidateMode: systemCandidateMode,
@@ -614,6 +620,31 @@ extension KanaKanjiConverter {
                     let unigrams = store.wordLMUnigramCosts(for: crossing.map(\.surface))
                     return Set(crossing.filter { (unigrams[$0.surface] ?? Int.max) <= maxUnigram }.map(\.start))
                 }
+                // 手前に 2 字以上・この区間の中に 2 字以上かかる常用語(計画=けい|かく)が跨いでいるか(活用形の登録語の床外し。4009)
+                var derivedCrossingPenalizedSurfaces = Set<String>()
+                var releaseVerbAfterNiPenalizedSurfaces = Set<String>()
+                var crossesByTwoOrMoreCache: Bool?
+                func crossesCommonWordFromLeftByTwoOrMore(maxUnigram: Int) -> Bool {
+                    if let cached = crossesByTwoOrMoreCache {
+                        return cached
+                    }
+                    let result = computeCrossesCommonWordFromLeftByTwoOrMore(maxUnigram: maxUnigram)
+                    crossesByTwoOrMoreCache = result
+                    return result
+                }
+                func computeCrossesCommonWordFromLeftByTwoOrMore(maxUnigram: Int) -> Bool {
+                    guard start >= 2 else {
+                        return false
+                    }
+                    let crossing = (max(0, start - Self.multiClauseMaxSegmentReadingCount)...(start - 2)).flatMap { nodesStartingAt[$0] }
+                        .map { nodes[$0] }
+                        .filter { $0.end >= start + 2 && $0.end < end && $0.isDictWord && !$0.isCurated && !$0.isInflectionDerived && !$0.isKanaIdentity }
+                        .map(\.surface)
+                    guard !crossing.isEmpty else {
+                        return false
+                    }
+                    return (store.wordLMUnigramCosts(for: crossing).values.min() ?? Int.max) <= maxUnigram
+                }
                 var crossedCommonWordMinUnigramCache: Int??
                 func crossesCommonWordFromLeft(maxUnigram: Int = Self.multiClauseLearnedCrossedCommonWordMaxUnigram) -> Bool {
                     if crossedCommonWordMinUnigramCache == nil {
@@ -673,6 +704,35 @@ extension KanaKanjiConverter {
                             phraseCrossedCommonWordStartsByNodeKey["\(start)-\(end)-\(surface)"] = starts
                         }
                     }
+                    // に の直後の 放っ…(はなって/はなった)は、には+なっ… の取り違えが普通(定数コメント参照。4011)
+                    if isInflectionDerived, start >= 1, chars[start - 1] == "に",
+                        surface.hasPrefix("放っ"), segmentReading.hasPrefix("はなっ"),
+                        !releaseVerbAfterNiPenalizedSurfaces.contains(surface),
+                        !Self.isReleaseVerbContext(beforeNi: Self.spanString(chars, 0..<(start - 1))) {
+                        releaseVerbAfterNiPenalizedSurfaces.insert(surface)
+                        seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                            -= Self.multiClauseReleaseVerbAfterNiPenalty
+                    }
+                    // 文頭の は+しない… で、は を飲み込む一字漢字の活用形(派しないで/破しません)を減点する(定数コメント参照。4011)。
+                    // 名詞の直後の同じ形(テスト+派しなくて。3294)は transitionCost 側で減点済みで、文頭には掛かっていなかった
+                    if isInflectionDerived, start == 0, n >= 4, chars[0] == "は", segmentReading.hasPrefix("はし"),
+                        surface.count >= 2, let head = surface.first, containsKanji(String(head)), surface.dropFirst().first == "し",
+                        !releaseVerbAfterNiPenalizedSurfaces.contains(surface),
+                        Self.multiClauseBOSHaSuruNegationHeads.contains(where: { Self.spanString(chars, 1..<n).hasPrefix($0) }) {
+                        releaseVerbAfterNiPenalizedSurfaces.insert(surface)
+                        seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                            -= Self.multiClauseParticleSwallowingKanjiVerbPenalty
+                    }
+                    // 活用形のノード(隠してく/隠していきたい)が、手前から続く常用語(計画)を 2 字以上ずつ跨ぐなら減点する(定数コメント参照。4010)
+                    if isInflectionDerived, surface != segmentReading,
+                        segmentReading.count >= Self.multiClauseInflectedCuratedCrossedCommonWordMinReadingCount,
+                        containsKanji(surface),
+                        !derivedCrossingPenalizedSurfaces.contains(surface),
+                        crossesCommonWordFromLeftByTwoOrMore(maxUnigram: Self.multiClausePhraseCrossedCommonWordMaxUnigram) {
+                        derivedCrossingPenalizedSurfaces.insert(surface)
+                        seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                            -= Self.multiClauseDerivedNodeCrossingCommonWordPenalty
+                    }
                     if seenSurfaces.insert(surface).inserted {
                         surfaces.append((surface, isDictWord, isCurated, isInflectionDerived, wordCost, resolvedDFP))
                     } else if resolvedDFP,
@@ -702,6 +762,16 @@ extension KanaKanjiConverter {
                         // きたんだが→着たんだが になった真因(テストは misc を読まないため
                         // 再現しなかった)。派生フラグを合流させる(2514)
                         surfaces[index].isInflectionDerived = true
+                        // 活用形そのものの登録語(隠して=かくして。うまくかくして のための登録)が、手前から続く常用語(計画 4068)を
+                        // 跨ぐなら床を与えない(句の登録語の 3765 と同じ)。けいかくして が 系+隠して(床)の 系隠して になり、
+                        // 計画して(派生 7200)を跨いでいた(4009、ユーザ報告)。床を外しても活用派生の定額は残る。
+                        // 短い登録語(来た=きた)は床で守っている並びが多いので 4 字以上に限る。跨ぐ常用語は、手前に 2 字以上・
+                        // この区間の中に 2 字以上かかるものだけ(けい|かく)。1 字ずつの重なり(は|な の 花 が なかった、な|つ の 夏 が
+                        // 作り方 を跨ぐ扱いになり、ことは無かった/そんなつくり方 と崩れた。全網 2 件)は偶然なので数えない
+                        if segmentReading.count >= Self.multiClauseInflectedCuratedCrossedCommonWordMinReadingCount,
+                            crossesCommonWordFromLeftByTwoOrMore(maxUnigram: Self.multiClausePhraseCrossedCommonWordMaxUnigram) {
+                            surfaces[index].isCurated = false
+                        }
                     } else if isInflectionDerived,
                         let index = surfaces.firstIndex(where: { $0.surface == surface }),
                         !surfaces[index].isInflectionDerived,
@@ -988,6 +1058,12 @@ extension KanaKanjiConverter {
                     }
                 }
 
+                // きんきんに+(冷える・する・なる 以外)は 近々に(定義コメント参照。4010)
+                if segmentReading == "きんきん", Self.isSoonKinkinContext(following: Self.spanString(chars, end..<n)) {
+                    seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-近々", default: 0] += Self.multiClauseSoonKinkinBonus
+                    seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-キンキン", default: 0] -= Self.multiClauseSoonKinkinKatakanaPenalty
+                }
+
                 // LM で薄い名詞(砂鉄。定数コメント参照。3968)
                 if let thin = Self.multiClauseThinNounBonusesByReading[segmentReading] {
                     seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + thin.surface, default: 0] += thin.bonus
@@ -1212,7 +1288,13 @@ extension KanaKanjiConverter {
                     // 名詞 seed 順の opt-in(にほん→日本 等)は先頭候補ノードにボーナスを与え、
                     // 数量詞複合(2本/二本)や分割に連文節でも勝たせる(値は読み別)。
                     if let bonus = Self.multiClauseSeedOrderNounBonusesByReading[segmentReading],
-                        surface == Self.multiClauseSeed(segmentReading)?.first {
+                        surface == Self.multiClauseSeed(segmentReading)?.first,
+                        // いち は数の 一 の文脈(一から/一足す一/一日一回)では 位置 に加点しない(定義コメント参照。4009)
+                        !(segmentReading == "いち" && Self.isNumeralIchiContext(
+                            prefix: prefixReadingByStart[start], following: Self.spanString(chars, end..<n)
+                        )),
+                        // きんきんに+(冷える・する・なる 以外)は キンキン に加点しない(上で 近々 に寄せてある。4010)
+                        !(segmentReading == "きんきん" && Self.isSoonKinkinContext(following: Self.spanString(chars, end..<n))) {
                         seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface] = bonus
                     }
                     // seed の 2 番めにも小さく加点する読み(定数コメント参照。3770)
@@ -2766,6 +2848,9 @@ extension KanaKanjiConverter {
             }
             return false
         }
+        // 文頭の は+しない…(定数コメント参照。4011)
+        let sentenceInitialHaSuruNegation: Bool = n >= 4 && chars[0] == "は"
+            && Self.multiClauseBOSHaSuruNegationHeads.contains { Self.spanString(chars, 1..<n).hasPrefix($0) }
         func sentenceInitialParticleOverlapPenalty(for node: MultiClauseNode) -> Int {
             guard hasScriptedDictWordFromStart, node.start == 0, node.isKanaIdentity,
                 Self.multiClauseBOSPenalizedParticles.contains(node.surface) else {
@@ -3681,6 +3766,8 @@ extension KanaKanjiConverter {
             if surfaceID == SID.ない, readingID == SID.ない,
                 !prevIsInflectionDerived, !prevIsDictionaryFormPredicate, !prevIsKanaIdentity,
                 !prevIsBOS, prev.count >= 2, containsKanji(prev),
+                // 〜がない と言わない名詞(勝手)は外す(定数コメント参照。4014)
+                !Self.multiClauseGaDropNaiExcludedNouns.contains(prev),
                 // が はラティスの隣接ペア先読みに載らないので store の点クエリ(キャッシュ済み。そう/さ の な と同型)
                 let gaBigram = store.wordLMBigramCost(prev: prev, cur: "が"),
                 gaBigram < Self.multiClauseGaDropNaiMaxGaBigram {
@@ -5340,6 +5427,31 @@ extension KanaKanjiConverter {
                         // それは「格助詞+係助詞」を跨いで動詞が始まる形(にはもう→に食もう)で、
                         // まさに減点したい経路。打ち消すと transitionCost の減点(2500)が
                         // ここでの払い戻し(2000)に食われて効かなくなる(実機報告で発覚)
+                        // 連体の な+言い分(勝手な言い分だ)。後ろが入力の終わりか助詞・だ のときだけ加点する(定数コメント参照。4014)
+                        if node.surface == "言い分", prevNode.surfaceID == SID.な, prevNode.isKanaIdentity,
+                            node.end == n || Self.multiClauseNaIibunFollowerCharacters.contains(chars[node.end]) {
+                            cost -= Self.multiClauseNaIibunBonus
+                        }
+                        // 入力の終わりの にし(低め+にし)は 〜にして を打っている途中。西 に負けないよう下げる(定数コメント参照。4013)
+                        // 直前は 〜め(低め/多め)か、形容動詞の語幹(きれい/静か/元気。prev→な の実績で見る)に限る。語なら何でも、にすると
+                        // 東と西 が 日+が+しと+にし、駅の西 が 浴野+にし、川西 が 川+にし になった
+                        if node.end == n, node.isKanaIdentity, node.reading == "にし", prevNode.reading.count >= 2,
+                            !prevNode.isInflectionDerived, !prevNode.isDictionaryFormPredicate,
+                            !Self.multiClauseCaseParticleSurfacesID.contains(prevNode.surfaceID),
+                            !Self.multiClauseCompoundParticlesID.contains(prevNode.surfaceID),
+                            (prevNode.surface.hasSuffix("め") && !prevNode.isKanaIdentity)
+                                || (store.wordLMBigramCost(prev: prevNode.surface, cur: "な") ?? Int.max) <= Self.multiClauseNaAdjectiveBigramThreshold {
+                            cost = min(cost, Self.multiClauseTrailingNiShiCost)
+                        }
+                        // 文頭の は+しない…(はしないでしょ/はしません/はしていない)は、〜はしない の後ろ半分から打った断片。
+                        // は の文頭の減点(2000)と、橋(はし)が跨ぐぶんの追加減点(3500)を払い戻す(定数コメント参照。4011)
+                        if sentenceInitialHaSuruNegation, prevNode.start == 0, prevNode.end == 1, prevNode.isKanaIdentity,
+                            prevNode.surfaceID == SID.は, node.isKanaIdentity {
+                            cost -= Self.multiClauseBOSParticlePenalty
+                            if hasScriptedDictWordFromStart {
+                                cost -= Self.multiClauseSentenceInitialParticleOverlapPenalty
+                            }
+                        }
                         if prevNode.start == 0, prevNode.isKanaIdentity,
                             Self.multiClauseBOSParticleBeforePredicateExemptParticlesID.contains(prevNode.surfaceID),
                             // 辞書形の述語(強い/来る)も派生述語と同じ扱い。がつよい が 月+よい になっていた(ユーザ報告 3537)
@@ -7236,6 +7348,28 @@ extension KanaKanjiConverter {
                 break
             }
         }
+        // 文末の活用形が同点の兄弟(欠けなくなる/掛けなくなる/書けなくなる。どれも活用派生の定額で、直前も同じ)から選ばれたときは、
+        // 単文節の先頭(書けなくなる)にそろえる(4010、ユーザ報告)。とかけなくなる/こうするとかけなくなる が と欠けなくなる だった。
+        // 単文節の かけない/かけなくなる は 書け が先頭なのに、連文節は基底 かける の並び(欠け が先)のままで、同点はその順で決まっていた。
+        // 同点のときだけ差し替える(加点・減点で差が付いている並びは変えない)。読み 4 字以上に限る(単文節を 1 回引くので)。
+        // 格助詞 が/を/に/で/へ の直後は対象外(名詞+助詞+動詞 は連語の領分。歯がかけなくなる が 歯が書けなくなる になった)
+        if pathIndices.count >= 2, let lastIndex = pathIndices.last,
+            !Self.multiClauseFinalDerivedTieBreakExcludedPrevSurfaces.contains(nodes[pathIndices[pathIndices.count - 2]].surface) {
+            let last = nodes[lastIndex]
+            if last.isInflectionDerived, !last.isKanaIdentity, last.end == n,
+                last.reading.count >= Self.multiClauseFinalDerivedTieBreakMinReadingCount {
+                let tied = nodesStartingAt[last.start].filter { idx in
+                    idx != lastIndex && nodes[idx].end == last.end && nodes[idx].isInflectionDerived && !nodes[idx].isKanaIdentity
+                        && best[idx] == best[lastIndex] && backPointer[idx] == backPointer[lastIndex]
+                }
+                if !tied.isEmpty,
+                    let singleTop = candidates(for: last.reading, limit: 1, systemCandidateMode: systemCandidateMode).first,
+                    singleTop != last.surface,
+                    let replacement = tied.first(where: { nodes[$0].surface == singleTop }) {
+                    pathIndices[pathIndices.count - 1] = replacement
+                }
+            }
+        }
         #if DEBUG
         // 時限トレース(2642): MULTI_TRACE=1 のときだけ、全ノードの累積コストと選択経路を吐く
         if traceEnabled {
@@ -7420,6 +7554,10 @@ extension KanaKanjiConverter {
                 let before = prefixReadingByStart[node.start]
                 return before.hasSuffix("ないで") || before.hasSuffix("して")
             })
+            // 文頭の は+しない…(はしないで/はしませんでした)を選んだ全かなは、かなが正書(定数コメント参照。4011)。しないで は辞書語でなく
+            // 素通りのノードなので、捨てられて単文節の 派しないで が先頭になった
+            && !(sentenceInitialHaSuruNegation && pathIndices.count >= 2 && nodes[pathIndices[0]].surfaceID == SID.は
+                && nodes[pathIndices[0]].end == 1)
             // 動詞の辞書形+かなの まい(あるまいし/するまい)を選んだ全かなは、かなが正書(うどんじゃあるまいし が捨てられ、
             // 饂飩じゃあるまいし が先頭になる。3851、ユーザ指定)
             && !pathIndices.indices.contains(where: { position in

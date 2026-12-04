@@ -4,8 +4,12 @@ import SwiftUI
 // 色は 3 つのテーマカラー(bleu / sakura / chartreuse)のパステルで、カードの面はその初期設定のテーマカラー、
 // アイコンと枠は初期設定ごとの印の色(SettingsBasePreset.markColor)。ダークモードでも同じ見た目にする(呼び出し側でライトに固定)
 struct InitialPresetChooserView: View {
-    // カードの並び。マニュアルの[どれを選ぶか]が勧める順(多くの人は現代的か保守的)
-    static let presetOrder: [SettingsBasePreset] = [.contemporary, .conservative, .strategic]
+    // カードの並び。アイコンのメニューと同じ順(ユーザ指定 4011)。最初に選ばれているのは 2 枚めの現代的。
+    // いちばん上の戦略的は かなが 5×2 で、今までのフリック入力に慣れた人には打ちにくい。
+    // うっかり選ばないよう、見出しの下の文(steeringNote)と戦略的のカードの文で、残りの 2 つへ誘導する
+    static let presetOrder: [SettingsBasePreset] = [.strategic, .contemporary, .conservative]
+    // 誘導の文。カードより上(見出しの下)に出す
+    static let steeringNote = "迷ったら[現代的初期設定]か[保守的初期設定]を選んでください。どちらも、かなは今までのフリック入力と同じ並び(3×3+わ)です。[戦略的初期設定]はかなの並びが違い(5×2)、慣れるまでかなり打ちにくくなります。"
 
     // 起動処理が終わるまで false(始めるボタンを押せない)
     var isStartEnabled = true
@@ -58,6 +62,10 @@ struct InitialPresetChooserView: View {
             Text("écritu は、配列や表記の好みを最初に決めておくキーボードです。どれを選んでも、あとから変えられます。")
                 .font(.system(.subheadline, design: .rounded))
                 .foregroundStyle(Self.secondaryInkColor)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(Self.steeringNote)
+                .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                .foregroundStyle(Self.inkColor)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.bottom, 4)
@@ -214,35 +222,37 @@ private struct InitialPresetCard: View {
     }
 }
 
-// 背景: 3 つのテーマカラーを斜めに流し、ぼかした丸を重ねる
+// 背景: カードの並び(presetOrder)と同じ順に、それぞれの初期設定のテーマカラーを上から下へ流し、ぼかした丸を左右交互に重ねる。
+// 色を名指しで並べると、カードの順を変えたときに背景だけ前の順のまま残る(4011 で 戦略的・現代的・保守的 に変えたら、
+// 青のカードの後ろが桜色、桜色のカードの後ろが青になった。ユーザ指摘 4012)。並びから作るので、順を変えても合う
 private struct InitialPresetChooserBackground: View {
     var body: some View {
-        let bleu = KeyboardBackgroundThemeOption.bleu.gradientColors
-        let sakura = KeyboardBackgroundThemeOption.sakura.gradientColors
-        let chartreuse = KeyboardBackgroundThemeOption.chartreuse.gradientColors
+        let palettes = InitialPresetChooserView.presetOrder.map { ContentView.themeColorOption(for: $0).gradientColors }
+        let count = max(palettes.count, 1)
+        // 色の帯の中心(画面の高さに対する割合)。カードは見出しの下から始まるので、等分より少し下げる。
+        // 下の帯ほど多めに下げる(2 枚め・3 枚めのカードの色が、上のカードの横まで上がって見えた。ユーザ指定 4013)
+        let bandCenter: (Int) -> CGFloat = { (CGFloat($0) + 0.5) / CGFloat(count) + 0.06 + 0.06 * CGFloat($0) }
         ZStack {
             LinearGradient(
-                colors: [sakura[1], bleu[1], chartreuse[1]],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
+                stops: palettes.enumerated().map { index, colors in
+                    Gradient.Stop(color: colors[1], location: min(bandCenter(index), 1))
+                },
+                startPoint: .top,
+                endPoint: .bottom
             )
             GeometryReader { proxy in
                 let side = max(proxy.size.width, proxy.size.height)
-                Circle()
-                    .fill(sakura[0])
-                    .frame(width: side * 0.75, height: side * 0.75)
-                    .blur(radius: 60)
-                    .offset(x: -side * 0.30, y: -side * 0.22)
-                Circle()
-                    .fill(bleu[0])
-                    .frame(width: side * 0.70, height: side * 0.70)
-                    .blur(radius: 60)
-                    .offset(x: proxy.size.width - side * 0.42, y: proxy.size.height * 0.30)
-                Circle()
-                    .fill(chartreuse[0])
-                    .frame(width: side * 0.70, height: side * 0.70)
-                    .blur(radius: 60)
-                    .offset(x: -side * 0.18, y: proxy.size.height - side * 0.40)
+                ForEach(Array(palettes.enumerated()), id: \.offset) { index, colors in
+                    Circle()
+                        .fill(colors[0])
+                        // 丸は帯の間隔(高さの約 1/3)より少し大きいだけにする。大きいと隣のカードの横まで色がかかる(4013)
+                        .frame(width: side * 0.5, height: side * 0.5)
+                        .blur(radius: 60)
+                        .position(
+                            x: proxy.size.width * (index.isMultiple(of: 2) ? 0.12 : 0.88),
+                            y: proxy.size.height * bandCenter(index)
+                        )
+                }
             }
         }
     }
@@ -279,7 +289,7 @@ extension SettingsBasePreset {
         switch self {
         case .contemporary: return "若い人や、効率よく入力したい人に"
         case .conservative: return "Apple 純正に慣れている人に"
-        case .strategic: return "新しい配列に慣れる時間がある人に"
+        case .strategic: return "かなの並びが大きく変わります。覚える時間を取れる人だけに"
         }
     }
 
@@ -300,7 +310,7 @@ extension SettingsBasePreset {
             ]
         case .strategic:
             return [
-                "かなは 5×2。いちばん上の段に数字1〜0が並ぶ",
+                "かなは 5×2(今までのフリック入力とは違う並び)。いちばん上の段に数字1〜0が並ぶ",
                 "小文字・濁点のキーは、かなを打つ前に押す",
                 "ラテン文字は AZERTY、数字は calculette"
             ]

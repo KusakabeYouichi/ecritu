@@ -75,6 +75,16 @@ extension KeyboardViewController {
         )
     }
 
+    // 未確定の直前にある確定済みの 1 字(PlainTextComposition.precedingCharacter の説明を参照。4011)。main で呼ぶ
+    func precedingCharacterBeforeComposition(composingRawText: String) -> Character? {
+        PlainTextComposition.precedingCharacter(
+            context: textDocumentProxy.documentContextBeforeInput,
+            composingText: composingRawText,
+            prefixTail: composingContextPrefixTail,
+            composingIsInDocument: usesPlainTextComposition
+        )
+    }
+
     // 変換の対象になる区間(カーソルが未確定の中にあれば、その左側だけ)
     var effectiveComposingRawText: String {
         guard usesPlainTextComposition, let offset = plainCompositionCursorOffset else {
@@ -258,6 +268,31 @@ extension KeyboardViewController {
 
 // 純関数の部分。UIKit に触らないのでテストで固定する
 enum PlainTextComposition {
+    // 未確定の直前にある確定済みの 1 字(数字の直後の助数詞・ラテン文字の直後・文頭の判定に使う)。
+    // ふつうはホストの文脈(カーソルの前)の最後の字。ただし未確定そのものが文脈に入っているときは、未確定を除いた手前の字を返す:
+    // - mountain view は未確定を本文に置くので、文脈の最後は必ず未確定のかな(2+つも で も を見て、数字の直後と判定できなかった。4011)
+    // - 未確定(marked)を文脈に含めて返すホストもある。この場合は、文脈が『打ち始めに覚えた直前の文脈+未確定』の形のときだけ除く
+    //   (含めないホストで、確定済みの本文がたまたま未確定と同じかなで終わるときに、除きすぎない)
+    static func precedingCharacter(
+        context: String?,
+        composingText: String,
+        prefixTail: String,
+        composingIsInDocument: Bool
+    ) -> Character? {
+        guard let context, !context.isEmpty else {
+            return nil
+        }
+        guard !composingText.isEmpty, context.hasSuffix(composingText) else {
+            return context.last
+        }
+        let before = context.dropLast(composingText.count)
+        if composingIsInDocument {
+            return before.last
+        }
+        let contextIsPrefixPlusComposing = prefixTail.isEmpty ? before.isEmpty : before.hasSuffix(prefixTail)
+        return contextIsPrefixPlusComposing ? before.last : context.last
+    }
+
     static func isMountainView(rawValue: String) -> Bool {
         ComposingTextStyle(rawValue: rawValue) == .mountainView
     }
