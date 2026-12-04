@@ -33,7 +33,16 @@ enum PadSideBySideLayout {
         }
     }
 
-    // 縦画面は幅が足りないので数字を隠す
+    // 数字の列を出すか。横画面は常に出す。縦画面は幅が足りないので隠すが、ラテン文字が 3×3 のときは列が少なく
+    // 幅が余るので出す(かなが 3×3+わ でも 5×2 でも。4014、ユーザ指定)。QWERTY/AZERTY の縦画面は[123]で数字の配列に切り替える
+    static func showsNumberPad(
+        isLandscape: Bool,
+        kanaLayoutMode: KanaLayoutMode,
+        latinLayoutMode: LatinLayoutMode
+    ) -> Bool {
+        isLandscape || latinLayoutMode == .flick
+    }
+
     static func columns(showsNumberPad: Bool) -> [Column] {
         showsNumberPad
             ? [.panelSwitches, .kana, .latin, .number, .actions]
@@ -79,7 +88,9 @@ enum PadSideBySideLayout {
         for column: Column,
         kanaLayoutMode: KanaLayoutMode,
         latinLayoutMode: LatinLayoutMode,
-        isPortrait: Bool = false
+        isPortrait: Bool = false,
+        // かなを広げるか。縦画面でも数字の列を出すとき(ラテン文字 3×3)は、どのキーも同じ幅にする
+        widensKana: Bool? = nil
     ) -> CGFloat {
         switch column {
         case .panelSwitches:
@@ -88,7 +99,7 @@ enum PadSideBySideLayout {
             return 1.5
         case .kana:
             let keys: CGFloat = kanaLayoutMode == .fiveByTwo ? 5 : 3
-            return isPortrait ? keys * portraitKanaWidthScale : keys
+            return (widensKana ?? isPortrait) ? keys * portraitKanaWidthScale : keys
         case .latin:
             return latinLayoutMode == .flick ? 3 : 10
         case .number:
@@ -102,12 +113,18 @@ enum PadSideBySideLayout {
         availableWidth: CGFloat,
         kanaLayoutMode: KanaLayoutMode,
         latinLayoutMode: LatinLayoutMode,
+        // 縦画面か。省くと、数字の列が無ければ縦画面と見なす(4013 までの決め方)
+        isPortrait: Bool? = nil,
         gap: CGFloat = columnGap
     ) -> [CGFloat] {
-        // 数字の列が無い=縦画面(columns(showsNumberPad:))
-        let isPortrait = !columns.contains(.number)
+        let isPortrait = isPortrait ?? !columns.contains(.number)
+        // 縦画面でかなを広げるのは、数字の列が無いときだけ(数字も並べるときは、どのキーも同じ幅にする)
+        let widensKana = isPortrait && !columns.contains(.number)
         let unitList = columns.map {
-            units(for: $0, kanaLayoutMode: kanaLayoutMode, latinLayoutMode: latinLayoutMode, isPortrait: isPortrait)
+            units(
+                for: $0, kanaLayoutMode: kanaLayoutMode, latinLayoutMode: latinLayoutMode,
+                isPortrait: isPortrait, widensKana: widensKana
+            )
         }
         let totalUnits = unitList.reduce(0, +)
         guard totalUnits > 0 else {

@@ -7,7 +7,7 @@ extension KeyboardRootView {
     // 一覧の列数。iPad 用の配列を使うときは詰めて並べる(PadSideBySideLayout.panelColumnCount。4010)。iPhone は従来の数
     func panelGridColumnCount(_ grid: PadSideBySideLayout.PanelGrid, phone: Int) -> Int {
         usesPadSideBySideLayout
-            ? PadSideBySideLayout.panelColumnCount(grid, isLandscape: padSideBySideShowsNumberPad)
+            ? PadSideBySideLayout.panelColumnCount(grid, isLandscape: padSideBySideIsLandscape)
             : phone
     }
 

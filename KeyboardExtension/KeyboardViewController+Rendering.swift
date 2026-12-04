@@ -61,7 +61,7 @@ extension KeyboardViewController {
         var usesWideLandscapeLayout: Bool = false
         // iPad 用の配列(PadSideBySideLayout)を使うか・数字を出すか。回転・幅の変化で面を作り直す
         var usesPadSideBySideLayout: Bool = false
-        var padSideBySideShowsNumberPad: Bool = false
+        var padSideBySideIsLandscape: Bool = false
         // 大きな画面の iPhone(Duo の内画面)を縦で使うとき、ホストが申告より高い窓を渡してくるぶん(3570)
         var largePortraitExtraHeight: CGFloat = 0
         // 横向きでカメラのぶん膨らんだ下の安全領域の代わりに、面の下に空ける量(Duo の外画面。3570)
@@ -421,7 +421,7 @@ extension KeyboardViewController {
             bottomSafeAreaOutsideFrame: bottomSafeAreaOutsideKeyboardFrame(),
             usesWideLandscapeLayout: isWideLandscapePhone(),
             usesPadSideBySideLayout: usesPadSideBySideLayout(containerWidth: containerFrame.width),
-            padSideBySideShowsNumberPad: padSideBySideShowsNumberPad(containerWidth: containerFrame.width),
+            padSideBySideIsLandscape: padSideBySideIsLandscape(containerWidth: containerFrame.width),
             largePortraitExtraHeight: largePortraitExtraHeight,
             replacedLandscapeBottomInset: replacedLandscapeBottomInset(),
             // 普通の iPhone は 0 に固定(高さが変わるたびに設定の差分で作り直さないように)。
@@ -579,7 +579,7 @@ extension KeyboardViewController {
         rootView.kanaYaBracketMode = rootViewYaBracketMode
         rootView.usesWideLandscapeLayout = configuration.usesWideLandscapeLayout
         rootView.usesPadSideBySideLayout = configuration.usesPadSideBySideLayout
-        rootView.padSideBySideShowsNumberPad = configuration.padSideBySideShowsNumberPad
+        rootView.padSideBySideIsLandscape = configuration.padSideBySideIsLandscape
         rootView.onPadDirectTextInput = { [weak self] text in
             self?.handlePadDirectTextInput(text)
         }
@@ -737,8 +737,9 @@ extension KeyboardViewController {
         )
     }
 
-    // iPad 用の配列で数字を出すか。キーボードの幅が画面の短辺より広い(横画面)ときだけ
-    func padSideBySideShowsNumberPad(containerWidth: CGFloat) -> Bool {
+    // iPad 用の配列が横画面か。キーボードの幅が画面の短辺より広いとき。数字の列を出すかは、これと配列の設定から
+    // ルート側で決める(PadSideBySideLayout.showsNumberPad。4014)
+    func padSideBySideIsLandscape(containerWidth: CGFloat) -> Bool {
         let screenBounds = view.window?.windowScene?.screen.fixedCoordinateSpace.bounds ?? UIScreen.main.bounds
         return KeyboardLayoutMetrics.isLandscapeTransitionTarget(
             targetWidth: containerWidth,

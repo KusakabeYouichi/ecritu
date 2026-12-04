@@ -1405,6 +1405,51 @@ extension KeyboardLayoutMetricsTests {
         XCTAssertEqual(portrait, [48, 180, 481, 72])
     }
 
+    // 4014(ユーザ指定): 縦画面でも、ラテン文字が 3×3 のときは数字の列を出す(列が少なく幅が余る。かなは 3×3+わ でも 5×2 でも)。
+    // QWERTY/AZERTY の縦画面は今までどおり隠す([123]で切り替える)。横画面はいつも出す
+    func testPadSideBySidePortraitShowsNumberPadForFlickLatin() {
+        func shows(_ isLandscape: Bool, _ kana: KanaLayoutMode, _ latin: LatinLayoutMode) -> Bool {
+            PadSideBySideLayout.showsNumberPad(isLandscape: isLandscape, kanaLayoutMode: kana, latinLayoutMode: latin)
+        }
+        XCTAssertTrue(shows(false, .threeByThreePlusWa, .flick))
+        XCTAssertFalse(shows(false, .threeByThreePlusWa, .qwerty))
+        XCTAssertFalse(shows(false, .threeByThreePlusWa, .azerty))
+        XCTAssertTrue(shows(false, .fiveByTwo, .flick))
+        XCTAssertFalse(shows(false, .fiveByTwo, .qwerty))
+        XCTAssertFalse(shows(false, .fiveByTwo, .azerty))
+        for kana in [KanaLayoutMode.threeByThreePlusWa, .fiveByTwo] {
+            for latin in [LatinLayoutMode.flick, .qwerty, .azerty] {
+                XCTAssertTrue(shows(true, kana, latin))
+            }
+        }
+        // 縦画面 834pt(列の間 12×4)。数字も並べるときは かなを広げず、どのキーも同じ幅。比は 1:3:3:3:1.5 で 1 あたり 770/11.5
+        let widths = PadSideBySideLayout.columnWidths(
+            columns: PadSideBySideLayout.columns(showsNumberPad: true),
+            availableWidth: 818,
+            kanaLayoutMode: .threeByThreePlusWa,
+            latinLayoutMode: .flick,
+            isPortrait: true
+        )
+        XCTAssertEqual(widths, [66, 200, 200, 200, 100])
+        // かな 5×2: 比は 1:5:3:3:1.5 で 1 あたり 770/13.5(1 キー約 57pt)
+        let fiveByTwo = PadSideBySideLayout.columnWidths(
+            columns: PadSideBySideLayout.columns(showsNumberPad: true),
+            availableWidth: 818,
+            kanaLayoutMode: .fiveByTwo,
+            latinLayoutMode: .flick,
+            isPortrait: true
+        )
+        XCTAssertEqual(fiveByTwo, [57, 285, 171, 171, 85])
+        // 横画面の幅の決め方は変えない(isPortrait を省く=数字の列があれば横画面)
+        XCTAssertEqual(
+            PadSideBySideLayout.columnWidths(
+                columns: PadSideBySideLayout.columns(showsNumberPad: true), availableWidth: 1178,
+                kanaLayoutMode: .threeByThreePlusWa, latinLayoutMode: .qwerty, isPortrait: false
+            ),
+            [89, 178, 594, 178, 89]
+        )
+    }
+
     // 左端の切り替えの並び: 上から 単漢字・絵文字・顔文字・記号(4008 で 記号 と 単漢字 を入れ替え)。
     // どれも面選択のパレットのアイコンがある(字でなくアイコンで出す)
     func testPadSideBySidePanelSwitchOrderAndIcons() {
@@ -1436,7 +1481,7 @@ extension KeyboardLayoutMetricsTests {
         root.usesPadSideBySideLayout = true
         XCTAssertEqual([root.emojiGridColumns.count, root.symbolGridColumns.count, root.kaomojiMaxColumns], [12, 16, 8], "iPad 縦")
         XCTAssertEqual(root.panelGridColumnCount(.radicals, phone: 7), 10)
-        root.padSideBySideShowsNumberPad = true
+        root.padSideBySideIsLandscape = true
         XCTAssertEqual([root.emojiGridColumns.count, root.symbolGridColumns.count, root.kaomojiMaxColumns], [16, 16, 8], "iPad 横")
         XCTAssertEqual(root.panelGridColumnCount(.kanjiCharacters, phone: 9), 16)
     }
@@ -1569,11 +1614,13 @@ extension KeyboardLayoutMetricsTests {
     // 横画面 1194pt: かな(3×3)・ラテン文字(3×3 フリック)・数字がこの順。縦画面 834pt: 数字が無く、ラテン文字が右へ広がる
     @MainActor
     func testPadSideBySideSurfaceDrawsEachColumnInOrder() throws {
-        // 位置は列の幅(横: 141/282/282/282/141、縦: 84/317/253/126(4008 で左端を細く・かなを広く)。列の間 12)とキー 3 つ(隙間 6)から手で求めた
-        // 中心。段は下寄せ(下の余白 20、4 段 206pt)の 1 段め
-        let cases: [(width: CGFloat, showsNumberPad: Bool, points: [String: CGFloat])] = [
-            (1194, true, ["かな あ": 207, "ラテン文字 a": 597, "数字 8": 891]),
-            (834, false, ["かな あ": 155, "ラテン文字 a": 473])
+        // 位置は列の幅(横: 141/282/282/282/141、縦のラテン文字 3×3: 66/200/200/200/100(4014 で数字の列も出す)、
+        // 縦の QWERTY: 48/180/481/72(4008 で左端を細く・かなを広く)。列の間 12)とキーの数(隙間 6)から手で求めた中心。
+        // 段は下寄せ(下の余白 20、4 段 206pt)の 1 段め
+        let cases: [(width: CGFloat, showsNumberPad: Bool, latin: LatinLayoutMode, points: [String: CGFloat])] = [
+            (1194, true, .flick, ["かな あ": 207, "ラテン文字 a": 597, "数字 8": 891]),
+            (834, false, .flick, ["かな あ": 119, "ラテン文字 a": 331, "数字 8": 612]),
+            (834, false, .qwerty, ["かな あ": 96, "ラテン文字 q": 282])
         ]
         let height: CGFloat = 290
         let rowCenterY: CGFloat = height - 20 - 206 + 23.5
@@ -1581,11 +1628,12 @@ extension KeyboardLayoutMetricsTests {
             RawPressHighlight.resetForTesting()
             defer { RawPressHighlight.resetForTesting() }
             var root = makeTestKeyboardRootView(
-                containerFrame: CGRect(x: 0, y: 0, width: testCase.width, height: height)
+                containerFrame: CGRect(x: 0, y: 0, width: testCase.width, height: height),
+                latinLayoutMode: testCase.latin
             )
             root.layoutMetrics = .pad
             root.usesPadSideBySideLayout = true
-            root.padSideBySideShowsNumberPad = testCase.showsNumberPad
+            root.padSideBySideIsLandscape = testCase.showsNumberPad
             let size = CGSize(width: testCase.width, height: height)
             let host = UIHostingController(
                 rootView: root
@@ -1628,7 +1676,7 @@ extension KeyboardLayoutMetricsTests {
                     )
                     root.layoutMetrics = .pad
                     root.usesPadSideBySideLayout = true
-                    root.padSideBySideShowsNumberPad = width > 1000
+                    root.padSideBySideIsLandscape = width > 1000
                     root.faceHeight = height
                     let size = CGSize(width: width, height: height)
                     let host = UIHostingController(

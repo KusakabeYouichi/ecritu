@@ -18,7 +18,8 @@ extension KeyboardRootView {
             columns: columns,
             availableWidth: keyboardContainerWidth - keyboardHorizontalPadding * 2,
             kanaLayoutMode: kanaLayoutMode,
-            latinLayoutMode: latinLayoutMode
+            latinLayoutMode: latinLayoutMode,
+            isPortrait: !padSideBySideIsLandscape
         )
 
         return HStack(alignment: .top, spacing: PadSideBySideLayout.columnGap) {
