@@ -35790,4 +35790,35 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertTrue(["小まめな", "こまめな"].contains(komame.first ?? ""), "\(komame.prefix(6))")
     }
 
+    // 4024(助詞での入れ替わりの洗い出し): 語+助詞 1 字の読みで、助詞を名前の字に吸った稀な語(古藤野/時野/国賀/イミノ/ヤマハ/今仁)や
+    // ごく稀な語(芳葩/偃臥)が単文節の先頭だった。語だけの読みの先頭+助詞 にする。絵画/会派/黄河/雑煮 のような普通の語は変えない
+    func testParticleAbsorbedNameLead4024() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("ことの", "ことの"), ("ひとの", "人の"), ("いまに", "今に"), ("まえの", "前の"), ("いみの", "意味の"), ("くにが", "国が"),
+            ("やまは", "山は"), ("まちの", "町の"), ("みちの", "道の"), ("ごごの", "午後の"),
+            ("かいが", "絵画"), ("かいは", "会派"), ("こうが", "黄河"), ("ぎんが", "銀河"), ("はつが", "発芽"),
+        ] {
+            let list = converter.candidates(for: reading, limit: 8, systemCandidateMode: .surface)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
+    // 4024(ユーザ報告): れいあうとをいちからつくりなおした が レイアウトを位置から作り直した(文頭でない 一から が 位置から)。
+    // ごうせいせんざい が 合成宣材(登録語 宣材 の床が 合成→洗剤 に勝っていた)
+    func testIchikaraMidSentenceAndGouseiSenzai4024() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("れいあうとをいちからつくりなおした", "レイアウトを一から作り直した"), ("ぜんぶいちからやりなおす", "全部一からやり直す"),
+            ("いちからはじめる", "一から始める"), ("げんざいいちからみて", "現在位置から見て"), ("かーそるをいちからずらす", "カーソルを位置からずらす"),
+            ("ごうせいせんざい", "合成洗剤"), ("ごうせいせんざいをつかう", "合成洗剤を使う"), ("せんざい", "洗剤"),
+            ("へらせる", "減らせる"), ("へらせるね", "減らせるね"), ("へらせるよ", "減らせるよ"), ("へらす", "減らす"), ("へらした", "減らした"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
 }
