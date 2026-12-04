@@ -668,6 +668,41 @@ extension KanaKanjiConverter {
         store.systemInflectionMetadata(for: reading)
     }
 
+    // 語+助詞 1 字の読み(ことの/くにが/やまは/いまに)の単文節で、助詞を名前の字に吸った稀な語が先頭に来ていた(4024、BCCWJ の上位 3000 の
+    // 名詞に の/を/が/は/に を付けた洗い出し。区切りが違う 250 読み)。こと+の→古藤野、とき+の→時野、くに+が→国賀、いみ+の→イミノ、
+    // やま+は→ヤマハ、いま+に→今仁 のように、名字・名前・地名の 野/乃/ノ・賀/ガ・ハ・ニ/仁/谷 が助詞を吸っている。
+    // 先頭がこの字で終わり、その語が辞書で稀(語のコスト 9000 以上か無い。カタカナは問わない)なら、語だけの読みの先頭+助詞(事の/国が)を先頭にする。
+    // 絵画/会派/雑煮/銀河 のような普通の語(助詞と同じ音の字で終わる)は、字が表に無いか、語のコストが低いので変えない
+    static let particleAbsorbingNameCharacters: [Character: Set<Character>] = [
+        "の": ["野", "乃", "ノ"], "が": ["賀", "ガ"], "は": ["ハ"], "に": ["ニ", "仁", "谷"],
+    ]
+    static let particleAbsorbedNameMinWordCost = 9000
+    static let particleAbsorbedRareWordMinWordCost = 9500
+    func particleAbsorbedNameLead(reading: String, current: [String], mode: KanaKanjiCandidateSourceMode) -> String? {
+        guard reading.count >= 3, let particle = reading.last,
+            let absorbing = Self.particleAbsorbingNameCharacters[particle],
+            let top = current.first, let topLast = top.last, !top.hasSuffix(String(particle)) else {
+            return nil
+        }
+        // 並びを決めてある読み(seed。でんじは=電磁波、いんしょうは=印象派、おかの=岡野 の二段構え)は触らない
+        guard KanaKanjiSeedDictionary.seed[reading] == nil, KanaKanjiSeedDictionary.exactReadingOnlySeed[reading] == nil else {
+            return nil
+        }
+        let isKatakana = top.allSatisfy { ("ァ"..."ヺ").contains($0) || $0 == "ー" }
+        let cost = store.wordCosts(for: reading)[top] ?? Int.max
+        // 名前の字で終わる稀な語か、字を問わずごく稀な語(芳葩/偃臥/懸河/別駕/天耳。語のコスト 9500 以上)
+        let absorbedByName = absorbing.contains(topLast) && (isKatakana || cost >= Self.particleAbsorbedNameMinWordCost)
+        guard absorbedByName || cost >= Self.particleAbsorbedRareWordMinWordCost else {
+            return nil
+        }
+        let base = String(reading.dropLast())
+        guard let baseTop = candidates(for: base, limit: 1, systemCandidateMode: mode).first else {
+            return nil
+        }
+        let lead = baseTop + String(particle)
+        return lead == top ? nil : lead
+    }
+
     // 上一段の裸の連用形(4017、ユーザ報告: とじ に 閉じ が出ない)。一段の連用形(語幹)は、語幹の読みに辞書語があると
     // 供給しない(溜め/占め/始め などが既存の並びを崩した。vowelStemContinuativeNounBaseReadings のコメント)。そのため
     // 語幹の読みに名詞がある上一段(とじ=綴じ・徒事、あび=阿鼻、しんじ=神事、おうじ=王子、はじ=恥)では 閉じ/浴び/信じ/応じ/恥じ が

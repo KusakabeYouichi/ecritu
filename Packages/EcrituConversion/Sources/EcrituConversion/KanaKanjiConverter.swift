@@ -446,6 +446,14 @@ public final class KanaKanjiConverter {
             }
             finalCandidates.insert(standard, at: 0)
         }
+        // 語+助詞 1 字の読みで、助詞を名前の字に吸った語(こと+の→古藤野、くに+が→国賀、やま+は→ヤマハ)が先頭なら、語の先頭+助詞 を先頭にする
+        // (定数コメント参照。4024、助詞での入れ替わりの洗い出し)
+        if !hasDigitPrefix, context.userCandidates.isEmpty, context.learnedCandidates.isEmpty,
+            let lead = particleAbsorbedNameLead(reading: normalizedReading, current: finalCandidates, mode: context.mode) {
+            finalCandidates.removeAll { $0 == lead }
+            finalCandidates.insert(lead, at: 0)
+            finalCandidates = Array(finalCandidates.prefix(limit))
+        }
         // 上一段の裸の連用形(とじ→閉じ/あび→浴び/しんじ→信じ/おうじ→応じ。定数コメント参照。4017)。単文節の最終段で足すだけ。
         // 学習・追加語彙がある読みでも足す(先頭に並ぶ学習・追加語彙の後ろへ)。以前は足さず、とじ で 徒爾/刀自 などを確定した後は
         // 閉じ が候補から消えた(Mac 版で見つかった。ユーザ報告 2026-12-04)
