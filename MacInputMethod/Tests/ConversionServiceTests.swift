@@ -196,6 +196,18 @@ final class ConversionServiceTests: XCTestCase {
         XCTAssertEqual(candidates("やすみです").first, "休みです")
     }
 
+    // 伸ばし表記の 無理ぃぃ・ずぅぅ〜っと は候補に出さない(合成にも)
+    func testElongatedSpellingsAreNotOffered() {
+        for reading in ["むり", "むりで", "むりでし", "むりです", "むりでした"] {
+            let list = candidates(reading)
+            XCTAssertFalse(list.contains { $0.contains("無理ぃぃ") }, "\(reading): \(list)")
+        }
+        XCTAssertEqual(candidates("むり").first, "無理")
+        XCTAssertEqual(candidates("むりです").first, "無理です")
+        XCTAssertFalse(candidates("ずっと").contains("ずぅぅ〜っと"))
+        XCTAssertEqual(candidates("ずっと").first, "ずっと")
+    }
+
     // C17
     func testSameReadingReturnsSameListAndLearningIsReflected() {
         let first = candidates("かんじ")
