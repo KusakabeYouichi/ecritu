@@ -35626,4 +35626,48 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 4017(ユーザ報告): 活用の種類の用語。かみいちだんかつよう が 上市段活用、かみいちだんかつようどうし が 上市段活用同士 だった
+    func testConjugationClassTerms4017() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("かみいちだん", "上一段"), ("かみいちだんかつよう", "上一段活用"), ("かみいちだんかつようどうし", "上一段活用動詞"),
+            ("かみにだん", "上二段"), ("かみにだんかつよう", "上二段活用"), ("しもいちだん", "下一段"), ("しもいちだんかつよう", "下一段活用"),
+            ("しもいちだんかつようどうし", "下一段活用動詞"), ("しもにだん", "下二段"), ("しもにだんかつよう", "下二段活用"),
+            ("よだんかつよう", "四段活用"), ("ごだん", "五段"), ("ごだんかつよう", "五段活用"), ("ごだんかつようどうし", "五段活用動詞"),
+            ("かぎょうへんかく", "カ行変格"), ("かぎょうへんかくかつよう", "カ行変格活用"), ("さぎょうへんかく", "サ行変格"),
+            ("さぎょうへんかくかつよう", "サ行変格活用"), ("らぎょうへんかく", "ラ行変格"), ("かつようどうし", "活用動詞"),
+            ("よだん", "余談"), ("かへん", "可変"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
+    // 4017(ユーザ報告): 2+ばんめ に 把んめ(把+んめ)が先頭に出た。2+ばんめに/ばんめは は X.12 が『め が先』でも 番目に、番めに の順だった
+    func testDigitBanmeOrdinalKanaFirst4017() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let merged = digitContextLeadingCandidates4011(reading)
+            let me = converter.applyMeSuffixPreferences(reading: reading, to: merged)
+            return KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                me, reading: reading, precedingCharacter: "2",
+                ordinalMeKanaFirst: true,
+                tailConversion: { self.converter.counterTailConversion($0) },
+                isCommonWord: { self.converter.isCommonWordForCounterBlock($0) }
+            )
+        }
+        let banme = presented("ばんめ")
+        XCTAssertFalse(banme.contains("把んめ"), "\(banme.prefix(6))")
+        // ばんめ 単独の め/目 の順は単文節の X.12 の段が決める(テストの converter は既定の設定)。ここでは 2 つとも出ることだけ
+        XCTAssertTrue(banme.prefix(2).contains("番め") && banme.prefix(2).contains("番目"), "\(banme.prefix(6))")
+        for (reading, expected) in [("ばんめに", ["番めに", "番目に"]), ("ばんめは", ["番めは", "番目は"])] {
+            let list = presented(reading)
+            XCTAssertEqual(Array(list.prefix(2)), expected, "\(reading): \(list.prefix(6))")
+        }
+        let kaime = presented("かいめに")
+        XCTAssertEqual(kaime.first, "回めに", "\(kaime.prefix(6))")
+    }
+
 }

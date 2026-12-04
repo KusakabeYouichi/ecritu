@@ -1571,7 +1571,9 @@ extension KanaKanjiConverter {
                     var matched = false
                     for length in 1...min(3, index) {
                         let counter = String(chars[(index - length)..<index])
-                        guard ordinalMeCounterSurfaces.contains(counter) else { continue }
+                        // 番(2番目)も含める。定着語として表から外していたが、X.12 が『め が先』なのに 2+ばんめに が 番目に、番めに の順で、
+                        // ばんめ 単独(番め が先)と食い違っていた(4017、ユーザ報告)
+                        guard ordinalMeCounterSurfaces.contains(counter) || counter == "番" else { continue }
                         let before = index - length
                         let afterNumber = before == 0 ? digitPrefixed
                             : (chars[before - 1].isNumber || "一二三四五六七八九十百千何".contains(chars[before - 1]))
