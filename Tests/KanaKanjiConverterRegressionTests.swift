@@ -35722,4 +35722,20 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(converter.candidates(for: "ずっと", limit: 6, systemCandidateMode: .surface).first, "ずっと")
     }
 
+    // 4021(ユーザ報告): 語の後ろに続きを打つと先頭が入れ替わった。わたしのたんとう は 私の担当 なのに わたしのたんとうにかえる が
+    // 私の単糖に変える。しらべかた は 調べ方 なのに しらべかたを が 査べ方を(異体字の活用派生が辞書語より安かった)
+    func testTantouAndShirabekata4021() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("わたしのたんとう", "私の担当"), ("わたしのたんとうにかえる", "私の担当に変える"), ("たんとうにかえる", "担当に変える"),
+            ("しらべかた", "調べ方"), ("しらべかたを", "調べ方を"), ("しらべかたが", "調べ方が"), ("しらべかたは", "調べ方は"),
+            ("しらべる", "調べる"), ("しらべた", "調べた"),
+            ("ぶどうのかおり", "ぶどうの香り"), ("ぶどう", "ぶどう"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
 }
