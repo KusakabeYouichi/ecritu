@@ -35603,4 +35603,27 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(list.prefix(2)), ["以下もやってください", "イカもやってください"], "\(list.prefix(6))")
     }
 
+    // 4017(ユーザ報告): とじ に 閉じ が出なかった。語幹の読みに名詞(綴じ/阿鼻/神事/王子)がある上一段は、裸の連用形を供給しない決まりだった。
+    // 単文節は最もよく使う動詞の連用形を 2 番めに、連文節は入力の終わりの 格助詞+連用形 だけに足す。連用形がもう出ている読み(落ち/感じ)は変えない
+    func testUpperIchidanBareContinuative4017() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("とじ", ["綴じ", "閉じ"]), ("あび", ["阿鼻", "浴び"]), ("しんじ", ["神事", "信じ"]), ("おうじ", ["王子", "応じ"]), ("はじ", ["土師", "恥じ"]),
+            ("おち", ["落ち"]), ("かんじ", ["感じ"]), ("おき", ["起き"]), ("のび", ["伸び"]),
+        ] {
+            let list = converter.candidates(for: reading, limit: 12, systemCandidateMode: .surface)
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading): \(list.prefix(6))")
+        }
+        XCTAssertEqual(converter.candidates(for: "すぎ", limit: 12, systemCandidateMode: .surface).filter { $0.hasSuffix("過ぎ") }, ["過ぎ"])
+        for (reading, expected) in [
+            ("めをとじ", "目を閉じ"), ("ほんをとじ", "本を閉じ"), ("ひかりをあび", "光を浴び"), ("かれをしんじ", "彼を信じ"),
+            ("ようきゅうにおうじ", "要求に応じ"), ("めをとじて", "目を閉じて"), ("いえにおり", "家におり"), ("めにみえ", "目に見え"),
+            ("はしをわたる", "橋を渡る"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
 }

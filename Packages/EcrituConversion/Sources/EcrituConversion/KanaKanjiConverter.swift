@@ -446,6 +446,17 @@ public final class KanaKanjiConverter {
             }
             finalCandidates.insert(standard, at: 0)
         }
+        // 上一段の裸の連用形(とじ→閉じ/あび→浴び/しんじ→信じ/おうじ→応じ。定数コメント参照。4017)。単文節の最終段で足すだけ
+        if !hasDigitPrefix, context.userCandidates.isEmpty, context.learnedCandidates.isEmpty {
+            let suppressed = context.suppressedCandidatesByReading[normalizedReading] ?? []
+            let stems = upperIchidanBareContinuatives(for: normalizedReading)
+            // 最もよく使う動詞の連用形がもう出ていれば足さない(落ち/感じ/過ぎ)。綴じ は出ていても 閉じ が無ければ足す(とじ)
+            if let stem = stems.first(where: { !suppressed.contains($0) }), !finalCandidates.contains(stem) {
+                let insertion = min(Self.upperIchidanBareContinuativeInsertionIndex, finalCandidates.count)
+                finalCandidates.insert(stem, at: insertion)
+                finalCandidates = Array(finalCandidates.prefix(limit))
+            }
+        }
         // 1 字の読みの単独の並び(ユーザ指定 3999、KanaKanjiSeedDictionary.singleKanaOrder)。最後の段で並べ替えるだけにして、
         // 派生形や連文節には効かせない。表の語は辞書の候補に無くても足し、抑制した語は足さない。学習・追加語彙がある読みは触らない
         if !hasDigitPrefix, context.userCandidates.isEmpty, context.learnedCandidates.isEmpty,

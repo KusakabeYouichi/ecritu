@@ -1962,6 +1962,18 @@ extension KanaKanjiConverter {
                     add(kuruSurface, isDictWord: true, isCurated: false, isInflectionDerived: true)
                 }
 
+                // (b4d) 入力の終わりの 格助詞+上一段の裸の連用形(目を閉じ/光を浴び/彼を信じ/要求に応じ。4017、ユーザ報告: とじ に 閉じ が出ない)。
+                //      〜を閉じて/〜を信じる を打っている途中の形。語幹の読みに名詞(綴じ/阿鼻/神事/王子)があると一段の連用形を
+                //      供給しない決まり(vowelStemContinuativeNounBaseReadings)のため、目を綴じ/光を阿毘/彼を神事 だった。
+                //      入力の終わりで、直前が格助詞のときだけ、最もよく使う動詞の語幹を活用派生として足す(文の途中は今までどおり)
+                if end == n, start > 0, len >= 2, len <= 4,
+                    let tail = segmentReading.last, Self.upperIchidanStemTailCharacters.contains(tail),
+                    !Self.upperIchidanBareContinuativeMultiClauseExcludedReadings.contains(segmentReading),
+                    Self.multiClauseCaseParticleSurfaces.contains(String(chars[start - 1])),
+                    let stem = upperIchidanBareContinuatives(for: segmentReading).first {
+                    add(stem, isDictWord: true, isCurated: false, isInflectionDerived: true)
+                }
+
                 // (b5) 連用形+に(目的: 食べに来る/飲みに行く)ノード。動詞の連用形は活用
                 //      エンジンの終点でないため 食べ 単独ノードが立たず、たべにきたとり→た部に…
                 //      のような断片合成に落ちる。連用形+に を1単位で供給する(食べに/飲みに)。
