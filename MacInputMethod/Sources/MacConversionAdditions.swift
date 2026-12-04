@@ -4,11 +4,8 @@ import EcrituConversion
 /// 抑制は MacInputMethod/References/suppr-mac.plist に置く。
 /// iPhone 版にも入れるときは、行をコメントごと Packages/EcrituConversion の KanaKanjiSeedDictionary.swift の sharedSeed へ移し、ここから消す
 enum MacConversionAdditions {
-    static let seed: [String: [String]] = [
-        // やすみ は 姓の 八角・安見 が先に並び、休み が 3 番めだった(やすみに も 八角に。Mac 版の測定で見つけた。
-        // 今は Mac 版だけ=ユーザ指定 2026-12-04)
-        "やすみ": ["休み"],
-    ]
+    /// 今は空。変換の直しは原則 iPhone 版と共通にする(ユーザの決定 2026-12-04)ので、Mac 版だけにする理由がある語ができたときに使う
+    static let seed: [String: [String]] = [:]
 
     /// 変換を始める前に一度呼ぶ(seed は最初に引いたときに作られる)
     static func install() {
