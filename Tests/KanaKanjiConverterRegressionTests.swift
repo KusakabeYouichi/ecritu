@@ -35568,4 +35568,39 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(ibun.prefix(4)), ["異聞", "遺文", "異文", "イブン"], "\(ibun)")
     }
 
+    // 4016(Mac 版で見つかった崩れ): やすみのひ が やす巳の日。登録語 巳の日(床つき)が 休み を 1 字跨いで、休み+の+日 より安かった。
+    // 休み の言語モデルの値段(6601)が床を外す基準(5000)より高く、今までの床外しに掛からなかった。の で始まる句の登録語は基準を 7000 に。
+    // 跨ぐ語の手前が助詞のとき(それは+気のせい)は数えない。単文節の やすみ も 休み が先頭(八角 が先頭だった)
+    func testYasumiNoHiDoesNotSplitIntoSnakeDay4016() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("やすみのひ", "休みの日"), ("やすみのひに", "休みの日に"), ("やすみのひは", "休みの日は"), ("つぎのやすみのひ", "次の休みの日"),
+            ("みのひ", "巳の日"), ("とらのひ", "寅の日"), ("つちのとみのひ", "己巳の日"), ("きょうはみのひ", "今日は巳の日"),
+            ("きのせい", "気のせい"), ("それはきのせいだ", "それは気のせいだ"), ("おきたきがする", "起きた気がする"),
+            ("あさのみ", "麻の実"), ("かきのたね", "柿の種"), ("やすみます", "休みます"), ("なつやすみ", "夏休み"), ("やすみじかん", "休み時間"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+        let single = converter.candidates(for: "やすみ", limit: 6, systemCandidateMode: .surface)
+        XCTAssertEqual(single.first, "休み", "\(single)")
+    }
+
+    // 4016(ユーザ報告): いかもやってください が 衣かもやってください(衣+かも+やってください)。以下+も を先に。イカも食べる は変えない
+    func testIkaMoPrefersIkaBelow4016() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("いかもやってください", "以下もやってください"), ("いかもやる", "以下もやる"), ("いかもやってみて", "以下もやってみて"),
+            ("いかもおなじ", "以下も同じ"), ("いかもどうよう", "以下も同様"), ("いかも", "以下も"),
+            ("いかもたべる", "イカも食べる"), ("いかをたべる", "イカを食べる"), ("いかのとおり", "以下の通り"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+        let list = leadingCandidates3879("いかもやってください")
+        XCTAssertEqual(Array(list.prefix(2)), ["以下もやってください", "イカもやってください"], "\(list.prefix(6))")
+    }
+
 }
