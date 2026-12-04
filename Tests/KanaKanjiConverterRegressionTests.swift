@@ -35670,4 +35670,21 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(kaime.first, "回めに", "\(kaime.prefix(6))")
     }
 
+    // 4018(ユーザ報告): からんでなきゃ が 刈らん出なきゃ(かなの なきゃ が高く、刈らん+出なきゃ が安かった)。調べる途中で見つけた
+    // 学生でなきゃ/それでなきゃ(学生出なきゃ)も。まぐろ/じゃこ は かな、漢字、カタカナ の順(文の中も かな を先に)
+    func testTeFormNakyaAndMaguroJako4018() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("からんでなきゃ", "絡んでなきゃ"), ("からんでなくちゃ", "絡んでなくちゃ"), ("みてなきゃ", "見てなきゃ"), ("からんでない", "絡んでない"),
+            ("がくせいでなきゃ", "学生でなきゃ"), ("それでなきゃ", "それでなきゃ"), ("でなきゃ", "でなきゃ"),
+            ("まぐろがすき", "まぐろが好き"), ("じゃこをたべる", "じゃこを食べる"), ("ちりめんじゃこ", "ちりめんじゃこ"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+        XCTAssertEqual(Array(converter.candidates(for: "まぐろ", limit: 6, systemCandidateMode: .surface).prefix(3)), ["まぐろ", "鮪", "マグロ"])
+        XCTAssertEqual(Array(converter.candidates(for: "じゃこ", limit: 6, systemCandidateMode: .surface).prefix(3)), ["じゃこ", "雑魚", "ジャコ"])
+    }
+
 }

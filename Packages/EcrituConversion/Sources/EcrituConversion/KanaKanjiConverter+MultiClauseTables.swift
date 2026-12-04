@@ -1273,6 +1273,10 @@ extension KanaKanjiConverter {
     static let multiClauseNaIibunBonus = 3000
     static let multiClauseNaIibunFollowerCharacters: Set<Character> = Set("だでをがはもにのとやばよねな")
 
+    // て/で 形の直後の かな なきゃ/なくちゃ の値段の上限(4018。適用箇所のコメント参照)
+    static let multiClauseTeFormNakyaReadings: Set<String> = ["なきゃ", "なくちゃ", "なけりゃ", "なけれ"]
+    static let multiClauseTeFormNakyaCost = 3000
+
     // 入力の終わりの にし(4013、ユーザ報告: ひくめにし が 低め西/卑め西。たかめにし/おおめにし/はやめにし も 〜め西)。
     // 〜にして/〜にした/〜にします を打っている途中の形で、に+する の連用形。入力の終わりの し は裸の接続助詞として重く、
     // かなの にし(10604)も高いので、名詞 西(3450)が勝っていた。語の直後の、入力の終わりの かな にし をこの値段まで下げる。
@@ -1288,6 +1292,8 @@ extension KanaKanjiConverter {
 
     static let multiClauseSeedOrderNounBonusesByReading: [String: Int] = [
         "にほん": 800, "ほうだい": 800, "おん": 800, "うち": 800, "そうりょう": 4200,
+        // まぐろ/じゃこ は かな を先に(文の中も。seed と同じ順。ユーザ指定 4018)
+        "まぐろ": 1500, "じゃこ": 1500,
         // 青み/茶色み/苦み、泡持ち(seed 先頭。文の中では 青味/苦味/泡持 が先だった。3800、一括検査 3767)
         "あおみ": 3000, "ちゃいろみ": 3000, "にがみ": 3000, "あわもち": 1200, "しょくりょう": 2000, "ぜんさい": 2000,
         // 四月(seed で供給。3612)。し+月 の 2 ノードより先に(しがつようか→四月八日)。ひざしがつよい(日差しが強い)は崩さない幅

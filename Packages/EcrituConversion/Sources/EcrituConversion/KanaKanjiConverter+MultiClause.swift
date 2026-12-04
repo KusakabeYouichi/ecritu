@@ -5452,6 +5452,14 @@ extension KanaKanjiConverter {
                             node.end == n || Self.multiClauseNaIibunFollowerCharacters.contains(chars[node.end]) {
                             cost -= Self.multiClauseNaIibunBonus
                         }
+                        // て/で 形の直後の かな なきゃ/なくちゃ(絡んでなきゃ/知っとかなきゃ の 〜ていなきゃ の縮約)。かなの なきゃ は値段が高く(10004)、
+                        // からんでなきゃ が 刈らん+出なきゃ だった(4018、ユーザ報告)。活用派生の て/で 形の直後と、名詞の後ろの
+                        // 断定の で(学生でなきゃ/それでなきゃ。学生+出なきゃ だった。調べる途中で見つけた崩れ)の直後だけ下げる
+                        if node.isKanaIdentity, Self.multiClauseTeFormNakyaReadings.contains(node.reading),
+                            (prevNode.isInflectionDerived && (prevNode.surface.last.map({ $0 == "て" || $0 == "で" }) ?? false))
+                                || (prevNode.isKanaIdentity && prevNode.surface == "で" && prevNode.start > 0) {
+                            cost = min(cost, Self.multiClauseTeFormNakyaCost)
+                        }
                         // 入力の終わりの にし(低め+にし)は 〜にして を打っている途中。西 に負けないよう下げる(定数コメント参照。4013)
                         // 直前は 〜め(低め/多め)か、形容動詞の語幹(きれい/静か/元気。prev→な の実績で見る)に限る。語なら何でも、にすると
                         // 東と西 が 日+が+しと+にし、駅の西 が 浴野+にし、川西 が 川+にし になった
