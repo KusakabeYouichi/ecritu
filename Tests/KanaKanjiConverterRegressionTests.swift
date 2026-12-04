@@ -35703,4 +35703,23 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 4020(Mac 版の変換の直しを取り込む): ひらがなの中に ッ を混ぜた強調の書き方(きッと/ずうッと など 127 組)と、伸ばし表記を
+    // 伸ばさない読みで持つ 無理ぃぃ/ずぅぅ〜っと を、共有の suppr.plist で抑制した。iPhone 版でも出ないこと
+    func testKatakanaSmallTsuEmphasisSuppressed4020() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, banned) in [
+            ("ずっと", ["ずうッと", "ずッと", "ずぅぅ〜っと"]), ("むり", ["無理ぃぃ"]), ("むりです", ["無理ぃぃです"]),
+            ("きっと", ["きッと"]), ("ちょっと", ["ちょッと"]), ("そっと", ["そうッと"]),
+        ] {
+            let list = converter.candidates(for: reading, limit: 20, systemCandidateMode: .surface)
+                + leadingCandidates3879(reading)
+            for word in banned {
+                XCTAssertFalse(list.contains(word), "\(reading): \(word) が出ている \(list.prefix(8))")
+            }
+        }
+        XCTAssertEqual(leadingCandidates3879("むりでし").first.map { $0.hasPrefix("無理") }, true)
+        XCTAssertEqual(converter.candidates(for: "ずっと", limit: 6, systemCandidateMode: .surface).first, "ずっと")
+    }
+
 }

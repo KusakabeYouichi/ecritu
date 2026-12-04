@@ -34,7 +34,26 @@ public enum KanaKanjiSeedDictionary {
     ]
 
     // Minimal fallback seed used until a preprocessed Sudachi index is supplied.
-    public static let seed: [String: [String]] = [
+    /// 端末の版だけが足す並び(Mac 版の MacConversionAdditions.seed)。形は sharedSeed と同じで、同じ読みは端末の版を使う。
+    /// 全部の版に入れるときは、行をそのまま sharedSeed へ移して端末の版の表から消す。iPhone 版は何も入れない(空のまま)
+    private static var platformSeed: [String: [String]] = [:]
+    private static var isSeedBuilt = false
+
+    /// 端末の版の並びを入れる。seed は最初に引いたときに一度だけ作るので、変換を始める前に呼ぶ
+    public static func installPlatformSeed(_ additions: [String: [String]]) {
+        if isSeedBuilt {
+            assert(additions == platformSeed, "seed を引いた後に端末の版の並びを変えようとした")
+            return
+        }
+        platformSeed = additions
+    }
+
+    public static let seed: [String: [String]] = {
+        isSeedBuilt = true
+        return sharedSeed.merging(platformSeed) { _, platform in platform }
+    }()
+
+    private static let sharedSeed: [String: [String]] = [
         "あい": ["愛", "藍", "会い", "あい"],
         // 四月: misc に 1 語で登録すると ひざしがつよい が 膝四月よい に割れた(日差し+が+強い)。seed で供給だけする(3612)
         "しがつ": ["四月"],
