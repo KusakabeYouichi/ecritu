@@ -56,6 +56,7 @@ adversarial: {findings: 0, rejected: 0}
   - 抑制: MacInputMethod/References/suppr-mac.plist(references/suppr.plist と同じ形)→ MacInputMethod/Resources/PlatformSupprHiddenVocab.json(Mac のバンドルだけに入る)
   - 共有の表(KanaKanjiSeedDictionary の sharedSeed、references/suppr.plist、KeyboardExtension の json)は取り込み直後(f45ae7d9)と同じ。共有の側に足したのは、端末の版の表を読む口だけ(iPhone 版は空)
   - 全部の版に入れるときは、行をコメントごと共有の表へ移し、Mac の表から消す(KeyboardExtension の json は道具で作り直す)
+  - その後、抑制は共有へ戻した(ユーザの決定 2026-12-04: Mac 版だけにするのはライヴ変換の表示の対策で、変換の抑制は iPhone 版と共通)。無理ぃぃ・ずぅぅ〜っと は references/suppr.plist の 誤エントリ、ずうッと と同じ型の ッ 交ぜ書き 127 組は同じファイルの 2 つの見出し(表記が読みと合わない 30 組/合う 97 組)。suppr-mac.plist は空で、読む口は残した。やすみ→休み の並びは Mac 版だけのまま(共有にするかは未決)
 - 確認句・ご確認句(漢字の後の 1 字)は今までどおり一瞬出る。
 - あめでし は 雨弟子 のまま(あめ だけの 1 位がかなの あめ で、条件 4 に合わない)。昨日は雨でした は止まる。
 - やすみのひ の 1 位が やす巳の日(休みの日 でない)。連文節の側の崩れで、今回は直していない(ユーザに報告)。

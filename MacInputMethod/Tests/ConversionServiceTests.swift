@@ -209,6 +209,24 @@ final class ConversionServiceTests: XCTestCase {
         XCTAssertEqual(candidates("ずっと").first, "ずっと")
     }
 
+    // 共有の抑制(references/suppr.plist): ひらがなの中に ッ を混ぜた強調の書き方(きッと・ちょッと・そうッと)は候補に出さない。
+    // 普通の表記は残る。iPhone 版のテスト束は抑制の json を載せないので、本物の辞書と抑制を通すこの束で守る
+    func testSokuonEmphasisSpellingsAreNotOffered() {
+        // ひらがな・ッ・ー・〜 だけでできていて ッ を含む(ムッ、と や ムウッと は対象外)
+        let hiraganaWithKatakanaSokuon = { (text: String) in
+            text.contains("ッ") && text.unicodeScalars.allSatisfy {
+                (0x3041...0x3096).contains($0.value) || "ッー〜".unicodeScalars.contains($0)
+            }
+        }
+        for reading in ["きっと", "ちょっと", "そっと", "むっと", "やっぱり", "ゆっくり", "って", "あっ", "ほっと", "ずっと"] {
+            let list = candidates(reading)
+            XCTAssertFalse(list.contains(where: hiraganaWithKatakanaSokuon), "\(reading): \(list)")
+            XCTAssertTrue(list.contains(reading), "\(reading): \(list)")
+        }
+        XCTAssertEqual(candidates("ちょっと").first, "ちょっと")
+        XCTAssertEqual(candidates("やっぱり").first, "やっぱり")
+    }
+
     // Mac 版だけの抑制: 同梱した json が、源の suppr-mac.plist と同じ中身か(plist を直して json を作り直し忘れたら赤)
     func testBundledPlatformSuppressionMatchesItsPlist() throws {
         let plistURL = URL(fileURLWithPath: #filePath)
@@ -228,8 +246,8 @@ final class ConversionServiceTests: XCTestCase {
             Bundle(for: KanaKanjiStore.self).url(forResource: "PlatformSupprHiddenVocab", withExtension: "json")
         )
         let bundled = try JSONDecoder().decode([String: [String]].self, from: Data(contentsOf: jsonURL))
+        // 今は両方とも空(変換の抑制は共有の suppr.plist に置く。ユーザの決定 2026-12-04)
         XCTAssertEqual(bundled.mapValues(Set.init), expected)
-        XCTAssertFalse(expected.isEmpty)
     }
 
     // C17

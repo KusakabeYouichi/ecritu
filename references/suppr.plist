@@ -18,6 +18,8 @@
 	<dict><key>phrase</key><string>ビクッっ</string><key>shortcut</key><string>びくっ</string></dict>
 	<dict><key>phrase</key><string>日傅</string><key>shortcut</key><string>ではない</string></dict>	<!-- 日傅(姓): Sudachi の core_lex.csv に デハナイ と ヒヅタ の 2 行があり、デハナイ は読みの誤り(本来は ヒヅタ。どこかで「ではない」という文字列が読みの欄に紛れ込んだものと推測。どういう経緯で紛れたのかは確かめていない)。ではない の候補に 日傅 が並んでいた(ユーザ報告 3678)。ひづた は残す -->
 	<dict><key>phrase</key><string>おおお</string><key>shortcut</key><string>おお</string></dict>	<!-- Sudachi の伸ばし表記(おおお)を おお の読みで持つ項目(rank8)。おおさかさん に おお+おさかさん の おおおさかさん が出ていた(ユーザ報告 3661) -->
+	<dict><key>phrase</key><string>無理ぃぃ</string><key>shortcut</key><string>むり</string></dict>	<!-- 無理ぃぃ/ずぅぅ〜っと: Sudachi の伸ばし表記を、伸ばさない読み(むり/ずっと)で持つ項目。漢字やかなの後に小さいかなが重なり、読みより長い形は辞書全体でこの 2 件だけ。むりでし の先頭が 無理ぃぃ弟子、むりです の 2 番めが 無理ぃぃです だった(Mac 版の測定で見つけた。ユーザ指定 2026-12-04) -->
+	<dict><key>phrase</key><string>ずぅぅ〜っと</string><key>shortcut</key><string>ずっと</string></dict>
 	<dict><key>phrase</key><string>不・思・議</string><key>shortcut</key><string>ふしぎ</string></dict>	<!-- Sudachi small_lex の中黒入り装飾表記(不思議)。合成(不・思・議だね)に出ていた(ユーザ報告 3715) -->
 	<dict><key>phrase</key><string>北</string><key>shortcut</key><string>きたの</string><key>pos</key><string>名詞</string></dict>	<!-- 北(きたの): 読みと表記が合わない(北野 の揺れ)。きたのみさいる が 北ミサイル になり の が消えた(一括検査 3640b、ユーザ指定 3641) -->
 	<dict><key>phrase</key><string>入れ換る</string><key>shortcut</key><string>いれかえる</string></dict>	<!-- 入れ換る: 誤エントリ。入れ換える の え が落ちた表記(Sudachi に行がある。換える の え は活用語尾で省けない)。文の途中の いれかえた が 入れ換た、いれかえて が 入れ換て になっていた(ユーザ指摘 3901)。活用形まで抑制するので pos は付けない -->
@@ -447,6 +449,140 @@
 	<dict><key>phrase</key><string>屹ッ</string><key>shortcut</key><string>きっ</string></dict>
 	<dict><key>phrase</key><string>差ツ</string><key>shortcut</key><string>さつ</string></dict>
 	<dict><key>phrase</key><string>引ツ</string><key>shortcut</key><string>ひっ</string></dict>
+
+	<!-- ひらがなの中に ッ を混ぜた強調の書き方(Sudachi の項目)。辞書の候補のうち、ひらがな・ッ・ー・〜 だけでできていて ッ を含む全部(127 組)を、
+	     次の 2 つの見出しに分けて外す。分け方: ッ を っ に戻すと読みと同じになるか。ずっと の 2 番めに ずうッと が出た件から、仲間ごと外す(Mac 版の測定で見つけた。ユーザ指定 2026-12-04) -->
+
+	<!-- ■ ッ 交ぜ書き(表記が読みと合わない): 伸ばした形・音を足した形を、短い読みで持つ項目(そうッと/そっと、えーッ/ええ、くそッ/くそ) -->
+	<dict><key>phrase</key><string>ずうッと</string><key>shortcut</key><string>ずっと</string></dict>	<!-- ずうッと: 表記は ずうっと と読むのに、読み ずっと で持っていて、ずっと の 2 番めに出ていた(ユーザ指定 2026-12-04) -->
+	<dict><key>phrase</key><string>うッ</string><key>shortcut</key><string>うう</string></dict>
+	<dict><key>phrase</key><string>えーッ</string><key>shortcut</key><string>ええ</string></dict>
+	<dict><key>phrase</key><string>おーッ</string><key>shortcut</key><string>おお</string></dict>
+	<dict><key>phrase</key><string>ぎゅーッ</string><key>shortcut</key><string>ぎゅう</string></dict>
+	<dict><key>phrase</key><string>くくッ</string><key>shortcut</key><string>くくく</string></dict>
+	<dict><key>phrase</key><string>くッくッ</string><key>shortcut</key><string>くくく</string></dict>
+	<dict><key>phrase</key><string>くそッ</string><key>shortcut</key><string>くそ</string></dict>
+	<dict><key>phrase</key><string>ぐうッ</string><key>shortcut</key><string>ぐう</string></dict>
+	<dict><key>phrase</key><string>ぐええッ</string><key>shortcut</key><string>ぐえ</string></dict>
+	<dict><key>phrase</key><string>ざあッ</string><key>shortcut</key><string>ざあ</string></dict>
+	<dict><key>phrase</key><string>すうッ</string><key>shortcut</key><string>すう</string></dict>
+	<dict><key>phrase</key><string>すーッ</string><key>shortcut</key><string>すう</string></dict>
+	<dict><key>phrase</key><string>すッげぇ</string><key>shortcut</key><string>すっげえ</string></dict>
+	<dict><key>phrase</key><string>ずごんッ</string><key>shortcut</key><string>ずごん</string></dict>
+	<dict><key>phrase</key><string>ずらずらッ</string><key>shortcut</key><string>ずらずら</string></dict>
+	<dict><key>phrase</key><string>そ〜ッと</string><key>shortcut</key><string>そっと</string></dict>
+	<dict><key>phrase</key><string>そうッと</string><key>shortcut</key><string>そっと</string></dict>
+	<dict><key>phrase</key><string>そーッと</string><key>shortcut</key><string>そっと</string></dict>
+	<dict><key>phrase</key><string>ぬくくくくッ</string><key>shortcut</key><string>ぬくくくく</string></dict>
+	<dict><key>phrase</key><string>ひゅうッ</string><key>shortcut</key><string>ひゅう</string></dict>
+	<dict><key>phrase</key><string>びょおーッ</string><key>shortcut</key><string>びょお</string></dict>
+	<dict><key>phrase</key><string>ふうッ</string><key>shortcut</key><string>ふう</string></dict>
+	<dict><key>phrase</key><string>ほおッぺた</string><key>shortcut</key><string>ほっぺた</string></dict>
+	<dict><key>phrase</key><string>ほッほッほ</string><key>shortcut</key><string>ほほほ</string></dict>
+	<dict><key>phrase</key><string>ぼーッと</string><key>shortcut</key><string>ぼうっと</string></dict>
+	<dict><key>phrase</key><string>むうッと</string><key>shortcut</key><string>むっと</string></dict>
+	<dict><key>phrase</key><string>むッ</string><key>shortcut</key><string>むむ</string></dict>
+	<dict><key>phrase</key><string>やあッ</string><key>shortcut</key><string>やあ</string></dict>
+	<dict><key>phrase</key><string>よーッく</string><key>shortcut</key><string>よく</string></dict>
+
+	<!-- ■ ッ 交ぜ書き(表記は読みと合う): っ を ッ と書いただけの項目(きッと/きっと、ちょッと/ちょっと、ッて/って) -->
+	<dict><key>phrase</key><string>あッ</string><key>shortcut</key><string>あっ</string></dict>
+	<dict><key>phrase</key><string>いッつ</string><key>shortcut</key><string>いっつ</string></dict>
+	<dict><key>phrase</key><string>ええッと</string><key>shortcut</key><string>ええっと</string></dict>
+	<dict><key>phrase</key><string>えッ</string><key>shortcut</key><string>えっ</string></dict>
+	<dict><key>phrase</key><string>おッ</string><key>shortcut</key><string>おっ</string></dict>
+	<dict><key>phrase</key><string>おッかない</string><key>shortcut</key><string>おっかない</string></dict>
+	<dict><key>phrase</key><string>おッかねえ</string><key>shortcut</key><string>おっかねえ</string></dict>
+	<dict><key>phrase</key><string>おッと</string><key>shortcut</key><string>おっと</string></dict>
+	<dict><key>phrase</key><string>おッぱじめる</string><key>shortcut</key><string>おっぱじめる</string></dict>
+	<dict><key>phrase</key><string>おもいッきり</string><key>shortcut</key><string>おもいっきり</string></dict>
+	<dict><key>phrase</key><string>からッ</string><key>shortcut</key><string>からっ</string></dict>
+	<dict><key>phrase</key><string>がちッ</string><key>shortcut</key><string>がちっ</string></dict>
+	<dict><key>phrase</key><string>がばッ</string><key>shortcut</key><string>がばっ</string></dict>
+	<dict><key>phrase</key><string>がらッ</string><key>shortcut</key><string>がらっ</string></dict>
+	<dict><key>phrase</key><string>がるるるッ</string><key>shortcut</key><string>がるるるっ</string></dict>
+	<dict><key>phrase</key><string>きちッと</string><key>shortcut</key><string>きちっと</string></dict>
+	<dict><key>phrase</key><string>きッ</string><key>shortcut</key><string>きっ</string></dict>
+	<dict><key>phrase</key><string>きッと</string><key>shortcut</key><string>きっと</string></dict>
+	<dict><key>phrase</key><string>きらッ</string><key>shortcut</key><string>きらっ</string></dict>
+	<dict><key>phrase</key><string>ぎくッ</string><key>shortcut</key><string>ぎくっ</string></dict>
+	<dict><key>phrase</key><string>ぎょッと</string><key>shortcut</key><string>ぎょっと</string></dict>
+	<dict><key>phrase</key><string>くすッ</string><key>shortcut</key><string>くすっ</string></dict>
+	<dict><key>phrase</key><string>くッ</string><key>shortcut</key><string>くっ</string></dict>
+	<dict><key>phrase</key><string>くッきり</string><key>shortcut</key><string>くっきり</string></dict>
+	<dict><key>phrase</key><string>くるくるッ</string><key>shortcut</key><string>くるくるっ</string></dict>
+	<dict><key>phrase</key><string>くるッ</string><key>shortcut</key><string>くるっ</string></dict>
+	<dict><key>phrase</key><string>ぐいッ</string><key>shortcut</key><string>ぐいっ</string></dict>
+	<dict><key>phrase</key><string>ぐさッ</string><key>shortcut</key><string>ぐさっ</string></dict>
+	<dict><key>phrase</key><string>ぐッ</string><key>shortcut</key><string>ぐっ</string></dict>
+	<dict><key>phrase</key><string>ぐっさりッ</string><key>shortcut</key><string>ぐっさりっ</string></dict>
+	<dict><key>phrase</key><string>ぐッしゃり</string><key>shortcut</key><string>ぐっしゃり</string></dict>
+	<dict><key>phrase</key><string>ぐづッかす</string><key>shortcut</key><string>ぐづっかす</string></dict>
+	<dict><key>phrase</key><string>ぐるぐるぐるッ</string><key>shortcut</key><string>ぐるぐるぐるっ</string></dict>
+	<dict><key>phrase</key><string>ぐわッ</string><key>shortcut</key><string>ぐわっ</string></dict>
+	<dict><key>phrase</key><string>けけッ</string><key>shortcut</key><string>けけっ</string></dict>
+	<dict><key>phrase</key><string>こッ</string><key>shortcut</key><string>こっ</string></dict>
+	<dict><key>phrase</key><string>ごくッ</string><key>shortcut</key><string>ごくっ</string></dict>
+	<dict><key>phrase</key><string>さッ</string><key>shortcut</key><string>さっ</string></dict>
+	<dict><key>phrase</key><string>さらさらッ</string><key>shortcut</key><string>さらさらっ</string></dict>
+	<dict><key>phrase</key><string>さらッ</string><key>shortcut</key><string>さらっ</string></dict>
+	<dict><key>phrase</key><string>ざッくり</string><key>shortcut</key><string>ざっくり</string></dict>
+	<dict><key>phrase</key><string>しッきり</string><key>shortcut</key><string>しっきり</string></dict>
+	<dict><key>phrase</key><string>しょッぱな</string><key>shortcut</key><string>しょっぱな</string></dict>
+	<dict><key>phrase</key><string>じッと</string><key>shortcut</key><string>じっと</string></dict>
+	<dict><key>phrase</key><string>じわッ</string><key>shortcut</key><string>じわっ</string></dict>
+	<dict><key>phrase</key><string>すッ</string><key>shortcut</key><string>すっ</string></dict>
+	<dict><key>phrase</key><string>すッかり</string><key>shortcut</key><string>すっかり</string></dict>
+	<dict><key>phrase</key><string>すッとぼける</string><key>shortcut</key><string>すっとぼける</string></dict>
+	<dict><key>phrase</key><string>ずッと</string><key>shortcut</key><string>ずっと</string></dict>
+	<dict><key>phrase</key><string>そッと</string><key>shortcut</key><string>そっと</string></dict>
+	<dict><key>phrase</key><string>ぞくぞくッ</string><key>shortcut</key><string>ぞくぞくっ</string></dict>
+	<dict><key>phrase</key><string>ぞくッ</string><key>shortcut</key><string>ぞくっ</string></dict>
+	<dict><key>phrase</key><string>ぞッと</string><key>shortcut</key><string>ぞっと</string></dict>
+	<dict><key>phrase</key><string>ちょこッと</string><key>shortcut</key><string>ちょこっと</string></dict>
+	<dict><key>phrase</key><string>ちょッと</string><key>shortcut</key><string>ちょっと</string></dict>
+	<dict><key>phrase</key><string>ちょッぴり</string><key>shortcut</key><string>ちょっぴり</string></dict>
+	<dict><key>phrase</key><string>ちらッ</string><key>shortcut</key><string>ちらっ</string></dict>
+	<dict><key>phrase</key><string>ッから</string><key>shortcut</key><string>っから</string></dict>
+	<dict><key>phrase</key><string>ッきり</string><key>shortcut</key><string>っきり</string></dict>
+	<dict><key>phrase</key><string>ッて</string><key>shortcut</key><string>って</string></dict>
+	<dict><key>phrase</key><string>ッと</string><key>shortcut</key><string>っと</string></dict>
+	<dict><key>phrase</key><string>ッぷり</string><key>shortcut</key><string>っぷり</string></dict>
+	<dict><key>phrase</key><string>つッぱねる</string><key>shortcut</key><string>つっぱねる</string></dict>
+	<dict><key>phrase</key><string>つつッ</string><key>shortcut</key><string>つつっ</string></dict>
+	<dict><key>phrase</key><string>つつつッ</string><key>shortcut</key><string>つつつっ</string></dict>
+	<dict><key>phrase</key><string>とッぱらう</string><key>shortcut</key><string>とっぱらう</string></dict>
+	<dict><key>phrase</key><string>どきんッ</string><key>shortcut</key><string>どきんっ</string></dict>
+	<dict><key>phrase</key><string>どッと</string><key>shortcut</key><string>どっと</string></dict>
+	<dict><key>phrase</key><string>どどッ</string><key>shortcut</key><string>どどっ</string></dict>
+	<dict><key>phrase</key><string>どろッ</string><key>shortcut</key><string>どろっ</string></dict>
+	<dict><key>phrase</key><string>にこッ</string><key>shortcut</key><string>にこっ</string></dict>
+	<dict><key>phrase</key><string>はッと</string><key>shortcut</key><string>はっと</string></dict>
+	<dict><key>phrase</key><string>ぱちッ</string><key>shortcut</key><string>ぱちっ</string></dict>
+	<dict><key>phrase</key><string>ぱッ</string><key>shortcut</key><string>ぱっ</string></dict>
+	<dict><key>phrase</key><string>ぱりッ</string><key>shortcut</key><string>ぱりっ</string></dict>
+	<dict><key>phrase</key><string>ひッぺがす</string><key>shortcut</key><string>ひっぺがす</string></dict>
+	<dict><key>phrase</key><string>ひやッ</string><key>shortcut</key><string>ひやっ</string></dict>
+	<dict><key>phrase</key><string>ひょいッ</string><key>shortcut</key><string>ひょいっ</string></dict>
+	<dict><key>phrase</key><string>ひょッと</string><key>shortcut</key><string>ひょっと</string></dict>
+	<dict><key>phrase</key><string>ひらッ</string><key>shortcut</key><string>ひらっ</string></dict>
+	<dict><key>phrase</key><string>ぴたッ</string><key>shortcut</key><string>ぴたっ</string></dict>
+	<dict><key>phrase</key><string>ぴりッ</string><key>shortcut</key><string>ぴりっ</string></dict>
+	<dict><key>phrase</key><string>ふッ</string><key>shortcut</key><string>ふっ</string></dict>
+	<dict><key>phrase</key><string>ぶきッちょ</string><key>shortcut</key><string>ぶきっちょ</string></dict>
+	<dict><key>phrase</key><string>ぶッかける</string><key>shortcut</key><string>ぶっかける</string></dict>
+	<dict><key>phrase</key><string>ぶッつかる</string><key>shortcut</key><string>ぶっつかる</string></dict>
+	<dict><key>phrase</key><string>ぶるッ</string><key>shortcut</key><string>ぶるっ</string></dict>
+	<dict><key>phrase</key><string>ほッ</string><key>shortcut</key><string>ほっ</string></dict>
+	<dict><key>phrase</key><string>ほッと</string><key>shortcut</key><string>ほっと</string></dict>
+	<dict><key>phrase</key><string>ぼッ</string><key>shortcut</key><string>ぼっ</string></dict>
+	<dict><key>phrase</key><string>ぽつッ</string><key>shortcut</key><string>ぽつっ</string></dict>
+	<dict><key>phrase</key><string>むッと</string><key>shortcut</key><string>むっと</string></dict>
+	<dict><key>phrase</key><string>もッたい</string><key>shortcut</key><string>もったい</string></dict>
+	<dict><key>phrase</key><string>やッと</string><key>shortcut</key><string>やっと</string></dict>
+	<dict><key>phrase</key><string>やッぱり</string><key>shortcut</key><string>やっぱり</string></dict>
+	<dict><key>phrase</key><string>ゆッくり</string><key>shortcut</key><string>ゆっくり</string></dict>
+	<dict><key>phrase</key><string>わッ</string><key>shortcut</key><string>わっ</string></dict>
 
 	<!-- ■ 非文法・実用ゼロの合成(学習しても出さない) -->
 	<dict><key>phrase</key><string>伊達締目</string><key>shortcut</key><string>だてじめ</string></dict>	<!-- 伊達締め の め を序数の 目 にした合成。伊達締め の前に出ていた(和装用語の調査 3876) -->
