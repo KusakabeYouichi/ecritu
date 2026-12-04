@@ -1597,6 +1597,42 @@ extension KanaKanjiConverter {
         return output
     }
 
+    // 述語の辞書形+終助詞・接続助詞(いたいよ/まつけど/ひろうね/やとうね)の先頭を、述語だけ(いたい/まつ)の単文節の先頭にそろえる(4025、
+    // 動詞・形容詞 2500 語の洗い出し)。単文節は 痛い/待つ/拾う/雇う が先頭なのに、連文節は LM の 名詞→よ/けど/ね(遺体よ/松けど/披露ね/野党ね)が
+    // 勝っていた。単文節の先頭が辞書の動詞・形容詞(活用の種類を持つ語)で、その形+続き が連文節の候補にあるときだけ先頭へ。
+    // 単文節の先頭が名詞(すすむ=晋、おく=奥、おもい=思い)の読みは触らない。同音の述語どうし(帰る/変える、会う/合う)は単文節の先頭にそろう
+    static let finalParticleTailsForPredicateLead: [String] = ["けど", "ね", "よ", "か", "し", "な", "わ"]
+    func singlePredicateLeadBeforeFinalParticle(reading: String, candidates: [String], systemCandidateMode: KanaKanjiCandidateSourceMode) -> [String] {
+        guard let top = candidates.first,
+            let tail = Self.finalParticleTailsForPredicateLead.first(where: { reading.hasSuffix($0) }) else {
+            return candidates
+        }
+        let base = String(reading.dropLast(tail.count))
+        // 単文節の先頭は limit を表示と同じ幅で引く(1 件だけ引くと並べ替えの前で切れ、かしこい が 賢こい になった)。
+        // サ変名詞(使用=しよう)は述語でないので対象外(しようか/しようね は かな のまま。3805)
+        guard base.count >= 2,
+            let singleTop = self.candidates(for: base, limit: 12, systemCandidateMode: systemCandidateMode).first,
+            singleTop != base,
+            let inflectionClass = inflectionMetadata(for: base).classMap[singleTop],
+            inflectionClass != InflectionClass.suru else {
+            return candidates
+        }
+        let lead = singleTop + tail
+        guard lead != top else {
+            return candidates
+        }
+        if candidates.contains(lead) {
+            return [lead] + candidates.filter { $0 != lead }
+        }
+        // 候補に無いのは、続きの頭を語に吸って区切り直したとき(にくむね=肉+棟、きよいね=寄与+イネ、かしこいか=菓子+コイ科)。
+        // 先頭が 述語の読みのどの候補でも始まらないときだけ足す(あけるね の 開けるね のような同音の別の述語は残す)
+        let baseCandidates = self.candidates(for: base, limit: 20, systemCandidateMode: systemCandidateMode)
+        guard !baseCandidates.contains(where: { top.hasPrefix($0) }) else {
+            return candidates
+        }
+        return [lead] + candidates
+    }
+
     // 語+助詞 1 字(しゅうまつが)の先頭を、語だけ(しゅうまつ)の単文節の先頭にそろえる(3726、ユーザ報告)。
     // 単文節=辞書順+補正、連文節=LM で並べるため、週末(BOS 7108)/終末(5419)のように 1 字足しただけで先頭が入れ替わっていた
     // (調査で 2993 読み中 1087 読み)。加点(2720、700)は 語→助詞 の bigram が観測済みのときだけで、週末→が は未観測。

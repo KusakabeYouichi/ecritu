@@ -35821,4 +35821,48 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 調査用(4025): 別表記の動詞・形容詞から作った活用の形が、よく使う表記の形に勝つ読みを洗い出す(TEST_RUNNER_RARE_VARIANT_IN=読みの一覧)
+    func testDiagnosticRareVariantInflection() throws {
+        guard let input = ProcessInfo.processInfo.environment["RARE_VARIANT_IN"],
+            let output = ProcessInfo.processInfo.environment["RARE_VARIANT_OUT"] else {
+            throw XCTSkip("TEST_RUNNER_RARE_VARIANT_IN/OUT のときだけ実行")
+        }
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let readings = try String(contentsOfFile: input, encoding: .utf8).split(separator: "\n").map(String.init)
+        var lines: [String] = []
+        for reading in readings where reading.count >= 2 {
+            // 単独の先頭(よく使う表記)と、後ろに ね/よ/か/けど を付けたときの連文節の先頭の、語の頭の漢字が違うものを拾う
+            let single = converter.candidates(for: reading, limit: 4, systemCandidateMode: .surface).first ?? ""
+            guard let singleHead = single.first, KanaKanjiConverter.containsKanjiCandidate(String(singleHead)) else { continue }
+            let stemLength = single.prefix { !("ぁ"..."ゖ").contains($0) }.count
+            let singleStem = String(single.prefix(max(1, stemLength)))
+            for tail in ["ね", "よ", "か", "けど", "し"] {
+                let multi = converter.multiClauseCandidates(for: reading + tail, systemCandidateMode: .surface)
+                guard let top = multi.first, let topHead = top.first, KanaKanjiConverter.containsKanjiCandidate(String(topHead)) else { continue }
+                if !top.hasPrefix(singleStem) {
+                    lines.append("\(reading)\t\(tail)\t単独=\(single)\t連文節=\(top)\t2番め=\(multi.dropFirst().first ?? "")")
+                }
+            }
+        }
+        try lines.joined(separator: "\n").write(toFile: output, atomically: true, encoding: .utf8)
+        print("RAREVARIANT done \(lines.count)")
+    }
+
+    // 4025(動詞・形容詞 2500 語の洗い出し): 述語+終助詞・接続助詞 の連文節の先頭が、述語だけの単文節の先頭と食い違っていた
+    // (いたいよ が 遺体よ、まつけど が 松けど、ひろうね が 披露ね、にくむね が 肉棟、きよいね が 寄与イネ)。177 読み→34 読み
+    func testPredicateLeadBeforeFinalParticle4025() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("いたいよ", "痛いよ"), ("まつけど", "待つけど"), ("ひろうね", "拾うね"), ("やとうね", "雇うね"), ("さそうか", "誘うか"),
+            ("にくむね", "憎むね"), ("きよいね", "清いね"), ("かしこいか", "賢いか"), ("たたむね", "畳むね"), ("おさないね", "幼いね"),
+            // 単文節の先頭が名詞の読み・同音の別の述語は変えない
+            ("すすむね", "進むね"), ("あけるね", "開けるね"), ("おもいか", "重いか"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
 }
