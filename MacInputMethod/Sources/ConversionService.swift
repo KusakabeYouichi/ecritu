@@ -39,6 +39,8 @@ final class ConversionService: ConversionProviding {
     /// appGroupID は UserDefaults の suite 名(学習と変換の設定の置き場)。containerDirectory はエンジンが同名の辞書を探す場所
     init(appGroupID: String, containerDirectory: URL) {
         KanaKanjiStore.sharedContainerURLOverride = containerDirectory
+        // Mac 版だけの並びの直しを、変換が seed を引く前に入れる
+        MacConversionAdditions.install()
         converter = KanaKanjiConverter(store: KanaKanjiStore(appGroupID: appGroupID))
         defaults = UserDefaults(suiteName: appGroupID)
         // 値の無い Mac は現代的初期設定(新規インストールの iOS と同じ値)

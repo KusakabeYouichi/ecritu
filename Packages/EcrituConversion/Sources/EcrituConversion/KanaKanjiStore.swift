@@ -1435,11 +1435,15 @@ public final class KanaKanjiStore {
 
     // suppr.plist 由来の抑制(バンドル同梱、UI非表示)。poubelle の UserDefaults 経路とは別に
     // キーボードが直接読む。実機/バンドル解決は追加語彙(initialAjoutVocabulary)と同じ仕組み。
+    // 端末の版だけが同梱する抑制(Mac 版の suppr-mac.plist 由来)もここで足す
     private func bundledHiddenSuppressionDictionary() -> [String: [String]] {
         if let cached = withCacheLock({ cachedBundledHiddenSuppression }) {
             return cached
         }
-        let decoded = bundledDictionary(resourceName: KanaKanjiStorageKeys.initialSuppressionHiddenResourceName)
+        var decoded = bundledDictionary(resourceName: KanaKanjiStorageKeys.initialSuppressionHiddenResourceName)
+        for (reading, candidates) in bundledDictionary(resourceName: KanaKanjiStorageKeys.platformSuppressionHiddenResourceName) {
+            decoded[reading, default: []].append(contentsOf: candidates)
+        }
         withCacheLock { cachedBundledHiddenSuppression = decoded }
         return decoded
     }

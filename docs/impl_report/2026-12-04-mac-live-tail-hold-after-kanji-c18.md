@@ -51,7 +51,11 @@ adversarial: {findings: 0, rejected: 0}
 - iPhone 側のテスト(Tests/)は足していない。変換の直し 2 件のテストは Mac 側だけ。
 
 ## 残課題 / 申し送り
-- 変換の直し 2 件(8ddf5832、3472b5d1)は pour-mac だけに置く(ユーザの決定 2026-12-04: 現状では Mac 版だけ。main へ cherry-pick しない)。iPhone 側の全テストは回していない。直しは共有のファイル(seed、references/suppr.plist、KeyboardExtension の json)にあるので、pour-mac を main へ入れるときは iPhone 版にも入る。そのときは先にユーザに確かめる。
+- 変換の直し 2 件(8ddf5832、3472b5d1)は、後のコミットで Mac 版だけが使うファイルへ移した(ユーザの決定 2026-12-04: 今は Mac 版のファイルにだけ置く。将来は共有のファイルへ置き直すかもしれない)。
+  - 並び: MacInputMethod/Sources/MacConversionAdditions.swift(KanaKanjiSeedDictionary の seed と同じ形。起動時に installPlatformSeed で入れる)
+  - 抑制: MacInputMethod/References/suppr-mac.plist(references/suppr.plist と同じ形)→ MacInputMethod/Resources/PlatformSupprHiddenVocab.json(Mac のバンドルだけに入る)
+  - 共有の表(KanaKanjiSeedDictionary の sharedSeed、references/suppr.plist、KeyboardExtension の json)は取り込み直後(f45ae7d9)と同じ。共有の側に足したのは、端末の版の表を読む口だけ(iPhone 版は空)
+  - 全部の版に入れるときは、行をコメントごと共有の表へ移し、Mac の表から消す(KeyboardExtension の json は道具で作り直す)
 - 確認句・ご確認句(漢字の後の 1 字)は今までどおり一瞬出る。
 - あめでし は 雨弟子 のまま(あめ だけの 1 位がかなの あめ で、条件 4 に合わない)。昨日は雨でした は止まる。
 - やすみのひ の 1 位が やす巳の日(休みの日 でない)。連文節の側の崩れで、今回は直していない(ユーザに報告)。

@@ -34,7 +34,26 @@ public enum KanaKanjiSeedDictionary {
     ]
 
     // Minimal fallback seed used until a preprocessed Sudachi index is supplied.
-    public static let seed: [String: [String]] = [
+    /// 端末の版だけが足す並び(Mac 版の MacConversionAdditions.seed)。形は sharedSeed と同じで、同じ読みは端末の版を使う。
+    /// 全部の版に入れるときは、行をそのまま sharedSeed へ移して端末の版の表から消す。iPhone 版は何も入れない(空のまま)
+    private static var platformSeed: [String: [String]] = [:]
+    private static var isSeedBuilt = false
+
+    /// 端末の版の並びを入れる。seed は最初に引いたときに一度だけ作るので、変換を始める前に呼ぶ
+    public static func installPlatformSeed(_ additions: [String: [String]]) {
+        if isSeedBuilt {
+            assert(additions == platformSeed, "seed を引いた後に端末の版の並びを変えようとした")
+            return
+        }
+        platformSeed = additions
+    }
+
+    public static let seed: [String: [String]] = {
+        isSeedBuilt = true
+        return sharedSeed.merging(platformSeed) { _, platform in platform }
+    }()
+
+    private static let sharedSeed: [String: [String]] = [
         "あい": ["愛", "藍", "会い", "あい"],
         // 四月: misc に 1 語で登録すると ひざしがつよい が 膝四月よい に割れた(日差し+が+強い)。seed で供給だけする(3612)
         "しがつ": ["四月"],
@@ -2923,9 +2942,6 @@ public enum KanaKanjiSeedDictionary {
         "やすい": ["安い", "易い", "やすい"],
         // やすく は かな・易く が辞書の副詞の項目で先に並び、安く が 3 番めだった(3779、ユーザ指定)。やすい と同じ並びに
         "やすく": ["安く", "易く", "やすく", "廉く"],
-        // やすみ は 姓の 八角・安見 が先に並び、休み が 3 番めだった(やすみに も 八角に。Mac 版の測定で見つけた。ユーザ指定 2026-12-04)。
-        // 後ろは今までの並びのまま
-        "やすみ": ["休み"],
         // うめ は 生む/産む 等の命令形(生め/産め…)が先に並び、梅 が 9 番めだった(3781、ユーザ指定)。梅・かな・命令形の順
         "うめ": ["梅", "うめ", "生め", "産め", "膿め", "熟め", "倦め", "惓め", "績め"],
         // 慣らし運転 を先頭、ならし運転 を 2 番めに(3781、ユーザ指定。奈良市運転 が先頭だった。語は misc に登録)

@@ -208,6 +208,29 @@ final class ConversionServiceTests: XCTestCase {
         XCTAssertEqual(candidates("ずっと").first, "ずっと")
     }
 
+    // Mac 版だけの抑制: 同梱した json が、源の suppr-mac.plist と同じ中身か(plist を直して json を作り直し忘れたら赤)
+    func testBundledPlatformSuppressionMatchesItsPlist() throws {
+        let plistURL = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("References/suppr-mac.plist")
+        let entries = try XCTUnwrap(
+            PropertyListSerialization.propertyList(from: Data(contentsOf: plistURL), format: nil) as? [[String: String]]
+        )
+        var expected: [String: Set<String>] = [:]
+        for entry in entries {
+            let reading = try XCTUnwrap(entry["shortcut"])
+            let phrase = try XCTUnwrap(entry["phrase"])
+            XCTAssertNil(entry["pos"], "pos 付きの語は json を分ける作りにまだしていない: \(phrase)")
+            expected[reading, default: []].insert(phrase)
+        }
+        let jsonURL = try XCTUnwrap(
+            Bundle(for: KanaKanjiStore.self).url(forResource: "PlatformSupprHiddenVocab", withExtension: "json")
+        )
+        let bundled = try JSONDecoder().decode([String: [String]].self, from: Data(contentsOf: jsonURL))
+        XCTAssertEqual(bundled.mapValues(Set.init), expected)
+        XCTAssertFalse(expected.isEmpty)
+    }
+
     // C17
     func testSameReadingReturnsSameListAndLearningIsReflected() {
         let first = candidates("かんじ")

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<array>
+	<!-- Mac 版だけが使う変換抑制の語彙。書き方と効き方は references/suppr.plist と同じ(エントリ行の後ろのコメントはその語の個別理由)。
+	     iPhone 版にも入れるときは、エントリ行をコメントごと references/suppr.plist の同じ見出しの下へ移し、ここから消す。
+	     直したら tools/build_second_vocab_from_references.py で MacInputMethod/Resources/PlatformSupprHiddenVocab.json を作り直してコミットする
+	     (入力にこの plist、出力にその json。pos=名詞 の語は今は置かない。食い違いは ConversionServiceTests が検査する) -->
+
+	<!-- ■ 誤エントリ: 辞書の誤った読み・存在しない表記(学習でも古語でもなく明確な誤り) -->
+	<dict><key>phrase</key><string>無理ぃぃ</string><key>shortcut</key><string>むり</string></dict>	<!-- 無理ぃぃ/ずぅぅ〜っと: Sudachi の伸ばし表記を、伸ばさない読み(むり/ずっと)で持つ項目。漢字やかなの後に小さいかなが重なり、読みより長い形は辞書全体でこの 2 件だけ。むりでし の先頭が 無理ぃぃ弟子、むりです の 2 番めが 無理ぃぃです だった(Mac 版の測定で見つけた。今は Mac 版だけ=ユーザ指定 2026-12-04) -->
+	<dict><key>phrase</key><string>ずぅぅ〜っと</string><key>shortcut</key><string>ずっと</string></dict>
+</array>
+</plist>

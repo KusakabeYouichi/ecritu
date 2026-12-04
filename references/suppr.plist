@@ -18,8 +18,6 @@
 	<dict><key>phrase</key><string>ビクッっ</string><key>shortcut</key><string>びくっ</string></dict>
 	<dict><key>phrase</key><string>日傅</string><key>shortcut</key><string>ではない</string></dict>	<!-- 日傅(姓): Sudachi の core_lex.csv に デハナイ と ヒヅタ の 2 行があり、デハナイ は読みの誤り(本来は ヒヅタ。どこかで「ではない」という文字列が読みの欄に紛れ込んだものと推測。どういう経緯で紛れたのかは確かめていない)。ではない の候補に 日傅 が並んでいた(ユーザ報告 3678)。ひづた は残す -->
 	<dict><key>phrase</key><string>おおお</string><key>shortcut</key><string>おお</string></dict>	<!-- Sudachi の伸ばし表記(おおお)を おお の読みで持つ項目(rank8)。おおさかさん に おお+おさかさん の おおおさかさん が出ていた(ユーザ報告 3661) -->
-	<dict><key>phrase</key><string>無理ぃぃ</string><key>shortcut</key><string>むり</string></dict>	<!-- 無理ぃぃ/ずぅぅ〜っと: Sudachi の伸ばし表記を、伸ばさない読み(むり/ずっと)で持つ項目。漢字やかなの後に小さいかなが重なり、読みより長い形は辞書全体でこの 2 件だけ。むりでし の先頭が 無理ぃぃ弟子、むりです の 2 番めが 無理ぃぃです だった(Mac 版の測定で見つけた。ユーザ指定 2026-12-04) -->
-	<dict><key>phrase</key><string>ずぅぅ〜っと</string><key>shortcut</key><string>ずっと</string></dict>
 	<dict><key>phrase</key><string>不・思・議</string><key>shortcut</key><string>ふしぎ</string></dict>	<!-- Sudachi small_lex の中黒入り装飾表記(不思議)。合成(不・思・議だね)に出ていた(ユーザ報告 3715) -->
 	<dict><key>phrase</key><string>北</string><key>shortcut</key><string>きたの</string><key>pos</key><string>名詞</string></dict>	<!-- 北(きたの): 読みと表記が合わない(北野 の揺れ)。きたのみさいる が 北ミサイル になり の が消えた(一括検査 3640b、ユーザ指定 3641) -->
 	<dict><key>phrase</key><string>入れ換る</string><key>shortcut</key><string>いれかえる</string></dict>	<!-- 入れ換る: 誤エントリ。入れ換える の え が落ちた表記(Sudachi に行がある。換える の え は活用語尾で省けない)。文の途中の いれかえた が 入れ換た、いれかえて が 入れ換て になっていた(ユーザ指摘 3901)。活用形まで抑制するので pos は付けない -->

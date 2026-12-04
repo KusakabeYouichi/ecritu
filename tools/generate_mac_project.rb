@@ -25,6 +25,7 @@ APP_SOURCES = %w[
   KeyEventTranslator.swift
   CandidateWindow.swift
   ConversionService.swift
+  MacConversionAdditions.swift
   ConversionSettings.swift
   ConversionSettingsView.swift
   SettingsWindowController.swift
@@ -38,6 +39,7 @@ APP_SOURCES = %w[
 SOURCES_SHARED_WITH_TESTS = %w[
   KeyEventTranslator.swift
   ConversionService.swift
+  MacConversionAdditions.swift
   ConversionSettings.swift
   SymbolCatalog.swift
   PaletteTab.swift
@@ -61,6 +63,7 @@ TEST_SOURCES = %w[
   KaomojiPaletteCatalogTests.swift
 ].freeze
 ICON_FILE = 'ecritu.tiff'
+PLATFORM_SUPPRESSION_FILE = 'PlatformSupprHiddenVocab.json'
 # 設定画面の先頭に出す画像。iPhone のアプリの見出しと同じもの(App/Assets.xcassets の AppLogoDisplay)を写さずに参照する
 SETTINGS_HEADER_IMAGE = 'Assets.xcassets/AppLogoDisplay.imageset/logo.png'
 INITIAL_VOCAB_FILES = %w[
@@ -117,6 +120,8 @@ test_references = TEST_SOURCES.map { |name| tests_group.new_file(name) }
 resources_group = main_group.new_group('Resources', 'Resources')
 resources_group.new_file('Info.plist')
 icon_reference = resources_group.new_file(ICON_FILE)
+# Mac 版だけの変換対策の抑制(MacInputMethod/References/suppr-mac.plist から作った json)。iPhone 版は持たない
+platform_suppression_reference = resources_group.new_file(PLATFORM_SUPPRESSION_FILE)
 # 入力ソースの一覧と入力メニューに出る名前(入力モードの ID → 表示名)。これが無いと一覧に ID のまま出る
 info_strings_group = resources_group.new_variant_group('InfoPlist.strings')
 %w[en ja].each do |language|
@@ -141,7 +146,8 @@ settings_header_image_reference = ios_app_group.new_file(SETTINGS_HEADER_IMAGE)
 references_group = main_group.new_group('references', '../references')
 grammaire_reference = references_group.new_file('grammaire.plist')
 
-resource_references = default_dictionary_references + initial_vocab_references + [grammaire_reference, icon_reference]
+resource_references = default_dictionary_references + initial_vocab_references +
+                      [grammaire_reference, icon_reference, platform_suppression_reference]
 
 # パッケージ
 conversion_package = add_local_package(project, '../Packages/EcrituConversion')
