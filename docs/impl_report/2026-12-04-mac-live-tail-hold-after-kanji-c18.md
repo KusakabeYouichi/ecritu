@@ -51,7 +51,7 @@ adversarial: {findings: 0, rejected: 0}
 - iPhone 側のテスト(Tests/)は足していない。変換の直し 2 件のテストは Mac 側だけ。
 
 ## 残課題 / 申し送り
-- 変換の直し 2 件は pour-mac だけに入っている。iPhone 版に入れるには main で `git cherry-pick 8ddf5832 3472b5d1`(Mac のテストのファイルも含むので、main に MacInputMethod/ が無ければテストの分は外す)。iPhone 側の全テストは回していない。
+- 変換の直し 2 件(8ddf5832、3472b5d1)は pour-mac だけに置く(ユーザの決定 2026-12-04: 現状では Mac 版だけ。main へ cherry-pick しない)。iPhone 側の全テストは回していない。直しは共有のファイル(seed、references/suppr.plist、KeyboardExtension の json)にあるので、pour-mac を main へ入れるときは iPhone 版にも入る。そのときは先にユーザに確かめる。
 - 確認句・ご確認句(漢字の後の 1 字)は今までどおり一瞬出る。
 - あめでし は 雨弟子 のまま(あめ だけの 1 位がかなの あめ で、条件 4 に合わない)。昨日は雨でした は止まる。
 - やすみのひ の 1 位が やす巳の日(休みの日 でない)。連文節の側の崩れで、今回は直していない(ユーザに報告)。
