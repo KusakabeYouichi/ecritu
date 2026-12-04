@@ -34,6 +34,20 @@ final class ConversionServiceTests: XCTestCase {
         service.candidates(reading: reading, precedingText: precedingText)
     }
 
+    // とじ で別の語を確定して学習があっても、上一段の連用形 閉じ は候補に残る(学習の後ろに並ぶ)。
+    // 以前は学習があると足さず、閉じ が消えた(ユーザ報告 2026-12-04。共有の変換の直しで、本物の辞書と学習を通すこの束で守る)
+    func testUpperIchidanContinuativeSurvivesLearningOfOtherCandidates() {
+        XCTAssertEqual(Array(candidates("とじ").prefix(2)), ["綴じ", "閉じ"])
+        let learned = ["徒事", "徒爾", "刀自"]
+        for word in learned {
+            service.learn(reading: "とじ", candidate: word)
+        }
+        let list = candidates("とじ")
+        XCTAssertEqual(Set(list.prefix(learned.count)), Set(learned), "\(list)")
+        XCTAssertEqual(list.dropFirst(learned.count).first, "閉じ", "\(list)")
+        XCTAssertTrue(list.contains("綴じ"), "\(list)")
+    }
+
     // 本体の判定を使わず、テスト側で範囲を書く(本体の判定が壊れたときに一緒に壊れないように)
     private static func containsForbidden(_ text: String) -> Bool {
         text.unicodeScalars.contains { $0.value >= 0xFF00 && $0.value <= 0xFFFD }

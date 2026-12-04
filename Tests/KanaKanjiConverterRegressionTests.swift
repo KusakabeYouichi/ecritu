@@ -35603,6 +35603,19 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(list.prefix(2)), ["以下もやってください", "イカもやってください"], "\(list.prefix(6))")
     }
 
+    // 4017 の続き(Mac 版で見つかった、ユーザ報告 2026-12-04): とじ で 綴じ など別の語を確定して学習があると、閉じ を足さず候補から消えた。
+    // 学習があっても足す(学習の後ろへ)
+    func testUpperIchidanBareContinuativeSurvivesLearning() throws {
+        try prepareRealLMDictionary()
+        converter.learn(reading: "とじ", candidate: "綴じ")
+        var list = converter.candidates(for: "とじ", limit: 12, systemCandidateMode: .surface)
+        XCTAssertEqual(Array(list.prefix(2)), ["綴じ", "閉じ"], "\(list.prefix(6))")
+        converter.learn(reading: "とじ", candidate: "徒事")
+        list = converter.candidates(for: "とじ", limit: 12, systemCandidateMode: .surface)
+        XCTAssertEqual(Set(list.prefix(2)), ["綴じ", "徒事"], "\(list.prefix(6))")
+        XCTAssertEqual(list.dropFirst(2).first, "閉じ", "\(list.prefix(6))")
+    }
+
     // 4017(ユーザ報告): とじ に 閉じ が出なかった。語幹の読みに名詞(綴じ/阿鼻/神事/王子)がある上一段は、裸の連用形を供給しない決まりだった。
     // 単文節は最もよく使う動詞の連用形を 2 番めに、連文節は入力の終わりの 格助詞+連用形 だけに足す。連用形がもう出ている読み(落ち/感じ)は変えない
     func testUpperIchidanBareContinuative4017() throws {

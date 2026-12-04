@@ -446,13 +446,19 @@ public final class KanaKanjiConverter {
             }
             finalCandidates.insert(standard, at: 0)
         }
-        // 上一段の裸の連用形(とじ→閉じ/あび→浴び/しんじ→信じ/おうじ→応じ。定数コメント参照。4017)。単文節の最終段で足すだけ
-        if !hasDigitPrefix, context.userCandidates.isEmpty, context.learnedCandidates.isEmpty {
+        // 上一段の裸の連用形(とじ→閉じ/あび→浴び/しんじ→信じ/おうじ→応じ。定数コメント参照。4017)。単文節の最終段で足すだけ。
+        // 学習・追加語彙がある読みでも足す(先頭に並ぶ学習・追加語彙の後ろへ)。以前は足さず、とじ で 徒爾/刀自 などを確定した後は
+        // 閉じ が候補から消えた(Mac 版で見つかった。ユーザ報告 2026-12-04)
+        if !hasDigitPrefix {
             let suppressed = context.suppressedCandidatesByReading[normalizedReading] ?? []
             let stems = upperIchidanBareContinuatives(for: normalizedReading)
             // 最もよく使う動詞の連用形がもう出ていれば足さない(落ち/感じ/過ぎ)。綴じ は出ていても 閉じ が無ければ足す(とじ)
             if let stem = stems.first(where: { !suppressed.contains($0) }), !finalCandidates.contains(stem) {
-                let insertion = min(Self.upperIchidanBareContinuativeInsertionIndex, finalCandidates.count)
+                let pinned = Set(context.userCandidates).union(context.learnedCandidates)
+                let pinnedLeadCount = pinned.isEmpty ? 0 : finalCandidates.prefix { pinned.contains($0) }.count
+                let insertion = pinned.isEmpty
+                    ? min(Self.upperIchidanBareContinuativeInsertionIndex, finalCandidates.count)
+                    : pinnedLeadCount
                 finalCandidates.insert(stem, at: insertion)
                 finalCandidates = Array(finalCandidates.prefix(limit))
             }
