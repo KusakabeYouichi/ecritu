@@ -205,6 +205,7 @@ final class ConversionServiceTests: XCTestCase {
         XCTAssertEqual(candidates("むり").first, "無理")
         XCTAssertEqual(candidates("むりです").first, "無理です")
         XCTAssertFalse(candidates("ずっと").contains("ずぅぅ〜っと"))
+        XCTAssertFalse(candidates("ずっと").contains("ずうッと"))
         XCTAssertEqual(candidates("ずっと").first, "ずっと")
     }
 
