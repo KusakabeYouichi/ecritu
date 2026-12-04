@@ -464,11 +464,14 @@ public final class KanaKanjiConverter {
             }
         }
         // 1 字の読みの単独の並び(ユーザ指定 3999、KanaKanjiSeedDictionary.singleKanaOrder)。最後の段で並べ替えるだけにして、
-        // 派生形や連文節には効かせない。表の語は辞書の候補に無くても足し、抑制した語は足さない。学習・追加語彙がある読みは触らない
-        if !hasDigitPrefix, context.userCandidates.isEmpty, context.learnedCandidates.isEmpty,
-            let order = KanaKanjiSeedDictionary.singleKanaOrder[normalizedReading] {
+        // 派生形や連文節には効かせない。表の語は辞書の候補に無くても足し、抑制した語は足さない。
+        // 学習・追加語彙がある読みでは、学習・追加語彙(点数の順)を先頭に、その後ろに表の並びを置く。以前は表ごと効かせず、き で 紀 を学習すると
+        // 表で足していた 器 が消え、先頭が かなの き になった(Mac 版で見つかった。ユーザ指定 2026-12-04)
+        if !hasDigitPrefix, let order = KanaKanjiSeedDictionary.singleKanaOrder[normalizedReading] {
             let suppressed = context.suppressedCandidatesByReading[normalizedReading] ?? []
-            let lead = order.filter { !suppressed.contains($0) }
+            let pinned = Set(context.userCandidates).union(context.learnedCandidates)
+            let pinnedLead = pinned.isEmpty ? [] : finalCandidates.filter { pinned.contains($0) }
+            let lead = pinnedLead + order.filter { !suppressed.contains($0) && !pinnedLead.contains($0) }
             finalCandidates = Array((lead + finalCandidates.filter { !lead.contains($0) }).prefix(limit))
         }
         // て形のかなを漢字の後ろへ(定数コメント参照。なれている/なれてるんだけどねー。3748)
@@ -623,9 +626,10 @@ public final class KanaKanjiConverter {
             userCandidates: userCandidates,
             userCandidateSet: userCandidateSet,
             learnedCandidates: learnedCandidates,
+            // 学習語彙は数えない。学習は並びを変えるだけで、〜め の補い(2回目/二階目)を止めない
+            // (以前は数えていて、にかいめ で 2回目 を確定すると 二階目 が消えた。ユーザ指定 2026-12-04)
             hasDirectCandidates: !systemCandidates.isEmpty
                 || !userCandidates.isEmpty
-                || !learnedCandidates.isEmpty
         )
     }
 
@@ -1043,9 +1047,28 @@ public final class KanaKanjiConverter {
                 to: &scores
             )
         }
-        // 単漢字+ない断片が辞書語を跨ぐ構造の是正(定義コメント参照。2618)。
-        // 追加/学習語彙がある読みはユーザー矯正済みなので触らない(2545と同条件)
-        if context.userCandidates.isEmpty, context.learnedCandidates.isEmpty {
+        // 単漢字+ない断片が辞書語を跨ぐ構造の是正(定義コメント参照。2618)と、続く並びの調整。
+        // 追加/学習語彙がある読みでも行なう。以前は 2545 と同じく触らず、学習が 1 つ入るだけで 海苔か/蹉跎よし のような断片が
+        // 辞書の語(紀香/貞義)を追い越し、件数の上限で語が消えた(のりか/さだよし。Mac 版で見つかった。ユーザ指定 2026-12-04)。
+        // 学習・追加語彙の並びは利用者が決めたものなので、この塊では動かさない: 学習・追加語彙の点は塊の前の値に戻し、
+        // 塊で上がった他の語は学習・追加語彙の最低点の直下までに留める
+        do {
+            let pinned = context.userCandidateSet.union(context.learnedCandidates)
+            let pinnedFloor = pinned.compactMap { scores[$0] }.min()
+            let scoresBeforeAdjustments = pinnedFloor == nil ? [:] : scores
+            defer {
+                if let pinnedFloor {
+                    for candidate in pinned {
+                        if let before = scoresBeforeAdjustments[candidate] {
+                            scores[candidate] = before
+                        }
+                    }
+                    for (candidate, score) in scores where !pinned.contains(candidate)
+                        && score >= pinnedFloor && score != scoresBeforeAdjustments[candidate] {
+                        scores[candidate] = max(scoresBeforeAdjustments[candidate] ?? 0, pinnedFloor - 1)
+                    }
+                }
+            }
             applyDictOverNaiFragmentBoost(
                 for: context.reading,
                 systemCandidates: suppressed.isEmpty

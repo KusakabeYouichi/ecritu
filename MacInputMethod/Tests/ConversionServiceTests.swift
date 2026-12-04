@@ -34,6 +34,39 @@ final class ConversionServiceTests: XCTestCase {
         service.candidates(reading: reading, precedingText: precedingText)
     }
 
+    // 1 字の読みの並びの表(singleKanaOrder)は、学習があっても効く。学習した語を先頭に、その後ろに表の並び。
+    // 以前は表ごと効かず、き で 紀 を学習すると 器 が消え、先頭が かなの き だった(ユーザ指定 2026-12-04)
+    func testSingleKanaOrderSurvivesLearning() {
+        XCTAssertEqual(Array(candidates("き").prefix(3)), ["気", "紀", "木"])
+        service.learn(reading: "き", candidate: "紀")
+        let list = candidates("き")
+        XCTAssertEqual(Array(list.prefix(4)), ["紀", "気", "木", "記"], "\(list)")
+        XCTAssertTrue(list.contains("器"), "\(list)")
+    }
+
+    // 〜め の補い(にかいめ → 2回目/二階目)は、学習があっても止めない。以前は 2回目 を確定すると 二階目 が消えた(ユーザ指定 2026-12-04)
+    func testOrdinalMeFallbackSurvivesLearning() {
+        service.learn(reading: "にかいめ", candidate: "2回目")
+        let list = candidates("にかいめ")
+        // め/目 の組は隣り合わせる(X.12。初期設定は め が先)
+        XCTAssertEqual(Set(list.prefix(2)), ["2回め", "2回目"], "\(list)")
+        XCTAssertTrue(list.contains("二階目"), "\(list)")
+    }
+
+    // 学習が 1 つ入っても、語+かな の断片(海苔か/蹉跎よし)が辞書の語(紀香/貞義)を追い越さない。
+    // 以前は断片の是正が学習のある読みで止まり、名前が件数の上限で消えた(ユーザ指定 2026-12-04)
+    func testFragmentCorrectionSurvivesLearning() {
+        service.learn(reading: "のりか", candidate: "仁華")
+        var list = candidates("のりか")
+        XCTAssertEqual(list.first, "仁華", "\(list)")
+        XCTAssertEqual(list.dropFirst().first, "紀香", "\(list)")
+        XCTAssertLessThan(list.firstIndex(of: "典花") ?? Int.max, list.firstIndex(of: "海苔か") ?? Int.max, "\(list)")
+        service.learn(reading: "さだよし", candidate: "貞慶")
+        list = candidates("さだよし")
+        XCTAssertEqual(list.first, "貞慶", "\(list)")
+        XCTAssertLessThan(list.firstIndex(of: "貞義") ?? Int.max, list.firstIndex(of: "蹉跎よし") ?? Int.max, "\(list)")
+    }
+
     // とじ で別の語を確定して学習があっても、上一段の連用形 閉じ は候補に残る(学習の後ろに並ぶ)。
     // 以前は学習があると足さず、閉じ が消えた(ユーザ報告 2026-12-04。共有の変換の直しで、本物の辞書と学習を通すこの束で守る)
     func testUpperIchidanContinuativeSurvivesLearningOfOtherCandidates() {
