@@ -560,6 +560,13 @@ extension KanaKanjiConverter {
         InflectionRule(readingSuffix: "とけ", baseReadingSuffix: "る", allowedClasses: .vowelStem),   // 命令形 やめとけ(3638、ユーザ報告)
         InflectionRule(readingSuffix: "とかない", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "とかなかった", baseReadingSuffix: "る", allowedClasses: .vowelStem),
+        // 〜ておかなきゃ/〜とかなきゃ(見とかなきゃ/決めとかなきゃ。五段の teOkuInflectionSuffixes と対。4018)
+        InflectionRule(readingSuffix: "ておかなきゃ", baseReadingSuffix: "る", allowedClasses: .vowelStem),
+        InflectionRule(readingSuffix: "ておかなくちゃ", baseReadingSuffix: "る", allowedClasses: .vowelStem),
+        InflectionRule(readingSuffix: "ておかなければ", baseReadingSuffix: "る", allowedClasses: .vowelStem),
+        InflectionRule(readingSuffix: "とかなきゃ", baseReadingSuffix: "る", allowedClasses: .vowelStem),
+        InflectionRule(readingSuffix: "とかなくちゃ", baseReadingSuffix: "る", allowedClasses: .vowelStem),
+        InflectionRule(readingSuffix: "とかなければ", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "ときます", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "ときました", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "ときません", baseReadingSuffix: "る", allowedClasses: .vowelStem),
@@ -869,7 +876,11 @@ extension KanaKanjiConverter {
             teForm + "おきました",
             teForm + "おきません",
             // 仮定形(言っておけば/読んでおけば)。縮約側の とけば/どけば と対
-            teForm + "おけば"
+            teForm + "おけば",
+            // 〜しておかなければ の口語(知っておかなきゃ/知っとかなきゃ。4018、ユーザ報告: しっとかなきゃ が 嫉妬かなきゃ)
+            teForm + "おかなきゃ",
+            teForm + "おかなくちゃ",
+            teForm + "おかなければ"
         ]
         suffixes.append(contentsOf: taiAdjectiveFamilyInflectionSuffixes(for: teForm + "おき"))
 
@@ -887,6 +898,9 @@ extension KanaKanjiConverter {
             // やめとけ が 已め+解け の合成になっていた(3638、ユーザ報告)
             suffixes.append(contractionStem + "とけば")
             suffixes.append(contractionStem + "とけ")
+            suffixes.append(contractionStem + "とかなきゃ")
+            suffixes.append(contractionStem + "とかなくちゃ")
+            suffixes.append(contractionStem + "とかなければ")
             suffixes.append(contentsOf: taiAdjectiveFamilyInflectionSuffixes(for: contractionStem + "とき"))
         } else if teForm.hasSuffix("で") {
             let contractionStem = String(teForm.dropLast())
@@ -901,6 +915,9 @@ extension KanaKanjiConverter {
             // 縮約仮定形(読んどけば=読んでおけば)と命令形(読んどけ)
             suffixes.append(contractionStem + "どけば")
             suffixes.append(contractionStem + "どけ")
+            suffixes.append(contractionStem + "どかなきゃ")
+            suffixes.append(contractionStem + "どかなくちゃ")
+            suffixes.append(contractionStem + "どかなければ")
             suffixes.append(contentsOf: taiAdjectiveFamilyInflectionSuffixes(for: contractionStem + "どき"))
         }
 
@@ -1581,6 +1598,8 @@ extension KanaKanjiConverter {
         InflectionRule(readingSuffix: "しとけば", baseReadingSuffix: "する", allowedClasses: .suru),
         InflectionRule(readingSuffix: "しとかない", baseReadingSuffix: "する", allowedClasses: .suru),
         InflectionRule(readingSuffix: "しとかなかった", baseReadingSuffix: "する", allowedClasses: .suru),
+        InflectionRule(readingSuffix: "しとかなきゃ", baseReadingSuffix: "する", allowedClasses: .suru),
+        InflectionRule(readingSuffix: "しておかなきゃ", baseReadingSuffix: "する", allowedClasses: .suru),
         InflectionRule(readingSuffix: "しときます", baseReadingSuffix: "する", allowedClasses: .suru),
         InflectionRule(readingSuffix: "しときました", baseReadingSuffix: "する", allowedClasses: .suru),
         InflectionRule(readingSuffix: "しときません", baseReadingSuffix: "する", allowedClasses: .suru),
@@ -1865,6 +1884,8 @@ extension KanaKanjiConverter {
         InflectionRule(readingSuffix: "しとけば", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "しとかない", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "しとかなかった", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
+        InflectionRule(readingSuffix: "しとかなきゃ", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
+        InflectionRule(readingSuffix: "しておかなきゃ", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "しときます", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "しときました", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "しときません", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
