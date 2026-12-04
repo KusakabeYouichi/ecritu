@@ -697,7 +697,15 @@ extension KanaKanjiConverter {
                     }
                     // 漢字 1 字+助詞で始まる句の登録語(気がある/気を配る)は、手前の常用語を跨ぐなら床を与えない(定義コメント参照。3765)。
                     // 登録語全体に掛けると 来た/ほうが/断線 のように床で守っている語まで崩れた(全網 15 件)
-                    let isCurated = isCurated && !(Self.isKanjiHeadParticlePhrase(surface) && crossesCommonWordFromLeft(maxUnigram: Self.multiClausePhraseCrossedCommonWordMaxUnigram))
+                    let isCurated = isCurated && !(Self.isKanjiHeadParticlePhrase(surface)
+                        && (surface.dropFirst().first == "の"
+                            // の で始まる句(巳の日)は基準を上げる代わりに、跨ぐ語の手前の部分が助詞のときは数えない
+                            // (それは+気のせい の は|き を 破棄 が跨ぐ扱いになり、それは木のせいだ になった。定数コメント参照。4016)
+                            ? crossedCommonWordStartsFromLeft(maxUnigram: Self.multiClauseNoPhraseCrossedCommonWordMaxUnigram).contains { crossStart in
+                                let left = Self.spanString(chars, crossStart..<start)
+                                return left != "の" && !Self.multiClauseCaseParticleSurfaces.contains(left)
+                            }
+                            : crossesCommonWordFromLeft(maxUnigram: Self.multiClausePhraseCrossedCommonWordMaxUnigram)))
                     if isCurated, Self.isKanjiHeadParticlePhrase(surface) {
                         let starts = crossedCommonWordStartsFromLeft(maxUnigram: Self.multiClausePhraseCrossedCommonWordFromPrevStartMaxUnigram)
                         if !starts.isEmpty {

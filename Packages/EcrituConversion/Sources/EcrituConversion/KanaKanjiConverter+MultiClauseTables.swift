@@ -5196,11 +5196,17 @@ extension KanaKanjiConverter {
             (0x4E00...0x9FFF).contains(head.value) else {
             return false
         }
-        return chars[1] == "が" || chars[1] == "を" || chars[1] == "に"
+        // の で始まる句(巳の日/寅の日/気のせい)も同じ(4016、Mac 版で見つかった崩れ: やすみのひ が やす+巳の日 の やす巳の日。
+        // 休み を 1 字跨いで、床つきの 巳の日 が 休み+の+日 より安かった)
+        return chars[1] == "が" || chars[1] == "を" || chars[1] == "に" || chars[1] == "の"
     }
     // 数以外+両 の減点(3769)
     static let multiClauseRyouCounterAfterNounPenalty = 3000
     // 名詞+受身・可能の られる の減点(3695)
+    // の で始まる句の登録語が跨ぐと床を外す常用語の unigram 上限(休み 6601 を対象にする。該当する登録語は 13 語だけ)。
+    // 跨ぐ語の手前の部分が助詞(は/が/を…)のときは数えない: それは+気のせい の は|き は 破棄 が跨ぐ形になるが、は は助詞で、
+    // 手前の語を割っているのではない。が/を/に で始まる句は今までどおり 5000(起きた気がする を守る。3765)
+    static let multiClauseNoPhraseCrossedCommonWordMaxUnigram = 7000
     static let multiClauseRareruAfterNounPenalty = 2000
     // 単文節の先頭(seed)に差し替えない 語の読み → 助詞(singleTopLeadBeforeParticle)。冬季には(季節の には)は
     // 連文節の 冬季 を残す(ユーザ指定 3696。とうき 単独・とうきは 等は seed 2963 の 陶器 先頭のまま)
