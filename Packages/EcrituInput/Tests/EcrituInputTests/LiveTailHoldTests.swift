@@ -1,7 +1,7 @@
 import XCTest
 @testable import EcrituInput
 
-/// ライヴ変換の表示で、続きやすい語の途中の末尾をかなで止める(c17)。
+/// ライヴ変換の表示で、続きやすい語の途中の末尾をかなで止める(c17。漢字・カタカナの後は c18)。
 /// 偽の変換の表は FakeConversion の「末尾をかなで止める表示」のまとまり
 final class LiveTailHoldTests: XCTestCase {
     private var fake: FakeConversion!
@@ -86,11 +86,88 @@ final class LiveTailHoldTests: XCTestCase {
         XCTAssertEqual(session.type("onegai").marked?.segments, [segment("お願い", .converted)])
     }
 
-    // H7: 止めた手前の最後の字が漢字(横浜)なら止めない
-    func testH7BaseEndingInKanjiIsNotHeld() {
+    // H7: 止めた手前の最後の字が漢字(横浜)で、末尾が 1 字なら止めない
+    func testH7OneKanaTailAfterKanjiIsNotHeld() {
         let result = session.type("yokohamashi")
         XCTAssertEqual(result.marked?.segments, [segment("横浜市", .converted)])
         XCTAssertFalse(result.holdsLiveTail)
+        // どこにでも続く語(します・ください)の頭の 1 字でも同じ
+        XCTAssertEqual(InputSession(conversion: fake).type("benkyoushi").markedString, "勉強市")
+        XCTAssertEqual(InputSession(conversion: fake).type("kakuninku").markedString, "確認句")
+    }
+
+    // 漢字の後でも、末尾が 2 字以上なら止める(学生 + でし)。語を打ち終えたら変換の 1 位
+    func testTwoKanaTailAfterKanjiIsHeld() {
+        let result = session.type("gakuseideshi")
+        XCTAssertEqual(result.marked?.segments, [segment("学生", .converted), segment("でし", .raw)])
+        XCTAssertTrue(result.holdsLiveTail)
+        let complete = session.type("ta")
+        XCTAssertEqual(complete.marked?.segments, [segment("学生でした", .converted)])
+        XCTAssertFalse(complete.holdsLiveTail)
+    }
+
+    // 漢字の後の します・ください の途中(勉強 + しま、確認 + くだ)
+    func testShimaAndKudaAfterKanjiAreHeld() {
+        XCTAssertEqual(
+            session.type("benkyoushima").marked?.segments, [segment("勉強", .converted), segment("しま", .raw)]
+        )
+        XCTAssertEqual(
+            InputSession(conversion: fake).type("kakuninkuda").marked?.segments,
+            [segment("確認", .converted), segment("くだ", .raw)]
+        )
+    }
+
+    // カタカナの後(テスト + でし)、々 の後(人々 + でし)も漢字の後と同じ
+    func testTwoKanaTailAfterKatakanaAndIterationMarkIsHeld() {
+        XCTAssertEqual(
+            session.type("tesutodeshi").marked?.segments, [segment("テスト", .converted), segment("でし", .raw)]
+        )
+        XCTAssertEqual(
+            InputSession(conversion: fake).type("hitobitodeshi").marked?.segments,
+            [segment("人々", .converted), segment("でし", .raw)]
+        )
+    }
+
+    // 長音の ー で終わるカタカナの後も同じ(サーバー + でし)
+    func testTwoKanaTailAfterKatakanaEndingInLongVowelMarkIsHeld() {
+        let result = session.type("sa-ba-deshi")
+        XCTAssertEqual(result.marked?.segments, [segment("サーバー", .converted), segment("でし", .raw)])
+        XCTAssertTrue(result.holdsLiveTail)
+    }
+
+    // 数字の後は止めない(3 + 弟子)
+    func testTailAfterDigitIsNotHeld() {
+        let result = session.type("sandeshi")
+        XCTAssertEqual(result.marked?.segments, [segment("3弟子", .converted)])
+        XCTAssertFalse(result.holdsLiveTail)
+    }
+
+    // 漢字の後でも、手前の読みの 1 位が手前と一致しなければ止めない(ひろ の 1 位は ひろ。広島 はすぐ出す)
+    func testAfterKanjiBaseMustBeTheBestOfTheReadingBeforeTheTail() {
+        let result = session.type("hiroshima")
+        XCTAssertEqual(result.marked?.segments, [segment("広島", .converted)])
+        XCTAssertFalse(result.holdsLiveTail)
+    }
+
+    // 手前の読みの 1 位が手前と一致する語(福 + 島)は止まる(少し待つと 福島。広げた条件の副作用として決めた形)
+    func testCompoundWhoseHeadIsTheBestOfItsReadingIsHeldUntilSettled() {
+        let result = session.type("fukushima")
+        XCTAssertEqual(result.marked?.segments, [segment("福", .converted), segment("しま", .raw)])
+        XCTAssertEqual(session.settleLive()?.marked?.segments, [segment("福島", .converted)])
+    }
+
+    // 補助の語(います)の途中にしか当たらない末尾は、漢字の後では 2 字でも止めない(会社 今)
+    func testAuxiliaryTailAfterKanjiIsNotHeld() {
+        let result = session.type("kaishaima")
+        XCTAssertEqual(result.marked?.segments, [segment("会社今", .converted)])
+        XCTAssertFalse(result.holdsLiveTail)
+    }
+
+    // ください の途中は、て・で 以外のひらがなの後でも止める(お待ち + く)
+    func testKudasaiTailIsHeldAfterAnyHiragana() {
+        let result = session.type("omachiku")
+        XCTAssertEqual(result.marked?.segments, [segment("お待ち", .converted), segment("く", .raw)])
+        XCTAssertTrue(result.holdsLiveTail)
     }
 
     // H8: 手前に漢字があり、手前の読みの変換が待たずに取れないときは止めず、1 位を出す
@@ -135,10 +212,24 @@ final class LiveTailHoldTests: XCTestCase {
         XCTAssertFalse(result.holdsLiveTail)
     }
 
-    // 補助の語(ください)の途中は、で の後でも止める(読んで + く)
-    func testAuxiliaryTailIsHeldAfterDeKana() {
+    // 末尾の く(ください・くれる の頭)は、で の後でも止める(読んで + く)
+    func testKuTailIsHeldAfterDeKana() {
         let result = session.type("yondeku")
         XCTAssertEqual(result.marked?.segments, [segment("読んで", .converted), segment("く", .raw)])
+        XCTAssertTrue(result.holdsLiveTail)
+    }
+
+    // 補助の語(いる)の途中にしか当たらない末尾は、て の後なら止める(考えて + い)
+    func testAuxiliaryOnlyTailIsHeldAfterTeKana() {
+        let result = session.type("kangaetei")
+        XCTAssertEqual(result.marked?.segments, [segment("考えて", .converted), segment("い", .raw)])
+        XCTAssertTrue(result.holdsLiveTail)
+    }
+
+    // 補助の語(みる)の途中にしか当たらない末尾は、で の後なら止める(読んで + み)
+    func testAuxiliaryOnlyTailIsHeldAfterDeKana() {
+        let result = session.type("yondemi")
+        XCTAssertEqual(result.marked?.segments, [segment("読んで", .converted), segment("み", .raw)])
         XCTAssertTrue(result.holdsLiveTail)
     }
 

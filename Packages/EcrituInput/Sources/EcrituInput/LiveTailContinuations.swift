@@ -4,11 +4,11 @@ import Foundation
 /// してく が して区、してくだ が して管 のように、打ちかけの末尾が漢字 1 字ほどに化けて見えるのを防ぐ。
 /// 表は表示だけに使い、変換と確定には使わない(確定は今までどおり変換の 1 位)
 enum LiveTailHold {
-    /// て・で の後にだけ続く、補助の語(考えて います、送って ください、食べて みる)。
+    /// て・で の後にだけ続く、補助の語(考えて います、送って くれる、食べて みる)。
     /// て・で 以外の後では止めない(それは 今、部屋に 居る、映画を 見 を邪魔しない)。足し引きはまとまりごとに行なう
     static let auxiliaryContinuations: [String] = [
-        // 依頼・授受
-        "ください", "くださる", "くれる", "くれた", "くれて", "もらう", "もらえる", "あげる",
+        // 授受(ください・くださる は continuations)
+        "くれる", "くれた", "くれて", "もらう", "もらえる", "あげる",
         // 補助の動詞
         "しまう", "しまった", "しまいます", "おく", "おいて", "おきます", "みる", "みます", "みた",
         "いく", "いきます", "くる", "きます", "きた",
@@ -16,7 +16,8 @@ enum LiveTailHold {
         "いる", "います", "いました", "いません", "いない", "いた", "いて", "おります", "おりました",
     ]
 
-    /// ひらがなの後ならどこにでも続く、活用語尾や助動詞などのかなの語(ありがとう ございます、横浜市に する)。
+    /// どこにでも続く、活用語尾や助動詞などのかなの語(ありがとう ございます、横浜市に する、学生 でした、勉強 します)。
+    /// ひらがなの後なら途中のどこでも止め、漢字・カタカナの後は途中が 2 字以上のときだけ止める(mayHold)。
     /// なかった・なければ・なくて は入れない(なか が 部屋の 中 を止めるため。本物の変換で確かめた 2026-12-04)
     static let continuations: [String] = [
         // 存在
@@ -33,6 +34,8 @@ enum LiveTailHold {
         "ない", "たい", "たかった", "たくない",
         // 接続など
         "から", "ので", "のに", "けれど", "けど", "ながら", "かもしれない", "かもしれません",
+        // 依頼(て・で の後に限らない: お待ち ください、お知らせ ください、確認 ください、ご覧 ください)
+        "ください", "くださる",
     ]
 
     /// 語の真の接頭辞(語そのものより短いもの)の集まり
@@ -52,6 +55,9 @@ enum LiveTailHold {
     /// 止める末尾の長さの上限(表の最長の語の長さ − 1)
     private static let longestHeldLength = ((continuations + auxiliaryContinuations).map(\.count).max() ?? 1) - 1
 
+    /// 漢字・カタカナの後で止める末尾の長さの下限。1 字は止めない(日本 語、横浜 市、新宿 区、文 化 を止めてしまう)
+    private static let shortestHeldLengthAfterNonHiragana = 2
+
     /// 読みの末尾 k 字がどちらかの表の語の真の接頭辞になる k を、長い順に返す
     static func heldTailLengths(of reading: String) -> [Int] {
         let upper = min(longestHeldLength, reading.count)
@@ -63,13 +69,17 @@ enum LiveTailHold {
     }
 
     /// tail の手前(base の最後の字)がこの字のとき、tail で止めてよいか。
-    /// どこにでも続く語の途中ならひらがなの後、補助の語の途中だけなら て・で の後
+    /// - ひらがなの後: どこにでも続く語の途中ならどこでも。補助の語の途中だけなら て・で の後
+    /// - 漢字・カタカナの後: どこにでも続く語の途中で、2 字以上のとき(学生 でし、勉強 しま、確認 くだ)
+    ///   (漢字には、繰り返しの 々 と漢数字を含む: 人々 でし、三人 でし)
+    /// - そのほか(算用数字・記号・ラテン文字)の後: 止めない
     private static func mayHold(tail: String, after last: Character) -> Bool {
-        guard last.isHiragana else { return false }
-        if generalPrefixes.contains(tail) {
-            return true
+        if last.isHiragana {
+            return generalPrefixes.contains(tail)
+                || (auxiliaryPrefixes.contains(tail) && (last == "て" || last == "で"))
         }
-        return auxiliaryPrefixes.contains(tail) && (last == "て" || last == "で")
+        guard last.isIdeograph || last == "々" || last.isKatakana else { return false }
+        return tail.count >= shortestHeldLengthAfterNonHiragana && generalPrefixes.contains(tail)
     }
 
     /// 止める形の候補: best = base + X、読み = readingBefore + tail
@@ -83,8 +93,9 @@ enum LiveTailHold {
 
     /// 変換を呼ばずに決められる条件を通る組を、試す順(k の長い順、その中で j の短い順)に返す。
     /// R の末尾 k 字(tail)が表の語の真の接頭辞で、best が base + X(X は j 字、j <= k)の形。
-    /// R から tail を除いた R' が空のとき(文頭)、base が空か最後の字がひらがなでないとき(日本 ご、横浜 し)は除く。
-    /// 補助の語の途中にしか当たらない tail は、base が て・で で終わるときだけ(mayHold)。
+    /// R から tail を除いた R' が空のとき(文頭)、base が空のときは除く。
+    /// base の最後の字と tail の組は mayHold で絞る(漢字・カタカナの後の 1 字=日本 ご、横浜 し は除く。
+    /// 補助の語の途中にしか当たらない tail は、base が て・で で終わるときだけ)。
     /// X の最後の字は漢字(学校に 行き は除く。tail はかななので、X が tail のままの形もこれで除かれる)
     static func candidates(reading: String, best: String) -> [Candidate] {
         var found: [Candidate] = []
@@ -139,5 +150,10 @@ private extension Character {
 
     var isIdeograph: Bool {
         unicodeScalars.contains { $0.properties.isIdeographic }
+    }
+
+    /// カタカナ(ァ〜ヺ と 長音の ー)。中黒は入れない
+    var isKatakana: Bool {
+        unicodeScalars.allSatisfy { (0x30A1...0x30FA).contains($0.value) || $0.value == 0x30FC }
     }
 }
