@@ -35738,4 +35738,24 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 4022(ユーザ報告): おおきめな が 巨きめな(巨きい は 大きい の別表記。おおきめ/おおきめの は 大きめ)
+    func testOokimeNaPrefersOoki4022() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("おおきめ", "大きめ"), ("おおきめの", "大きめの"), ("おおきめな", "大きめな"), ("おおきめに", "大きめに"),
+            ("おおきい", "大きい"), ("おおきかった", "大きかった"), ("おおきな", "大きな"), ("おおきさ", "大きさ"),
+            ("ちいさめな", "小さめな"), ("すくなめな", "少なめな"), ("おおめな", "多めな"), ("ながめな", "長めな"),
+            ("まじめな", "真面目な"), ("でたらめな", "でたらめな"), ("だめな", "だめな"),
+            ("ながめのいいへや", "眺めのいい部屋"), ("ながめがいい", "眺めがいい"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+        let list = leadingCandidates3879("おおきめな")
+        XCTAssertFalse(list.prefix(2).contains("巨きめな"), "\(list.prefix(6))")
+        let komame = leadingCandidates3879("こまめな")
+        XCTAssertTrue(["小まめな", "こまめな"].contains(komame.first ?? ""), "\(komame.prefix(6))")
+    }
+
 }

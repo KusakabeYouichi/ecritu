@@ -721,6 +721,18 @@ extension KanaKanjiConverter {
                         seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
                             -= Self.multiClauseReleaseVerbAfterNiPenalty
                     }
+                    // 形容詞の め の形(大きめ/細め)を、稀な読み・別表記の形容詞から作ったもの(巨きい→巨きめ、細い(こまい)→細め)は減点する
+                    // (定数コメント参照。4022、ユーザ報告: おおきめな が 巨きめな、直す途中で こまめな が 細めな)
+                    if isInflectionDerived, surface.count >= 2, surface.hasSuffix("め"), segmentReading.count >= 3, segmentReading.hasSuffix("め"),
+                        !releaseVerbAfterNiPenalizedSurfaces.contains(surface),
+                        // め を い に替えた読みが形容詞の読みであるときだけ(打ち始め=うちはじめ のような動詞の連用形は対象外)
+                        case let adjectiveCosts = store.wordCosts(for: String(segmentReading.dropLast()) + "い"),
+                        adjectiveCosts.keys.contains(where: { $0.hasSuffix("い") }),
+                        (adjectiveCosts[String(surface.dropLast()) + "い"] ?? Int.max) > Self.multiClauseMeNounNaAdjectiveMaxWordCost {
+                        releaseVerbAfterNiPenalizedSurfaces.insert(surface)
+                        seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                            -= Self.multiClauseRareAdjectiveMeFormPenalty
+                    }
                     // 文頭の は+しない… で、は を飲み込む一字漢字の活用形(派しないで/破しません)を減点する(定数コメント参照。4011)。
                     // 名詞の直後の同じ形(テスト+派しなくて。3294)は transitionCost 側で減点済みで、文頭には掛かっていなかった
                     if isInflectionDerived, start == 0, n >= 4, chars[0] == "は", segmentReading.hasPrefix("はし"),
@@ -5451,6 +5463,16 @@ extension KanaKanjiConverter {
                         if node.surface == "言い分", prevNode.surfaceID == SID.な, prevNode.isKanaIdentity,
                             node.end == n || Self.multiClauseNaIibunFollowerCharacters.contains(chars[node.end]) {
                             cost -= Self.multiClauseNaIibunBonus
+                        }
+                        // 形容詞の語幹+め の辞書語(大きめ/小さめ/長め)の直後の かな な(大きめな)。辞書語→な の連接が言語モデルに無く、
+                        // 活用で作る別表記の 巨きめ(派生の値段)+な に負けて おおきめな が 巨きめな だった(4022、ユーザ報告)
+                        // め を い に替えた語が辞書の形容詞のとき(大きめ→大きい、多め→多い)だけ。眺め/間締め のような名詞・動詞の連用形は対象外
+                        // (まじめな が 間締めな、ながめな が 眺めな になった)
+                        if node.isKanaIdentity, node.surfaceID == SID.な, !prevNode.isKanaIdentity, !prevNode.isInflectionDerived,
+                            prevNode.isDictWord, prevNode.surface.count >= 2, prevNode.surface.last == "め", prevNode.reading.last == "め",
+                            (store.wordCosts(for: String(prevNode.reading.dropLast()) + "い")[String(prevNode.surface.dropLast()) + "い"] ?? Int.max)
+                                <= Self.multiClauseMeNounNaAdjectiveMaxWordCost {
+                            cost = min(cost, Self.multiClauseMeNounNaCost)
                         }
                         // て/で 形の直後の かな なきゃ/なくちゃ(絡んでなきゃ/知っとかなきゃ の 〜ていなきゃ の縮約)。かなの なきゃ は値段が高く(10004)、
                         // からんでなきゃ が 刈らん+出なきゃ だった(4018、ユーザ報告)。活用派生の て/で 形の直後と、名詞の後ろの
