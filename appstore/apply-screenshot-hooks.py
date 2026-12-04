@@ -140,6 +140,9 @@ patch("FormattedNumberState.swift", [
 patch("KeyboardInputState.swift", [
     ('    var selectedEmojiCategory: KeyboardRootView.EmojiCategory = .people',
      '    var selectedEmojiCategory: KeyboardRootView.EmojiCategory = (ScreenshotSeed.string("emojiCategory") == "flags" ? .flags : .people)'),
+    # iPad 用の配列: ラテン文字の束に 数字と記号の配列を出した状態で開く(screenshot_padNumbers=1。4016)
+    ('    var padLatinBlockShowsNumbers = false',
+     '    var padLatinBlockShowsNumbers = (ScreenshotSeed.string("padNumbers") == "1")'),
 ])
 patch("KeyboardRootView.swift", [
     ("""        .onAppear {
@@ -262,11 +265,10 @@ patch("KeyboardViewController+Rendering.swift", [(
         return Self.initialInputMode(for: textDocumentProxy.keyboardType)""",
 )])
 patch("KeyboardViewController.swift", [(
-    """        super.viewDidLoad()
-        MemoryForensics.notePhase("個体の生成(viewDidLoad)")
+    # 3847 で super.viewDidLoad() との間に設定の読み直しが入ったので、notePhase の 1 行だけを目印にする(4016)
+    """        MemoryForensics.notePhase("個体の生成(viewDidLoad)")
 """,
-    """        super.viewDidLoad()
-        MemoryForensics.notePhase("個体の生成(viewDidLoad)")
+    """        MemoryForensics.notePhase("個体の生成(viewDidLoad)")
         if let seeded = ScreenshotSeed.inputMode {  // ★撮影用の一時フック(コミットしない)
             currentInputMode = seeded
         }

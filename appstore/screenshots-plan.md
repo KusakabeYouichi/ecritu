@@ -223,3 +223,35 @@ Xcode/シミュレーターの更新で負荷が直ってから撮る。
 - 撮影は `xcrun simctl io <UD> screenshot --display=1`(閉じた状態の外画面 1398×2034)/ `--display=3`(開いた状態の内画面 2007×2853)。
   種は 01 だけ(停止中に App Group の plist に `screenshotScript=01`)。ほかの種は 1 枚ごとに停止→起動が要り、起動のたびに負荷が跳ねるので撮っていない
 - apply-screenshot-hooks.py は 3726(顔文字の区分を覚える)に合わせて差し込み先を直した
+
+
+## iPad(2026-12-04 に 13 インチの縦画面を 5 枚撮影。appstore/screenshots/ipad/、edition 4016)
+
+1.1.2 から iPhone・iPad 両対応(4007〜)。両対応のアプリは iPad のスクリーンショットが要る(13 インチ: 2064×2752。提出時に ASC の表示で照合)。
+
+| # | ファイル | 内容 | 種 |
+|---|---|---|---|
+| 01 | 01-kana.png | かな 3×3+わ と ラテン文字 AZERTY が並ぶ縦画面。本文と読み「くゔぇーるすーるー」、候補 Kövérszőlő | `screenshotScript=s:01` |
+| 02 | 02-numbers.png | [123] でラテン文字の束を数字と記号の配列にしたところ | `screenshotScript=s:05 screenshot_padNumbers=s:1` |
+| 03 | 03-flags.png | 絵文字の面(国旗 12 列)。🇸🇰 の国名の吹き出し | iPhone の 03 と同じ種 |
+| 04 | 04-three-blocks.png | かな 3×3+わ・ラテン文字 3×3・数字 téléphone の 3 つが並ぶ縦画面(黄緑の背景) | `screenshotScript=s:01 latinLayoutMode=s:flick numberLayoutMode=s:telephone keyboardBackgroundTheme=s:chartreuse` |
+| 05 | 05-settings.png | 設定アプリ(L.1〜V.1) | 種なし(アプリを開くだけ) |
+
+**機体**: iPad Pro 13-inch (M5) / iOS 26.5(`8C67DB58-C038-4257-A029-163C58C8EBDB`)。横画面は撮っていない(`simctl` では回せない。DeviceHub で回す必要がある)。
+
+**iPhone の手順と違うところ**
+- **入力欄は撮影用のアプリ(appstore/memo-host)**。iPad の Safari はページの autofocus でキーボードを出さず、17 Pro Max の web クリップ(.webclip)を
+  `data/Library/WebClips` に写しても白い画面になるだけだった(Duo と同じ)。`bash appstore/memo-host/build.sh <出力先>` で MemoHost.app を作り
+  (swiftc だけで組む。Xcode のプロジェクトは無い)、`simctl install` して `local.screenshot.memohost` を開く。capture-page.html と同じ見た目で、
+  起動と同時に入力欄に入る
+- 撮影は `HOST_BUNDLE=local.screenshot.memohost SKIP_INSTALL=1 BOOT_SETTLE=40 appstore/shoot-screenshot.sh <UDID> <接頭辞> "<種>"`。
+  起動直後は Mac の負荷が 100〜180 になり、すぐ開くと純正キーボードが出る(BOOT_SETTLE で 40 秒待つ)
+- **キーボードの有効化は `AppleKeyboards` だけでは足りなかった**。`.GlobalPreferences.plist` に `AppleKeyboardsExpanded = 1`、
+  `com.apple.keyboard.preferences.plist` に `UIKeyboardDidShowInternationalInfoIntroduction = true` も書く(17 Pro Max の plist にはあった)。
+  無いと純正の五十音キーボードが出続けた。言語も `AppleLanguages = ["ja-JP"]`・`AppleLocale = ja_JP` にする(新しい機体は英語)
+- フルアクセスの帯: 拡張の plist(`…/PluginKitPlugin/<UUID>/Library/Preferences/jp.or.pleiades.merope.ecritu.keyboard.plist`)はまだ無いので作り、
+  `fullAccessNoticeDismissedEdition` に入れた appex の CFBundleVersion を書く
+- 05 の設定アプリ: App Group の plist に `keyboardFullAccessConfirmedAt`(いまの時刻。Unix 秒)を書くと、先頭の『フルアクセス: 未確認』のカードが
+  末尾へ回る。04 で変えた配列・背景を初期設定の値(azerty / clavier / sakura)に戻してから撮る(戻さないと ● が付く)
+- フックは `apply-screenshot-hooks.py`(4016 で viewDidLoad の目印を直し、iPad の[123]の状態 `screenshot_padNumbers` を足した)。撮影後 `git checkout -- KeyboardExtension/`
+- マニュアルの図(docs/manual/assets/ipad-*.png)は、この 5 枚のキーボード部分(上端 y=2114 の 24px 上から下端まで)を切り抜いて幅 1376px に縮めたもの
