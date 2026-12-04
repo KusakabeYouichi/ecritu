@@ -187,6 +187,15 @@ final class ConversionServiceTests: XCTestCase {
         XCTAssertEqual(candidates("ずかんで").first, "図鑑で")
     }
 
+    // やすみ は 姓の 八角・安見 より 休み を先に(助詞が続いても)。姓は候補に残す
+    func testYasumiLeadsWithRestNotSurnames() {
+        let list = candidates("やすみ")
+        XCTAssertEqual(list.first, "休み", "\(list)")
+        XCTAssertTrue(list.contains("八角"), "\(list)")
+        XCTAssertEqual(candidates("やすみに").first, "休みに")
+        XCTAssertEqual(candidates("やすみです").first, "休みです")
+    }
+
     // C17
     func testSameReadingReturnsSameListAndLearningIsReflected() {
         let first = candidates("かんじ")
