@@ -52,6 +52,20 @@ enum PadSideBySideLayout {
     // 左端の面の切り替え(上から)。アイコンで出す(面選択のパレットと同じ字)
     static let panelSwitchTitles = ["単漢字", "絵文字", "顔文字", "記号"]
 
+    // 左端のアイコンの大きさ(面選択のパレットの大きさに掛ける倍率)。基本は 1.5 倍。
+    // 熙 は画数が多く、同じ倍率だとほかより大きく重く見えるので小さくする(横画面 24→21pt、列の細い縦画面は 24→18pt)。
+    // ^_^ も少しだけ小さく(19.5→17.5pt、縦横とも)。ユーザ指定 4015
+    static func panelSwitchIconScale(title: String, isLandscape: Bool) -> CGFloat {
+        switch title {
+        case "単漢字":
+            return isLandscape ? 1.3 : 1.15
+        case "顔文字":
+            return 1.35
+        default:
+            return 1.5
+        }
+    }
+
     // 記号・絵文字・顔文字・単漢字の面の一覧
     enum PanelGrid {
         case emoji

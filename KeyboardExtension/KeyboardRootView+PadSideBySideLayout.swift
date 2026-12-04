@@ -66,7 +66,8 @@ extension KeyboardRootView {
             ForEach(Self.padPanelSwitches.indices, id: \.self) { index in
                 let entry = Self.padPanelSwitches[index]
                 let icon = LongPressVerticalCandidatePanel.iconByLabel[entry.title]
-                let iconSize = (icon?.size ?? 16) * 1.5
+                let iconSize = (icon?.size ?? 16)
+                    * PadSideBySideLayout.panelSwitchIconScale(title: entry.title, isLandscape: padSideBySideIsLandscape)
                 ActionKeyButton(
                     title: icon?.text ?? entry.title,
                     accessibilityLabel: entry.title,

@@ -1405,6 +1405,25 @@ extension KeyboardLayoutMetricsTests {
         XCTAssertEqual(portrait, [48, 180, 481, 72])
     }
 
+    // 4015(ユーザ指定): 左端のアイコン。熙 は横画面でひと回り、縦画面でふた回り小さく。^_^ は縦横とも少しだけ小さく。
+    // 絵文字・記号は 1.5 倍のまま
+    func testPadSideBySidePanelSwitchIconScales() {
+        func size(_ title: String, _ isLandscape: Bool) -> CGFloat {
+            let base = LongPressVerticalCandidatePanel.iconByLabel[title]?.size ?? 0
+            return base * PadSideBySideLayout.panelSwitchIconScale(title: title, isLandscape: isLandscape)
+        }
+        XCTAssertEqual(size("単漢字", true), 20.8, accuracy: 0.01)
+        XCTAssertEqual(size("単漢字", false), 18.4, accuracy: 0.01)
+        XCTAssertEqual(size("顔文字", true), 17.55, accuracy: 0.01)
+        XCTAssertEqual(size("顔文字", false), 17.55, accuracy: 0.01)
+        XCTAssertEqual(size("絵文字", true), 33, accuracy: 0.01)
+        XCTAssertEqual(size("絵文字", false), 33, accuracy: 0.01)
+        XCTAssertEqual(size("記号", true), 22.5, accuracy: 0.01)
+        XCTAssertEqual(size("記号", false), 22.5, accuracy: 0.01)
+        XCTAssertLessThan(size("単漢字", false), size("単漢字", true))
+        XCTAssertLessThan(size("単漢字", true), 24)
+    }
+
     // 4014(ユーザ指定): 縦画面でも、ラテン文字が 3×3 のときは数字の列を出す(列が少なく幅が余る。かなは 3×3+わ でも 5×2 でも)。
     // QWERTY/AZERTY の縦画面は今までどおり隠す([123]で切り替える)。横画面はいつも出す
     func testPadSideBySidePortraitShowsNumberPadForFlickLatin() {
