@@ -1799,13 +1799,19 @@ extension KeyboardViewController {
 
         diagnosticsState.diagnosticsSessionID = UUID().uuidString
         diagnosticsState.diagnosticsSessionStartedAt = Date()
+        // セッションの印(動作中・ID・終了時刻)は診断のためだけのもの。読むのは前回の終わり方を調べるログだけなので、
+        // デバッグ版と出荷前診断を入れた版だけが書く。提出用の版は書かない(4016、提出前の検査)
+        #if DEBUG || ECRITU_PRERELEASE_DIAGNOSTICS
         sharedDefaults.set(true, forKey: SharedDefaultsKeys.keyboardDiagnosticsSessionActive)
+        #endif
         // オーナー権(=重い処理を担う権利)はここでは主張しない。viewDidLoad 時点で主張すると
         // 「最後にロードされたインスタンス」がオーナーになり、iOS が表示中キーボードの後に
         // 投機生成した未表示VCがオーナー権を奪ってしまう。奪われた表示中インスタンスは
         // textDidChange/viewWillAppear で抑止分岐に落ち、observer 解除・bootstrap 取消まで
         // 受けるため、固まる/空白になる。オーナー権は viewWillAppear で主張する(2532)。
+        #if DEBUG || ECRITU_PRERELEASE_DIAGNOSTICS
         sharedDefaults.set(diagnosticsState.diagnosticsSessionID, forKey: SharedDefaultsKeys.keyboardDiagnosticsLastSessionID)
+        #endif
         persistKeyboardDiagnosticsFailSafeProfile(in: sharedDefaults)
         // 版(edition)を添える(3520)。実機ログがどのビルドのものか、ログだけで分かるように
         appendKeyboardDiagnosticsLog(
@@ -1858,12 +1864,14 @@ extension KeyboardViewController {
         )
 
         if storedOwnerToken == nil || storedOwnerToken == currentOwnerToken {
-            sharedDefaults.set(false, forKey: SharedDefaultsKeys.keyboardDiagnosticsSessionActive)
             sharedDefaults.removeObject(forKey: SharedDefaultsKeys.keyboardDiagnosticsSessionOwnerToken)
+            #if DEBUG || ECRITU_PRERELEASE_DIAGNOSTICS
+            sharedDefaults.set(false, forKey: SharedDefaultsKeys.keyboardDiagnosticsSessionActive)
             sharedDefaults.set(
                 Date().timeIntervalSince1970,
                 forKey: SharedDefaultsKeys.keyboardDiagnosticsLastHeartbeat
             )
+            #endif
             #if DEBUG
             clearFlightRecorderEvents(in: sharedDefaults)
             #endif
@@ -1924,6 +1932,8 @@ extension KeyboardViewController {
     static let launchTimingHistoryKey = "keyboardLaunchTimingHistory"
     static let launchTimingSlowHistoryKey = "keyboardLaunchSlowTimingHistory"
 
+    // 下の 2 つは起動の計測(デバッグ版)だけが呼ぶ。提出用の版にはコンパイルしない(4016)
+    #if DEBUG
     // プロセス開始からの経過(ms)。拡張が起動し直された回(新規プロセス)だけ、起動の前半(dyld/ホスト接続)を表す
     static func processAgeMilliseconds() -> Int? {
         var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
@@ -1950,6 +1960,7 @@ extension KeyboardViewController {
         }
         return (Int(info.faults), Int(info.pageins))
     }
+    #endif
 
     func beginLaunchTimingRecord() {
         #if DEBUG

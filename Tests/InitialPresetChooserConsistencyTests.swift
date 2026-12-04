@@ -231,8 +231,25 @@ final class InitialPresetChooserConsistencyTests: XCTestCase {
         ] {
             XCTAssertTrue(keys.contains(expected), "消すキーに \(expected) が無い")
         }
-        for kept in ["SessionOwnerToken", "FailSafeProfile", "InstallMarker", "SessionActive", "LastSessionID", "LastHeartbeat", "deleteKeyTraceEnabled"] {
+        for kept in ["SessionOwnerToken", "FailSafeProfile", "InstallMarker", "deleteKeyTraceEnabled"] {
             XCTAssertFalse(keys.contains(kept), "提出用の版でも使う印は消さない: \(kept)")
+        }
+        // セッションの印は 4016 から提出用の版が書かない(デバッグ版と出荷前診断を入れた版だけ)。残りは消す
+        for removed in ["keyboardDiagnosticsSessionActive", "keyboardDiagnosticsLastSessionID", "keyboardDiagnosticsLastHeartbeat"] {
+            XCTAssertTrue(keys.contains("SettingsKeys.\(removed)"), "消すキーに \(removed) が無い")
+        }
+        let diagnostics = try source("KeyboardExtension/KeyboardViewController+Diagnostics.swift")
+        for write in [
+            "sharedDefaults.set(true, forKey: SharedDefaultsKeys.keyboardDiagnosticsSessionActive)",
+            "sharedDefaults.set(diagnosticsState.diagnosticsSessionID, forKey: SharedDefaultsKeys.keyboardDiagnosticsLastSessionID)",
+            "sharedDefaults.set(false, forKey: SharedDefaultsKeys.keyboardDiagnosticsSessionActive)",
+        ] {
+            let range = try XCTUnwrap(diagnostics.range(of: write), write)
+            let before = diagnostics[..<range.lowerBound]
+            let lastIf = try XCTUnwrap(before.range(of: "#if ", options: .backwards))
+            let lastEndif = before.range(of: "#endif", options: .backwards)
+            XCTAssertTrue(lastEndif == nil || lastEndif!.lowerBound < lastIf.lowerBound, "条件つきコンパイルの中にある: \(write)")
+            XCTAssertTrue(diagnostics[lastIf.lowerBound...].hasPrefix("#if DEBUG || ECRITU_PRERELEASE_DIAGNOSTICS"), write)
         }
         // 文字列で書いたキー名は、キーボード側の定義と同じ
         let controller = try source("KeyboardExtension/KeyboardViewController.swift")
