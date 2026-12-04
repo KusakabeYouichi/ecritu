@@ -35687,4 +35687,20 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(converter.candidates(for: "じゃこ", limit: 6, systemCandidateMode: .surface).prefix(3)), ["じゃこ", "雑魚", "ジャコ"])
     }
 
+    // 4018(ユーザ報告): しっとかなきゃ が 嫉妬かなきゃ(〜とく の縮約の なきゃ/なくちゃ/なければ の形が無かった)。
+    // まぐろのさしみ は まぐろの刺し身(マグロ→の が強かった)、まぐろのあかみ は 赤身(赤み だった)
+    func testTokuContractionNakyaAndMaguroNo4018() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("しっとかなきゃ", "知っとかなきゃ"), ("しっとかなくちゃ", "知っとかなくちゃ"), ("しっておかなきゃ", "知っておかなきゃ"),
+            ("みとかなきゃ", "見とかなきゃ"), ("きめとかなきゃ", "決めとかなきゃ"), ("かくにんしとかなきゃ", "確認しとかなきゃ"),
+            ("しっとかない", "知っとかない"),
+            ("まぐろのさしみ", "まぐろの刺し身"), ("まぐろのあかみ", "まぐろの赤身"), ("じゃこのつくだに", "じゃこの佃煮"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
 }
