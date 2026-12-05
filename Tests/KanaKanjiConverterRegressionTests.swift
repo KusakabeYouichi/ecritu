@@ -32231,6 +32231,24 @@ extension KanaKanjiConverterRegressionTests {
         #endif
     }
 
+    // 4029(ユーザ指定): ワイン用語優先がオンのとき えいが が 栄華。表から えいが を外す(櫂/梗 は残す)。オンでもオフでも 映画 が先頭
+    func testEigaFirstEvenWithWineTermPriority4029() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for wine in [false, true] {
+            converter.setWineTermPriorityEnabled(wine)
+            converter.invalidateCandidateCache()
+            let list = leadingCandidates3879("えいが")
+            XCTAssertEqual(list.first, "映画", "ワイン用語優先=\(wine): \(list.prefix(5))")
+        }
+        converter.setWineTermPriorityEnabled(false)
+        converter.invalidateCandidateCache()
+        #if DEBUG
+        XCTAssertNil(WineTermPriority.entries.first { $0.reading == "えいが" })
+        XCTAssertNotNil(WineTermPriority.entries.first { $0.reading == "かい" })
+        #endif
+    }
+
     // 3941(ユーザ指定): のみかな が 野見かな。かなの のみかな を先頭に、2 番めは 飲みかな
     func testNomiKana3941() throws {
         try prepareRealLMDictionary()
