@@ -4412,11 +4412,17 @@ extension KanaKanjiConverter {
         if adverbialNounsBeforeGoPolite.contains(surface) {
             return true
         }
-        guard let last = surface.last, "日回度".contains(last) else {
+        // 頭の字は時を指すものに限る。末尾だけで判定すると 向日(こうじつ)まで通り、こうじつごれんらくします が
+        // 向日ご連絡します になった(4034、ユーザ報告)。数を含む 三日/2回 は頭の字で外れる
+        guard surface.count == 2, let first = surface.first, let last = surface.last,
+            "日回度".contains(last) else {
             return false
         }
-        return !surface.contains(where: { $0.isNumber || "一二三四五六七八九十百千数何幾".contains($0) })
+        return adverbialTimeNounHeads.contains(first)
     }
+    static let adverbialTimeNounHeads: Set<Character> = [
+        "本", "先", "後", "前", "翌", "当", "明", "昨", "今", "毎", "再", "初", "次", "同", "各", "例", "近", "過",
+    ]
     // 呼びかけ+あいさつ(部長お疲れ様です)。あいさつの直前は人物・役職の名詞(multiClausePersonNounSurfaces/敬称の接尾)を上げる。
     // ぶちょうおつかれさまです が 不調お疲れ様です だった(文頭の 不調 6891 と 部長 7078 の差 187。4031、ユーザ報告の検査で発見)
     static let multiClauseGreetingAfterAddressPrefixes: [String] = ["お疲れ", "ご苦労", "お世話", "お久しぶり"]

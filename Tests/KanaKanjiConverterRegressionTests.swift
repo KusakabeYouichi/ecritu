@@ -32405,8 +32405,15 @@ extension KanaKanjiConverterRegressionTests {
         ] {
             XCTAssertEqual(leadingCandidates3879(reading).first, expected, "\(reading): \(leadingCandidates3879(reading).prefix(5))")
         }
-        // こうじつ は 後日(ごじつ)の打ち違いで前半はどれとも言えない。後ろが ご連絡します になること
-        XCTAssertTrue(leadingCandidates3879("こうじつごれんらくします").first?.hasSuffix("ご連絡します") ?? false)
+        // 4034(ユーザ報告): 日 で終わるだけで副詞扱いにしていたので 向日ご連絡します が先頭だった。時の頭の字に限る
+        let koujitsu = leadingCandidates3879("こうじつごれんらくします")
+        XCTAssertFalse(koujitsu.first?.hasPrefix("向日") ?? true, "\(koujitsu.prefix(5))")
+        for (reading, expected) in [
+            ("ぜんかいごあんないします", "前回ご案内します"), ("せんじつごれんらくしました", "先日ご連絡しました"),
+            ("さいどごかくにんください", "再度ご確認ください"),
+        ] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, "\(reading): \(leadingCandidates3879(reading).prefix(5))")
+        }
     }
 
     // 3941(ユーザ指定): のみかな が 野見かな。かなの のみかな を先頭に、2 番めは 飲みかな
