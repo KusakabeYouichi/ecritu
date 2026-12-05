@@ -32296,6 +32296,45 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(leadingCandidates3879("のみかい").first, "飲み会")
     }
 
+    // 4030(ユーザ報告): ふつうにおくれました の 2 番めが 普通におくれました(遅れ を開いただけ)。同音の 普通に送れました を 2 番めに
+    func testKanaOpenedSecondYieldsToHomophone4030() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let list = converter.multiClauseCandidates(for: "ふつうにおくれました", systemCandidateMode: .surface)
+        XCTAssertEqual(Array(list.prefix(2)), ["普通に遅れました", "普通に送れました"], "\(list.prefix(5))")
+        // 開いた形は消さない
+        XCTAssertTrue(list.contains("普通におくれました"), "\(list.prefix(8))")
+        // 表で決めた かなの 2 番め(先ほど→さきほど)はそのまま
+        let sakihodo = converter.multiClauseCandidates(for: "さきほどのせっていが", systemCandidateMode: .surface)
+        XCTAssertEqual(Array(sakihodo.prefix(2)), ["先ほどの設定が", "さきほどの設定が"], "\(sakihodo.prefix(5))")
+    }
+
+    // 4030(ユーザ報告): ようじがない が 幼児がない(ようじが は 用事が)。語+格助詞+かなの述語 は 語の単文節の先頭にそろえる
+    func testCaseParticlePredicateTailFollowsSingleTop4030() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(leadingCandidates3879("ようじがない").first, "用事がない", "\(leadingCandidates3879("ようじがない").prefix(5))")
+        XCTAssertEqual(leadingCandidates3879("ようじが").first, "用事が")
+        XCTAssertEqual(leadingCandidates3879("ようじ").first, "用事")
+    }
+
+    // 4030(ユーザ報告): りくえすとかけていた が リクエスト欠けていた(りくえすとかけて は リクエストかけて)。
+    // て+いた/いる/てる は て までの先頭にそろえる。1 語の読み(かけていた)は変えない
+    func testTeFormAuxiliaryFollowsStemTop4030() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let stem = leadingCandidates3879("りくえすとかけて").first
+        XCTAssertEqual(stem, "リクエストかけて")
+        for (reading, expected) in [
+            ("りくえすとかけていた", "リクエストかけていた"), ("りくえすとかけている", "リクエストかけている"),
+            ("りくえすとかけてる", "リクエストかけてる"), ("りくえすとかけていただき", "リクエストかけていただき"),
+        ] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, "\(reading): \(leadingCandidates3879(reading).prefix(5))")
+        }
+        // 1 語の読みは連文節が候補を返さず、単文節の並び(欠けていた 先頭)のまま
+        XCTAssertEqual(leadingCandidates3879("かけていた").first, "欠けていた")
+    }
+
     // 3941(ユーザ指定): のみかな が 野見かな。かなの のみかな を先頭に、2 番めは 飲みかな
     func testNomiKana3941() throws {
         try prepareRealLMDictionary()

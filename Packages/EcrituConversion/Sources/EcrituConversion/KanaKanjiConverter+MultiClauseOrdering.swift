@@ -1643,10 +1643,19 @@ extension KanaKanjiConverter {
         let normalized = KanaTextNormalizer.normalizedReading(reading)
         // 複合助詞 2 字(とは/には/でも 等)も同じ(いぜんとは→以前とは。3734)
         let tail: String
+        // 決まった組(下の multiClauseSingleTopLeadKeptTails)を引く助詞。述語が続く形では頭の格助詞 1 字
+        let particle: String
         if normalized.count >= 4, Self.multiClauseCompoundParticles.contains(String(normalized.suffix(2))) {
             tail = String(normalized.suffix(2))
+            particle = tail
         } else if let last = normalized.last, Self.multiClauseSingleTopLeadParticleTails.contains(last) {
             tail = String(last)
+            particle = tail
+        } else if let predicateTail = Self.caseParticlePredicateTail(of: candidates.first, reading: normalized) {
+            // 語+が/は/も+ない(ようじがない)も同じ(4030、ユーザ報告)。ようじが は 用事が が先頭なのに、ない が付くと
+            // LM の 幼児→が が勝って 幼児がない になっていた
+            tail = predicateTail
+            particle = String(predicateTail.prefix(1))
         } else {
             return candidates
         }
@@ -1657,7 +1666,7 @@ extension KanaKanjiConverter {
         let lead = String(normalized.dropLast(tail.count))
         let firstLead = String(first.dropLast(tail.count))
         // 決まった 語+助詞 では連文節の先頭を残す(とうき+には は 冬季には。単文節の seed 2963 は 陶器 先頭。ユーザ指定 3696)
-        if Self.multiClauseSingleTopLeadKeptTails[lead]?.contains(tail) ?? false {
+        if Self.multiClauseSingleTopLeadKeptTails[lead]?.contains(particle) ?? false {
             return candidates
         }
         // 語の読みに seed(人手で決めた並び)があり、連文節の先頭がその seed の表記+助詞なら、ひらがなを含んでも seed の順に
@@ -1678,6 +1687,163 @@ extension KanaKanjiConverter {
             return candidates
         }
         let promoted = singleTop + tail
+        return [promoted] + candidates.filter { $0 != promoted }
+    }
+
+    // 先頭の候補の末尾のひらがなの続きが が/は/も+ない(がない/はなかった)なら、その続きを返す(4030、ユーザ報告)。
+    // 読みの末尾と一致するときだけ(語の側はひらがなで終わらない)。無いことは語の意味を選ばないので語だけの先頭にそろえる。
+    // ある/いる/いい 等は述語が語を選ぶので対象外(幼児がいる/用事がある、仲がいい、何台もある、機会があれば はどれも指定の先頭)
+    static let caseParticleNegativeExistenceTails: Set<String> = ["ない", "なかった", "なくて"]
+    static func caseParticlePredicateTail(of top: String?, reading: String) -> String? {
+        guard let top else { return nil }
+        let rest = String(top.reversed().prefix { $0.unicodeScalars.allSatisfy { (0x3041...0x3096).contains($0.value) } }.reversed())
+        guard rest.count < top.count, let head = rest.first, "がはも".contains(head),
+            caseParticleNegativeExistenceTails.contains(String(rest.dropFirst())),
+            reading.hasSuffix(rest) else {
+            return nil
+        }
+        return rest
+    }
+
+    // 2 番めが 先頭の漢字の 1 か所をひらがなに開いただけの形(普通に遅れました/普通におくれました)なら、同じ所を別の漢字にした
+    // 同音の候補(普通に送れました)を 2 番めに上げる(4030、ユーザ報告)。開いた形は同じ語なので、別の語を選べる候補を先に。
+    // 前後の字が先頭と同じで、違う所が先頭では漢字だけ・2 番めではひらがなだけのとき。同音の候補は 10 番めまでから、
+    // 前後が先頭と同じで違う所が漢字だけのものを探す。表記違いの固定の組(keepsSecondAgainstSingleBest)は触らない。
+    // かなで書くことが多い語(なくした/つけられる/たとえて/あしたから/いまだ。どれも かなの形が 2 番めの指定)は残し、
+    // LM の unigram で かなの形が漢字の形より multiClauseRareKanaOpeningMinUnigramGap 以上重い語(おくれ 7995/遅れ 5225)だけ
+    static let multiClauseRareKanaOpeningMinUnigramGap = 1500
+    func kanaOpenedSecondYieldsToHomophone(_ candidates: [String]) -> [String] {
+        guard candidates.count >= 3, !Self.keepsSecondAgainstSingleBest(candidates[0], candidates[1]) else {
+            return candidates
+        }
+        let top = Array(candidates[0])
+        let second = Array(candidates[1])
+        var prefixCount = 0
+        while prefixCount < min(top.count, second.count), top[prefixCount] == second[prefixCount] {
+            prefixCount += 1
+        }
+        var suffixCount = 0
+        while suffixCount < min(top.count, second.count) - prefixCount,
+            top[top.count - 1 - suffixCount] == second[second.count - 1 - suffixCount] {
+            suffixCount += 1
+        }
+        let topSpan = top[prefixCount..<(top.count - suffixCount)]
+        let secondSpan = second[prefixCount..<(second.count - suffixCount)]
+        guard !topSpan.isEmpty, !secondSpan.isEmpty,
+            topSpan.allSatisfy(Self.isKanjiCharacter),
+            secondSpan.allSatisfy(Self.isHiraganaCharacter) else {
+            return candidates
+        }
+        let prefix = top[..<prefixCount]
+        let suffix = top[(top.count - suffixCount)...]
+        guard let costs = kanaAndKanjiWordUnigramCosts(kana: String(secondSpan), kanji: String(topSpan), following: Array(suffix)),
+            costs.kana - costs.kanji >= Self.multiClauseRareKanaOpeningMinUnigramGap else {
+            return candidates
+        }
+        guard let index = candidates.indices.dropFirst(2).prefix(8).first(where: { index in
+            let characters = Array(candidates[index])
+            guard characters.count > prefixCount + suffixCount,
+                characters[..<prefixCount] == prefix,
+                characters[(characters.count - suffixCount)...] == suffix else {
+                return false
+            }
+            let span = characters[prefixCount..<(characters.count - suffixCount)]
+            return span != topSpan && span.allSatisfy(Self.isKanjiCharacter)
+        }) else {
+            return candidates
+        }
+        var result = candidates
+        let homophone = result.remove(at: index)
+        result.insert(homophone, at: 1)
+        return result
+    }
+
+    static func isHiraganaCharacter(_ character: Character) -> Bool {
+        character.unicodeScalars.allSatisfy { (0x3041...0x3096).contains($0.value) }
+    }
+
+    // かなの形と漢字の形(違う所+直後の送り仮名)の LM unigram を返す(4030)。語の切れ目は分からないので、直後のひらがなを
+    // 長いほうから付けて、両方とも LM にある最長の形で比べる(おく/遅 でなく おくれ/遅れ)。どの長さでも片方が無ければ nil
+    func kanaAndKanjiWordUnigramCosts(kana: String, kanji: String, following: [Character]) -> (kana: Int, kanji: Int)? {
+        let run = following.prefix(while: Self.isHiraganaCharacter).prefix(4)
+        for length in stride(from: run.count, through: 0, by: -1) {
+            let okurigana = String(run.prefix(length))
+            let costs = store.wordLMUnigramCosts(for: [kana + okurigana, kanji + okurigana])
+            if let kanaCost = costs[kana + okurigana], let kanjiCost = costs[kanji + okurigana] {
+                return (kanaCost, kanjiCost)
+            }
+        }
+        return nil
+    }
+
+    // て/で の後ろに付く補助の続き(いた/いる/てる の る 等)。長いものから引く
+    static let teFormAuxiliaryTails: [String] = [
+        "いただきました", "いただきます", "いなかった", "いただいて", "いただいた", "いました", "いません",
+        "いただき", "いただく", "います", "いない", "いて", "いた", "いる", "る", "た",
+    ].sorted { $0.count > $1.count }
+
+    // 読みが ……て+補助の続き(いた/いる/てる)なら、て までの読みの連文節の先頭に続きを付けた形を先頭に(4030、ユーザ報告)。
+    // で は 否定の ないで と紛れる(うみがないで は 海がないで、うみがないでいる は 海が凪いでいる)ので対象外。
+    // りくえすとかけて は リクエストかけて なのに、りくえすとかけていた は 活用形の語 欠けていた(派生の一定コスト)が
+    // かけ+て+い+た に勝って リクエスト欠けていた になっていた。違いが て/で の前の動詞の所だけで、て までの先頭ではかな・
+    // 先頭では漢字のときに限る(前の名詞が入れ替わる 紙を切って/髪を切っていた、漢字どうしの 行って/言ってた、
+    // て までが崩れた 弛れ方って/誰か立っている は触らない)。1 語の読み(かけていた)は連文節が候補を返さないので変わらない
+    func teFormLeadConsistentWithStem(
+        reading: String,
+        candidates: [String],
+        systemCandidateMode: KanaKanjiCandidateSourceMode,
+        minReadingCountOverride: Int?,
+        precedingCharacter: Character?
+    ) -> [String] {
+        let normalized = KanaTextNormalizer.normalizedReading(reading)
+        guard let top = candidates.first,
+            let tail = Self.teFormAuxiliaryTails.first(where: { tail in
+                normalized.count >= tail.count + 3 && normalized.hasSuffix(tail)
+                    && normalized.dropLast(tail.count).last == "て"
+            }),
+            top.hasSuffix(tail) else {
+            return candidates
+        }
+        let stem = String(normalized.dropLast(tail.count))
+        let lead = Array(top.dropLast(tail.count))
+        // 先頭の て の前が 漢字+ひらがな(欠け+て)でなければ、て までの読みは変換しない
+        guard let kanaStart = lead.lastIndex(where: { !Self.isHiraganaCharacter($0) }), Self.isKanjiCharacter(lead[kanaStart]),
+            let stemTop = multiClauseCandidates(
+            for: stem, systemCandidateMode: systemCandidateMode,
+            minReadingCountOverride: minReadingCountOverride, precedingCharacter: precedingCharacter
+        ).first else {
+            return candidates
+        }
+        let stemCharacters = Array(stemTop)
+        guard stemCharacters != lead, lead.last == stem.last, stemCharacters.last == stem.last else {
+            return candidates
+        }
+        var prefixCount = 0
+        while prefixCount < min(lead.count, stemCharacters.count), lead[prefixCount] == stemCharacters[prefixCount] {
+            prefixCount += 1
+        }
+        var suffixCount = 0
+        while suffixCount < min(lead.count, stemCharacters.count) - prefixCount,
+            lead[lead.count - 1 - suffixCount] == stemCharacters[stemCharacters.count - 1 - suffixCount] {
+            suffixCount += 1
+        }
+        let suffix = lead[(lead.count - suffixCount)...]
+        let leadSpan = lead[prefixCount..<(lead.count - suffixCount)]
+        let stemSpan = stemCharacters[prefixCount..<(stemCharacters.count - suffixCount)]
+        // 送り仮名+て(けて)は共通、違う所は 先頭では漢字だけ(欠)・て までの先頭ではひらがなだけ(か)。かなの所(かけ)は 2 字以上
+        // (に+て の 形がにて を 形が似てる に当てない)。否定の ない と同じ字(こどもがないて=子供がないて)は、続きで 泣いている と
+        // 決まるので対象外
+        let kanaChunk = String(stemSpan) + String(suffix.dropLast())
+        guard suffix.allSatisfy(Self.isHiraganaCharacter),
+            (1...3).contains(leadSpan.count), (1...3).contains(stemSpan.count),
+            leadSpan.allSatisfy(Self.isKanjiCharacter), stemSpan.allSatisfy(Self.isHiraganaCharacter),
+            kanaChunk.count >= 2, kanaChunk != "ない",
+            // かなで書くことが多い語(かけ 4403/欠け 6138)のときだけ。漢字で書く語は続きの文脈で選んだ漢字を残す
+            let costs = kanaAndKanjiWordUnigramCosts(kana: String(stemSpan), kanji: String(leadSpan), following: Array(suffix.dropLast())),
+            costs.kana <= costs.kanji else {
+            return candidates
+        }
+        let promoted = stemTop + tail
         return [promoted] + candidates.filter { $0 != promoted }
     }
 

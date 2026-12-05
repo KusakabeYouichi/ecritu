@@ -300,6 +300,11 @@ extension KanaKanjiConverter {
         }
         candidates = singleTopLeadBeforeParticle(reading: reading, candidates: candidates, systemCandidateMode: systemCandidateMode)
         candidates = singlePredicateLeadBeforeFinalParticle(reading: reading, candidates: candidates, systemCandidateMode: systemCandidateMode)
+        // ……て+いた/いる の先頭を ……て までの先頭にそろえる(4030、ユーザ報告。りくえすとかけていた が リクエスト欠けていた)
+        candidates = teFormLeadConsistentWithStem(
+            reading: reading, candidates: candidates, systemCandidateMode: systemCandidateMode,
+            minReadingCountOverride: minReadingCountOverride, precedingCharacter: precedingCharacter
+        )
         // 表の語+助詞 1 字は 語だけの先頭+助詞 を先頭に(4027。単文節の最終段と同じ表)
         if let lead = particleFollowingSingleTopLead(reading: KanaTextNormalizer.normalizedReading(reading), mode: systemCandidateMode),
             candidates.first != lead {
@@ -372,6 +377,9 @@ extension KanaKanjiConverter {
         candidates = Self.tareSauceSecondOrdered(candidates)
         candidates = Self.yokuOrthographyOrdered(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates)
         candidates = Self.sweetnessOrthographyOrdered(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates)
+        // 2 番めが先頭の漢字を開いただけの形なら同音の漢字の候補を 2 番めに(4030、ユーザ報告。普通に送れました)。
+        // 表で決めた かなの 2 番め(先ほど→さきほど)が勝つよう、その前に置く
+        candidates = kanaOpenedSecondYieldsToHomophone(candidates)
         candidates = Self.kanaSecondVariantOrdered(candidates)
         candidates = Self.kanaScriptVariantSecond(candidates)
         candidates = Self.kanaLastOrdered(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates, removes: true)
