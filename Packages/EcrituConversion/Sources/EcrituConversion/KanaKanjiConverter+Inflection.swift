@@ -727,6 +727,22 @@ extension KanaKanjiConverter {
     // 語だけの先頭+助詞 でなく、決まった表記を先頭にする 語+助詞 の読み(語だけの先頭とは別の語。ユーザ確認 4027)
     static let particleLeadOverrides: [String: String] = [
         "あんに": "暗に", "おきを": "沖を", "いきが": "息が",
+        "きたの": "北の", "まつの": "松の",
+    ]
+    // 語+助詞 の読みのうち、助詞まで 1 語に吸った稀な語(ほう+は=芳葩、てん+が=典雅、やま+の=山野、おとな+は=音那覇)が
+    // 先頭だったもの(4028。同じ洗い出しの『区切りが違う』173 組の確認表で、ユーザ確認)。語だけの先頭+助詞 にそろえる。
+    // 表に無い組は 1 語のまま(映画、漫画、銀河、生姜、雑煮、地上波、保守派、干物、河野、黄河、脳波、蒸し煮、トマト煮 など)
+    static let particleSplitLeadReadings: Set<String> = [
+        "ほうは", "ほうに", "てんが", "てんに", "えんが", "かいの", "かいは", "けんが", "あいだに", "べつが", "ともの", "ごうが",
+        "だいが", "だいに", "ぶんが", "やまの", "やまが", "かんの", "かんが", "としは", "れいが", "しゃが", "もとの", "はなの",
+        "しきの", "どうは", "えきが", "かみの", "さいは", "たいは", "ばんが", "そとは", "ぐんが", "いちの", "いちが", "ゆめの",
+        "おくが", "しゅが", "ぜんが", "ぜんに", "くろの", "せきが", "せきは", "おとなは", "せいが", "あじの", "おうが", "おうに",
+        "せんが", "くみは", "きんが", "わんが", "こしの", "こしに", "そうは", "そうに", "あきは", "かくが", "うまに",
+        "ぞうは", "とうに", "ふくが", "ふくは", "もりの", "にくに", "はらの", "あかに", "だんなは", "しまの", "すいが", "すいは",
+        "しんに", "かしは", "ほしの", "じえいが", "みその", "つみに", "こなは", "じょうとの", "らんが", "わきが", "わきに", "えだは",
+        "あおに", "ひめの", "ひめに", "ぼうが", "ぼうは", "ぼうに", "いけの", "じんが", "かしつけが", "とくは", "すえの", "じまんが",
+        "げきに", "つりに", "たての", "たては", "さまに", "くまの", "さかに", "かたなは", "こつが", "はくが", "けいが", "けいは",
+        "さんが", "たきの", "しまつの", "いもの", "いもに", "りゃくが", "げつが", "うわきの", "はやしの", "きれは",
     ]
     func particleFollowingSingleTopLead(reading: String, mode: KanaKanjiCandidateSourceMode) -> String? {
         if let override = Self.particleLeadOverrides[reading] {
@@ -736,8 +752,9 @@ extension KanaKanjiConverter {
             return nil
         }
         let base = String(reading.dropLast())
-        guard Self.particleLeadFollowsSingleTopReadings.contains(base),
-            !(Self.particleLeadFollowsSingleTopExcludedParticles[base]?.contains(particle) ?? false),
+        guard Self.particleSplitLeadReadings.contains(reading)
+            || (Self.particleLeadFollowsSingleTopReadings.contains(base)
+                && !(Self.particleLeadFollowsSingleTopExcludedParticles[base]?.contains(particle) ?? false)),
             // limit 1 だと後段の並べ替え(か条 を 過剰 の後ろへ回す 3435)が効かず、か条 が先頭になる
             let baseTop = candidates(for: base, limit: 12, systemCandidateMode: mode).first else {
             return nil

@@ -35792,14 +35792,14 @@ extension KanaKanjiConverterRegressionTests {
     }
 
     // 4024(助詞での入れ替わりの洗い出し): 語+助詞 1 字の読みで、助詞を名前の字に吸った稀な語(古藤野/時野/国賀/イミノ/ヤマハ/今仁)や
-    // ごく稀な語(芳葩/偃臥)が単文節の先頭だった。語だけの読みの先頭+助詞 にする。絵画/会派/黄河/雑煮 のような普通の語は変えない
+    // ごく稀な語(芳葩/偃臥)が単文節の先頭だった。語だけの読みの先頭+助詞 にする。絵画/黄河/雑煮 のような普通の語は変えない(かいは は 4028 の確認表で 回は)
     func testParticleAbsorbedNameLead4024() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
         for (reading, expected) in [
             ("ことの", "ことの"), ("ひとの", "人の"), ("いまに", "今に"), ("まえの", "前の"), ("いみの", "意味の"), ("くにが", "国が"),
             ("やまは", "山は"), ("まちの", "町の"), ("みちの", "道の"), ("ごごの", "午後の"),
-            ("かいが", "絵画"), ("かいは", "会派"), ("こうが", "黄河"), ("ぎんが", "銀河"), ("はつが", "発芽"),
+            ("かいが", "絵画"), ("かいは", "回は"), ("こうが", "黄河"), ("ぎんが", "銀河"), ("はつが", "発芽"),
         ] {
             let list = converter.candidates(for: reading, limit: 8, systemCandidateMode: .surface)
             XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
@@ -35894,6 +35894,21 @@ extension KanaKanjiConverterRegressionTests {
             ("そばを", "そばを"), ("すみを", "炭を"), ("おろしうりの", "卸売りの"),
             ("とくに", "特に"), ("さらに", "さらに"), ("こんにちは", "こんにちは"),
             ("あんに", "暗に"), ("おきを", "沖を"), ("いきが", "息が"), ("みょうが", "みょうが"), ("みょうに", "妙に"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
+    // 語+助詞 の読みで、助詞まで 1 語に吸った稀な語が先頭だった(4028、確認表)。1 語のままの組は変えない
+    func testParticleSplitLead4028() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("ほうは", "法は"), ("てんが", "点が"), ("やまの", "山の"), ("おとなは", "大人は"), ("あいだに", "間に"),
+            ("じまんが", "自慢が"), ("かしつけが", "貸し付けが"), ("しまつの", "始末の"), ("そうは", "そうは"), ("いんしょうは", "印象派"),
+            ("きたの", "北の"), ("まつの", "松の"),
+            ("えいが", "映画"), ("まんが", "漫画"), ("こうの", "河野"), ("のうは", "脳波"), ("とまとに", "トマト煮"), ("ひもの", "干物"),
         ] {
             let list = leadingCandidates3879(reading)
             XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
