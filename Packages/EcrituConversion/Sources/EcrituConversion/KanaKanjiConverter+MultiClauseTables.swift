@@ -4397,6 +4397,30 @@ extension KanaKanjiConverter {
     // 本日ご来場/後日ご連絡 のような時の名詞の後ろは正当なので、禁止でなく差を覆す程度に留める。
     // 助詞・かなの後ろ(皆様にご案内)と文頭(ご案内します)は対象外
     static let multiClausePolitePrefixAfterBareNounPenalty = 1000
+    // 上の減点に足す分(読みが ご で始まるときだけ)。ご+サ変名詞+する(ご確認します)を作るようにした(4031)ので、名詞の後ろでは
+    // 接尾の 後+確認します と競い、しょくじごれんらくします が 食事ご連絡します、みっかごれんらくします が 三日ご連絡します になった
+    // (食事 の後ろで ご連絡します 15717 と 後+連絡します 16846 の差 1129)。名詞の直後に ご〜 が来るのは副詞のように使う語
+    // (isAdverbialNounBeforeGoPolite)の後ろだけなので、それ以外は 後 と読ませる
+    static let multiClauseGoPoliteAfterGoSuffixHostPenalty = 3000
+    // 名詞のまま副詞のように使い、直後に ご〜 が来る語(本日ご来場/後日ご連絡/別途ご案内/早速ご連絡)。
+    // 日/回/度 で終わる時の語は数を含まなければ対象(本日/先日/今回/再度)。数を含む 三日/2回 は 後 を取る(三日後)
+    static let adverbialNounsBeforeGoPolite: Set<String> = [
+        "別途", "早速", "直接", "随時", "至急", "早急", "順次", "個別", "事前", "今後", "一度", "先程", "後程",
+        "是非", "何卒", "特別", "全員", "皆様", "各位",
+    ]
+    static func isAdverbialNounBeforeGoPolite(_ surface: String) -> Bool {
+        if adverbialNounsBeforeGoPolite.contains(surface) {
+            return true
+        }
+        guard let last = surface.last, "日回度".contains(last) else {
+            return false
+        }
+        return !surface.contains(where: { $0.isNumber || "一二三四五六七八九十百千数何幾".contains($0) })
+    }
+    // 呼びかけ+あいさつ(部長お疲れ様です)。あいさつの直前は人物・役職の名詞(multiClausePersonNounSurfaces/敬称の接尾)を上げる。
+    // ぶちょうおつかれさまです が 不調お疲れ様です だった(文頭の 不調 6891 と 部長 7078 の差 187。4031、ユーザ報告の検査で発見)
+    static let multiClauseGreetingAfterAddressPrefixes: [String] = ["お疲れ", "ご苦労", "お世話", "お久しぶり"]
+    static let multiClauseAddressBeforeGreetingBonus = 1000
     // 収穫底値(wc>=10000)の丸ごとエントリの連文節コスト。単文節の harvestTier 降格
     // (CandidateScore.harvestTierDictionary)の連文節版。レア名前収穫(廉梛/月叶 等)は
     // 正規の未知語(8700)や活用派生(7200)より信頼が低く、放置すると されんな→

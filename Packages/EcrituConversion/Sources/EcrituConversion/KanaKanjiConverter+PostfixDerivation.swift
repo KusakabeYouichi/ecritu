@@ -1034,6 +1034,25 @@ extension KanaKanjiConverter {
         initialAjoutVocabulary: [String: [String]],
         systemCandidateMode: KanaKanjiCandidateSourceMode
     ) -> [String] {
+        // ご+サ変名詞+する の活用(ご案内します/ご連絡しました/ご説明して)。お+連用形 の活用だけを作っていたので
+        // ご案内します が立たず、ごあんないします が 後+案内します、さっそくごれんらくします が さっそく+後+連絡します だった
+        // (接尾の 後 は床を下げてあり文頭で 4029。4031、ユーザ報告の検査で発見)。語幹は 2 字以上の漢字のサ変名詞で、安い順に 2 つまで
+        if prefix == "ご" {
+            var derived: [String] = []
+            for suruSuffix in Self.honorificOSuruInflectionSuffixes() where stemReading.hasSuffix(suruSuffix) {
+                guard let nounReading = removingSuffix(stemReading, suffix: suruSuffix), nounReading.count >= 2 else {
+                    continue
+                }
+                let suruNouns = store.wordCosts(for: nounReading)
+                    .filter { noun, _ in
+                        noun.count >= 2 && noun.allSatisfy(Self.isKanjiCharacter)
+                            && store.isSuruNoun(reading: nounReading, candidate: noun)
+                    }
+                    .sorted { $0.value != $1.value ? $0.value < $1.value : $0.key < $1.key }
+                derived.append(contentsOf: suruNouns.prefix(2).map { prefix + $0.key + suruSuffix })
+            }
+            return uniqueCandidates(from: derived)
+        }
         guard prefix == "お" else {
             return []
         }

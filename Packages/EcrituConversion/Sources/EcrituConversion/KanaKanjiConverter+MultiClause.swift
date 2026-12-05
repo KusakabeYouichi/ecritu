@@ -5049,6 +5049,11 @@ extension KanaKanjiConverter {
                             Self.isKanjiCharacter(Character(prevLast))
                                 || (0x30A1...0x30FA).contains(prevLast.value) || prevLast.value == 0x30FC {
                             cost += Self.multiClausePolitePrefixAfterBareNounPenalty
+                            // 副詞のように使う語(本日/後日/別途/早速)の後ろでなければ、ご〜 は 接尾の 後+サ変名詞 と読む
+                            // (終了後確認します/食事後連絡します/三日後連絡します。定数コメント参照。4031)
+                            if node.reading.hasPrefix("ご"), !Self.isAdverbialNounBeforeGoPolite(prevNode.surface) {
+                                cost += Self.multiClauseGoPoliteAfterGoSuffixHostPenalty
+                            }
                         }
                         // の/姓 の直後の かなの名+敬称 は、かなのまま人名として読む(定数コメント参照。3610)
                         if kanaGivenNameBeforeHonorificNodeKeys.contains(node.key),
@@ -6083,6 +6088,13 @@ extension KanaKanjiConverter {
                             !prevNode.isKanaIdentity, !prevNode.isInflectionDerived, containsKanji(prevNode.surface),
                             store.isSuruNoun(reading: prevNode.reading, candidate: prevNode.surface) {
                             cost -= Self.multiClauseSuruNounGoSuffixBonus
+                        }
+                        // 呼びかけ+あいさつ(部長お疲れ様です/先生ご苦労様)は人物の名詞を先に(定数コメント参照。4031)
+                        if Self.multiClauseGreetingAfterAddressPrefixes.contains(where: { node.surface.hasPrefix($0) }),
+                            !prevNode.isKanaIdentity,
+                            Self.multiClausePersonNounSurfaces.contains(prevNode.surface)
+                                || Self.multiClausePersonHonorificSuffixes.contains(where: { prevNode.surface.hasSuffix($0) }) {
+                            cost -= Self.multiClauseAddressBeforeGreetingBonus
                         }
                         // 連用形+に(目的)の直後は移動動詞(来る/行く 系)が来る(食べに来た/飲みに行く)。
                         // 前ノードが b5 の 連用形+に なら、移動動詞にボーナスを与え 北 等の名詞化を退ける。
