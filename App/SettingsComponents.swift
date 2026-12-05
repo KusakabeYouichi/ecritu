@@ -316,8 +316,10 @@ struct DraggablePanePairRow<Item: Identifiable & Equatable>: View where Item.ID 
                         )
                 )
                 .onDrag {
+                    // 枠の強調は dropEntered(指がチップに入った)で始める。長押しして動かさずに離すとドラッグが始まらず、
+                    // 消す知らせ(dropExited/performDrop)が来ないので、ここでは強調の印を立てない(4032、ユーザ報告)
                     draggingItem = item
-                    hoveringItem = item
+                    hoveringItem = nil
                     return NSItemProvider(object: NSString(string: item.id))
                 }
                 .onDrop(
@@ -430,8 +432,10 @@ struct DraggablePadColumnOrderRow: View {
                         )
                 )
                 .onDrag {
+                    // 枠の強調は dropEntered(指がチップに入った)で始める。長押しして動かさずに離すとドラッグが始まらず、
+                    // 消す知らせ(dropExited/performDrop)が来ないので、ここでは強調の印を立てない(4032、ユーザ報告)
                     draggingItem = item
-                    hoveringItem = item
+                    hoveringItem = nil
                     return NSItemProvider(object: NSString(string: item.id))
                 }
                 .onDrop(

@@ -686,8 +686,9 @@ struct KaCounterVariantSettingsSection: View {
                 )
         )
         .onDrag {
+            // 強調は dropEntered で始める(長押しして動かさずに離すと消す知らせが来ない。4032、ユーザ報告)
             draggingVariant = variant
-            hoveringVariant = variant
+            hoveringVariant = nil
             return NSItemProvider(object: NSString(string: variant.rawValue))
         }
         .onDrop(
