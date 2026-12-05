@@ -25,6 +25,19 @@ final class KeyboardControllerLifecycleTests: XCTestCase {
     }
 
     // ホスト枠 17pt の補正判定(3264): Gboard と同じく縦画面は常に補う(常に 261 を申告)
+    // 4036: 閉じた時点で 57MB でもキャッシュを温存し、開き直して面を かな へ戻した瞬間の +7MB で警告が届いた(実機 12-05 23:39)。
+    // 55MB 以上で閉じたら捨てる。それ未満は温存(作り直しの方が高くつく)。警告などの後始末は常に捨てる
+    @MainActor
+    func testHiddenTrimClearsSharedCachesFrom55MB() {
+        typealias VC = KeyboardViewController
+        XCTAssertFalse(VC.keepsSharedCachesWhileHidden(honorsSlimmingToggle: true, profile: .normal, footprintMB: 57.1))
+        XCTAssertFalse(VC.keepsSharedCachesWhileHidden(honorsSlimmingToggle: true, profile: .normal, footprintMB: 55.0))
+        XCTAssertTrue(VC.keepsSharedCachesWhileHidden(honorsSlimmingToggle: true, profile: .normal, footprintMB: 54.9))
+        XCTAssertTrue(VC.keepsSharedCachesWhileHidden(honorsSlimmingToggle: true, profile: .normal, footprintMB: 48))
+        XCTAssertFalse(VC.keepsSharedCachesWhileHidden(honorsSlimmingToggle: false, profile: .normal, footprintMB: 40))
+        XCTAssertFalse(VC.keepsSharedCachesWhileHidden(honorsSlimmingToggle: true, profile: .elevated, footprintMB: 40))
+    }
+
     func testHostTopInsetCompensationRule() {
         typealias Kind = KeyboardViewController.PreviousDisappearanceKind
         for initial in [CGFloat(216), 244, 261] {

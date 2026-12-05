@@ -586,9 +586,11 @@ extension KeyboardViewController {
         // 4MB 刻みで伸びる(56→60→64)ラチェットの機構でもあった。警告・ゾンビ不活性化・attach
         // 失敗の後始末(honorsSlimmingToggle=false)は従来どおり無条件に捨てる
         let hiddenFootprintMB = currentFootprintMB() ?? 0
-        let keepsSharedCachesWhileHidden = honorsSlimmingToggle
-            && memoryFailSafeProfile == .normal
-            && hiddenFootprintMB < Self.hiddenCacheClearMinFootprintMB
+        let keepsSharedCachesWhileHidden = Self.keepsSharedCachesWhileHidden(
+            honorsSlimmingToggle: honorsSlimmingToggle,
+            profile: memoryFailSafeProfile,
+            footprintMB: hiddenFootprintMB
+        )
         if !keepsSharedCachesWhileHidden {
             clearContactCandidatesIfNeeded(refreshKeyboardState: false)
         }
@@ -677,7 +679,20 @@ extension KeyboardViewController {
     // 55 → 60(3250): 長寿命プロセスの非表示時の土台が 55〜58 に育つと毎回の非表示で捨て、次のセッションで
     // 作り直す(used +3.4 / alloc +4〜8)ため、土台が高いほど断片化が進む自己増幅になっていた。
     // 軽減(elevated)の閾値 62 の手前まで温存する
-    static let hiddenCacheClearMinFootprintMB: Double = 60
+    // 60 → 55(4036): 温存したまま 57MB で閉じ、開き直した直後に面を かな へ戻すと一時的に +7MB 確保されて
+    // 62MB で警告が届いた(実機 2026-12-05 23:39。ラテン文字 AZERTY から出るときの確保はシミュレーターでも +7MB を再現。
+    // 外す面と作る面が同じ瞬間に並ぶ SwiftUI の内部の確保で、アプリ側からは減らせなかった)。同じ晩の記録では、捨てた後は
+    // 51.5MB まで下がり alloc も 64MB のまま育たなかったので、3250 の「閉じるたびに捨てて作り直す」繰り返しにはならない
+    static let hiddenCacheClearMinFootprintMB: Double = 55
+
+    // 通常の非表示で共有キャッシュを温存するか(performHiddenKeyboardMemoryTrim)
+    static func keepsSharedCachesWhileHidden(
+        honorsSlimmingToggle: Bool,
+        profile: MemoryFailSafeProfile,
+        footprintMB: Double
+    ) -> Bool {
+        honorsSlimmingToggle && profile == .normal && footprintMB < hiddenCacheClearMinFootprintMB
+    }
     static let preventiveReliefMinimumInterval: CFAbsoluteTime = 3
     nonisolated(unsafe) static var lastPreventiveReliefAt: CFAbsoluteTime = 0
     nonisolated(unsafe) static var lastPreventiveReliefLogAt: CFAbsoluteTime = 0
