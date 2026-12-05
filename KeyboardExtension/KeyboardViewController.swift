@@ -732,6 +732,15 @@ final class KeyboardViewController: UIInputViewController {
             }
         }
         #endif
+        // 追加語彙・学習語彙・抑制語彙の共有設定の読み取りに失敗したら、重要な記録に 1 行残す(4037)。
+        // 抑制が効いていないような変換が出たときに、原因がこれかを見分けるため。出力先の選び方は上の台帳と同じ
+        KanaKanjiStore.sharedReadFailureLogHandler = { line in
+            DispatchQueue.main.async {
+                let live = KeyboardViewController.liveControllerCensus.allObjects
+                let target = live.first(where: { $0.viewIfLoaded?.window != nil }) ?? live.first
+                target?.appendKeyboardDiagnosticsLog(line, critical: true, file: #fileID, line: #line, function: "KanaKanjiStore")
+            }
+        }
         MemoryForensics.noteOperation("起動")
         updateKeyboardDiagnosticsHeartbeat(event: "viewDidLoad", appendLog: true)
         recordKeyboardDiagnosticsAppGroupHealth()

@@ -110,3 +110,98 @@ final class LaunchStallMonitorTests: XCTestCase {
 }
 
 #endif
+
+
+// 4037(ユーザ指定): 追加語彙・学習語彙・抑制語彙・学習の点数の共有設定の読み取りに失敗したとき。
+// 前回読めた値で補い、失敗を記録に残す。前回の値が無い失敗は空をキャッシュせず次に読み直す(空のまま学習を書き戻して消さない)
+final class SharedDefaultsReadFallbackTests: XCTestCase {
+    private var suiteName = ""
+    private var defaults: UserDefaults!
+    private var logged: [String] = []
+
+    override func setUp() {
+        super.setUp()
+        suiteName = "SharedDefaultsReadFallbackTests.\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: suiteName)
+        logged = []
+        KanaKanjiStore.sharedReadFailureLogHandler = { [weak self] line in self?.logged.append(line) }
+    }
+
+    override func tearDown() {
+        KanaKanjiStore.sharedReadFailureLogHandler = nil
+        defaults.removePersistentDomain(forName: suiteName)
+        super.tearDown()
+    }
+
+    private func setJSON<T: Encodable>(_ value: T, forKey key: String) throws {
+        defaults.set(try JSONEncoder().encode(value), forKey: key)
+    }
+
+    func testAjoutVocabularyFallsBackToLastGoodValueAndLogs() throws {
+        let store = KanaKanjiStore(appGroupID: suiteName)
+        try setJSON(["てすとご": ["試験語"]], forKey: KanaKanjiStorageKeys.ajoutVocabulary)
+        XCTAssertEqual(store.ajoutVocabulary()["てすとご"], ["試験語"])
+        XCTAssertTrue(logged.isEmpty)
+
+        // 壊れたデータ: 前回の値で補い、理由を残す
+        defaults.set(Data([0x7B, 0x00]), forKey: KanaKanjiStorageKeys.ajoutVocabulary)
+        store.clearSharedDataCaches()
+        XCTAssertEqual(store.ajoutVocabulary()["てすとご"], ["試験語"])
+        XCTAssertEqual(logged.count, 1)
+        XCTAssertTrue(logged[0].contains("追加語彙") && logged[0].contains("データが壊れている") && logged[0].contains("補った"), logged[0])
+    }
+
+    func testVanishedValueAfterSuccessfulReadIsAFailure() throws {
+        let store = KanaKanjiStore(appGroupID: suiteName)
+        try setJSON(["てすとご": ["試験語"]], forKey: KanaKanjiStorageKeys.ajoutVocabulary)
+        _ = store.ajoutVocabulary()
+        defaults.removeObject(forKey: KanaKanjiStorageKeys.ajoutVocabulary)
+        store.clearSharedDataCaches()
+        XCTAssertEqual(store.ajoutVocabulary()["てすとご"], ["試験語"])
+        XCTAssertTrue(logged.first?.contains("前は読めたのに値が無い") ?? false, "\(logged)")
+    }
+
+    func testNeverWrittenValueIsNotAFailure() {
+        let store = KanaKanjiStore(appGroupID: suiteName)
+        XCTAssertEqual(store.ajoutVocabulary(), [:])
+        XCTAssertEqual(store.learnedDictionary(), [:])
+        XCTAssertTrue(logged.isEmpty, "\(logged)")
+    }
+
+    // 以前は壊れた学習語彙を空としてキャッシュし、次の学習で 1 語だけの表を書き戻して、それまでの学習が消えた
+    func testLearningDoesNotOverwriteUnreadableLearnedDictionary() throws {
+        let broken = Data([0x7B, 0x00])
+        defaults.set(broken, forKey: KanaKanjiStorageKeys.learnedDictionary)
+        let store = KanaKanjiStore(appGroupID: suiteName)
+        XCTAssertEqual(store.learnedDictionary(), [:])
+        store.addLearnedEntry(reading: "てすと", candidate: "試験")
+        store.flushPendingLearningPersists()
+        XCTAssertEqual(defaults.data(forKey: KanaKanjiStorageKeys.learnedDictionary), broken, "読めなかった学習語彙を上書きしない")
+        XCTAssertTrue(logged.first?.contains("学習語彙") ?? false, "\(logged)")
+
+        // 次の読み取りで直っていれば、そのまま使う(空をキャッシュしていない)
+        try setJSON(["まえから": ["前から"]], forKey: KanaKanjiStorageKeys.learnedDictionary)
+        XCTAssertEqual(store.learnedDictionary()["まえから"], ["前から"])
+    }
+
+    func testLearningResetDoesNotResurrectLastGoodValue() throws {
+        let store = KanaKanjiStore(appGroupID: suiteName)
+        try setJSON(["まえから": ["前から"]], forKey: KanaKanjiStorageKeys.learnedDictionary)
+        XCTAssertEqual(store.learnedDictionary()["まえから"], ["前から"])
+        // コンテナーアプリの学習リセットはキーを取り除き、キーボードは書き出さずに捨てる
+        defaults.removeObject(forKey: KanaKanjiStorageKeys.learnedDictionary)
+        store.discardLearningCachesWithoutPersist()
+        XCTAssertEqual(store.learnedDictionary(), [:])
+        XCTAssertTrue(logged.isEmpty, "\(logged)")
+    }
+
+    func testSuppressionUsesLastGoodUserEditsOverBundledDefaults() throws {
+        let store = KanaKanjiStore(appGroupID: suiteName)
+        try setJSON(["てすとよみ": ["抑制語"]], forKey: KanaKanjiStorageKeys.suppressionVocabulary)
+        XCTAssertEqual(store.suppressedCandidatesByReading()["てすとよみ"], ["抑制語"])
+        defaults.set(Data([0x7B]), forKey: KanaKanjiStorageKeys.suppressionVocabulary)
+        store.clearSharedDataCaches()
+        XCTAssertEqual(store.suppressedCandidatesByReading()["てすとよみ"], ["抑制語"])
+        XCTAssertTrue(logged.first?.contains("抑制語彙") ?? false, "\(logged)")
+    }
+}

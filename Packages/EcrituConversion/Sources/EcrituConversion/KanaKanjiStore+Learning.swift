@@ -189,12 +189,15 @@ extension KanaKanjiStore {
             return cached
         }
 
-        guard let defaults,
-                let learningData = defaults.data(forKey: KanaKanjiStorageKeys.learningScores),
-                let decoded = try? JSONDecoder().decode([String: Int].self, from: learningData) else {
-            withCacheLock {
-                cachedLearningScores = Self.initialLearningScores
-                cachedLearningScoresByReading = nil
+        let read = readSharedJSON([String: Int].self, forKey: KanaKanjiStorageKeys.learningScores, label: "学習の点数")
+        guard let decoded = read.value else {
+            // 失敗(前回の値も無い)は初期値をキャッシュしない。初期値のまま学習すると、それだけの表を書き戻して
+            // それまでの点数が消える(4037)
+            if read.cacheable {
+                withCacheLock {
+                    cachedLearningScores = Self.initialLearningScores
+                    cachedLearningScoresByReading = nil
+                }
             }
             return Self.initialLearningScores
         }
@@ -218,7 +221,7 @@ extension KanaKanjiStore {
         // 正規化後の書き戻しは初回変換経路でも走るため非同期にする。
         learningPersistQueue.async {
             if let encoded = try? JSONEncoder().encode(scores) {
-                defaults.set(encoded, forKey: KanaKanjiStorageKeys.learningScores)
+                self.defaults?.set(encoded, forKey: KanaKanjiStorageKeys.learningScores)
             }
         }
 

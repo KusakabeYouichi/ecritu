@@ -188,6 +188,11 @@ public final class KanaKanjiStore {
     private var cachedSuppressedCandidatesByReadingForDeinflection: [String: Set<String>]?
     var cachedLearningScores: [String: Int]?
     var cachedLearningScoresByReading: [String: [String: Int]]?
+    // 共有設定から最後に読めた生のデータ(キーごと。cacheLock 保護。4037)。キャッシュを捨てても残し、読み取りに失敗したときに使う
+    var lastGoodSharedData: [String: Data] = [:]
+    var lastSharedReadFailureLogAt: [String: CFAbsoluteTime] = [:]
+    // 読み取りの失敗を残す先(キーボードは診断ログの重要な記録へ。設定しなければ何もしない)
+    nonisolated(unsafe) public static var sharedReadFailureLogHandler: ((String) -> Void)?
     // 学習の永続化デバウンス(2715): 確定ごとの全量コピー+全量 JSON 化をやめ、数秒まとめて1回書く
     var learningPersistDirtyLearned = false
     var learningPersistDirtyScores = false
@@ -1157,6 +1162,9 @@ public final class KanaKanjiStore {
             cachedLearnedDictionary = nil
             cachedLearningScores = nil
             cachedLearningScoresByReading = nil
+            // リセットで消えた学習を、前回読めた値として復活させない(4037)
+            lastGoodSharedData[KanaKanjiStorageKeys.learnedDictionary] = nil
+            lastGoodSharedData[KanaKanjiStorageKeys.learningScores] = nil
         }
     }
 
@@ -1183,8 +1191,12 @@ public final class KanaKanjiStore {
             return cached
         }
 
-        guard let decoded = decodedStringArrayDictionary(forKey: KanaKanjiStorageKeys.ajoutVocabulary) else {
-            withCacheLock { cachedAjoutVocabulary = [:] }
+        let read = readSharedStringArrayDictionary(forKey: KanaKanjiStorageKeys.ajoutVocabulary, label: "追加語彙")
+        guard let decoded = read.value else {
+            // 失敗(前回の値も無い)は空をキャッシュせず、次の変換で読み直す(4037)
+            if read.cacheable {
+                withCacheLock { cachedAjoutVocabulary = [:] }
+            }
             return [:]
         }
 
@@ -1219,8 +1231,13 @@ public final class KanaKanjiStore {
             return cached
         }
 
-        guard let decoded = decodedStringArrayDictionary(forKey: KanaKanjiStorageKeys.learnedDictionary) else {
-            withCacheLock { cachedLearnedDictionary = [:] }
+        let read = readSharedStringArrayDictionary(forKey: KanaKanjiStorageKeys.learnedDictionary, label: "学習語彙")
+        guard let decoded = read.value else {
+            // 失敗(前回の値も無い)は空をキャッシュしない。空のまま学習すると、その 1 語だけの表を書き戻して
+            // それまでの学習語彙が消える(4037)。キャッシュが無い間の学習は書き戻さない(cachedLearnedDictionary が nil)
+            if read.cacheable {
+                withCacheLock { cachedLearnedDictionary = [:] }
+            }
             return [:]
         }
 
@@ -1492,9 +1509,9 @@ public final class KanaKanjiStore {
         // 共有設定に値が無い(アプリをまだ一度も開いていない/読み取りに失敗した)ときは、同梱の poubelle 初期値で
         // 代わりに抑制する。値があればユーザーの編集(抑制を外した語)を優先する(3300)。なおフルアクセスがオフでも
         // 共有設定の読み取りは効く(書き込みだけ不可。シミュレーター実測 2026-09-24)ので、オフ自体はこの経路に入らない
-        var decodedDictionary = decodedStringArrayDictionary(
-            forKey: KanaKanjiStorageKeys.suppressionVocabulary
-        ) ?? bundledDictionary(resourceName: KanaKanjiStorageKeys.initialSuppressionResourceName)
+        let read = readSharedStringArrayDictionary(forKey: KanaKanjiStorageKeys.suppressionVocabulary, label: "抑制語彙")
+        var decodedDictionary = read.value
+            ?? bundledDictionary(resourceName: KanaKanjiStorageKeys.initialSuppressionResourceName)
         for (reading, candidates) in bundledHiddenSuppressionDictionary() {
             decodedDictionary[reading, default: []].append(contentsOf: candidates)
         }
@@ -1507,7 +1524,9 @@ public final class KanaKanjiStore {
         }
 
         guard !decodedDictionary.isEmpty else {
-            withCacheLock { cachedSuppressedCandidatesByReading = [:] }
+            if read.cacheable {
+                withCacheLock { cachedSuppressedCandidatesByReading = [:] }
+            }
             return [:]
         }
 
@@ -1537,7 +1556,10 @@ public final class KanaKanjiStore {
             }
         }
 
-        withCacheLock { cachedSuppressedCandidatesByReading = result }
+        // 失敗(前回の値も無い)のときは同梱の初期値で抑制したまま、キャッシュせず次で読み直す(4037)
+        if read.cacheable {
+            withCacheLock { cachedSuppressedCandidatesByReading = result }
+        }
         return result
     }
 
@@ -1556,6 +1578,76 @@ public final class KanaKanjiStore {
         }
 
         return nil
+    }
+
+    // 共有設定の読み取り(4037)。読めた生のデータは前回の値として残し、読み取りに失敗したらそれで補う。
+    // 失敗は 3 種類: 共有設定を開けない/データが壊れている/前は読めたのに値が無い。どれも sharedReadFailureLogHandler へ
+    // 1 行残す(同じ語彙は 60 秒に 1 回まで)。前は読めていない「値が無い」は、まだ作っていないだけなので失敗としない。
+    // value が nil で cacheable が false のときは本当の失敗で前回の値も無い。呼び出し側は空をキャッシュせず次に読み直す
+    func readSharedJSON<T: Decodable>(
+        _ type: T.Type,
+        forKey key: String,
+        label: String,
+        legacy: (UserDefaults) -> T? = { _ in nil }
+    ) -> (value: T?, cacheable: Bool) {
+        guard let defaults else {
+            return sharedReadFallback(type, forKey: key, label: label, reason: "共有設定を開けない")
+        }
+        if let data = defaults.data(forKey: key) {
+            if let decoded = try? JSONDecoder().decode(T.self, from: data) {
+                withCacheLock { lastGoodSharedData[key] = data }
+                return (decoded, true)
+            }
+            return sharedReadFallback(type, forKey: key, label: label, reason: "データが壊れている(\(data.count) バイト)")
+        }
+        if let legacyValue = legacy(defaults) {
+            return (legacyValue, true)
+        }
+        guard withCacheLock({ lastGoodSharedData[key] }) != nil else {
+            return (nil, true)
+        }
+        return sharedReadFallback(type, forKey: key, label: label, reason: "前は読めたのに値が無い")
+    }
+
+    private func sharedReadFallback<T: Decodable>(
+        _ type: T.Type,
+        forKey key: String,
+        label: String,
+        reason: String
+    ) -> (value: T?, cacheable: Bool) {
+        let now = CFAbsoluteTimeGetCurrent()
+        let (lastGood, shouldLog): (Data?, Bool) = withCacheLock {
+            let shouldLog = now - (lastSharedReadFailureLogAt[key] ?? 0) >= 60
+            if shouldLog {
+                lastSharedReadFailureLogAt[key] = now
+            }
+            return (lastGoodSharedData[key], shouldLog)
+        }
+        let recovered = lastGood.flatMap { try? JSONDecoder().decode(T.self, from: $0) }
+        if shouldLog {
+            Self.sharedReadFailureLogHandler?(
+                "共有設定の読み取りに失敗 \(label) 理由=\(reason) "
+                    + (recovered != nil ? "前回読めた値(\(lastGood?.count ?? 0) バイト)で補った" : "前回の値が無く、次の変換で読み直す")
+            )
+        }
+        return recovered.map { ($0, true) } ?? (nil, false)
+    }
+
+    func readSharedStringArrayDictionary(forKey key: String, label: String) -> (value: [String: [String]]?, cacheable: Bool) {
+        readSharedJSON([String: [String]].self, forKey: key, label: label) { defaults in
+            guard let rawDictionary = defaults.dictionary(forKey: key) else {
+                return nil
+            }
+            var decoded: [String: [String]] = [:]
+            for (reading, rawCandidates) in rawDictionary {
+                if let candidates = rawCandidates as? [String] {
+                    decoded[reading] = candidates
+                } else if let candidates = rawCandidates as? [Any] {
+                    decoded[reading] = candidates.compactMap { $0 as? String }
+                }
+            }
+            return decoded
+        }
     }
 
     func decodedStringArrayDictionary(forKey key: String) -> [String: [String]]? {
