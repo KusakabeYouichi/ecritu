@@ -1786,7 +1786,16 @@ extension KanaKanjiConverter {
         var tails = Set<String>()
         for word in words {
             for length in 1...word.count {
-                tails.insert(String(word.prefix(length)))
+                let prefix = String(word.prefix(length))
+                tails.insert(prefix)
+                // 濁点を後から付ける打ち方の途中(いただ の前の いたた。4031、ユーザ報告: りくえすとかけていたた が リクエスト欠けていたた)
+                // 濁音・半濁音は正準分解で 清音+結合用の濁点(U+3099/U+309A)になる
+                if let last = prefix.last {
+                    let scalars = Array(String(last).decomposedStringWithCanonicalMapping.unicodeScalars)
+                    if scalars.count == 2, scalars[1].value == 0x3099 || scalars[1].value == 0x309A {
+                        tails.insert(String(prefix.dropLast()) + String(Character(scalars[0])))
+                    }
+                }
             }
         }
         return tails.sorted { $0.count > $1.count }

@@ -32356,6 +32356,8 @@ extension KanaKanjiConverterRegressionTests {
             ("りくえすとかけてる", "リクエストかけてる"), ("りくえすとかけていただき", "リクエストかけていただき"),
             // 打っている途中の形(4030、ユーザ報告: りくえすとかけていただ が リクエスト欠けていただ)
             ("りくえすとかけていただ", "リクエストかけていただ"),
+            // 濁点を後から付ける打ち方の途中(4031、ユーザ報告: りくえすとかけていたた が リクエスト欠けていたた)
+            ("りくえすとかけていたた", "リクエストかけていたた"),
         ] {
             XCTAssertEqual(leadingCandidates3879(reading).first, expected, "\(reading): \(leadingCandidates3879(reading).prefix(5))")
         }
