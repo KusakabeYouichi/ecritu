@@ -764,6 +764,19 @@ extension KanaKanjiConverter {
         return nil
     }
 
+    // 語+助詞 1 字の 2 番め以降も、語だけの seed の順+助詞 に並べる語(ユーザ指定 4031)。先頭は particleFollowingSingleTopLead
+    // (ワイン用語優先がオンなら 櫂は)。seed の形を順に並べ、ほかの候補(会派/海波 のような助詞を吸った語)はその後ろ
+    static let particleFormsInSeedOrderReadings: Set<String> = ["かい"]
+    static func particleFormsInSeedOrder(reading: String, candidates: [String]) -> [String] {
+        guard reading.count >= 2, let particle = reading.last, "のをがはに".contains(particle),
+            particleFormsInSeedOrderReadings.contains(String(reading.dropLast())),
+            let seed = KanaKanjiSeedDictionary.seed[String(reading.dropLast())], let top = candidates.first else {
+            return candidates
+        }
+        let ordered = seed.map { $0 + String(particle) }.filter { $0 != top }
+        return [top] + ordered + candidates.dropFirst().filter { !ordered.contains($0) }
+    }
+
     func particleFollowingSingleTopLead(reading: String, mode: KanaKanjiCandidateSourceMode) -> String? {
         if let override = Self.particleLeadOverrides[reading] {
             return override

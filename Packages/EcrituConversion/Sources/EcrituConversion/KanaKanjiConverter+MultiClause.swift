@@ -310,6 +310,8 @@ extension KanaKanjiConverter {
             candidates.first != lead {
             candidates = [lead] + candidates.filter { $0 != lead }
         }
+        // 2 番め以降も 語だけの seed の順+助詞(表の語だけ。単文節と同じ関数。4031)
+        candidates = Self.particleFormsInSeedOrder(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates)
         // 確定済みの数字の直後で、読み全体がカタカナの 1 語(ドリンク/シャトー)なら、その語を先頭に(3806)。文頭の助数詞の持ち上げで
         // 度+リンク(1度リンク)、社+とー(14社とー)が最良になっていた
         // 先頭が 助数詞の字+カタカナ・長音の切れ端(度+リンク)のときだけ(位である は 位+である で正しい。イデアル にしない)

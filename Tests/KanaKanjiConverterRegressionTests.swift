@@ -32287,6 +32287,25 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(merged[21], "科", "\(merged)")
     }
 
+    // 4031(ユーザ指定): かいは の 2 番め以降も かい の seed の順+は。会派/海波 はその後ろ。ワイン用語優先がオンなら 櫂は が先頭で、残りは seed の順
+    func testKaiParticleFormsInSeedOrder4031() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let off = leadingCandidates3879("かいは")
+        XCTAssertEqual(Array(off.prefix(5)), ["会は", "貝は", "櫂は", "下位は", "回は"], "\(off)")
+        if let kaiha = off.firstIndex(of: "会派") {
+            XCTAssertGreaterThan(kaiha, off.firstIndex(of: "懐は") ?? 0, "\(off)")
+        }
+        converter.setWineTermPriorityEnabled(true)
+        converter.invalidateCandidateCache()
+        defer {
+            converter.setWineTermPriorityEnabled(false)
+            converter.invalidateCandidateCache()
+        }
+        let on = leadingCandidates3879("かいは")
+        XCTAssertEqual(Array(on.prefix(4)), ["櫂は", "会は", "貝は", "下位は"], "\(on)")
+    }
+
     // 4030(ユーザ指定): のしたに が 伸したに。の+位置の名詞+助詞 は の下に の形を先頭に(単文節・連文節とも)
     func testPositionalNounAfterNo4030() throws {
         try prepareRealLMDictionary()
