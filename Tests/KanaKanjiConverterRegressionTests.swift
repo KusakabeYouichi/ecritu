@@ -5407,7 +5407,7 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
             ("まんざいし", ["漫才師"]),
             ("のう", ["脳", "能"]),
             ("りゅういち", ["隆一", "龍一", "竜一"]),
-            ("ゆうき", ["有機", "勇気", "結城"]),
+            ("ゆうき", ["勇気", "有機", "結城"]),  // 4027 で 勇気 を先頭に(助詞での入れ替わり)
             ("ちじょうは", ["地上波"]),
             ("やしき", ["屋敷", "邸"]),
             ("こうち", ["耕地", "高知", "高地"]),  // 2927 の目視で書き言葉側(耕地、misc 登録)を先頭に
@@ -5451,7 +5451,7 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         let expectations: [(String, [String])] = [
             ("こくない", ["国内", "濃くない"]),
             // 3789 から 自から(送り仮名が本則でない形)は出さない
-            ("みずから", ["みずから", "水から", "自ら", "美豆から"]),
+            ("みずから", ["自ら", "みずから", "水から", "美豆から"]),  // 4027 で 自ら を先頭に
             ("おこない", ["行ない", "行い"]),  // 行ない は通則1 の許容形だが 行なう は出荷時の追加語彙に登録してあり、追加語彙として先頭(2820)
             ("しゃない", ["社内", "車内"]),
             ("あきない", ["商い", "商", "あきない", "飽きない", "厭きない", "倦きない"]),
@@ -25184,7 +25184,7 @@ extension KanaKanjiConverterRegressionTests {
             ("せいてん", ["晴天", "聖典", "正典", "聖天"], ["政転", "正転", "性典", "盛典"]),
             ("きょうこ", ["強固", "京子"], ["強虎", "強こ", "鞏固", "羌胡", "鏡湖"]),
             ("ゆうじ", ["有事", "裕二", "雄二", "裕司", "勇治", "有史"], ["有時"]),
-            ("たべもの", ["食べもの", "食べ物"], ["喰べもの", "食べモノ", "たべ物"]),
+            ("たべもの", ["食べ物", "食べもの"], ["喰べもの", "食べモノ", "たべ物"]),  // 4027 で 食べ物 を先頭に
             ("ごとう", ["後藤", "五島", "語頭", "誤答", "五藤"], ["五灯", "誤倒"]),
             ("ほうしん", ["方針", "放心", "疱疹", "砲身"], ["放神", "捧心"]),
             // 即ち は かなで書く言葉(X.7)で初期設定は非表示なので、かなが先頭であることだけ見る
@@ -31662,7 +31662,7 @@ extension KanaKanjiConverterRegressionTests {
             let index = shown(reading).firstIndex(of: term)
             XCTAssertTrue(index.map { $0 <= 4 } ?? false, "\(reading): \(term) が 5 番め以内に無い \(shown(reading).prefix(8))")
         }
-        XCTAssertEqual(shown("いこう").first, "いこう")
+        XCTAssertEqual(shown("いこう").first, "以降")  // 4027 で 以降 を先頭に(助詞での入れ替わり)
         XCTAssertEqual(shown("しゃ").first, "者")
         func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
         for (reading, expected) in [
@@ -35859,6 +35859,23 @@ extension KanaKanjiConverterRegressionTests {
             ("にくむね", "憎むね"), ("きよいね", "清いね"), ("かしこいか", "賢いか"), ("たたむね", "畳むね"), ("おさないね", "幼いね"),
             // 単文節の先頭が名詞の読み・同音の別の述語は変えない
             ("すすむね", "進むね"), ("あけるね", "開けるね"), ("おもいか", "重いか"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
+    // 4027(助詞での入れ替わりの確認表、ユーザ確認): 語だけで打つと 活用の派生(来たい/噛んじゃ/来よう)、かなの収穫(うえ/かべ)、
+    // 稀な語(花月/恵子/相撲)が先頭で、助詞を付けた形(期待の/患者の/上の)と食い違っていた
+    func testSingleWordLeadMatchesParticleForms4027() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("きたい", "期待"), ("かんじゃ", "患者"), ("こよう", "雇用"), ("かつよう", "活用"), ("ひよう", "費用"), ("いな", "否"), ("きよ", "寄与"),
+            ("すまい", "住まい"), ("けいこ", "稽古"), ("ゆうき", "勇気"), ("うえ", "上"), ("かべ", "壁"), ("あめ", "雨"), ("はる", "春"),
+            ("すみ", "炭"), ("なじみ", "なじみ"), ("こんびに", "コンビニ"),
+            // か月 は数字の後ろでなくても先頭(か条 は 過剰 の後ろのまま。3435)
+            ("かげつ", "か月"), ("かじょう", "過剰"),
         ] {
             let list = leadingCandidates3879(reading)
             XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")

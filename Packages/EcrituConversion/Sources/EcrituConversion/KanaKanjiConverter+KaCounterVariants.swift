@@ -23,6 +23,8 @@ extension KanaKanjiConverter {
     static let kaCounterBaseMaxLength: Int = kaCounterBases.map(\.count).max() ?? 1
 
     private static let kaCounterArabicPrefixCharacters: Set<Character> = Set("0123456789０１２３４５６７８９数何幾")
+    // 数字の後ろでなくても か+基底 を先頭に残す読み(上の 過剰 の後ろへ回す規則の例外。4027)
+    static let kaCounterBareLeadReadings: Set<String> = ["かげつ"]
     private static let kaCounterKanjiNumeralCharacters: Set<Character> = Set("一二三四五六七八九十百千万")
 
     struct KaCounterOccurrence {
@@ -132,7 +134,9 @@ extension KanaKanjiConverter {
         // か条/カ国 のような仮名の形は数字とともに使う形で、単独の語としての頻度の目安にならない。
         // 入力欄の直前が数字・数・何・幾(確定済みの 3 の後に かこく)なら回さない(ユーザ指定)
         var candidates = candidates
-        let followsCounterPrefix = precedingCharacter.map { Self.kaCounterArabicPrefixCharacters.contains($0) } ?? false
+        // かげつ は単独でも か月 を先頭に(花月 の後ろに回していた。4027、助詞での入れ替わりの確認表でユーザ確認)
+        let followsCounterPrefix = (precedingCharacter.map { Self.kaCounterArabicPrefixCharacters.contains($0) } ?? false)
+            || Self.kaCounterBareLeadReadings.contains(normalizedReading)
         for (key, slot) in slots where !slot.hasPrefix && !followsCounterPrefix {
             guard let first = membership.firstIndex(of: key) else {
                 continue
