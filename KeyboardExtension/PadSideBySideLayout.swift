@@ -4,7 +4,7 @@ import Foundation
 // iPad 用の配列(かな・ラテン文字・数字を同時に並べる。docs/ipad-keyboard-layout-plan.md)の判定と寸法。
 // ビューに依らない純関数だけを置き、条件と列の構成を単体テストで固定する。iPhone の経路はここを通らない
 enum PadSideBySideLayout {
-    // 列の並び(左から)。数字は横画面だけ
+    // 列の種類。並びは columns(…) が設定 P.1 から決める
     enum Column: Equatable {
         case panelSwitches
         case kana
@@ -43,10 +43,40 @@ enum PadSideBySideLayout {
         isLandscape || latinLayoutMode == .flick
     }
 
-    static func columns(showsNumberPad: Bool) -> [Column] {
-        showsNumberPad
-            ? [.panelSwitches, .kana, .latin, .number, .actions]
-            : [.panelSwitches, .kana, .latin, .actions]
+    // 列の並び(左から)。並びは設定 P.1(PadColumnOrder)。数字の列を出さないときは number を飛ばし、
+    // 残りの順はそのまま
+    static func columns(showsNumberPad: Bool, order: PadColumnOrder) -> [Column] {
+        order.elements
+            .filter { showsNumberPad || $0 != .number }
+            .map(column(for:))
+    }
+
+    // 描画が呼ぶ入口。縦画面・横画面それぞれの保存の文字列から、いまの向きの並びを選ぶ
+    static func columns(
+        portraitOrderRawValue: String,
+        landscapeOrderRawValue: String,
+        isLandscape: Bool,
+        showsNumberPad: Bool
+    ) -> [Column] {
+        columns(
+            showsNumberPad: showsNumberPad,
+            order: PadColumnOrder(decoding: isLandscape ? landscapeOrderRawValue : portraitOrderRawValue)
+        )
+    }
+
+    static func column(for element: PadColumnOrder.Element) -> Column {
+        switch element {
+        case .switches:
+            return .panelSwitches
+        case .kana:
+            return .kana
+        case .latin:
+            return .latin
+        case .number:
+            return .number
+        case .actions:
+            return .actions
+        }
     }
 
     // 左端の面の切り替え(上から)。アイコンで出す(面選択のパレットと同じ字)

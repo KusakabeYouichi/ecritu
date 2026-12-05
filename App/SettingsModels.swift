@@ -120,6 +120,9 @@ enum SettingsKeys {
     static let landscapeCandidateSide = "landscapeCandidateSide"
     static let landscapeNumberPaneSide = "landscapeNumberPaneSide"
     static let landscapeLatinSuggestionMode = "landscapeLatinSuggestionMode"
+    // P.1 iPad の列の並び(縦画面・横画面)。値は PadColumnOrder.encoded。拡張側の SharedDefaultsKeys と同じ文字列
+    static let padPortraitColumnOrder = "padPortraitColumnOrder"
+    static let padLandscapeColumnOrder = "padLandscapeColumnOrder"
     static let kanaKanjiAjoutVocabulary = "ÉcrituAjoutVocab"
     // 追加語彙のうち自分で登録したもの(読み→語)の記録(3778)。初期語彙の播種と区別するため、コンテナーアプリの
     // 登録・編集・削除のたびに更新する。App Group に置くのでアプリの更新では消えない

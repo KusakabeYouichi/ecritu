@@ -116,6 +116,8 @@ func makeTestKeyboardRootView(
         landscapeCandidateSideRawValue: "left",
         landscapeNumberPaneSideRawValue: "left",
         landscapeLatinSuggestionModeRawValue: "sidebar",
+        padPortraitColumnOrderRawValue: PadColumnOrder.standardEncoded,
+        padLandscapeColumnOrderRawValue: PadColumnOrder.standardEncoded,
         shortcutVocabulary: [],
         candidateBarModel: candidateBarModel,
         showsParenthesesWrapper: false,

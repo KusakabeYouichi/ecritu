@@ -66,6 +66,7 @@ enum SettingsCardKeys {
         "X.8": [SettingsKeys.kanjiRewritePreference, SettingsKeys.kanjiRewriteEverydayException],
         "X.9": [SettingsKeys.lateStandardizedRewritePreference],
         "R.1": [SettingsKeys.radicalStrokeCountStyle],
+        "P.1": [SettingsKeys.padPortraitColumnOrder, SettingsKeys.padLandscapeColumnOrder],
         "X.10": [SettingsKeys.kaCounterVariantPreference],
         "X.11": [SettingsKeys.inflectionalKanaVariantPreference],
         // X.12 は め/目 の 3 つのサブ項目(3790。それまで別の項目だった 形状名詞化 を取り込んだ)
@@ -309,6 +310,103 @@ struct DraggablePanePairRow<Item: Identifiable & Equatable>: View where Item.ID 
                         onReorder: onReorder
                     )
                 )
+            }
+        }
+    }
+}
+
+// P.1 の 5 つのチップ。指の下のチップの位置へ、運んでいるチップを移す(PadColumnOrder.moving)。
+// DraggablePanePairRow(2 つの入れ替え)は 3 つ以上だと通り過ぎたチップが次々に入れ替わるので使わない
+struct PadColumnOrderMoveDropDelegate: DropDelegate {
+    let targetItem: PadColumnOrder.Element
+    let order: PadColumnOrder
+    @Binding var draggingItem: PadColumnOrder.Element?
+    let onReorder: (PadColumnOrder) -> Void
+
+    func dropEntered(info _: DropInfo) {
+        guard let draggingItem, draggingItem != targetItem else {
+            return
+        }
+        let nextOrder = order.moving(draggingItem, onto: targetItem)
+        if nextOrder != order {
+            onReorder(nextOrder)
+        }
+    }
+
+    func dropUpdated(info _: DropInfo) -> DropProposal? {
+        DropProposal(operation: .move)
+    }
+
+    func performDrop(info _: DropInfo) -> Bool {
+        draggingItem = nil
+        return true
+    }
+}
+
+struct DraggablePadColumnOrderRow: View {
+    let order: PadColumnOrder
+    let onReorder: (PadColumnOrder) -> Void
+
+    @State private var draggingItem: PadColumnOrder.Element?
+
+    var body: some View {
+        // 狭い幅(Split View の 1/3 など)では、つまみのアイコンを省いて字だけにする。
+        // それでも入らなければ字を縮める(カードからはみ出さない)
+        ViewThatFits(in: .horizontal) {
+            chips(showsHandle: true)
+            chips(showsHandle: false)
+        }
+    }
+
+    private func chips(showsHandle: Bool) -> some View {
+        HStack(spacing: showsHandle ? 10 : 6) {
+            ForEach(order.elements) { item in
+                HStack(spacing: 7) {
+                    if showsHandle {
+                        Image(systemName: "line.3.horizontal")
+                            .rotationEffect(.degrees(90))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Text(item.title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+                .padding(.horizontal, showsHandle ? 10 : 4)
+                // 5 つとも同じ幅にする(minWidth 0 で HStack が均等に割る)。幅が違うと、移したあとも広いチップが
+                // 指の下に残って dropEntered が続けて起き、行ったり来たりする
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: showsHandle ? .leading : .center)
+                .padding(.vertical, 11)
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(AppTheme.controlBackground)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(
+                            draggingItem == item
+                                ? Color.accentColor.opacity(0.55)
+                                : AppTheme.subtleBorder,
+                            lineWidth: draggingItem == item ? 1.4 : 1
+                        )
+                )
+                .onDrag {
+                    draggingItem = item
+                    return NSItemProvider(object: NSString(string: item.id))
+                }
+                .onDrop(
+                    of: [UTType.text],
+                    delegate: PadColumnOrderMoveDropDelegate(
+                        targetItem: item,
+                        order: order,
+                        draggingItem: $draggingItem,
+                        onReorder: onReorder
+                    )
+                )
+                .accessibilityLabel(item.title)
             }
         }
     }

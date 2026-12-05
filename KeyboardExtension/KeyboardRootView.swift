@@ -88,6 +88,9 @@ struct KeyboardRootView: View {
     let landscapeCandidateSideRawValue: String
     let landscapeNumberPaneSideRawValue: String
     let landscapeLatinSuggestionModeRawValue: String
+    // P.1 iPad の列の並び(縦画面・横画面。PadColumnOrder の保存の文字列)。iPhone の配列は読まない
+    let padPortraitColumnOrderRawValue: String
+    let padLandscapeColumnOrderRawValue: String
     let shortcutVocabulary: [String]
     // 候補バー系の状態は ObservableObject 経由で受ける。候補だけが変わる打鍵では
     // rootView を差し替えず(=UIHostingController の同期 layoutIfNeeded も走らせず)、
@@ -1790,6 +1793,8 @@ struct KeyboardRootView: View {
                 landscapeCandidateSideRawValue: "left",
             landscapeNumberPaneSideRawValue: "left",
         landscapeLatinSuggestionModeRawValue: "sidebar",
+        padPortraitColumnOrderRawValue: PadColumnOrder.standardEncoded,
+        padLandscapeColumnOrderRawValue: PadColumnOrder.standardEncoded,
         shortcutVocabulary: [],
         candidateBarModel: {
             let model = KeyboardCandidateBarModel()

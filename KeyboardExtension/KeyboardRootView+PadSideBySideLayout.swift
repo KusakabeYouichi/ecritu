@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 // iPad 用の配列(docs/ipad-keyboard-layout-plan.md)。左端の面の切り替え・かな・ラテン文字・数字・右端の
-// 削除/空白/改行を横に並べ、モードを切り替えずに行き来する。候補欄は iPhone と同じ topHeaderView。
+// 削除/空白/改行を横に並べ(並びは設定 P.1)、モードを切り替えずに行き来する。候補欄は iPhone と同じ topHeaderView。
 // 既存の段の組み立ては inputMode を暗に読むので使わず、行の表(FlickKanaLayout)から組む。
 // 判定と寸法は PadSideBySideLayout(純関数)。iPhone はここを通らない
 extension KeyboardRootView {
@@ -13,7 +13,12 @@ extension KeyboardRootView {
 
     // body の型を増やさないよう、呼び元(keyboardMainContent)で AnyView に包む
     var padSideBySideMainContent: some View {
-        let columns = PadSideBySideLayout.columns(showsNumberPad: padSideBySideShowsNumberPad)
+        let columns = PadSideBySideLayout.columns(
+            portraitOrderRawValue: padPortraitColumnOrderRawValue,
+            landscapeOrderRawValue: padLandscapeColumnOrderRawValue,
+            isLandscape: padSideBySideIsLandscape,
+            showsNumberPad: padSideBySideShowsNumberPad
+        )
         let widths = PadSideBySideLayout.columnWidths(
             columns: columns,
             availableWidth: keyboardContainerWidth - keyboardHorizontalPadding * 2,
