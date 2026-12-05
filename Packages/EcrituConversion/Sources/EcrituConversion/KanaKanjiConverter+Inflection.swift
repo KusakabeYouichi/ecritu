@@ -696,11 +696,53 @@ extension KanaKanjiConverter {
             return nil
         }
         let base = String(reading.dropLast())
-        guard let baseTop = candidates(for: base, limit: 1, systemCandidateMode: mode).first else {
+        guard let baseTop = candidates(for: base, limit: 12, systemCandidateMode: mode).first else {
             return nil
         }
         let lead = baseTop + String(particle)
         return lead == top ? nil : lead
+    }
+
+    // 語+助詞 1 字(の/を/が/は/に)の読みで、先頭を 語だけの読みの先頭+助詞 にそろえる語の読み(4027。BCCWJ の上位 3000 の名詞に
+    // 助詞を付けた洗い出しの確認表で、ユーザ確認)。ひと+は が 日とは、してき+を が して気を、そうき+を が そう気を、けが+に が 毛がに、
+    // ぶし+の が 五倍子の、みず+に が みずに のように、助詞を付けると同音の別語・別の区切り・別の字種が先頭だった。
+    // 表に無い読みは今までどおり(とく+に=特に、さら+に=さらに、こんにち+は=こんにちは、ひろう+の=披露の は入れ替わってよい)
+    static let particleLeadFollowsSingleTopReadings: Set<String> = [
+        "ひと", "くに", "かげつ", "きたい", "とりひき", "かんじゃ", "してき", "といあわせ", "ひよう", "かつよう", "うで", "こよう",
+        "かしょ", "となり", "におい", "むこう", "うけつけ", "けいき", "くろう", "こい", "うりあげ", "かんし", "たべもの", "いと",
+        "いくじ", "おもいで", "あかり", "そうき", "けが", "こうき", "ゆうき", "きもの", "ようじ", "ほんき", "きたく", "ぶし",
+        "へた", "たいこう", "あしもと", "いな", "かじょう", "たいき", "かいてき", "きよ", "すまい", "しらべ", "こういき", "いわい",
+        "かたわら", "きんこう", "ぶちょう", "あらし", "ゆうそう", "わかれ", "けいこ", "かくさ", "いらいら", "いきもの", "かたまり", "おろしうり",
+        "ちゅうこ", "こさじ", "めいき", "わけ", "うえ", "みず", "ふう", "はは", "じむ", "おと", "いこう",
+        "みずから", "かず", "つくり", "かあ", "ひだり", "ちゅう", "あめ", "ばか", "そら", "あに", "はる", "よそう",
+        "かべ", "ながれ", "がん", "てき", "がす", "ゆえ", "かって", "うそ", "はだ", "まつり", "ういんどー",
+        "おば", "かたがた", "へい", "ちず", "くせ", "なかみ", "みょう", "びん", "げん", "かっと", "すたー", "まちづくり",
+        "ぴあの", "いたく", "とい", "こうほう", "よめ", "みす", "ごむ", "ふこう", "たおる", "びよう", "ぺん", "がら",
+        "つめ", "ばら", "たな", "しょうほう", "たまねぎ", "まね", "こめ", "おに", "たに", "ふくそう", "ふい", "さと",
+        "どうほう", "こうへい", "もも", "すみ", "もち", "まゆ", "えび", "しらせ", "はで", "こんびに", "たいない", "おくれ",
+        "なじみ", "そば",
+    ]
+    // 上の表の読みのうち、そろえない助詞(みょう+が は 茗荷 のかな書き みょうが のまま)
+    static let particleLeadFollowsSingleTopExcludedParticles: [String: Set<Character>] = ["みょう": ["が"]]
+    // 語だけの先頭+助詞 でなく、決まった表記を先頭にする 語+助詞 の読み(語だけの先頭とは別の語。ユーザ確認 4027)
+    static let particleLeadOverrides: [String: String] = [
+        "あんに": "暗に", "おきを": "沖を", "いきが": "息が",
+    ]
+    func particleFollowingSingleTopLead(reading: String, mode: KanaKanjiCandidateSourceMode) -> String? {
+        if let override = Self.particleLeadOverrides[reading] {
+            return override
+        }
+        guard reading.count >= 2, let particle = reading.last, "のをがはに".contains(particle) else {
+            return nil
+        }
+        let base = String(reading.dropLast())
+        guard Self.particleLeadFollowsSingleTopReadings.contains(base),
+            !(Self.particleLeadFollowsSingleTopExcludedParticles[base]?.contains(particle) ?? false),
+            // limit 1 だと後段の並べ替え(か条 を 過剰 の後ろへ回す 3435)が効かず、か条 が先頭になる
+            let baseTop = candidates(for: base, limit: 12, systemCandidateMode: mode).first else {
+            return nil
+        }
+        return baseTop + String(particle)
     }
 
     // 上一段の裸の連用形(4017、ユーザ報告: とじ に 閉じ が出ない)。一段の連用形(語幹)は、語幹の読みに辞書語があると

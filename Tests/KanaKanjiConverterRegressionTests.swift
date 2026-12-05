@@ -13212,7 +13212,8 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
             "kinsei=\(kinsei)"
         )
         let soba = converter.candidates(for: "そばを", limit: 5, systemCandidateMode: .surface)
-        XCTAssertEqual(Array(soba.prefix(4)), ["蕎麦を", "そばを", "側を", "傍を"], "soba=\(soba)")
+        // 4027: 単独の そば にそろえて そばを を先頭に(助詞での入れ替わりの確認表でユーザ指定)
+        XCTAssertEqual(Array(soba.prefix(4)), ["そばを", "蕎麦を", "側を", "傍を"], "soba=\(soba)")
         // そば 単独の並びは変えていない(かな正書のまま)
         let sobaAlone = converter.candidates(for: "そば", limit: 3, systemCandidateMode: .surface)
         XCTAssertEqual(sobaAlone.first, "そば", "sobaAlone=\(sobaAlone)")
@@ -35876,6 +35877,23 @@ extension KanaKanjiConverterRegressionTests {
             ("すみ", "炭"), ("なじみ", "なじみ"), ("こんびに", "コンビニ"),
             // か月 は数字の後ろでなくても先頭(か条 は 過剰 の後ろのまま。3435)
             ("かげつ", "か月"), ("かじょう", "過剰"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
+    // 4027: 表の語+助詞 1 字は 語だけの先頭+助詞 を先頭に(ひとは が 日とは、してきを が して気を、けがに が 毛がに、みずに が みずに)。
+    // 表に無い読み(特に/さらに/こんにちは)と、決まった表記の読み(暗に/沖を/息が)、そろえない助詞(みょうが)
+    func testParticleLeadFollowsSingleTop4027() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("ひとは", "人は"), ("くには", "国は"), ("してきを", "指摘を"), ("けがに", "怪我に"), ("ぶしの", "武士の"), ("みずに", "水に"),
+            ("きたいの", "期待の"), ("うえの", "上の"), ("かじょうを", "過剰を"), ("かじょうの", "過剰の"), ("かげつの", "か月の"),
+            ("そばを", "そばを"), ("すみを", "炭を"), ("おろしうりの", "卸売りの"),
+            ("とくに", "特に"), ("さらに", "さらに"), ("こんにちは", "こんにちは"),
+            ("あんに", "暗に"), ("おきを", "沖を"), ("いきが", "息が"), ("みょうが", "みょうが"), ("みょうに", "妙に"),
         ] {
             let list = leadingCandidates3879(reading)
             XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")

@@ -300,6 +300,11 @@ extension KanaKanjiConverter {
         }
         candidates = singleTopLeadBeforeParticle(reading: reading, candidates: candidates, systemCandidateMode: systemCandidateMode)
         candidates = singlePredicateLeadBeforeFinalParticle(reading: reading, candidates: candidates, systemCandidateMode: systemCandidateMode)
+        // 表の語+助詞 1 字は 語だけの先頭+助詞 を先頭に(4027。単文節の最終段と同じ表)
+        if let lead = particleFollowingSingleTopLead(reading: KanaTextNormalizer.normalizedReading(reading), mode: systemCandidateMode),
+            candidates.first != lead {
+            candidates = [lead] + candidates.filter { $0 != lead }
+        }
         // 確定済みの数字の直後で、読み全体がカタカナの 1 語(ドリンク/シャトー)なら、その語を先頭に(3806)。文頭の助数詞の持ち上げで
         // 度+リンク(1度リンク)、社+とー(14社とー)が最良になっていた
         // 先頭が 助数詞の字+カタカナ・長音の切れ端(度+リンク)のときだけ(位である は 位+である で正しい。イデアル にしない)
