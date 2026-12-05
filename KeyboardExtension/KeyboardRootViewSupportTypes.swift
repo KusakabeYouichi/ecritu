@@ -957,9 +957,12 @@ extension KeyboardRootView {
         // 見えていなければ(切替時に 丸付文字 を開く設定など)見える所まで動かす
         static let symbolCategoryVisibleTabCount = 7
 
+        // 一度に見せるタブの数。iPad は全部を 1 画面に収めてスクロールさせない(4035、ユーザ指定)
+        var visibleCategoryTabCount: Int = Self.symbolCategoryVisibleTabCount
+
         private var symbolCategoryTabs: some View {
             GeometryReader { proxy in
-                let visibleCount = CGFloat(Self.symbolCategoryVisibleTabCount)
+                let visibleCount = CGFloat(max(1, visibleCategoryTabCount))
                 let tabWidth = max(0, (proxy.size.width - keyboardRowSpacing * (visibleCount - 1)) / visibleCount)
                 ScrollViewReader { scroller in
                     ScrollView(.horizontal, showsIndicators: false) {

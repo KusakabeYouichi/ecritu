@@ -906,6 +906,12 @@ final class KeyboardModeTransitionTests: XCTestCase {
         XCTAssertEqual(SymbolUnicodeNames.inspectText(for: "\u{03A9}")?.components(separatedBy: "\n").last, "ギリシャ文字のオメガ(オーム)")
     }
 
+    // 4035(ユーザ指定): iPad は記号のカテゴリーのタブを全部 1 画面に収める。iPhone は 7 つ分の幅のまま
+    func testPadShowsAllSymbolCategoryTabs4035() {
+        XCTAssertEqual(KeyboardRootView.symbolCategoryTabCount(usesPadLayout: true), KeyboardRootView.SymbolCategory.allCases.count)
+        XCTAssertEqual(KeyboardRootView.symbolCategoryTabCount(usesPadLayout: false), 7)
+    }
+
     // 3973: 記号モードのどの字にも長押しの説明(コードポイント・フランス語の正式名・日本語)がある
     func testEverySymbolHasInspectDescription() {
         for category in KeyboardRootView.SymbolCategory.allCases {
