@@ -32369,6 +32369,22 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(leadingCandidates3879("かけていた").first, "欠けていた")
     }
 
+    // 4031(ユーザ報告): わいんようごゆうせん が ワイン用ご優先。名詞の直後に助詞なしで ご/お の合成ノード(ご優先)は立てにくくする。
+    // 助詞・文頭の後ろと、時の名詞・呼びかけの後ろ(本日ご来場/先生お元気)はそのまま
+    func testPolitePrefixAfterBareNoun4031() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("わいんようごゆうせん", "ワイン用語優先"),
+            ("ようごゆうせん", "用語優先"), ("わいんようご", "ワイン用語"),
+            ("みなさまにごあんない", "みなさまにご案内"), ("かいぎのごあんない", "会議のご案内"),
+            ("ほんじつごらいじょういただき", "本日ご来場いただき"), ("せんせいおげんきですか", "先生お元気ですか"),
+            ("おみせ", "お店"), ("おみせにいく", "お店に行く"), ("こーひーおかわり", "コーヒーおかわり"),
+        ] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, "\(reading): \(leadingCandidates3879(reading).prefix(5))")
+        }
+    }
+
     // 3941(ユーザ指定): のみかな が 野見かな。かなの のみかな を先頭に、2 番めは 飲みかな
     func testNomiKana3941() throws {
         try prepareRealLMDictionary()

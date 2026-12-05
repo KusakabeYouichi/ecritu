@@ -591,6 +591,9 @@ extension KanaKanjiConverter {
         var politeSupplementDemotedNodeKeys = Set<String>()
         // 丁寧接頭辞の合成ノード(お送り)の語幹の区間キー(start+1-end-送り)。最良経路の お+送り を合成ノードに差し替える判定に使う(3632)
         var politePrefixSplitStemKeys = Set<String>()
+        // 丁寧接頭辞の合成ノード(ご優先/お送り)のうち、同じ区間に同じ表層の辞書語が無いもののノードキー。
+        // 漢字・カタカナの直後に助詞を挟まず立つときに減点する(定数コメント参照。4031、ユーザ報告)
+        var politePrefixSynthesizedNodeKeys = Set<String>()
         // 補助語彙由来のカタカナ語ノード(ジャングリア 等)。手選別語なので
         // カタカナ化ペナルティ(multiClauseKatakanaNativeCost)を免除する
         var supplementalKatakanaExemptNodeKeys = Set<String>()
@@ -1821,7 +1824,12 @@ extension KanaKanjiConverter {
                             politeStemLMCosts[Self.politePrefixContinuativeSurfaceForLMCheck(String(surface.dropFirst()))] == nil {
                             continue
                         }
+                        let isNewPoliteSurface = !seenSurfaces.contains(surface)
                         add(surface, isDictWord: true, isCurated: false)
+                        if isNewPoliteSurface, seenSurfaces.contains(surface),
+                            let first = surface.first, first == "お" || first == "ご" || first == "御" {
+                            politePrefixSynthesizedNodeKeys.insert(spanKeyByStart[start][end] + "-" + surface)
+                        }
                         if spanHasRealDictWord {
                             politeSupplementDemotedNodeKeys.insert(spanKeyByStart[start][end] + "-" + surface)
                         }
@@ -5034,6 +5042,13 @@ extension KanaKanjiConverter {
                             Self.multiClauseCaseParticleSurfacesID.contains(prevNode.surfaceID) {
                             cost += Self.multiClauseInflectionDerivedOOVCost
                                 - Self.multiClauseInflectionAfterParticleCost
+                        }
+                        // 丁寧接頭辞の合成ノードは、助詞を挟まない漢字・カタカナの直後では減点(定数コメント参照。4031、ユーザ報告)
+                        if !politePrefixSynthesizedNodeKeys.isEmpty, politePrefixSynthesizedNodeKeys.contains(nodeKeySV),
+                            let prevLast = prevNode.surface.unicodeScalars.last,
+                            Self.isKanjiCharacter(Character(prevLast))
+                                || (0x30A1...0x30FA).contains(prevLast.value) || prevLast.value == 0x30FC {
+                            cost += Self.multiClausePolitePrefixAfterBareNounPenalty
                         }
                         // の/姓 の直後の かなの名+敬称 は、かなのまま人名として読む(定数コメント参照。3610)
                         if kanaGivenNameBeforeHonorificNodeKeys.contains(node.key),
