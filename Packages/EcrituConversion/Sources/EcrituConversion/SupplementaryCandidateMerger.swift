@@ -49,7 +49,12 @@ public enum SupplementaryCandidateMerger {
     // その後ろに 胼胝/胝/…/たこ/多古 を並べる(3749、ユーザ指定)
     // とう は とう/等/問う/塔/糖/党/唐 の次に絵文字、その後ろに 当/頭(3810、ユーザ指定)
     // いえ は いえ/家/言え の次に絵文字(seed は いえ/家 の 2 つ。言え を seed に入れると 私の言え などが上がるので位置だけ指定。3894、ユーザ指定)
-    static let emojiWindowIndexOverrides: [String: Int] = ["たこ": 5, "とう": 7, "いえ": 3]
+    // かい は 会/貝/櫂/下位/回/階/海/界/買い/甲斐 の次に絵文字(4029、ユーザ指定)
+    static let emojiWindowIndexOverrides: [String: Int] = ["たこ": 5, "とう": 7, "いえ": 3, "かい": 10]
+
+    // 2 件目以降の絵文字の手前に並べるエンジン候補の数を、読みごとに決める(ふつうは短い読みで 20)。
+    // かい は seed の 21 語+かな の 22(2 件目の絵文字を 懐 の次にする。4029、ユーザ指定。かなは表示の段で末尾へ回る)
+    static let converterSlotOverrides: [String: Int] = ["かい": 22]
 
     private static func applyEmojiWindow(
         to mergedCandidates: inout [String],
@@ -118,7 +123,7 @@ public enum SupplementaryCandidateMerger {
 
         let converterSlotTarget = min(
             uniqueConverterCandidates.count,
-            max(
+            converterSlotOverrides[normalizedReading].map { min($0, limit) } ?? max(
                 minimumConverterSlots,
                 (limit * ExternalCandidateLimits.preferredConverterSharePercent) / 100
             )

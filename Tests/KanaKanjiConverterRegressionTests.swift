@@ -6701,8 +6701,9 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
             systemCandidateMode: .surface
         )
 
-        XCTAssertEqual(candidates.first, "回", "candidates=\(candidates)")
-        XCTAssertTrue(candidates.contains("会"), "candidates=\(candidates)")
+        // 先頭は 会(4029 ユーザ指定の並び)
+        XCTAssertEqual(candidates.first, "会", "candidates=\(candidates)")
+        XCTAssertTrue(candidates.contains("回"), "candidates=\(candidates)")
     }
 
     func testRegressionKiwotsukeruVariantsRemainConvertibleOnSeedFallback() {
@@ -32249,6 +32250,24 @@ extension KanaKanjiConverterRegressionTests {
         #endif
     }
 
+    // 4029(ユーザ指定): かい を 会/貝/櫂/下位/回/階/海/界/買い/甲斐/絵文字/開/改/飼い/塊/戒/買/怪/傀/乖/快/懐/絵文字/かい の順に
+    func testKaiOrder4029() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let kanji = ["会", "貝", "櫂", "下位", "回", "階", "海", "界", "買い", "甲斐", "開", "改", "飼い", "塊", "戒", "買", "怪", "傀", "乖", "快", "懐"]
+        let kai = converter.candidates(for: "かい", limit: 40, systemCandidateMode: .surface)
+        XCTAssertEqual(Array(kai.prefix(kanji.count)), kanji, "\(kai)")
+        // 絵文字 2 つを補完候補として混ぜると、1 つめは 甲斐 の次、2 つめは 懐(とかな)の次
+        let merged = SupplementaryCandidateMerger.mergeSupplementaryAndConverterCandidates(
+            reading: "かい", supplementaryCandidates: ["E1", "E2"], converterCandidates: kai,
+            emojiCandidates: ["E1", "E2"], limit: 40
+        ).filter { $0 != "かい" }
+        XCTAssertEqual(Array(merged.prefix(23)), Array(kanji.prefix(10)) + ["E1"] + Array(kanji.dropFirst(10)) + ["E2"], "\(merged)")
+        // 語+助詞 は 語だけの先頭+助詞(4027 の仕組み)。数字の後は 回 のまま
+        XCTAssertEqual(leadingCandidates3879("かいは").first, "会は")
+        XCTAssertEqual(converter.candidates(for: "3かい", limit: 3, systemCandidateMode: .surface).first, "回")
+    }
+
     // 3941(ユーザ指定): のみかな が 野見かな。かなの のみかな を先頭に、2 番めは 飲みかな
     func testNomiKana3941() throws {
         try prepareRealLMDictionary()
@@ -35810,14 +35829,14 @@ extension KanaKanjiConverterRegressionTests {
     }
 
     // 4024(助詞での入れ替わりの洗い出し): 語+助詞 1 字の読みで、助詞を名前の字に吸った稀な語(古藤野/時野/国賀/イミノ/ヤマハ/今仁)や
-    // ごく稀な語(芳葩/偃臥)が単文節の先頭だった。語だけの読みの先頭+助詞 にする。絵画/黄河/雑煮 のような普通の語は変えない(かいは は 4028 の確認表で 回は)
+    // ごく稀な語(芳葩/偃臥)が単文節の先頭だった。語だけの読みの先頭+助詞 にする。絵画/黄河/雑煮 のような普通の語は変えない(かいは は 4028 の確認表で 語だけの先頭+助詞。4029 から 会は)
     func testParticleAbsorbedNameLead4024() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
         for (reading, expected) in [
             ("ことの", "ことの"), ("ひとの", "人の"), ("いまに", "今に"), ("まえの", "前の"), ("いみの", "意味の"), ("くにが", "国が"),
             ("やまは", "山は"), ("まちの", "町の"), ("みちの", "道の"), ("ごごの", "午後の"),
-            ("かいが", "絵画"), ("かいは", "回は"), ("こうが", "黄河"), ("ぎんが", "銀河"), ("はつが", "発芽"),
+            ("かいが", "絵画"), ("かいは", "会は"), ("こうが", "黄河"), ("ぎんが", "銀河"), ("はつが", "発芽"),
         ] {
             let list = converter.candidates(for: reading, limit: 8, systemCandidateMode: .surface)
             XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
