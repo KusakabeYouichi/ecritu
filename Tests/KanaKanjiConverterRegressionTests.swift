@@ -32268,6 +32268,18 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(converter.candidates(for: "3かい", limit: 3, systemCandidateMode: .surface).first, "回")
     }
 
+    // 4030(ユーザ指定): こう を こう/高/香/功/攻/梗/侯/公/工/港/江/鋼/膏/行/甲/稿/鉱/恋う/孔 の順に。耕/交 は後ろ、科 は残す
+    func testKouOrder4030() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let expected = ["こう", "高", "香", "功", "攻", "梗", "侯", "公", "工", "港", "江", "鋼", "膏", "行", "甲", "稿", "鉱", "恋う", "孔"]
+        let kou = converter.candidates(for: "こう", limit: 60, systemCandidateMode: .surface)
+        XCTAssertEqual(Array(kou.prefix(expected.count)), expected, "\(kou)")
+        for rest in ["耕", "交", "科"] {
+            XCTAssertTrue(kou.dropFirst(expected.count).contains(rest), "\(rest): \(kou)")
+        }
+    }
+
     // 3941(ユーザ指定): のみかな が 野見かな。かなの のみかな を先頭に、2 番めは 飲みかな
     func testNomiKana3941() throws {
         try prepareRealLMDictionary()
