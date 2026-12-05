@@ -32328,8 +32328,14 @@ extension KanaKanjiConverterRegressionTests {
         for (reading, expected) in [
             ("りくえすとかけていた", "リクエストかけていた"), ("りくえすとかけている", "リクエストかけている"),
             ("りくえすとかけてる", "リクエストかけてる"), ("りくえすとかけていただき", "リクエストかけていただき"),
+            // 打っている途中の形(4030、ユーザ報告: りくえすとかけていただ が リクエスト欠けていただ)
+            ("りくえすとかけていただ", "リクエストかけていただ"),
         ] {
             XCTAssertEqual(leadingCandidates3879(reading).first, expected, "\(reading): \(leadingCandidates3879(reading).prefix(5))")
+        }
+        // 続きが漢字になる途中の形(かけて胃/かけて異な)でも、て の前は 欠けて にしない
+        for reading in ["りくえすとかけてい", "りくえすとかけていな", "りくえすとかけていまし"] {
+            XCTAssertTrue(leadingCandidates3879(reading).first?.hasPrefix("リクエストかけて") ?? false, "\(reading): \(leadingCandidates3879(reading).prefix(3))")
         }
         // 1 語の読みは連文節が候補を返さず、単文節の並び(欠けていた 先頭)のまま
         XCTAssertEqual(leadingCandidates3879("かけていた").first, "欠けていた")
