@@ -240,9 +240,13 @@ struct PanePairSwapDropDelegate<Item: Equatable>: DropDelegate {
     let targetItem: Item
     let orderedItems: [Item]
     @Binding var draggingItem: Item?
+    // 指が今どのチップの上にあるか(枠の強調に使う)。チップの外で指を離すと performDrop が来ないので、
+    // dropExited で消えるこちらを見て、離した後に枠が残らないようにする(4031、ユーザ報告)
+    @Binding var hoveringItem: Item?
     let onReorder: ([Item]) -> Void
 
     func dropEntered(info _: DropInfo) {
+        hoveringItem = targetItem
         guard let draggingItem,
             draggingItem != targetItem,
             let sourceIndex = orderedItems.firstIndex(of: draggingItem),
@@ -254,10 +258,18 @@ struct PanePairSwapDropDelegate<Item: Equatable>: DropDelegate {
         nextOrder.swapAt(sourceIndex, targetIndex)
         onReorder(nextOrder)
         self.draggingItem = targetItem
+        hoveringItem = targetItem
+    }
+
+    func dropExited(info _: DropInfo) {
+        if hoveringItem == targetItem {
+            hoveringItem = nil
+        }
     }
 
     func performDrop(info _: DropInfo) -> Bool {
         draggingItem = nil
+        hoveringItem = nil
         return true
     }
 }
@@ -268,6 +280,12 @@ struct DraggablePanePairRow<Item: Identifiable & Equatable>: View where Item.ID 
     let onReorder: ([Item]) -> Void
 
     @State private var draggingItem: Item?
+    @State private var hoveringItem: Item?
+
+    // 運んでいるチップで、指がどれかのチップの上にあるときだけ枠を強調する
+    private func isHighlighted(_ item: Item) -> Bool {
+        draggingItem == item && hoveringItem != nil
+    }
 
     var body: some View {
         HStack(spacing: 10) {
@@ -291,14 +309,15 @@ struct DraggablePanePairRow<Item: Identifiable & Equatable>: View where Item.ID 
                 .overlay(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .stroke(
-                            draggingItem == item
+                            isHighlighted(item)
                                 ? Color.accentColor.opacity(0.55)
                                 : AppTheme.subtleBorder,
-                            lineWidth: draggingItem == item ? 1.4 : 1
+                            lineWidth: isHighlighted(item) ? 1.4 : 1
                         )
                 )
                 .onDrag {
                     draggingItem = item
+                    hoveringItem = item
                     return NSItemProvider(object: NSString(string: item.id))
                 }
                 .onDrop(
@@ -307,6 +326,7 @@ struct DraggablePanePairRow<Item: Identifiable & Equatable>: View where Item.ID 
                         targetItem: item,
                         orderedItems: items,
                         draggingItem: $draggingItem,
+                        hoveringItem: $hoveringItem,
                         onReorder: onReorder
                     )
                 )
@@ -321,9 +341,12 @@ struct PadColumnOrderMoveDropDelegate: DropDelegate {
     let targetItem: PadColumnOrder.Element
     let order: PadColumnOrder
     @Binding var draggingItem: PadColumnOrder.Element?
+    // 指が今どのチップの上にあるか(枠の強調に使う。PanePairSwapDropDelegate と同じ)
+    @Binding var hoveringItem: PadColumnOrder.Element?
     let onReorder: (PadColumnOrder) -> Void
 
     func dropEntered(info _: DropInfo) {
+        hoveringItem = targetItem
         guard let draggingItem, draggingItem != targetItem else {
             return
         }
@@ -337,8 +360,15 @@ struct PadColumnOrderMoveDropDelegate: DropDelegate {
         DropProposal(operation: .move)
     }
 
+    func dropExited(info _: DropInfo) {
+        if hoveringItem == targetItem {
+            hoveringItem = nil
+        }
+    }
+
     func performDrop(info _: DropInfo) -> Bool {
         draggingItem = nil
+        hoveringItem = nil
         return true
     }
 }
@@ -348,6 +378,12 @@ struct DraggablePadColumnOrderRow: View {
     let onReorder: (PadColumnOrder) -> Void
 
     @State private var draggingItem: PadColumnOrder.Element?
+    @State private var hoveringItem: PadColumnOrder.Element?
+
+    // 運んでいるチップで、指がどれかのチップの上にあるときだけ枠を強調する
+    private func isHighlighted(_ item: PadColumnOrder.Element) -> Bool {
+        draggingItem == item && hoveringItem != nil
+    }
 
     var body: some View {
         // 狭い幅(Split View の 1/3 など)では、つまみのアイコンを省いて字だけにする。
@@ -387,14 +423,15 @@ struct DraggablePadColumnOrderRow: View {
                 .overlay(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .stroke(
-                            draggingItem == item
+                            isHighlighted(item)
                                 ? Color.accentColor.opacity(0.55)
                                 : AppTheme.subtleBorder,
-                            lineWidth: draggingItem == item ? 1.4 : 1
+                            lineWidth: isHighlighted(item) ? 1.4 : 1
                         )
                 )
                 .onDrag {
                     draggingItem = item
+                    hoveringItem = item
                     return NSItemProvider(object: NSString(string: item.id))
                 }
                 .onDrop(
@@ -403,6 +440,7 @@ struct DraggablePadColumnOrderRow: View {
                         targetItem: item,
                         order: order,
                         draggingItem: $draggingItem,
+                        hoveringItem: $hoveringItem,
                         onReorder: onReorder
                     )
                 )
