@@ -20817,7 +20817,8 @@ extension KanaKanjiConverterRegressionTests {
             XCTAssertFalse(top.contains { symbolSet.contains($0) }, "\(reading) → \(top)")
         }
         typealias Category = KeyboardRootView.SymbolCategory
-        XCTAssertEqual(Category.allCases.suffix(2), [.music, .enclosed])
+        // 4035 で 音楽記号 と 囲み文字 の間に 電気 が入った
+        XCTAssertEqual(Category.allCases.suffix(3), [.music, .electric, .enclosed])
         XCTAssertEqual(Category.enclosed.rawValue, 6)
         XCTAssertEqual(Category.music.rawValue, 7)
         XCTAssertEqual(Category.music.symbols(basicOrder: .ascii, temperatureUnit: .celsius).count, 11)
