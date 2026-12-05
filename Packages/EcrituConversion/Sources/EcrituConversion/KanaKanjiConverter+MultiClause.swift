@@ -1883,6 +1883,12 @@ extension KanaKanjiConverter {
                     where surface != segmentReading {
                         add(surface, isDictWord: true, isCurated: false, isInflectionDerived: true)
                         suppliedNumeral = true
+                        // 助数詞の無い 第+数 の X.13 の順の形への加点(下の numeric の段と同じ。4038)
+                        if Self.isBareOrdinalNumeral(surface),
+                            Self.startsWithArabicDigit(String(surface.dropFirst())) != numeralStyleForLattice.kanjiBeforeArabic {
+                            seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                                += Self.multiClauseBareOrdinalNumeralStyleBonus
+                        }
                         if nativeWordDayTailBonus > 0 {
                             seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0] += nativeWordDayTailBonus
                         }
@@ -1901,6 +1907,13 @@ extension KanaKanjiConverter {
                     where surface != segmentReading {
                         add(surface, isDictWord: true, isCurated: false, isInflectionDerived: true)
                         suppliedNumeral = true
+                        // 助数詞の無い 第+数(第1/第一)は X.13 の順の形に加点し、辞書の 第一(6700)より前に。単文節の だいいち と
+                        // 連文節の だいいちこうほ で先頭の表記が入れ替わって振動した(4038、ユーザ指定)
+                        if Self.isBareOrdinalNumeral(surface),
+                            Self.startsWithArabicDigit(String(surface.dropFirst())) != numeralStyleForLattice.kanjiBeforeArabic {
+                            seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                                += Self.multiClauseBareOrdinalNumeralStyleBonus
+                        }
                     }
                     if suppliedNumeral {
                         for entry in surfaces.prefix(surfaceCountBeforeNumeral)
@@ -6096,6 +6109,18 @@ extension KanaKanjiConverter {
                                 || Self.multiClausePersonHonorificSuffixes.contains(where: { prevNode.surface.hasSuffix($0) }) {
                             cost -= Self.multiClauseAddressBeforeGreetingBonus
                         }
+                        // 他人 を ひと と読ませる形は、文の途中では 人 の後ろへ(買ってくれた他人 が 2 番めに上がった。4039)
+                        if node.surface == "他人", node.reading == "ひと" {
+                            cost += Self.multiClauseTaninAsHitoPenalty
+                        }
+                        // 回数を問う語+動詞(何回来たら/何度言ったら)。なんかいきたら が なんか+生きたら だった(何回 は なんか より
+                        // 安いのに、後ろの 来たら へのつながりで負けた。4038、ユーザ指定)
+                        // 読みが助詞の字で始まる動詞は除く(かおなんかいもみたい が 顔何回揉みたい になった。何回+も+見たい)
+                        if Self.multiClauseCountQuestionSurfaces.contains(prevNode.surface),
+                            node.isInflectionDerived, containsKanji(node.surface),
+                            let head = node.reading.first, !"もはがをにでとへやの".contains(head) {
+                            cost -= Self.multiClauseVerbAfterCountQuestionBonus
+                        }
                         // 連用形+に(目的)の直後は移動動詞(来る/行く 系)が来る(食べに来た/飲みに行く)。
                         // 前ノードが b5 の 連用形+に なら、移動動詞にボーナスを与え 北 等の名詞化を退ける。
                         if continuativeNiNodeKeys.contains(prevNode.key),
@@ -8123,6 +8148,10 @@ extension KanaKanjiConverter {
                     seedList.dropFirst().first(where: { $0 != alt.reading }) == alt.surface {
                     // 同区間の兄弟(飼ってた)が負の delta でも前に出ないよう固定の順位に(代替経路の Int.min/2 より後ろ)
                     delta = min(delta, Int.min / 3)
+                }
+                // 他人 を ひと と読ませる変種は 人 の後ろへ(上の DP の減点は変種の差に届かない。4039)
+                if alt.surface == "他人", alt.reading == "ひと" {
+                    delta += Self.multiClauseTaninAsHitoPenalty
                 }
                 // 変種順だけを下げる隣接ペア(の→一。定数コメント参照。2880)
                 if let demotion = Self.multiClauseVariantDemotionPairs[prevSurface + "\t" + alt.surface] {

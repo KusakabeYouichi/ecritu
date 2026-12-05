@@ -3193,11 +3193,26 @@ extension KanaKanjiConverter {
     static let multiClauseQuotativeIuKanjiPenalty = 1500
     static func isTeBenefactiveAuxiliaryReading(_ reading: String) -> Bool {
         guard reading.count >= 2, reading.count <= 8,
-            reading.hasPrefix("くれ") || reading.hasPrefix("あげ") else {
+            reading.hasPrefix("くれ") || reading.hasPrefix("あげ"),
+            reading.unicodeScalars.allSatisfy({ (0x3041...0x3096).contains($0.value) }) else {
             return false
         }
-        return reading.unicodeScalars.allSatisfy { (0x3041...0x3096).contains($0.value) }
+        // 言い切った形(くれた/くれる/くれない/くれました 等)の後ろに続けてよいのは、かなで書く語だけ。
+        // かってくれたひと が 買って+くれたひと(かなの 1 ノード)になり、人 にならなかった(4039、ユーザ報告)
+        let body = reading.dropFirst(2)
+        if let ending = multiClauseBenefactiveFiniteEndings.first(where: { body.hasPrefix($0) }) {
+            return multiClauseBenefactiveKanaFollowers.contains(String(body.dropFirst(ending.count)))
+        }
+        return true
     }
+    // くれ/あげ の後ろの言い切った形(長いものを先に)
+    static let multiClauseBenefactiveFiniteEndings: [String] = [
+        "なかった", "ました", "ません", "ます", "ない", "た", "る",
+    ]
+    // 言い切った形の後ろに続けてよい かなの語(くれたら/くれたり/くれるの/くれないから/くれますよね)
+    static let multiClauseBenefactiveKanaFollowers: Set<String> = [
+        "", "ら", "り", "の", "ので", "のに", "から", "けど", "けれど", "よ", "ね", "よね", "な", "か", "かな", "ん", "んだ", "んです", "って", "し",
+    ]
     static let multiClauseColloquialExplanatoryTailReadings: Set<String> = [
         "んだが", "んだけど", "んだけれど", "んだけれども",
         "んですが", "んですけど", "んですけれど", "んですけれども",
@@ -4427,6 +4442,17 @@ extension KanaKanjiConverter {
     // ぶちょうおつかれさまです が 不調お疲れ様です だった(文頭の 不調 6891 と 部長 7078 の差 187。4031、ユーザ報告の検査で発見)
     static let multiClauseGreetingAfterAddressPrefixes: [String] = ["お疲れ", "ご苦労", "お世話", "お久しぶり"]
     static let multiClauseAddressBeforeGreetingBonus = 1000
+    // 助数詞の無い 第+数(第1/第一。4038)。X.13 の順の形への加点
+    static let multiClauseBareOrdinalNumeralStyleBonus = 800
+    static func isBareOrdinalNumeral(_ surface: String) -> Bool {
+        guard surface.hasPrefix("第"), surface.count >= 2 else { return false }
+        let body = surface.dropFirst()
+        return body.allSatisfy { $0.isASCII && $0.isNumber } || body.allSatisfy { multiClauseKanjiNumeralCharacters.contains($0) }
+    }
+    static let multiClauseTaninAsHitoPenalty = 3000
+    // 回数を問う語の直後の動詞(何回来たら/何度言ったら。4038)
+    static let multiClauseCountQuestionSurfaces: Set<String> = ["何回", "何度", "何遍", "数回", "数度"]
+    static let multiClauseVerbAfterCountQuestionBonus = 2500
     // 収穫底値(wc>=10000)の丸ごとエントリの連文節コスト。単文節の harvestTier 降格
     // (CandidateScore.harvestTierDictionary)の連文節版。レア名前収穫(廉梛/月叶 等)は
     // 正規の未知語(8700)や活用派生(7200)より信頼が低く、放置すると されんな→

@@ -1693,7 +1693,8 @@ extension KanaKanjiConverter {
     // 先頭の候補の末尾のひらがなの続きが が/は/も+ない(がない/はなかった)なら、その続きを返す(4030、ユーザ報告)。
     // 読みの末尾と一致するときだけ(語の側はひらがなで終わらない)。無いことは語の意味を選ばないので語だけの先頭にそろえる。
     // ある/いる/いい 等は述語が語を選ぶので対象外(幼児がいる/用事がある、仲がいい、何台もある、機会があれば はどれも指定の先頭)
-    static let caseParticleNegativeExistenceTails: Set<String> = ["ない", "なかった", "なくて"]
+    // な/なか/なく は打っている途中の形(ようじがな が 幼児がな で、前後の ようじが/ようじがない の 用事 と振動した。4038、ユーザ指定)
+    static let caseParticleNegativeExistenceTails: Set<String> = ["ない", "なかった", "なくて", "な", "なか", "なく"]
     static func caseParticlePredicateTail(of top: String?, reading: String) -> String? {
         guard let top else { return nil }
         let rest = String(top.reversed().prefix { $0.unicodeScalars.allSatisfy { (0x3041...0x3096).contains($0.value) } }.reversed())
