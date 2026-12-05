@@ -32278,6 +32278,13 @@ extension KanaKanjiConverterRegressionTests {
         for rest in ["耕", "交", "科"] {
             XCTAssertTrue(kou.dropFirst(expected.count).contains(rest), "\(rest): \(kou)")
         }
+        // 4031(ユーザ報告): 実機で 交 の後ろが切れて 科 が出なかった。補助の候補(ユーザ辞書等)が混ざっても、
+        // 表示の上限 24 の中で 科 までエンジン候補が並ぶ
+        let merged = SupplementaryCandidateMerger.mergeSupplementaryAndConverterCandidates(
+            reading: "こう", supplementaryCandidates: ["S1", "S2", "S3"], converterCandidates: kou, limit: 24
+        )
+        XCTAssertEqual(Array(merged.prefix(22)), Array(kou.prefix(22)), "\(merged)")
+        XCTAssertEqual(merged[21], "科", "\(merged)")
     }
 
     // 4030(ユーザ指定): のしたに が 伸したに。の+位置の名詞+助詞 は の下に の形を先頭に(単文節・連文節とも)
