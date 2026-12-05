@@ -6109,6 +6109,10 @@ extension KanaKanjiConverter {
                                 || Self.multiClausePersonHonorificSuffixes.contains(where: { prevNode.surface.hasSuffix($0) }) {
                             cost -= Self.multiClauseAddressBeforeGreetingBonus
                         }
+                        // 他人 を ひと と読ませる形は、文の途中では 人 の後ろへ(買ってくれた他人 が 2 番めに上がった。4039)
+                        if node.surface == "他人", node.reading == "ひと" {
+                            cost += Self.multiClauseTaninAsHitoPenalty
+                        }
                         // 回数を問う語+動詞(何回来たら/何度言ったら)。なんかいきたら が なんか+生きたら だった(何回 は なんか より
                         // 安いのに、後ろの 来たら へのつながりで負けた。4038、ユーザ指定)
                         // 読みが助詞の字で始まる動詞は除く(かおなんかいもみたい が 顔何回揉みたい になった。何回+も+見たい)
@@ -8144,6 +8148,10 @@ extension KanaKanjiConverter {
                     seedList.dropFirst().first(where: { $0 != alt.reading }) == alt.surface {
                     // 同区間の兄弟(飼ってた)が負の delta でも前に出ないよう固定の順位に(代替経路の Int.min/2 より後ろ)
                     delta = min(delta, Int.min / 3)
+                }
+                // 他人 を ひと と読ませる変種は 人 の後ろへ(上の DP の減点は変種の差に届かない。4039)
+                if alt.surface == "他人", alt.reading == "ひと" {
+                    delta += Self.multiClauseTaninAsHitoPenalty
                 }
                 // 変種順だけを下げる隣接ペア(の→一。定数コメント参照。2880)
                 if let demotion = Self.multiClauseVariantDemotionPairs[prevSurface + "\t" + alt.surface] {

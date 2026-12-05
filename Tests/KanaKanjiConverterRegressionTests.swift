@@ -36128,3 +36128,26 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertTrue(leadingCandidates3879("ぽとふうちでもよくやりますよ").first?.hasPrefix("ポトフ") ?? false)
     }
 }
+
+extension KanaKanjiConverterRegressionTests {
+    // 4039(ユーザ報告): かってくれたひと が 買ってくれたひと(て形+くれ/あげ のかなの続きが 後ろの ひと まで巻き込んでいた)。
+    // 2 番めに 買ってくれた他人 が上がったのも下げる。かどうか/どうか は断片として かな を先頭に(ユーザ指定)
+    func testBenefactiveTailStopsBeforeNoun4039() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("かってくれたひと", "買ってくれた人"), ("きてくれたひと", "来てくれた人"), ("おしえてあげたひと", "教えてあげた人"),
+            ("かってくれたほん", "買ってくれた本"),
+            // かなで続く形は今までどおり
+            ("かってくれた", "買ってくれた"), ("かってくれたら", "買ってくれたら"), ("つかってくれない", "使ってくれない"),
+            ("おしえてくれてありがとう", "教えてくれてありがとう"), ("おしえてあげた", "教えてあげた"),
+            ("かどうか", "かどうか"), ("どうか", "どうか"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
+        }
+        XCTAssertEqual(Array(leadingCandidates3879("かってくれたひと").prefix(2)), ["買ってくれた人", "飼ってくれた人"])
+        XCTAssertEqual(Array(leadingCandidates3879("どうか").prefix(5)), ["どうか", "同化", "同科", "銅貨", "銅戈"])
+        XCTAssertTrue(leadingCandidates3879("かどうか").contains("華道家"))
+    }
+}

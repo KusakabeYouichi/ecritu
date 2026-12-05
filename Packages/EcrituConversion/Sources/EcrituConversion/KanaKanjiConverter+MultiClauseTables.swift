@@ -3193,11 +3193,26 @@ extension KanaKanjiConverter {
     static let multiClauseQuotativeIuKanjiPenalty = 1500
     static func isTeBenefactiveAuxiliaryReading(_ reading: String) -> Bool {
         guard reading.count >= 2, reading.count <= 8,
-            reading.hasPrefix("くれ") || reading.hasPrefix("あげ") else {
+            reading.hasPrefix("くれ") || reading.hasPrefix("あげ"),
+            reading.unicodeScalars.allSatisfy({ (0x3041...0x3096).contains($0.value) }) else {
             return false
         }
-        return reading.unicodeScalars.allSatisfy { (0x3041...0x3096).contains($0.value) }
+        // 言い切った形(くれた/くれる/くれない/くれました 等)の後ろに続けてよいのは、かなで書く語だけ。
+        // かってくれたひと が 買って+くれたひと(かなの 1 ノード)になり、人 にならなかった(4039、ユーザ報告)
+        let body = reading.dropFirst(2)
+        if let ending = multiClauseBenefactiveFiniteEndings.first(where: { body.hasPrefix($0) }) {
+            return multiClauseBenefactiveKanaFollowers.contains(String(body.dropFirst(ending.count)))
+        }
+        return true
     }
+    // くれ/あげ の後ろの言い切った形(長いものを先に)
+    static let multiClauseBenefactiveFiniteEndings: [String] = [
+        "なかった", "ました", "ません", "ます", "ない", "た", "る",
+    ]
+    // 言い切った形の後ろに続けてよい かなの語(くれたら/くれたり/くれるの/くれないから/くれますよね)
+    static let multiClauseBenefactiveKanaFollowers: Set<String> = [
+        "", "ら", "り", "の", "ので", "のに", "から", "けど", "けれど", "よ", "ね", "よね", "な", "か", "かな", "ん", "んだ", "んです", "って", "し",
+    ]
     static let multiClauseColloquialExplanatoryTailReadings: Set<String> = [
         "んだが", "んだけど", "んだけれど", "んだけれども",
         "んですが", "んですけど", "んですけれど", "んですけれども",
@@ -4434,6 +4449,7 @@ extension KanaKanjiConverter {
         let body = surface.dropFirst()
         return body.allSatisfy { $0.isASCII && $0.isNumber } || body.allSatisfy { multiClauseKanjiNumeralCharacters.contains($0) }
     }
+    static let multiClauseTaninAsHitoPenalty = 3000
     // 回数を問う語の直後の動詞(何回来たら/何度言ったら。4038)
     static let multiClauseCountQuestionSurfaces: Set<String> = ["何回", "何度", "何遍", "数回", "数度"]
     static let multiClauseVerbAfterCountQuestionBonus = 2500
