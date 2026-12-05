@@ -177,6 +177,38 @@ struct LandscapeNumberPaneSideSettingsSection: View {
     }
 }
 
+// P.1 iPad の列の並び。iPad でだけ出す(PadSettingsVisibility。ContentView 側で判定)。
+// 並べ替えたら常に正規の形(PadColumnOrder.encoded)で書く
+struct PadColumnOrderSettingsSection: View {
+    @Binding var portraitRawValue: String
+    @Binding var landscapeRawValue: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            SettingsCardHeadline("P.1 iPad の列の並び")
+
+            settingsSubItem("縦画面") {
+                DraggablePadColumnOrderRow(
+                    order: PadColumnOrder(decoding: portraitRawValue),
+                    onReorder: { portraitRawValue = $0.encoded }
+                )
+            }
+
+            settingsSubItem("横画面") {
+                DraggablePadColumnOrderRow(
+                    order: PadColumnOrder(decoding: landscapeRawValue),
+                    onReorder: { landscapeRawValue = $0.encoded }
+                )
+            }
+
+            Text("『切替』『かな』『ラテン』『数字』『編集』をドラグして、iPad の配列の列を左から並べ替えます。縦画面の『数字』は、ラテン文字が3×3のときだけ使います(QWERTY/AZERTY の縦画面には数字の列が出ません)。キーボードの幅が700pt未満(フローティングなど)のときは iPhone と同じ配列で、P.1 は効きません。現代的初期設定・戦略的初期設定・保守的初期設定は、どれも 切替・かな・ラテン・数字・編集 の順です。")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .settingsCardStyle()
+    }
+}
+
 struct LatinLayoutSettingsSection: View {
     @Binding var selection: LatinLayoutOption
 

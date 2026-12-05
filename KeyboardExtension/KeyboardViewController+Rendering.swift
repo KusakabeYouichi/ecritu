@@ -50,6 +50,9 @@ extension KeyboardViewController {
         let landscapeCandidateSideRawValue: String
         let landscapeNumberPaneSideRawValue: String
         let landscapeLatinSuggestionModeRawValue: String
+        // P.1 iPad の列の並び(縦画面・横画面)。変えたら差分検出で面を作り直す
+        let padPortraitColumnOrderRawValue: String
+        let padLandscapeColumnOrderRawValue: String
         let showsNextKeyboardKey: Bool
         // キーボードビューのウィンドウ座標の枠(0.5pt 丸め)。iPad 互換モードでは UIScreen.main(iPad 全幅)
         // と食い違い、幅の見積もりを UIScreen から取ると盤面が中央の箱からはみ出す(2786)。zero=未レイアウト
@@ -362,6 +365,16 @@ extension KeyboardViewController {
             key: SharedDefaultsKeys.landscapeLatinSuggestionMode,
             fallback: "sidebar"
         )
+        let padPortraitColumnOrderRawValue = sharedStringValue(
+            from: sharedDefaults,
+            key: SharedDefaultsKeys.padPortraitColumnOrder,
+            fallback: PadColumnOrder.standardEncoded
+        )
+        let padLandscapeColumnOrderRawValue = sharedStringValue(
+            from: sharedDefaults,
+            key: SharedDefaultsKeys.padLandscapeColumnOrder,
+            fallback: PadColumnOrder.standardEncoded
+        )
         let latinSuggestionQuery = currentLatinSuggestionQueryFromTextContext()
         let latinSuggestions = currentLatinSuggestions()
 
@@ -411,6 +424,8 @@ extension KeyboardViewController {
             landscapeCandidateSideRawValue: landscapeCandidateSideRawValue,
             landscapeNumberPaneSideRawValue: landscapeNumberPaneSideRawValue,
             landscapeLatinSuggestionModeRawValue: landscapeLatinSuggestionModeRawValue,
+            padPortraitColumnOrderRawValue: padPortraitColumnOrderRawValue,
+            padLandscapeColumnOrderRawValue: padLandscapeColumnOrderRawValue,
             // iPad のフローティング表示では、システムが箱の下のバーに 🌐 を出すのに
             // needsInputModeSwitchKey=true が返るので二重になる。フル表示では純正同様に枠内の 🌐 が
             // 必要(システムは枠外に出さない)。箱の幅が画面より明らかに狭いときだけ抑える(2788)
@@ -568,6 +583,8 @@ extension KeyboardViewController {
             landscapeCandidateSideRawValue: configuration.landscapeCandidateSideRawValue,
             landscapeNumberPaneSideRawValue: configuration.landscapeNumberPaneSideRawValue,
             landscapeLatinSuggestionModeRawValue: configuration.landscapeLatinSuggestionModeRawValue,
+            padPortraitColumnOrderRawValue: configuration.padPortraitColumnOrderRawValue,
+            padLandscapeColumnOrderRawValue: configuration.padLandscapeColumnOrderRawValue,
             shortcutVocabulary: configuration.shortcutVocabulary,
             candidateBarModel: candidateBarModel,
             showsParenthesesWrapper: configuration.showsParenthesesWrapper,

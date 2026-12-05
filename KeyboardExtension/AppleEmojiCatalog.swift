@@ -1171,10 +1171,32 @@ enum SymbolUnicodeNames {
         "♭": ("BÉMOL", "フラット"),
         "♮": ("BÉCARRE", "ナチュラル"),
         "♯": ("DIÈSE", "シャープ"),
-        "\u{1D11E}": ("SYMBOLE MUSICAL CLEF DE SOL", "ト音記号"),
-        "\u{1D122}": ("SYMBOLE MUSICAL CLEF DE FA", "ヘ音記号"),
+        "\u{1D11E}": ("SYMBOLE MUSICAL CLÉ DE SOL", "ト音記号"),
+        "\u{1D122}": ("SYMBOLE MUSICAL CLÉ DE FA", "ヘ音記号"),
         "\u{1D12A}": ("SYMBOLE MUSICAL DOUBLE DIÈSE", "ダブルシャープ"),
         "\u{1D12B}": ("SYMBOLE MUSICAL DOUBLE BÉMOL", "ダブルフラット"),
+        // 電気(4035)。オーム記号 U+2126 は Swift の文字列比較で Ω(U+03A9)と同じになるので、ここでなく scalarNames に置く
+        // フランス語名は ISO/IEC 10646 のフランス語版(hapax.qc.ca の ListeNoms-17.0.0.txt)による
+        "\u{2393}": ("SYMBOLE COURANT CONTINU FORME DEUX", "直流"),
+        "\u{23E4}": ("RECTITUDE", "直流(1本線)・真直度"),
+        "\u{23E6}": ("COURANT ALTERNATIF", "交流"),
+        "\u{223F}": ("SINUSOÏDE", "正弦波(交流)"),
+        "\u{23DA}": ("MISE À LA TERRE", "アース(接地)"),
+        "\u{23DB}": ("FUSIBLE", "ヒューズ"),
+        "\u{23E7}": ("INTERSECTION ÉLECTRIQUE", "電気的交差(結線)"),
+        "\u{2301}": ("FLÈCHE ÉLECTRIQUE", "電気矢印"),
+        "\u{23E8}": ("SYMBOLE EXPOSANT DÉCIMAL", "10のべき乗"),
+        "\u{23FB}": ("SYMBOLE MISE SOUS TENSION", "電源(オン・オフ)"),
+        "\u{23FC}": ("SYMBOLE MARCHE-ARRÊT", "電源オン・オフ"),
+        "\u{23FD}": ("SYMBOLE MISE EN MARCHE", "電源オン"),
+        "\u{2B58}": ("CERCLE ÉPAIS", "電源オフ(太い丸)"),
+        "\u{23FE}": ("SYMBOLE MISE EN VEILLE", "スリープ"),
+        "\u{26A1}": ("SIGNAL DE HAUTE TENSION", "高電圧"),
+        "\u{2127}": ("SYMBOLE OHM RENVERSÉ", "モー(コンダクタンス)"),
+        "\u{00B5}": ("SYMBOLE MICRO", "マイクロ記号"),
+        "\u{1F50C}": ("FICHE ÉLECTRIQUE", "電源プラグ"),
+        "\u{1F50B}": ("PILE", "電池"),
+        "\u{1FAAB}": ("BATTERIE FAIBLE", "電池残量低下"),
         "©": ("SYMBOLE COPYRIGHT", "著作権記号"),
         "®": ("SYMBOLE MARQUE DÉPOSÉE", "登録商標記号"),
         "①": ("CHIFFRE UN CERCLÉ", "丸付き数字1"),
@@ -1261,6 +1283,11 @@ enum SymbolUnicodeNames {
         "ⓩ": ("LETTRE MINUSCULE LATINE Z CERCLÉE", "丸付きラテン小文字 z"),
     ]
 
+    /// 正準等価の字(Swift の String では同じ字になる)をコードポイントで引き分ける表。names より先に見る
+    static let scalarNames: [UInt32: (french: String, japanese: String)] = [
+        0x2126: ("SYMBOLE OHM", "オーム記号"),
+    ]
+
     /// 吹き出しの文。1 行め=コードポイント(複数の字からなる記号は空白で区切って並べる)。leading があれば(通貨コード等)その後ろに足す
     static func inspectText(for symbol: String, leading: String? = nil) -> String? {
         // 両方打って 1 つ戻るキー(開き‸閉じ。3976)は、開きと閉じの説明を 1 行あけて別々に出す。
@@ -1273,7 +1300,8 @@ enum SymbolUnicodeNames {
             let texts = characters.compactMap { inspectText(for: $0) }
             return texts.count == characters.count && !texts.isEmpty ? texts.joined(separator: "\n\n") : leading
         }
-        guard let entry = names[symbol] else {
+        let singleScalar = symbol.unicodeScalars.count == 1 ? symbol.unicodeScalars.first?.value : nil
+        guard let entry = singleScalar.flatMap({ scalarNames[$0] }) ?? names[symbol] else {
             return leading
         }
         let codePoints = symbol.unicodeScalars.map { String(format: "U+%04X", $0.value) }.joined(separator: " ")

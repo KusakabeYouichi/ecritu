@@ -891,6 +891,27 @@ final class KeyboardModeTransitionTests: XCTestCase {
         XCTAssertEqual(start.map { Array(common[$0..<min(common.count, $0 + 6)]) }, ["・", "〃", "々", "〆", "〒", "←"])
     }
 
+    // 4035(ユーザ指定): 電気 は 音楽記号 の次、囲み文字 の前。保存値は既存をずらさず 8。
+    // オーム記号 U+2126 は Swift では Ω(U+03A9)と同じ字になるので、説明はコードポイントで引き分ける
+    func testElectricCategoryFollowsMusic4035() {
+        let cases = KeyboardRootView.SymbolCategory.allCases
+        XCTAssertEqual(cases.firstIndex(of: .electric), cases.firstIndex(of: .music).map { $0 + 1 })
+        XCTAssertEqual(cases.last, .enclosed)
+        XCTAssertEqual(KeyboardRootView.SymbolCategory.electric.rawValue, 8)
+        XCTAssertEqual(Set(cases.map(\.rawValue)).count, cases.count)
+        let symbols = KeyboardRootView.SymbolCategory.electric.symbols(basicOrder: .ascii, temperatureUnit: .celsius)
+        XCTAssertEqual(symbols.count, 21)
+        XCTAssertEqual(KeyboardRootView.SymbolCategory.electricSections.map(\.count), [9, 5, 7])
+        XCTAssertEqual(SymbolUnicodeNames.inspectText(for: "\u{2126}"), "U+2126\nSYMBOLE OHM\nオーム記号")
+        XCTAssertEqual(SymbolUnicodeNames.inspectText(for: "\u{03A9}")?.components(separatedBy: "\n").last, "ギリシャ文字のオメガ(オーム)")
+    }
+
+    // 4035(ユーザ指定): iPad は記号のカテゴリーのタブを全部 1 画面に収める。iPhone は 7 つ分の幅のまま
+    func testPadShowsAllSymbolCategoryTabs4035() {
+        XCTAssertEqual(KeyboardRootView.symbolCategoryTabCount(usesPadLayout: true), KeyboardRootView.SymbolCategory.allCases.count)
+        XCTAssertEqual(KeyboardRootView.symbolCategoryTabCount(usesPadLayout: false), 7)
+    }
+
     // 3973: 記号モードのどの字にも長押しの説明(コードポイント・フランス語の正式名・日本語)がある
     func testEverySymbolHasInspectDescription() {
         for category in KeyboardRootView.SymbolCategory.allCases {

@@ -274,6 +274,7 @@ extension ContentView {
         SettingsKeys.kanaFlickGuideDisplayMode, SettingsKeys.latinFlickGuideDisplayMode,
         SettingsKeys.numberFlickGuideDisplayMode, SettingsKeys.modifierFlickGuideDisplayMode,
         SettingsKeys.landscapeLatinSuggestionMode, SettingsKeys.landscapeCandidateSide, SettingsKeys.landscapeNumberPaneSide,
+        SettingsKeys.padPortraitColumnOrder, SettingsKeys.padLandscapeColumnOrder,
         SettingsKeys.accentPalette, SettingsKeys.keyboardBackgroundTheme, SettingsKeys.candidateFontStyle,
         SettingsKeys.delimiterAutoCommitCandidate, SettingsKeys.kanaKanjiCandidateSourceMode,
         SettingsKeys.historicalKanaCandidatesEnabled, SettingsKeys.iterationMarkCandidatesEnabled,
@@ -352,6 +353,8 @@ extension ContentView {
         SettingsKeys.landscapeLatinSuggestionMode: LandscapeLatinSuggestionModeOption.sidebar.rawValue,
         SettingsKeys.landscapeCandidateSide: LandscapeCandidateSideOption.left.rawValue,
         SettingsKeys.landscapeNumberPaneSide: LandscapeCandidateSideOption.left.rawValue,
+        SettingsKeys.padPortraitColumnOrder: PadColumnOrder.standardEncoded,
+        SettingsKeys.padLandscapeColumnOrder: PadColumnOrder.standardEncoded,
         SettingsKeys.accentPalette: AccentColorOption.emeraude.rawValue,
         SettingsKeys.keyboardBackgroundTheme: KeyboardBackgroundThemeOption.bleu.rawValue,
         SettingsKeys.candidateFontStyle: CandidateFontStyleOption.semibold16.rawValue,   // 戦略的=16pt(ユーザ指定 3644)
@@ -443,6 +446,8 @@ extension ContentView {
         SettingsKeys.landscapeLatinSuggestionMode: LandscapeLatinSuggestionModeOption.sidebar.rawValue,
         SettingsKeys.landscapeCandidateSide: LandscapeCandidateSideOption.right.rawValue,
         SettingsKeys.landscapeNumberPaneSide: LandscapeCandidateSideOption.left.rawValue,
+        SettingsKeys.padPortraitColumnOrder: PadColumnOrder.standardEncoded,
+        SettingsKeys.padLandscapeColumnOrder: PadColumnOrder.standardEncoded,
         SettingsKeys.accentPalette: AccentColorOption.emeraude.rawValue,
         SettingsKeys.keyboardBackgroundTheme: KeyboardBackgroundThemeOption.chartreuse.rawValue,   // 保守的=vert chartreuse(ユーザ指定 3612。戦略的=bleu、現代的=sakura)
         SettingsKeys.candidateFontStyle: CandidateFontStyleOption.apple.rawValue,   // 保守的=Apple と同じ(ユーザ指定 3644)
@@ -538,6 +543,8 @@ extension ContentView {
         SettingsKeys.landscapeLatinSuggestionMode: LandscapeLatinSuggestionModeOption.sidebar.rawValue,
         SettingsKeys.landscapeCandidateSide: LandscapeCandidateSideOption.right.rawValue,
         SettingsKeys.landscapeNumberPaneSide: LandscapeCandidateSideOption.left.rawValue,
+        SettingsKeys.padPortraitColumnOrder: PadColumnOrder.standardEncoded,
+        SettingsKeys.padLandscapeColumnOrder: PadColumnOrder.standardEncoded,
         SettingsKeys.accentPalette: AccentColorOption.emeraude.rawValue,
         SettingsKeys.keyboardBackgroundTheme: KeyboardBackgroundThemeOption.sakura.rawValue,   // 現代的=sakura(ユーザ指定 3612)
         SettingsKeys.candidateFontStyle: CandidateFontStyleOption.semibold17_5.rawValue,   // 現代的=17.5pt(ユーザ指定 3644)
@@ -1215,9 +1222,17 @@ enum SettingsJumpMenu {
     static let showsResetItem = false
     #endif
 
-    // 画面の並び(キー配列 L → 見た目 V → キーの割り当て T → 入力の動作 E → 変換 X → 候補の追加 C → 書式 F → 部首 R。
-    // 3899 の分類替え)。見出しの文言と同じ
-    static let items: [SettingsJumpMenuItem] = rawItems.map { SettingsJumpMenuItem(cardID: $0.0, title: $0.1) }
+    // 画面の並び(キー配列 L → 見た目 V → キーの割り当て T → 入力の動作 E → 変換 X → 候補の追加 C → 書式 F → 部首 R
+    // → iPad P。3899 の分類替え)。見出しの文言と同じ。P は iPad でだけ出す(カードと同じ判定。PadSettingsVisibility)
+    @MainActor
+    static let items: [SettingsJumpMenuItem] = rawItems
+        .filter {
+            PadSettingsVisibility.isCardVisible(
+                cardID: $0.0,
+                padSettingsAvailable: PadSettingsVisibility.isAvailableOnThisDevice
+            )
+        }
+        .map { SettingsJumpMenuItem(cardID: $0.0, title: $0.1) }
     private static let rawItems: [(String, String)] = [
         ("L.1", "かな配列"), ("L.2", "ラテン文字配列"), ("L.3", "数字配列"), ("L.4", "基本記号の並び順"),
         ("L.5", "ラテン文字候補ペイン (horizontal)"), ("L.6", "数字ペイン配列 (horizontal)"),
@@ -1234,14 +1249,17 @@ enum SettingsJumpMenu {
         ("C.1", "emojis & les émoticônes"), ("C.2", "iOSの連絡先の姓、名、会社名"), ("C.3", "iOSのユーザ辞書の単語"),
         ("C.4", "欧文サジェスチョンの言語"),
         ("F.1", "format numérique"), ("F.2", "degré"), ("F.3", "guillemets"), ("F.4", "カレンダー"),
-        ("R.1", "部首の画数の数え方")
+        ("R.1", "部首の画数の数え方"),
+        ("P.1", "iPad の列の並び")
     ]
 
     // 群の名前(設定の一覧の区分と同じ)
     static let groupNames: [Character: String] = [
-        "L": "キー配列", "V": "見た目", "T": "キーの割り当て", "E": "入力の動作", "X": "変換", "C": "候補の追加", "F": "書式", "R": "部首"
+        "L": "キー配列", "V": "見た目", "T": "キーの割り当て", "E": "入力の動作", "X": "変換", "C": "候補の追加", "F": "書式", "R": "部首",
+        "P": "iPad"
     ]
 
+    @MainActor
     static let entries: [SettingsJumpMenuEntry] = {
         var list: [SettingsJumpMenuEntry] = []
         if showsResetItem {
@@ -1288,6 +1306,7 @@ enum SettingsJumpMenu {
     }
 
     // 1 列で 1 行 15pt 以上取れればそのまま(上限 26pt)、取れなければ 2 列・3 列にする(横画面)。文字は行の高さ−4pt(9〜13pt)
+    @MainActor
     static func layout(availableHeight: CGFloat, availableWidth: CGFloat) -> Layout {
         let all = entries
         for columnCount in 1...3 {

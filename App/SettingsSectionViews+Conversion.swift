@@ -618,6 +618,12 @@ struct KaCounterVariantSettingsSection: View {
     @Binding var rawValue: String
 
     @State private var draggingVariant: KaCounterVariant?
+    // 指が今どの行の上にあるか。行の外で指を離しても枠が残らないよう、強調はこちらも見る(4031)
+    @State private var hoveringVariant: KaCounterVariant?
+
+    private func isHighlighted(_ variant: KaCounterVariant) -> Bool {
+        draggingVariant == variant && hoveringVariant != nil
+    }
 
     private var preference: KaCounterVariantPreference {
         KaCounterVariantPreference.decode(rawValue)
@@ -675,12 +681,14 @@ struct KaCounterVariantSettingsSection: View {
         .overlay(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .stroke(
-                    draggingVariant == variant ? Color.accentColor.opacity(0.55) : AppTheme.subtleBorder,
-                    lineWidth: draggingVariant == variant ? 1.4 : 1
+                    isHighlighted(variant) ? Color.accentColor.opacity(0.55) : AppTheme.subtleBorder,
+                    lineWidth: isHighlighted(variant) ? 1.4 : 1
                 )
         )
         .onDrag {
+            // 強調は dropEntered で始める(長押しして動かさずに離すと消す知らせが来ない。4032、ユーザ報告)
             draggingVariant = variant
+            hoveringVariant = nil
             return NSItemProvider(object: NSString(string: variant.rawValue))
         }
         .onDrop(
@@ -689,6 +697,7 @@ struct KaCounterVariantSettingsSection: View {
                 targetItem: variant,
                 orderedItems: preference.order,
                 draggingItem: $draggingVariant,
+                hoveringItem: $hoveringVariant,
                 onReorder: { newOrder in
                     var next = preference
                     next.order = newOrder

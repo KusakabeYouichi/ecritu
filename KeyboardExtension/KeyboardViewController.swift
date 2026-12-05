@@ -498,6 +498,9 @@ final class KeyboardViewController: UIInputViewController {
         static let landscapeCandidateSide = "landscapeCandidateSide"
         static let landscapeNumberPaneSide = "landscapeNumberPaneSide"
         static let landscapeLatinSuggestionMode = "landscapeLatinSuggestionMode"
+        // P.1 iPad の列の並び(値は PadColumnOrder.encoded)。アプリの SettingsKeys と同じ文字列
+        static let padPortraitColumnOrder = "padPortraitColumnOrder"
+        static let padLandscapeColumnOrder = "padLandscapeColumnOrder"
         static let kanaKanjiCandidateSourceMode = "kanaKanjiCandidateSourceMode"
         static let historicalKanaCandidatesEnabled = "historicalKanaCandidatesEnabled"
         static let katakanaEmphasisCandidateMode = "katakanaEmphasisCandidateMode"

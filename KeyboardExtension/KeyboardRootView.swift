@@ -88,6 +88,9 @@ struct KeyboardRootView: View {
     let landscapeCandidateSideRawValue: String
     let landscapeNumberPaneSideRawValue: String
     let landscapeLatinSuggestionModeRawValue: String
+    // P.1 iPad の列の並び(縦画面・横画面。PadColumnOrder の保存の文字列)。iPhone の配列は読まない
+    let padPortraitColumnOrderRawValue: String
+    let padLandscapeColumnOrderRawValue: String
     let shortcutVocabulary: [String]
     // 候補バー系の状態は ObservableObject 経由で受ける。候補だけが変わる打鍵では
     // rootView を差し替えず(=UIHostingController の同期 layoutIfNeeded も走らせず)、
@@ -146,6 +149,9 @@ struct KeyboardRootView: View {
     // 触れているのが左の面切替の列か(3167)。列は段より前に描いているので、
     // 段のキーの左フリックの吹き出しが列に隠れていた。列側が触られていないときは列を下げる
     @State var isTouchingLeftModeSwitchColumn = false
+    // iPad の配列で、いま触れている列(PadSideBySideLayout.columnZIndex)。触れている列を前に出し、
+    // 吹き出し・長押しの盤が隣の列の下に隠れないようにする。iPhone は使わない
+    @State var touchingPadColumn: PadSideBySideLayout.Column? = nil
     @State var lastShownSpaceToastTrigger = -1
     // フルアクセス案内を閉じたか。オフのままでも変換は動くので、閉じれば通常どおり使える。
     // フルアクセス未許可の案内を閉じた記録。拡張ローカルの UserDefaults.standard に永続化する
@@ -1790,6 +1796,8 @@ struct KeyboardRootView: View {
                 landscapeCandidateSideRawValue: "left",
             landscapeNumberPaneSideRawValue: "left",
         landscapeLatinSuggestionModeRawValue: "sidebar",
+        padPortraitColumnOrderRawValue: PadColumnOrder.standardEncoded,
+        padLandscapeColumnOrderRawValue: PadColumnOrder.standardEncoded,
         shortcutVocabulary: [],
         candidateBarModel: {
             let model = KeyboardCandidateBarModel()

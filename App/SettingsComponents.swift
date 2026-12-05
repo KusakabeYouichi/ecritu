@@ -66,6 +66,7 @@ enum SettingsCardKeys {
         "X.8": [SettingsKeys.kanjiRewritePreference, SettingsKeys.kanjiRewriteEverydayException],
         "X.9": [SettingsKeys.lateStandardizedRewritePreference],
         "R.1": [SettingsKeys.radicalStrokeCountStyle],
+        "P.1": [SettingsKeys.padPortraitColumnOrder, SettingsKeys.padLandscapeColumnOrder],
         "X.10": [SettingsKeys.kaCounterVariantPreference],
         "X.11": [SettingsKeys.inflectionalKanaVariantPreference],
         // X.12 は め/目 の 3 つのサブ項目(3790。それまで別の項目だった 形状名詞化 を取り込んだ)
@@ -239,9 +240,13 @@ struct PanePairSwapDropDelegate<Item: Equatable>: DropDelegate {
     let targetItem: Item
     let orderedItems: [Item]
     @Binding var draggingItem: Item?
+    // 指が今どのチップの上にあるか(枠の強調に使う)。チップの外で指を離すと performDrop が来ないので、
+    // dropExited で消えるこちらを見て、離した後に枠が残らないようにする(4031、ユーザ報告)
+    @Binding var hoveringItem: Item?
     let onReorder: ([Item]) -> Void
 
     func dropEntered(info _: DropInfo) {
+        hoveringItem = targetItem
         guard let draggingItem,
             draggingItem != targetItem,
             let sourceIndex = orderedItems.firstIndex(of: draggingItem),
@@ -253,10 +258,18 @@ struct PanePairSwapDropDelegate<Item: Equatable>: DropDelegate {
         nextOrder.swapAt(sourceIndex, targetIndex)
         onReorder(nextOrder)
         self.draggingItem = targetItem
+        hoveringItem = targetItem
+    }
+
+    func dropExited(info _: DropInfo) {
+        if hoveringItem == targetItem {
+            hoveringItem = nil
+        }
     }
 
     func performDrop(info _: DropInfo) -> Bool {
         draggingItem = nil
+        hoveringItem = nil
         return true
     }
 }
@@ -267,6 +280,12 @@ struct DraggablePanePairRow<Item: Identifiable & Equatable>: View where Item.ID 
     let onReorder: ([Item]) -> Void
 
     @State private var draggingItem: Item?
+    @State private var hoveringItem: Item?
+
+    // 運んでいるチップで、指がどれかのチップの上にあるときだけ枠を強調する
+    private func isHighlighted(_ item: Item) -> Bool {
+        draggingItem == item && hoveringItem != nil
+    }
 
     var body: some View {
         HStack(spacing: 10) {
@@ -290,14 +309,17 @@ struct DraggablePanePairRow<Item: Identifiable & Equatable>: View where Item.ID 
                 .overlay(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .stroke(
-                            draggingItem == item
+                            isHighlighted(item)
                                 ? Color.accentColor.opacity(0.55)
                                 : AppTheme.subtleBorder,
-                            lineWidth: draggingItem == item ? 1.4 : 1
+                            lineWidth: isHighlighted(item) ? 1.4 : 1
                         )
                 )
                 .onDrag {
+                    // 枠の強調は dropEntered(指がチップに入った)で始める。長押しして動かさずに離すとドラッグが始まらず、
+                    // 消す知らせ(dropExited/performDrop)が来ないので、ここでは強調の印を立てない(4032、ユーザ報告)
                     draggingItem = item
+                    hoveringItem = nil
                     return NSItemProvider(object: NSString(string: item.id))
                 }
                 .onDrop(
@@ -306,9 +328,127 @@ struct DraggablePanePairRow<Item: Identifiable & Equatable>: View where Item.ID 
                         targetItem: item,
                         orderedItems: items,
                         draggingItem: $draggingItem,
+                        hoveringItem: $hoveringItem,
                         onReorder: onReorder
                     )
                 )
+            }
+        }
+    }
+}
+
+// P.1 の 5 つのチップ。指の下のチップの位置へ、運んでいるチップを移す(PadColumnOrder.moving)。
+// DraggablePanePairRow(2 つの入れ替え)は 3 つ以上だと通り過ぎたチップが次々に入れ替わるので使わない
+struct PadColumnOrderMoveDropDelegate: DropDelegate {
+    let targetItem: PadColumnOrder.Element
+    let order: PadColumnOrder
+    @Binding var draggingItem: PadColumnOrder.Element?
+    // 指が今どのチップの上にあるか(枠の強調に使う。PanePairSwapDropDelegate と同じ)
+    @Binding var hoveringItem: PadColumnOrder.Element?
+    let onReorder: (PadColumnOrder) -> Void
+
+    func dropEntered(info _: DropInfo) {
+        hoveringItem = targetItem
+        guard let draggingItem, draggingItem != targetItem else {
+            return
+        }
+        let nextOrder = order.moving(draggingItem, onto: targetItem)
+        if nextOrder != order {
+            onReorder(nextOrder)
+        }
+    }
+
+    func dropUpdated(info _: DropInfo) -> DropProposal? {
+        DropProposal(operation: .move)
+    }
+
+    func dropExited(info _: DropInfo) {
+        if hoveringItem == targetItem {
+            hoveringItem = nil
+        }
+    }
+
+    func performDrop(info _: DropInfo) -> Bool {
+        draggingItem = nil
+        hoveringItem = nil
+        return true
+    }
+}
+
+struct DraggablePadColumnOrderRow: View {
+    let order: PadColumnOrder
+    let onReorder: (PadColumnOrder) -> Void
+
+    @State private var draggingItem: PadColumnOrder.Element?
+    @State private var hoveringItem: PadColumnOrder.Element?
+
+    // 運んでいるチップで、指がどれかのチップの上にあるときだけ枠を強調する
+    private func isHighlighted(_ item: PadColumnOrder.Element) -> Bool {
+        draggingItem == item && hoveringItem != nil
+    }
+
+    var body: some View {
+        // 狭い幅(Split View の 1/3 など)では、つまみのアイコンを省いて字だけにする。
+        // それでも入らなければ字を縮める(カードからはみ出さない)
+        ViewThatFits(in: .horizontal) {
+            chips(showsHandle: true)
+            chips(showsHandle: false)
+        }
+    }
+
+    private func chips(showsHandle: Bool) -> some View {
+        HStack(spacing: showsHandle ? 10 : 6) {
+            ForEach(order.elements) { item in
+                HStack(spacing: 7) {
+                    if showsHandle {
+                        Image(systemName: "line.3.horizontal")
+                            .rotationEffect(.degrees(90))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Text(item.title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+                .padding(.horizontal, showsHandle ? 10 : 4)
+                // 5 つとも同じ幅にする(minWidth 0 で HStack が均等に割る)。幅が違うと、移したあとも広いチップが
+                // 指の下に残って dropEntered が続けて起き、行ったり来たりする
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: showsHandle ? .leading : .center)
+                .padding(.vertical, 11)
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(AppTheme.controlBackground)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(
+                            isHighlighted(item)
+                                ? Color.accentColor.opacity(0.55)
+                                : AppTheme.subtleBorder,
+                            lineWidth: isHighlighted(item) ? 1.4 : 1
+                        )
+                )
+                .onDrag {
+                    // 枠の強調は dropEntered(指がチップに入った)で始める。長押しして動かさずに離すとドラッグが始まらず、
+                    // 消す知らせ(dropExited/performDrop)が来ないので、ここでは強調の印を立てない(4032、ユーザ報告)
+                    draggingItem = item
+                    hoveringItem = nil
+                    return NSItemProvider(object: NSString(string: item.id))
+                }
+                .onDrop(
+                    of: [UTType.text],
+                    delegate: PadColumnOrderMoveDropDelegate(
+                        targetItem: item,
+                        order: order,
+                        draggingItem: $draggingItem,
+                        hoveringItem: $hoveringItem,
+                        onReorder: onReorder
+                    )
+                )
+                .accessibilityLabel(item.title)
             }
         }
     }

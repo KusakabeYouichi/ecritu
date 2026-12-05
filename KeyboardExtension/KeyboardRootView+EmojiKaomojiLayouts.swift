@@ -186,11 +186,20 @@ extension KeyboardRootView {
             returnKeyWidth: modePanelReturnKeyWidth,
             deleteKeyWidth: modePanelDeleteKeyWidth,
             onDeleteBackward: onDeleteBackward,
-            onAdvanceKeyboard: showsNextKeyboardKey ? onAdvanceKeyboard : nil
+            onAdvanceKeyboard: showsNextKeyboardKey ? onAdvanceKeyboard : nil,
+            visibleCategoryTabCount: Self.symbolCategoryTabCount(usesPadLayout: usesPadSideBySideLayout)
         )
         .modifier(KeyboardScrollEdgeEffectHiddenModifier())
         // 枠に収まらないときだけ縮める(定義箇所のコメント参照。3170)
         .modifier(KeyboardPanelFitsProposedHeightModifier())
+    }
+
+    // 記号のカテゴリーのタブを一度に見せる数。iPhone は 7 つ分の幅で残りは横スクロール、
+    // iPad は縦横とも全部を収めてスクロールさせない(4035、ユーザ指定)
+    static func symbolCategoryTabCount(usesPadLayout: Bool) -> Int {
+        usesPadLayout
+            ? SymbolCategory.allCases.count
+            : KeyboardRootSymbolKeyboardSectionView.symbolCategoryVisibleTabCount
     }
 
     func kaomojiSearchPrefixButton(

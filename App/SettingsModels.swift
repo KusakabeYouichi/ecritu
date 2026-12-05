@@ -120,6 +120,9 @@ enum SettingsKeys {
     static let landscapeCandidateSide = "landscapeCandidateSide"
     static let landscapeNumberPaneSide = "landscapeNumberPaneSide"
     static let landscapeLatinSuggestionMode = "landscapeLatinSuggestionMode"
+    // P.1 iPad の列の並び(縦画面・横画面)。値は PadColumnOrder.encoded。拡張側の SharedDefaultsKeys と同じ文字列
+    static let padPortraitColumnOrder = "padPortraitColumnOrder"
+    static let padLandscapeColumnOrder = "padLandscapeColumnOrder"
     static let kanaKanjiAjoutVocabulary = "ÉcrituAjoutVocab"
     // 追加語彙のうち自分で登録したもの(読み→語)の記録(3778)。初期語彙の播種と区別するため、コンテナーアプリの
     // 登録・編集・削除のたびに更新する。App Group に置くのでアプリの更新では消えない
@@ -1034,6 +1037,8 @@ enum SymbolCategoryChoice {
         CategoryChoiceDescriptor(id: "5", title: "矢印", icon: "↗"),
         // 音楽記号は id 7(既存の保存値をずらさないため)。並びはキーボードと同じく 囲み文字 の前(3779)
         CategoryChoiceDescriptor(id: "7", title: "音楽記号", icon: "♪"),
+        // 電気は id 8、音楽記号 の次(4035)
+        CategoryChoiceDescriptor(id: "8", title: "電気", icon: "⚡\u{FE0E}"),
         CategoryChoiceDescriptor(id: "6", title: "囲み文字", icon: "⓪")
     ]
 
@@ -1048,6 +1053,7 @@ enum SymbolCategoryChoice {
         case "5": return "Flèches"
         case "6": return "Caractères entourés"
         case "7": return "Symboles musicaux"
+        case "8": return "Électricité"
         default: return id
         }
     }

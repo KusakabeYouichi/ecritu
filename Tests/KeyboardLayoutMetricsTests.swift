@@ -1363,11 +1363,11 @@ extension KeyboardLayoutMetricsTests {
     // 並びは 左端・かな・ラテン文字・数字・右端。縦画面は数字を隠す
     func testPadSideBySideColumnsHideNumberPadInPortrait() {
         XCTAssertEqual(
-            PadSideBySideLayout.columns(showsNumberPad: true),
+            PadSideBySideLayout.columns(showsNumberPad: true, order: .standard),
             [.panelSwitches, .kana, .latin, .number, .actions]
         )
         XCTAssertEqual(
-            PadSideBySideLayout.columns(showsNumberPad: false),
+            PadSideBySideLayout.columns(showsNumberPad: false, order: .standard),
             [.panelSwitches, .kana, .latin, .actions]
         )
     }
@@ -1375,7 +1375,7 @@ extension KeyboardLayoutMetricsTests {
     // 列の幅: 横画面 1194pt(余白 8×2、列の間 12×4)、かな 3×3・QWERTY。比は 1.5:3:10:3:1.5 で 1 あたり 1130/19
     func testPadSideBySideColumnWidthsFollowKeyCounts() {
         let widths = PadSideBySideLayout.columnWidths(
-            columns: PadSideBySideLayout.columns(showsNumberPad: true),
+            columns: PadSideBySideLayout.columns(showsNumberPad: true, order: .standard),
             availableWidth: 1178,
             kanaLayoutMode: .threeByThreePlusWa,
             latinLayoutMode: .qwerty
@@ -1384,7 +1384,7 @@ extension KeyboardLayoutMetricsTests {
         // 縦画面 834pt(列の間 12×3)、かな 5×2・ラテン文字 3×3。左端はアイコンで 1、かなは 1.25 倍。
         // 比は 1:6.25:3:1.5 で 1 あたり 782/11.75(4008)
         let portrait = PadSideBySideLayout.columnWidths(
-            columns: PadSideBySideLayout.columns(showsNumberPad: false),
+            columns: PadSideBySideLayout.columns(showsNumberPad: false, order: .standard),
             availableWidth: 818,
             kanaLayoutMode: .fiveByTwo,
             latinLayoutMode: .flick
@@ -1396,7 +1396,7 @@ extension KeyboardLayoutMetricsTests {
     // ラテン文字は 4007 の 488pt からほぼ変えない(ユーザ指定 4008: 縦はかなだけ狭すぎる)
     func testPadSideBySidePortraitWidensKanaTowardLandscape() {
         let portrait = PadSideBySideLayout.columnWidths(
-            columns: PadSideBySideLayout.columns(showsNumberPad: false),
+            columns: PadSideBySideLayout.columns(showsNumberPad: false, order: .standard),
             availableWidth: 818,
             kanaLayoutMode: .threeByThreePlusWa,
             latinLayoutMode: .qwerty
@@ -1455,7 +1455,7 @@ extension KeyboardLayoutMetricsTests {
         }
         // 縦画面 834pt(列の間 12×4)。数字も並べるときは かなを広げず、どのキーも同じ幅。比は 1:3:3:3:1.5 で 1 あたり 770/11.5
         let widths = PadSideBySideLayout.columnWidths(
-            columns: PadSideBySideLayout.columns(showsNumberPad: true),
+            columns: PadSideBySideLayout.columns(showsNumberPad: true, order: .standard),
             availableWidth: 818,
             kanaLayoutMode: .threeByThreePlusWa,
             latinLayoutMode: .flick,
@@ -1464,7 +1464,7 @@ extension KeyboardLayoutMetricsTests {
         XCTAssertEqual(widths, [66, 200, 200, 200, 100])
         // かな 5×2: 比は 1:5:3:3:1.5 で 1 あたり 770/13.5(1 キー約 57pt)
         let fiveByTwo = PadSideBySideLayout.columnWidths(
-            columns: PadSideBySideLayout.columns(showsNumberPad: true),
+            columns: PadSideBySideLayout.columns(showsNumberPad: true, order: .standard),
             availableWidth: 818,
             kanaLayoutMode: .fiveByTwo,
             latinLayoutMode: .flick,
@@ -1474,7 +1474,7 @@ extension KeyboardLayoutMetricsTests {
         // 横画面の幅の決め方は変えない(isPortrait を省く=数字の列があれば横画面)
         XCTAssertEqual(
             PadSideBySideLayout.columnWidths(
-                columns: PadSideBySideLayout.columns(showsNumberPad: true), availableWidth: 1178,
+                columns: PadSideBySideLayout.columns(showsNumberPad: true, order: .standard), availableWidth: 1178,
                 kanaLayoutMode: .threeByThreePlusWa, latinLayoutMode: .qwerty, isPortrait: false
             ),
             [89, 178, 594, 178, 89]
@@ -2050,5 +2050,250 @@ extension KeyboardLayoutMetricsTests {
             window.isHidden = true
         }
         RawTouchLongPress.resetForTesting()
+    }
+}
+
+// P.1 iPad の列の並び(PadColumnOrder)。保存の文字列の読み書き、ドラッグの並べ替え、列への写し、設定画面に出す端末
+final class PadColumnOrderTests: XCTestCase {
+    private func names(_ order: PadColumnOrder) -> [String] {
+        order.elements.map(\.rawValue)
+    }
+
+    private func source(_ relativePath: String) throws -> String {
+        try String(contentsOfFile: "\(ecrituRepositoryRoot)/\(relativePath)", encoding: .utf8)
+    }
+
+    // MARK: - 保存の文字列
+
+    func testStandardOrderIsTheLayoutBeforeP1() {
+        XCTAssertEqual(PadColumnOrder.standardEncoded, "switches,kana,latin,number,actions")
+    }
+
+    func testEmptyValueDecodesToStandardOrder() {
+        XCTAssertEqual(names(PadColumnOrder(decoding: "")), ["switches", "kana", "latin", "number", "actions"])
+    }
+
+    func testCompleteValueDecodesInSavedOrder() {
+        XCTAssertEqual(
+            names(PadColumnOrder(decoding: "kana,switches,latin,number,actions")),
+            ["kana", "switches", "latin", "number", "actions"]
+        )
+    }
+
+    func testMissingElementsAreAppendedInStandardOrder() {
+        XCTAssertEqual(
+            names(PadColumnOrder(decoding: "kana,latin")),
+            ["kana", "latin", "switches", "number", "actions"]
+        )
+    }
+
+    func testUnknownAndRepeatedNamesAreDropped() {
+        XCTAssertEqual(
+            names(PadColumnOrder(decoding: "kana,kana,foo,latin")),
+            ["kana", "latin", "switches", "number", "actions"]
+        )
+    }
+
+    func testBrokenValueDecodesToStandardOrder() {
+        XCTAssertEqual(names(PadColumnOrder(decoding: ",,?;")), ["switches", "kana", "latin", "number", "actions"])
+    }
+
+    // 書くときは常に正規の形(空白・欠け・重なりの無い 5 つ)
+    func testEncodingIsCanonical() {
+        XCTAssertEqual(PadColumnOrder(decoding: " latin , kana").encoded, "latin,kana,switches,number,actions")
+        let saved = "actions,number,latin,kana,switches"
+        XCTAssertEqual(PadColumnOrder(decoding: saved).encoded, saved)
+    }
+
+    // MARK: - ドラッグの並べ替え(運んでいるチップを指の下の位置へ移す)
+
+    func testMovingRightPlacesTheChipAtTheTargetPosition() {
+        XCTAssertEqual(
+            names(PadColumnOrder.standard.moving(.switches, onto: .latin)),
+            ["kana", "latin", "switches", "number", "actions"]
+        )
+    }
+
+    func testMovingLeftPlacesTheChipAtTheTargetPosition() {
+        XCTAssertEqual(
+            names(PadColumnOrder.standard.moving(.actions, onto: .kana)),
+            ["switches", "actions", "kana", "latin", "number"]
+        )
+    }
+
+    func testMovingOntoItselfKeepsTheOrder() {
+        XCTAssertEqual(PadColumnOrder.standard.moving(.latin, onto: .latin), PadColumnOrder.standard)
+    }
+
+    // 指が かな・ラテン・数字 の上を順に通っても、通り過ぎたチップどうしの順は崩れない(入れ替え方式の崩れの再発防止)
+    func testDraggingAcrossSeveralChipsKeepsTheOthersInOrder() {
+        var order = PadColumnOrder.standard
+        for target in [PadColumnOrder.Element.kana, .latin, .number] {
+            order = order.moving(.switches, onto: target)
+        }
+        XCTAssertEqual(names(order), ["kana", "latin", "number", "switches", "actions"])
+    }
+
+    // MARK: - 列への写し
+
+    func testColumnsFollowTheOrderWithNumberPad() {
+        let order = PadColumnOrder(decoding: "actions,latin,kana,number,switches")
+        XCTAssertEqual(
+            PadSideBySideLayout.columns(showsNumberPad: true, order: order),
+            [.actions, .latin, .kana, .number, .panelSwitches]
+        )
+    }
+
+    func testColumnsSkipNumberWhenNumberPadIsHidden() {
+        let order = PadColumnOrder(decoding: "actions,latin,kana,number,switches")
+        XCTAssertEqual(
+            PadSideBySideLayout.columns(showsNumberPad: false, order: order),
+            [.actions, .latin, .kana, .panelSwitches]
+        )
+    }
+
+    // 数字が先頭・中ほどにあっても、4 列のときは残りの順がそのまま
+    func testHiddenNumberAtFirstOrMiddleKeepsTheOthersInOrder() {
+        XCTAssertEqual(
+            PadSideBySideLayout.columns(showsNumberPad: false, order: PadColumnOrder(decoding: "number,kana,switches,latin,actions")),
+            [.kana, .panelSwitches, .latin, .actions]
+        )
+        XCTAssertEqual(
+            PadSideBySideLayout.columns(showsNumberPad: false, order: PadColumnOrder(decoding: "kana,latin,number,actions,switches")),
+            [.kana, .latin, .actions, .panelSwitches]
+        )
+    }
+
+    // MARK: - 列の重なり順
+
+    // ユーザ報告: かなを右から 2 番め(編集が右端)にすると、さ・は・ら の右フリックの吹き出しが削除・空白の下に隠れた。
+    // かなに触れている間は、かなの列が右隣の編集の列より前
+    func testTouchedKanaIsAboveTheActionsColumnOnItsRight() {
+        let columns = PadSideBySideLayout.columns(
+            showsNumberPad: true, order: PadColumnOrder(decoding: "switches,latin,number,kana,actions")
+        )
+        XCTAssertEqual(columns.map { PadSideBySideLayout.columnZIndex($0, touchingColumn: .kana) }, [0, 0, 0, 1, 0])
+    }
+
+    // 並び(5 列の 120 通り)と触れている列のどの組でも、触れている列だけが一番前(左隣・右隣のどちらにはみ出しても隠れない)
+    func testTouchedColumnIsStrictlyFrontmostInEveryOrder() {
+        func permutations(_ items: [PadColumnOrder.Element]) -> [[PadColumnOrder.Element]] {
+            guard items.count > 1 else { return [items] }
+            return items.indices.flatMap { index -> [[PadColumnOrder.Element]] in
+                var rest = items
+                let head = rest.remove(at: index)
+                return permutations(rest).map { [head] + $0 }
+            }
+        }
+        let orders = permutations(PadColumnOrder.Element.allCases)
+        XCTAssertEqual(orders.count, 120)
+        for elements in orders {
+            let encoded = elements.map(\.rawValue).joined(separator: ",")
+            for showsNumberPad in [true, false] {
+                let columns = PadSideBySideLayout.columns(showsNumberPad: showsNumberPad, order: PadColumnOrder(decoding: encoded))
+                for touched in columns {
+                    let touchedZ = PadSideBySideLayout.columnZIndex(touched, touchingColumn: touched)
+                    for other in columns where other != touched {
+                        XCTAssertGreaterThan(
+                            touchedZ, PadSideBySideLayout.columnZIndex(other, touchingColumn: touched),
+                            "\(encoded) 数字\(showsNumberPad) 触れている \(touched) / \(other)"
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // 何も触れていなければ、どの列も同じ高さ(今までの描き順のまま)
+    func testNoColumnIsRaisedWhenNothingIsTouched() {
+        let columns = PadSideBySideLayout.columns(showsNumberPad: true, order: .standard)
+        XCTAssertEqual(columns.map { PadSideBySideLayout.columnZIndex($0, touchingColumn: nil) }, [0, 0, 0, 0, 0])
+    }
+
+    // 描画の入口: 縦画面は縦の値、横画面は横の値を使う。縦でもラテン文字 3×3 なら数字を入れて 5 列
+    func testRawValueEntryPicksTheOrderOfTheCurrentOrientation() {
+        let portrait = "kana,latin,switches,number,actions"
+        let landscape = "actions,number,latin,kana,switches"
+        func columns(_ isLandscape: Bool, _ showsNumberPad: Bool) -> [PadSideBySideLayout.Column] {
+            PadSideBySideLayout.columns(
+                portraitOrderRawValue: portrait, landscapeOrderRawValue: landscape,
+                isLandscape: isLandscape, showsNumberPad: showsNumberPad
+            )
+        }
+        XCTAssertEqual(columns(false, false), [.kana, .latin, .panelSwitches, .actions])
+        XCTAssertEqual(columns(false, true), [.kana, .latin, .panelSwitches, .number, .actions])
+        XCTAssertEqual(columns(true, true), [.actions, .number, .latin, .kana, .panelSwitches])
+    }
+
+    // 値が無い端末(キーボードは standardEncoded を代わりに読む)は P.1 の前と同じ並び
+    func testRawValueEntryWithEmptyValuesKeepsTheLayoutBeforeP1() {
+        XCTAssertEqual(
+            PadSideBySideLayout.columns(portraitOrderRawValue: "", landscapeOrderRawValue: "", isLandscape: false, showsNumberPad: false),
+            [.panelSwitches, .kana, .latin, .actions]
+        )
+        XCTAssertEqual(
+            PadSideBySideLayout.columns(portraitOrderRawValue: "", landscapeOrderRawValue: "", isLandscape: true, showsNumberPad: true),
+            [.panelSwitches, .kana, .latin, .number, .actions]
+        )
+    }
+
+    // MARK: - 設定画面に出す端末
+
+    func testPadSettingsAreAvailableOnlyOnIPad() {
+        XCTAssertTrue(PadSettingsVisibility.isAvailable(idiom: .pad, isiOSAppOnMac: false))
+        XCTAssertFalse(PadSettingsVisibility.isAvailable(idiom: .phone, isiOSAppOnMac: false))
+        XCTAssertFalse(PadSettingsVisibility.isAvailable(idiom: .pad, isiOSAppOnMac: true))
+    }
+
+    func testJumpMenuHidesOnlyTheIPadGroupWhenUnavailable() {
+        XCTAssertFalse(PadSettingsVisibility.isCardVisible(cardID: "P.1", padSettingsAvailable: false))
+        XCTAssertTrue(PadSettingsVisibility.isCardVisible(cardID: "P.1", padSettingsAvailable: true))
+        XCTAssertTrue(PadSettingsVisibility.isCardVisible(cardID: "R.1", padSettingsAvailable: false))
+        XCTAssertTrue(PadSettingsVisibility.isCardVisible(cardID: "L.6", padSettingsAvailable: false))
+    }
+
+    // カードと題字のメニューが同じ判定を使う(アプリのモジュールはテストから import しないので、ソースで見る)
+    func testCardAndJumpMenuUseTheSameVisibility() throws {
+        let contentView = try source("App/ContentView.swift")
+        // P.1 のカードと目印が、判定の if の中にある(if の閉じ括弧より前)
+        let condition = try XCTUnwrap(contentView.range(of: "if PadSettingsVisibility.isAvailableOnThisDevice {"))
+        let anchor = try XCTUnwrap(
+            contentView.range(of: "sectionAnchorID(\"P.1\")", range: condition.upperBound..<contentView.endIndex)
+        )
+        let guarded = contentView[condition.upperBound..<anchor.lowerBound]
+        XCTAssertTrue(guarded.contains("PadColumnOrderSettingsSection("))
+        XCTAssertFalse(guarded.contains("\n        }"), "if の塊がカードより前で閉じている")
+        XCTAssertEqual(contentView.components(separatedBy: "sectionAnchorID(\"P.1\")").count - 1, 1, "P.1 の目印は 1 つだけ")
+        let logoMenu = try source("App/ContentView+LogoMenu.swift")
+        XCTAssertTrue(logoMenu.contains("PadSettingsVisibility.isCardVisible("))
+        XCTAssertTrue(logoMenu.contains("padSettingsAvailable: PadSettingsVisibility.isAvailableOnThisDevice"))
+    }
+
+    // MARK: - 設定のキーと初期設定
+
+    // アプリが書くキーとキーボードが読むキーが同じ文字列
+    func testAppAndKeyboardUseTheSameKeys() throws {
+        let models = try source("App/SettingsModels.swift")
+        XCTAssertTrue(models.contains("static let padPortraitColumnOrder = \"padPortraitColumnOrder\""))
+        XCTAssertTrue(models.contains("static let padLandscapeColumnOrder = \"padLandscapeColumnOrder\""))
+        XCTAssertEqual(KeyboardViewController.SharedDefaultsKeys.padPortraitColumnOrder, "padPortraitColumnOrder")
+        XCTAssertEqual(KeyboardViewController.SharedDefaultsKeys.padLandscapeColumnOrder, "padLandscapeColumnOrder")
+    }
+
+    // 戦略的(builtInDefaultValues)・保守的・現代的の 3 つとも、縦横とも standardEncoded
+    // (= "switches,kana,latin,number,actions"。testStandardOrderIsTheLayoutBeforeP1)
+    func testEveryPresetUsesTheStandardOrder() throws {
+        let logoMenu = try source("App/ContentView+LogoMenu.swift")
+        for table in ["builtInDefaultValues", "conservativePresetValues", "contemporaryPresetValues"] {
+            let start = try XCTUnwrap(logoMenu.range(of: "static let \(table):"), table)
+            let end = try XCTUnwrap(logoMenu.range(of: "\n    ]", range: start.upperBound..<logoMenu.endIndex), table)
+            let body = logoMenu[start.upperBound..<end.lowerBound]
+            for key in ["padPortraitColumnOrder", "padLandscapeColumnOrder"] {
+                let prefix = "SettingsKeys.\(key): "
+                let usesStandard = body.contains(prefix + "PadColumnOrder.standardEncoded")
+                    || body.contains(prefix + "\"switches,kana,latin,number,actions\"")
+                XCTAssertTrue(usesStandard, "\(table) の \(key)")
+            }
+        }
     }
 }

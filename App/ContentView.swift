@@ -6,7 +6,7 @@ import UIKit
 
 struct ContentView: View {
     static let sharedDefaults = UserDefaults(suiteName: SettingsKeys.appGroupID)
-    private static let editionUpdatedAtRaw: String = "20261204140144"
+    private static let editionUpdatedAtRaw: String = "20261205224125"
     static let diagnosticsTimestampFormatter: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -65,6 +65,18 @@ struct ContentView: View {
         store: Self.sharedDefaults
     )
     private var landscapeLatinSuggestionModeRawValue: String = LandscapeLatinSuggestionModeOption.sidebar.rawValue
+
+    @AppStorage(
+        SettingsKeys.padPortraitColumnOrder,
+        store: Self.sharedDefaults
+    )
+    private var padPortraitColumnOrderRawValue: String = PadColumnOrder.standardEncoded
+
+    @AppStorage(
+        SettingsKeys.padLandscapeColumnOrder,
+        store: Self.sharedDefaults
+    )
+    private var padLandscapeColumnOrderRawValue: String = PadColumnOrder.standardEncoded
 
     @AppStorage(
         SettingsKeys.kanaModifierPlacement,
@@ -673,6 +685,8 @@ struct ContentView: View {
             landscapeCandidateSideRawValue,
             landscapeNumberPaneSideRawValue,
             landscapeLatinSuggestionModeRawValue,
+            padPortraitColumnOrderRawValue,
+            padLandscapeColumnOrderRawValue,
             kanaModifierPlacementRawValue,
             kanaYaBracketStyleRawValue,
             latinLayoutModeRawValue,
@@ -888,6 +902,10 @@ struct ContentView: View {
 
         group("部首")
         str(SettingsKeys.radicalStrokeCountStyle, radicalStrokeCountStyleRawValue, "部首の画数の数え方")
+
+        group("iPad")
+        str(SettingsKeys.padPortraitColumnOrder, padPortraitColumnOrderRawValue, "iPad の列の並び: 縦画面(switches=切替/kana=かな/latin=ラテン/number=数字/actions=編集 を左から)")
+        str(SettingsKeys.padLandscapeColumnOrder, padLandscapeColumnOrderRawValue, "iPad の列の並び: 横画面")
 
         // 項目番号の無い設定(3899 までは 変換 の群の末尾に混ざっていた)
         group("その他")
@@ -1383,6 +1401,15 @@ struct ContentView: View {
             rawValue: $radicalStrokeCountStyleRawValue
         )
         .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("R.1"))
+
+        // iPad(P)も 1 枚だけなので同じ塊。iPhone と Mac では出さない(値は持つ)
+        if PadSettingsVisibility.isAvailableOnThisDevice {
+            PadColumnOrderSettingsSection(
+                portraitRawValue: $padPortraitColumnOrderRawValue,
+                landscapeRawValue: $padLandscapeColumnOrderRawValue
+            )
+            .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("P.1"))
+        }
     }
 
     @ViewBuilder
@@ -1665,7 +1692,7 @@ struct ContentView: View {
                         if settingsCardStagesBuilt >= 7 {
                             candidateSourceSettingsCards
                         }
-                        // ──── 書式(F)、部首(R) ────
+                        // ──── 書式(F)、部首(R)、iPad(P) ────
                         if settingsCardStagesBuilt >= 8 {
                             formatSettingsCards
                         }

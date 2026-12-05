@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 // iPad 用の配列(docs/ipad-keyboard-layout-plan.md)。左端の面の切り替え・かな・ラテン文字・数字・右端の
-// 削除/空白/改行を横に並べ、モードを切り替えずに行き来する。候補欄は iPhone と同じ topHeaderView。
+// 削除/空白/改行を横に並べ(並びは設定 P.1)、モードを切り替えずに行き来する。候補欄は iPhone と同じ topHeaderView。
 // 既存の段の組み立ては inputMode を暗に読むので使わず、行の表(FlickKanaLayout)から組む。
 // 判定と寸法は PadSideBySideLayout(純関数)。iPhone はここを通らない
 extension KeyboardRootView {
@@ -13,7 +13,12 @@ extension KeyboardRootView {
 
     // body の型を増やさないよう、呼び元(keyboardMainContent)で AnyView に包む
     var padSideBySideMainContent: some View {
-        let columns = PadSideBySideLayout.columns(showsNumberPad: padSideBySideShowsNumberPad)
+        let columns = PadSideBySideLayout.columns(
+            portraitOrderRawValue: padPortraitColumnOrderRawValue,
+            landscapeOrderRawValue: padLandscapeColumnOrderRawValue,
+            isLandscape: padSideBySideIsLandscape,
+            showsNumberPad: padSideBySideShowsNumberPad
+        )
         let widths = PadSideBySideLayout.columnWidths(
             columns: columns,
             availableWidth: keyboardContainerWidth - keyboardHorizontalPadding * 2,
@@ -26,6 +31,8 @@ extension KeyboardRootView {
             ForEach(Array(columns.enumerated()), id: \.offset) { index, column in
                 padColumnView(column)
                     .frame(width: widths[index], height: fourRowDesignedHeight, alignment: .top)
+                    // 触れている列を前に。並び(P.1)で右隣・左隣のどちらに何が来ても、吹き出しが隣の列に隠れない
+                    .zIndex(PadSideBySideLayout.columnZIndex(column, touchingColumn: touchingPadColumn))
             }
         }
         .frame(maxWidth: .infinity)
@@ -43,6 +50,18 @@ extension KeyboardRootView {
             return AnyView(padNumberBlock)
         case .actions:
             return AnyView(padActionColumn)
+        }
+    }
+
+    // 段の重なり順(activeLayerIndex)に加えて、触れている列を覚える。離したときは、覚えている列が自分のときだけ消す
+    // (別の列を押したまま離した指で、押している列を下げない)。吹き出し・長押しの盤は触れている間だけ出るので、
+    // 盤の寿命はこの間に収まる(FlickKeyView の finalizeTouchInteractionState で盤と触れている印を一緒に下ろす)
+    private func updatePadActiveLayer(_ isTouching: Bool, layerIndex: Int, column: PadSideBySideLayout.Column) {
+        updateActiveLayer(isTouching, layerIndex: layerIndex)
+        if isTouching {
+            touchingPadColumn = column
+        } else if touchingPadColumn == column {
+            touchingPadColumn = nil
         }
     }
 
@@ -130,7 +149,7 @@ extension KeyboardRootView {
                             flickGuideDisplayModeOverride: kanaFlickGuideDisplayMode,
                             showsDirectionalHints: kanaFlickGuideDisplayMode == .fourDirections,
                             onTouchStateChanged: { isTouching in
-                                updateActiveLayer(isTouching, layerIndex: rowIndex)
+                                updatePadActiveLayer(isTouching, layerIndex: rowIndex, column: .kana)
                             }
                         )
                             .frame(maxWidth: .infinity)
@@ -166,7 +185,7 @@ extension KeyboardRootView {
                 directionalFlickThreshold: modifierDirectionalFlickThreshold,
                 directionalCommitThreshold: modifierDirectionalCommitThreshold,
                 onTouchStateChanged: { isTouching in
-                    updateActiveLayer(isTouching, layerIndex: layerIndex)
+                    updatePadActiveLayer(isTouching, layerIndex: layerIndex, column: .kana)
                 }
             )
                 .overlay(
@@ -185,7 +204,7 @@ extension KeyboardRootView {
                 showsDirectionalHints: kanaFlickGuideDisplayMode == .fourDirections,
                 idleReplacement: kana.id == punctuationKana.id ? punctuationIdleReplacement : nil,
                 onTouchStateChanged: { isTouching in
-                    updateActiveLayer(isTouching, layerIndex: layerIndex)
+                    updatePadActiveLayer(isTouching, layerIndex: layerIndex, column: .kana)
                 }
             )
         }
@@ -374,7 +393,7 @@ extension KeyboardRootView {
                     quotationStyles: quotationStyles
                 ),
                 onTouchStateChanged: { isTouching in
-                    updateActiveLayer(isTouching, layerIndex: rowIndex)
+                    updatePadActiveLayer(isTouching, layerIndex: rowIndex, column: .latin)
                 }
             )
         } else {
@@ -397,7 +416,7 @@ extension KeyboardRootView {
                 // QWERTY/AZERTY のラテン文字はフリックを持たない(iPhone の allowsDirectionalFlick と同じ)
                 allowsDirectionalFlick: latinLayoutMode == .flick || !isLetter,
                 onTouchStateChanged: { isTouching in
-                    updateActiveLayer(isTouching, layerIndex: rowIndex)
+                    updatePadActiveLayer(isTouching, layerIndex: rowIndex, column: .latin)
                 }
             )
         }
@@ -434,7 +453,7 @@ extension KeyboardRootView {
                             downDirectionalHintVerticalOffsetAdjustment: numberDownDirectionalHintVerticalOffsetAdjustment,
                             directionalHintOpacity: numberDirectionalHintOpacity,
                             onTouchStateChanged: { isTouching in
-                                updateActiveLayer(isTouching, layerIndex: rowIndex)
+                                updatePadActiveLayer(isTouching, layerIndex: rowIndex, column: .number)
                             }
                         )
                             .frame(maxWidth: .infinity)

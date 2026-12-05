@@ -299,6 +299,19 @@ extension KanaKanjiConverter {
             }
         }
         candidates = singleTopLeadBeforeParticle(reading: reading, candidates: candidates, systemCandidateMode: systemCandidateMode)
+        candidates = singlePredicateLeadBeforeFinalParticle(reading: reading, candidates: candidates, systemCandidateMode: systemCandidateMode)
+        // ……て+いた/いる の先頭を ……て までの先頭にそろえる(4030、ユーザ報告。りくえすとかけていた が リクエスト欠けていた)
+        candidates = teFormLeadConsistentWithStem(
+            reading: reading, candidates: candidates, systemCandidateMode: systemCandidateMode,
+            minReadingCountOverride: minReadingCountOverride, precedingCharacter: precedingCharacter
+        )
+        // 表の語+助詞 1 字は 語だけの先頭+助詞 を先頭に(4027。単文節の最終段と同じ表)
+        if let lead = particleFollowingSingleTopLead(reading: KanaTextNormalizer.normalizedReading(reading), mode: systemCandidateMode),
+            candidates.first != lead {
+            candidates = [lead] + candidates.filter { $0 != lead }
+        }
+        // 2 番め以降も 語だけの seed の順+助詞(表の語だけ。単文節と同じ関数。4031)
+        candidates = Self.particleFormsInSeedOrder(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates)
         // 確定済みの数字の直後で、読み全体がカタカナの 1 語(ドリンク/シャトー)なら、その語を先頭に(3806)。文頭の助数詞の持ち上げで
         // 度+リンク(1度リンク)、社+とー(14社とー)が最良になっていた
         // 先頭が 助数詞の字+カタカナ・長音の切れ端(度+リンク)のときだけ(位である は 位+である で正しい。イデアル にしない)
@@ -366,6 +379,9 @@ extension KanaKanjiConverter {
         candidates = Self.tareSauceSecondOrdered(candidates)
         candidates = Self.yokuOrthographyOrdered(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates)
         candidates = Self.sweetnessOrthographyOrdered(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates)
+        // 2 番めが先頭の漢字を開いただけの形なら同音の漢字の候補を 2 番めに(4030、ユーザ報告。普通に送れました)。
+        // 表で決めた かなの 2 番め(先ほど→さきほど)が勝つよう、その前に置く
+        candidates = kanaOpenedSecondYieldsToHomophone(candidates)
         candidates = Self.kanaSecondVariantOrdered(candidates)
         candidates = Self.kanaScriptVariantSecond(candidates)
         candidates = Self.kanaLastOrdered(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates, removes: true)
@@ -575,6 +591,9 @@ extension KanaKanjiConverter {
         var politeSupplementDemotedNodeKeys = Set<String>()
         // 丁寧接頭辞の合成ノード(お送り)の語幹の区間キー(start+1-end-送り)。最良経路の お+送り を合成ノードに差し替える判定に使う(3632)
         var politePrefixSplitStemKeys = Set<String>()
+        // 丁寧接頭辞の合成ノード(ご優先/お送り)のうち、同じ区間に同じ表層の辞書語が無いもののノードキー。
+        // 漢字・カタカナの直後に助詞を挟まず立つときに減点する(定数コメント参照。4031、ユーザ報告)
+        var politePrefixSynthesizedNodeKeys = Set<String>()
         // 補助語彙由来のカタカナ語ノード(ジャングリア 等)。手選別語なので
         // カタカナ化ペナルティ(multiClauseKatakanaNativeCost)を免除する
         var supplementalKatakanaExemptNodeKeys = Set<String>()
@@ -720,6 +739,18 @@ extension KanaKanjiConverter {
                         releaseVerbAfterNiPenalizedSurfaces.insert(surface)
                         seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
                             -= Self.multiClauseReleaseVerbAfterNiPenalty
+                    }
+                    // 形容詞の め の形(大きめ/細め)を、稀な読み・別表記の形容詞から作ったもの(巨きい→巨きめ、細い(こまい)→細め)は減点する
+                    // (定数コメント参照。4022、ユーザ報告: おおきめな が 巨きめな、直す途中で こまめな が 細めな)
+                    if isInflectionDerived, surface.count >= 2, surface.hasSuffix("め"), segmentReading.count >= 3, segmentReading.hasSuffix("め"),
+                        !releaseVerbAfterNiPenalizedSurfaces.contains(surface),
+                        // め を い に替えた読みが形容詞の読みであるときだけ(打ち始め=うちはじめ のような動詞の連用形は対象外)
+                        case let adjectiveCosts = store.wordCosts(for: String(segmentReading.dropLast()) + "い"),
+                        adjectiveCosts.keys.contains(where: { $0.hasSuffix("い") }),
+                        (adjectiveCosts[String(surface.dropLast()) + "い"] ?? Int.max) > Self.multiClauseMeNounNaAdjectiveMaxWordCost {
+                        releaseVerbAfterNiPenalizedSurfaces.insert(surface)
+                        seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
+                            -= Self.multiClauseRareAdjectiveMeFormPenalty
                     }
                     // 文頭の は+しない… で、は を飲み込む一字漢字の活用形(派しないで/破しません)を減点する(定数コメント参照。4011)。
                     // 名詞の直後の同じ形(テスト+派しなくて。3294)は transitionCost 側で減点済みで、文頭には掛かっていなかった
@@ -1793,7 +1824,12 @@ extension KanaKanjiConverter {
                             politeStemLMCosts[Self.politePrefixContinuativeSurfaceForLMCheck(String(surface.dropFirst()))] == nil {
                             continue
                         }
+                        let isNewPoliteSurface = !seenSurfaces.contains(surface)
                         add(surface, isDictWord: true, isCurated: false)
+                        if isNewPoliteSurface, seenSurfaces.contains(surface),
+                            let first = surface.first, first == "お" || first == "ご" || first == "御" {
+                            politePrefixSynthesizedNodeKeys.insert(spanKeyByStart[start][end] + "-" + surface)
+                        }
                         if spanHasRealDictWord {
                             politeSupplementDemotedNodeKeys.insert(spanKeyByStart[start][end] + "-" + surface)
                         }
@@ -5007,6 +5043,18 @@ extension KanaKanjiConverter {
                             cost += Self.multiClauseInflectionDerivedOOVCost
                                 - Self.multiClauseInflectionAfterParticleCost
                         }
+                        // 丁寧接頭辞の合成ノードは、助詞を挟まない漢字・カタカナの直後では減点(定数コメント参照。4031、ユーザ報告)
+                        if !politePrefixSynthesizedNodeKeys.isEmpty, politePrefixSynthesizedNodeKeys.contains(nodeKeySV),
+                            let prevLast = prevNode.surface.unicodeScalars.last,
+                            Self.isKanjiCharacter(Character(prevLast))
+                                || (0x30A1...0x30FA).contains(prevLast.value) || prevLast.value == 0x30FC {
+                            cost += Self.multiClausePolitePrefixAfterBareNounPenalty
+                            // 副詞のように使う語(本日/後日/別途/早速)の後ろでなければ、ご〜 は 接尾の 後+サ変名詞 と読む
+                            // (終了後確認します/食事後連絡します/三日後連絡します。定数コメント参照。4031)
+                            if node.reading.hasPrefix("ご"), !Self.isAdverbialNounBeforeGoPolite(prevNode.surface) {
+                                cost += Self.multiClauseGoPoliteAfterGoSuffixHostPenalty
+                            }
+                        }
                         // の/姓 の直後の かなの名+敬称 は、かなのまま人名として読む(定数コメント参照。3610)
                         if kanaGivenNameBeforeHonorificNodeKeys.contains(node.key),
                             (prevNode.surface == "の" && prevNode.reading == "の")
@@ -5451,6 +5499,16 @@ extension KanaKanjiConverter {
                         if node.surface == "言い分", prevNode.surfaceID == SID.な, prevNode.isKanaIdentity,
                             node.end == n || Self.multiClauseNaIibunFollowerCharacters.contains(chars[node.end]) {
                             cost -= Self.multiClauseNaIibunBonus
+                        }
+                        // 形容詞の語幹+め の辞書語(大きめ/小さめ/長め)の直後の かな な(大きめな)。辞書語→な の連接が言語モデルに無く、
+                        // 活用で作る別表記の 巨きめ(派生の値段)+な に負けて おおきめな が 巨きめな だった(4022、ユーザ報告)
+                        // め を い に替えた語が辞書の形容詞のとき(大きめ→大きい、多め→多い)だけ。眺め/間締め のような名詞・動詞の連用形は対象外
+                        // (まじめな が 間締めな、ながめな が 眺めな になった)
+                        if node.isKanaIdentity, node.surfaceID == SID.な, !prevNode.isKanaIdentity, !prevNode.isInflectionDerived,
+                            prevNode.isDictWord, prevNode.surface.count >= 2, prevNode.surface.last == "め", prevNode.reading.last == "め",
+                            (store.wordCosts(for: String(prevNode.reading.dropLast()) + "い")[String(prevNode.surface.dropLast()) + "い"] ?? Int.max)
+                                <= Self.multiClauseMeNounNaAdjectiveMaxWordCost {
+                            cost = min(cost, Self.multiClauseMeNounNaCost)
                         }
                         // て/で 形の直後の かな なきゃ/なくちゃ(絡んでなきゃ/知っとかなきゃ の 〜ていなきゃ の縮約)。かなの なきゃ は値段が高く(10004)、
                         // からんでなきゃ が 刈らん+出なきゃ だった(4018、ユーザ報告)。活用派生の て/で 形の直後と、名詞の後ろの
@@ -6030,6 +6088,13 @@ extension KanaKanjiConverter {
                             !prevNode.isKanaIdentity, !prevNode.isInflectionDerived, containsKanji(prevNode.surface),
                             store.isSuruNoun(reading: prevNode.reading, candidate: prevNode.surface) {
                             cost -= Self.multiClauseSuruNounGoSuffixBonus
+                        }
+                        // 呼びかけ+あいさつ(部長お疲れ様です/先生ご苦労様)は人物の名詞を先に(定数コメント参照。4031)
+                        if Self.multiClauseGreetingAfterAddressPrefixes.contains(where: { node.surface.hasPrefix($0) }),
+                            !prevNode.isKanaIdentity,
+                            Self.multiClausePersonNounSurfaces.contains(prevNode.surface)
+                                || Self.multiClausePersonHonorificSuffixes.contains(where: { prevNode.surface.hasSuffix($0) }) {
+                            cost -= Self.multiClauseAddressBeforeGreetingBonus
                         }
                         // 連用形+に(目的)の直後は移動動詞(来る/行く 系)が来る(食べに来た/飲みに行く)。
                         // 前ノードが b5 の 連用形+に なら、移動動詞にボーナスを与え 北 等の名詞化を退ける。

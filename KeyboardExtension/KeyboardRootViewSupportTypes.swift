@@ -424,6 +424,8 @@ extension KeyboardRootView {
         // 音楽記号(3779)は 丸付文字 の前に並べるが、rawValue は設定(切替時に開くカテゴリー)に保存されるので
         // 既存の値をずらさず末尾の 7 を使う。並びは宣言順(allCases)
         case music = 7
+        // 電気(4035、ユーザ指定)は 音楽記号 の次。rawValue は同じ理由で 8
+        case electric = 8
         case enclosed = 6
 
         var id: Int { rawValue }
@@ -437,6 +439,8 @@ extension KeyboardRootView {
             case .math: return "∑"
             case .arrows: return "↗"
             case .music: return "♪"
+            // 異体字セレクター 15 で絵文字でなく文字として出す(ほかのタブと同じ単色に)
+            case .electric: return "⚡\u{FE0E}"
             case .enclosed: return "⓪"
             }
         }
@@ -450,6 +454,7 @@ extension KeyboardRootView {
             case .math: return "Mathématiques"
             case .arrows: return "Flèches"
             case .music: return "Symboles musicaux"
+            case .electric: return "Électricité"
             case .enclosed: return "Caractères entourés"
             }
         }
@@ -470,6 +475,8 @@ extension KeyboardRootView {
                 return Color(red: 0.48, green: 0.36, blue: 0.87)
             case .music:
                 return Color(red: 0.72, green: 0.52, blue: 0.08)
+            case .electric:
+                return Color(red: 0.05, green: 0.55, blue: 0.78)
             case .enclosed:
                 return Color(red: 0.88, green: 0.26, blue: 0.57)
             }
@@ -504,6 +511,8 @@ extension KeyboardRootView {
                 return Self.arrowSymbols
             case .music:
                 return Self.musicNoteSymbols + Self.musicAccidentalSymbols + Self.musicStaffSymbols
+            case .electric:
+                return Self.electricSections.flatMap { $0 }
             case .enclosed:
                 return Self.enclosedSymbols
             }
@@ -617,6 +626,15 @@ extension KeyboardRootView {
         static let musicNoteSymbols: [String] = ["♩", "♪", "♫", "♬"]
         static let musicAccidentalSymbols: [String] = ["♭", "♮", "♯"]
         static let musicStaffSymbols: [String] = ["\u{1D11E}", "\u{1D122}", "\u{1D12A}", "\u{1D12B}"]
+
+        // 電気の記号(4035、ユーザ指定)。電流・回路 → 電源・スイッチ → 単位・その他 の 3 グループ。
+        // Ω は単位カテゴリーのギリシャ文字(U+03A9)と別のオーム記号(U+2126)、µ も U+03BC と別のマイクロ記号(U+00B5)。
+        // 最後の 3 つと ⚡ は絵文字として出る
+        static let electricSections: [[String]] = [
+            ["\u{2393}", "\u{23E4}", "\u{23E6}", "\u{223F}", "\u{23DA}", "\u{23DB}", "\u{23E7}", "\u{2301}", "\u{23E8}"],
+            ["\u{23FB}", "\u{23FC}", "\u{23FD}", "\u{2B58}", "\u{23FE}"],
+            ["\u{26A1}", "\u{2126}", "\u{2127}", "\u{00B5}", "\u{1F50C}", "\u{1F50B}", "\u{1FAAB}"],
+        ]
 
         private static let enclosedSymbols: [String] = [
             "©", "®", "⓪", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩", "⑪", "⑫", "⑬", "⑭", "⑮", "⑯", "⑰", "⑱", "⑲", "⑳",
@@ -935,13 +953,16 @@ extension KeyboardRootView {
         }
 
         // カテゴリーのタブ(3779)。タブの幅は 7 つで割っていたときのまま変えず、音楽記号を足して増えた分は
-        // 横スクロールで出す。末尾の 丸付文字 はスクロールしないと見えない(ユーザ指定)。選んだカテゴリーが
+        // 横スクロールで出す。末尾の 電気(4035)と 丸付文字 はスクロールしないと見えない(ユーザ指定)。選んだカテゴリーが
         // 見えていなければ(切替時に 丸付文字 を開く設定など)見える所まで動かす
         static let symbolCategoryVisibleTabCount = 7
 
+        // 一度に見せるタブの数。iPad は全部を 1 画面に収めてスクロールさせない(4035、ユーザ指定)
+        var visibleCategoryTabCount: Int = Self.symbolCategoryVisibleTabCount
+
         private var symbolCategoryTabs: some View {
             GeometryReader { proxy in
-                let visibleCount = CGFloat(Self.symbolCategoryVisibleTabCount)
+                let visibleCount = CGFloat(max(1, visibleCategoryTabCount))
                 let tabWidth = max(0, (proxy.size.width - keyboardRowSpacing * (visibleCount - 1)) / visibleCount)
                 ScrollViewReader { scroller in
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -1045,6 +1066,9 @@ extension KeyboardRootView {
                         .padding(.horizontal, 4)
                     symbolGridSection(Array(symbols.dropFirst(accidentalEnd)))
                 }
+
+            case .electric:
+                symbolGridSections(KeyboardRootView.SymbolCategory.electricSections)
 
             case .enclosed:
                 let numberStart = symbols.firstIndex(of: "⓪")

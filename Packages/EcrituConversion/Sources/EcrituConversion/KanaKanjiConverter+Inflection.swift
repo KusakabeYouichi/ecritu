@@ -668,6 +668,136 @@ extension KanaKanjiConverter {
         store.systemInflectionMetadata(for: reading)
     }
 
+    // 語+助詞 1 字の読み(ことの/くにが/やまは/いまに)の単文節で、助詞を名前の字に吸った稀な語が先頭に来ていた(4024、BCCWJ の上位 3000 の
+    // 名詞に の/を/が/は/に を付けた洗い出し。区切りが違う 250 読み)。こと+の→古藤野、とき+の→時野、くに+が→国賀、いみ+の→イミノ、
+    // やま+は→ヤマハ、いま+に→今仁 のように、名字・名前・地名の 野/乃/ノ・賀/ガ・ハ・ニ/仁/谷 が助詞を吸っている。
+    // 先頭がこの字で終わり、その語が辞書で稀(語のコスト 9000 以上か無い。カタカナは問わない)なら、語だけの読みの先頭+助詞(事の/国が)を先頭にする。
+    // 絵画/会派/雑煮/銀河 のような普通の語(助詞と同じ音の字で終わる)は、字が表に無いか、語のコストが低いので変えない
+    static let particleAbsorbingNameCharacters: [Character: Set<Character>] = [
+        "の": ["野", "乃", "ノ"], "が": ["賀", "ガ"], "は": ["ハ"], "に": ["ニ", "仁", "谷"],
+    ]
+    static let particleAbsorbedNameMinWordCost = 9000
+    static let particleAbsorbedRareWordMinWordCost = 9500
+    func particleAbsorbedNameLead(reading: String, current: [String], mode: KanaKanjiCandidateSourceMode) -> String? {
+        guard reading.count >= 3, let particle = reading.last,
+            let absorbing = Self.particleAbsorbingNameCharacters[particle],
+            let top = current.first, let topLast = top.last, !top.hasSuffix(String(particle)) else {
+            return nil
+        }
+        // 並びを決めてある読み(seed。でんじは=電磁波、いんしょうは=印象派、おかの=岡野 の二段構え)は触らない
+        guard KanaKanjiSeedDictionary.seed[reading] == nil, KanaKanjiSeedDictionary.exactReadingOnlySeed[reading] == nil else {
+            return nil
+        }
+        let isKatakana = top.allSatisfy { ("ァ"..."ヺ").contains($0) || $0 == "ー" }
+        let cost = store.wordCosts(for: reading)[top] ?? Int.max
+        // 名前の字で終わる稀な語か、字を問わずごく稀な語(芳葩/偃臥/懸河/別駕/天耳。語のコスト 9500 以上)
+        let absorbedByName = absorbing.contains(topLast) && (isKatakana || cost >= Self.particleAbsorbedNameMinWordCost)
+        guard absorbedByName || cost >= Self.particleAbsorbedRareWordMinWordCost else {
+            return nil
+        }
+        let base = String(reading.dropLast())
+        guard let baseTop = candidates(for: base, limit: 12, systemCandidateMode: mode).first else {
+            return nil
+        }
+        let lead = baseTop + String(particle)
+        return lead == top ? nil : lead
+    }
+
+    // 語+助詞 1 字(の/を/が/は/に)の読みで、先頭を 語だけの読みの先頭+助詞 にそろえる語の読み(4027。BCCWJ の上位 3000 の名詞に
+    // 助詞を付けた洗い出しの確認表で、ユーザ確認)。ひと+は が 日とは、してき+を が して気を、そうき+を が そう気を、けが+に が 毛がに、
+    // ぶし+の が 五倍子の、みず+に が みずに のように、助詞を付けると同音の別語・別の区切り・別の字種が先頭だった。
+    // 表に無い読みは今までどおり(とく+に=特に、さら+に=さらに、こんにち+は=こんにちは、ひろう+の=披露の は入れ替わってよい)
+    static let particleLeadFollowsSingleTopReadings: Set<String> = [
+        "ひと", "くに", "かげつ", "きたい", "とりひき", "かんじゃ", "してき", "といあわせ", "ひよう", "かつよう", "うで", "こよう",
+        "かしょ", "となり", "におい", "むこう", "うけつけ", "けいき", "くろう", "こい", "うりあげ", "かんし", "たべもの", "いと",
+        "いくじ", "おもいで", "あかり", "そうき", "けが", "こうき", "ゆうき", "きもの", "ようじ", "ほんき", "きたく", "ぶし",
+        "へた", "たいこう", "あしもと", "いな", "かじょう", "たいき", "かいてき", "きよ", "すまい", "しらべ", "こういき", "いわい",
+        "かたわら", "きんこう", "ぶちょう", "あらし", "ゆうそう", "わかれ", "けいこ", "かくさ", "いらいら", "いきもの", "かたまり", "おろしうり",
+        "ちゅうこ", "こさじ", "めいき", "わけ", "うえ", "みず", "ふう", "はは", "じむ", "おと", "いこう",
+        "みずから", "かず", "つくり", "かあ", "ひだり", "ちゅう", "あめ", "ばか", "そら", "あに", "はる", "よそう",
+        "かべ", "ながれ", "がん", "てき", "がす", "ゆえ", "かって", "うそ", "はだ", "まつり", "ういんどー",
+        "おば", "かたがた", "へい", "ちず", "くせ", "なかみ", "みょう", "びん", "げん", "かっと", "すたー", "まちづくり",
+        "ぴあの", "いたく", "とい", "こうほう", "よめ", "みす", "ごむ", "ふこう", "たおる", "びよう", "ぺん", "がら",
+        "つめ", "ばら", "たな", "しょうほう", "たまねぎ", "まね", "こめ", "おに", "たに", "ふくそう", "ふい", "さと",
+        "どうほう", "こうへい", "もも", "すみ", "もち", "まゆ", "えび", "しらせ", "はで", "こんびに", "たいない", "おくれ",
+        "なじみ", "そば",
+    ]
+    // 上の表の読みのうち、そろえない助詞(みょう+が は 茗荷 のかな書き みょうが のまま)
+    static let particleLeadFollowsSingleTopExcludedParticles: [String: Set<Character>] = ["みょう": ["が"]]
+    // 語だけの先頭+助詞 でなく、決まった表記を先頭にする 語+助詞 の読み(語だけの先頭とは別の語。ユーザ確認 4027)
+    static let particleLeadOverrides: [String: String] = [
+        "あんに": "暗に", "おきを": "沖を", "いきが": "息が",
+        "きたの": "北の", "まつの": "松の",
+    ]
+    // 語+助詞 の読みのうち、助詞まで 1 語に吸った稀な語(ほう+は=芳葩、てん+が=典雅、やま+の=山野、おとな+は=音那覇)が
+    // 先頭だったもの(4028。同じ洗い出しの『区切りが違う』173 組の確認表で、ユーザ確認)。語だけの先頭+助詞 にそろえる。
+    // 表に無い組は 1 語のまま(映画、漫画、銀河、生姜、雑煮、地上波、保守派、干物、河野、黄河、脳波、蒸し煮、トマト煮 など)
+    static let particleSplitLeadReadings: Set<String> = [
+        "ほうは", "ほうに", "てんが", "てんに", "えんが", "かいの", "かいは", "けんが", "あいだに", "べつが", "ともの", "ごうが",
+        "だいが", "だいに", "ぶんが", "やまの", "やまが", "かんの", "かんが", "としは", "れいが", "しゃが", "もとの", "はなの",
+        "しきの", "どうは", "えきが", "かみの", "さいは", "たいは", "ばんが", "そとは", "ぐんが", "いちの", "いちが", "ゆめの",
+        "おくが", "しゅが", "ぜんが", "ぜんに", "くろの", "せきが", "せきは", "おとなは", "せいが", "あじの", "おうが", "おうに",
+        "せんが", "くみは", "きんが", "わんが", "こしの", "こしに", "そうは", "そうに", "あきは", "かくが", "うまに",
+        "ぞうは", "とうに", "ふくが", "ふくは", "もりの", "にくに", "はらの", "あかに", "だんなは", "しまの", "すいが", "すいは",
+        "しんに", "かしは", "ほしの", "じえいが", "みその", "つみに", "こなは", "じょうとの", "らんが", "わきが", "わきに", "えだは",
+        "あおに", "ひめの", "ひめに", "ぼうが", "ぼうは", "ぼうに", "いけの", "じんが", "かしつけが", "とくは", "すえの", "じまんが",
+        "げきに", "つりに", "たての", "たては", "さまに", "くまの", "さかに", "かたなは", "こつが", "はくが", "けいが", "けいは",
+        "さんが", "たきの", "しまつの", "いもの", "いもに", "りゃくが", "げつが", "うわきの", "はやしの", "きれは",
+    ]
+    // の+位置の名詞+助詞(のしたに=の下に。名詞を確定した後に続けて打つ形)。伸したに/野下に/熨斗谷 のように
+    // の を語に吸った稀な語が先頭だった(4030、ユーザ指定)。名詞は表の表記に決める(した の単独の先頭は かな の した)
+    static let positionalNounAfterNo: [String: String] = [
+        "うえ": "上", "した": "下", "まえ": "前", "うしろ": "後ろ", "なか": "中", "よこ": "横", "そと": "外",
+        "となり": "隣", "あいだ": "間", "おく": "奥", "まわり": "周り", "うら": "裏", "てまえ": "手前", "むこう": "向こう",
+    ]
+    static let positionalNounAfterNoParticles = ["から", "まで", "に", "で", "を", "が", "は", "の", "へ", "も"]
+    static func positionalNounAfterNoLead(reading: String) -> String? {
+        guard reading.hasPrefix("の") else {
+            return nil
+        }
+        let rest = reading.dropFirst()
+        for particle in positionalNounAfterNoParticles where rest.hasSuffix(particle) {
+            if let noun = positionalNounAfterNo[String(rest.dropLast(particle.count))] {
+                return "の" + noun + particle
+            }
+        }
+        return nil
+    }
+
+    // 語+助詞 1 字の 2 番め以降も、語だけの seed の順+助詞 に並べる語(ユーザ指定 4031)。先頭は particleFollowingSingleTopLead
+    // (ワイン用語優先がオンなら 櫂は)。seed の形を順に並べ、ほかの候補(会派/海波 のような助詞を吸った語)はその後ろ
+    static let particleFormsInSeedOrderReadings: Set<String> = ["かい"]
+    static func particleFormsInSeedOrder(reading: String, candidates: [String]) -> [String] {
+        guard reading.count >= 2, let particle = reading.last, "のをがはに".contains(particle),
+            particleFormsInSeedOrderReadings.contains(String(reading.dropLast())),
+            let seed = KanaKanjiSeedDictionary.seed[String(reading.dropLast())], let top = candidates.first else {
+            return candidates
+        }
+        let ordered = seed.map { $0 + String(particle) }.filter { $0 != top }
+        return [top] + ordered + candidates.dropFirst().filter { !ordered.contains($0) }
+    }
+
+    func particleFollowingSingleTopLead(reading: String, mode: KanaKanjiCandidateSourceMode) -> String? {
+        if let override = Self.particleLeadOverrides[reading] {
+            return override
+        }
+        if let positional = Self.positionalNounAfterNoLead(reading: reading) {
+            return positional
+        }
+        guard reading.count >= 2, let particle = reading.last, "のをがはに".contains(particle) else {
+            return nil
+        }
+        let base = String(reading.dropLast())
+        guard Self.particleSplitLeadReadings.contains(reading)
+            || (Self.particleLeadFollowsSingleTopReadings.contains(base)
+                && !(Self.particleLeadFollowsSingleTopExcludedParticles[base]?.contains(particle) ?? false)),
+            // limit 1 だと後段の並べ替え(か条 を 過剰 の後ろへ回す 3435)が効かず、か条 が先頭になる
+            let baseTop = candidates(for: base, limit: 12, systemCandidateMode: mode).first else {
+            return nil
+        }
+        return baseTop + String(particle)
+    }
+
     // 上一段の裸の連用形(4017、ユーザ報告: とじ に 閉じ が出ない)。一段の連用形(語幹)は、語幹の読みに辞書語があると
     // 供給しない(溜め/占め/始め などが既存の並びを崩した。vowelStemContinuativeNounBaseReadings のコメント)。そのため
     // 語幹の読みに名詞がある上一段(とじ=綴じ・徒事、あび=阿鼻、しんじ=神事、おうじ=王子、はじ=恥)では 閉じ/浴び/信じ/応じ/恥じ が
