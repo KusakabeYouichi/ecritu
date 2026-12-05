@@ -388,7 +388,7 @@ extension KanaKanjiConverter {
         var results: [String] = []
         var seen = Set<String>()
         let bodies: [(prefix: String, body: String)]
-        if reading.hasPrefix("だい"), reading.count >= 4 {
+        if reading.hasPrefix("だい"), reading.count >= 3 {  // 3 字は 第+1 字の数(だいに→第2。4038)
             bodies = [("第", String(reading.dropFirst(2))), ("", reading)]
         } else {
             bodies = [("", reading)]
@@ -439,6 +439,13 @@ extension KanaKanjiConverter {
                     if seen.insert(text).inserted {
                         results.append(text)
                     }
+                }
+            }
+            // 助数詞の無い 第+数(だいいち→第一、だいに→第二)。後ろに語が続く 第1候補 の区切りにも使う(4038、ユーザ指定)
+            if !ordinalPrefix.isEmpty, body != "し", body != "く", let value = Self.japaneseNumberReadingValue(body) {
+                let text = "第\(Self.kanjiNumeralString(value))"
+                if seen.insert(text).inserted {
+                    results.append(text)
                 }
             }
             // じゅっさい/にじゅっさい の 歳(sokuonTensAgeValue。3982)
@@ -627,7 +634,7 @@ extension KanaKanjiConverter {
         }
         // 序数接頭「第」(だい)。付き/無し両方を試す。
         let bodies: [(prefix: String, body: String)]
-        if reading.hasPrefix("だい"), reading.count >= 4 {
+        if reading.hasPrefix("だい"), reading.count >= 3 {  // 3 字は 第+1 字の数(だいに→第2。4038)
             bodies = [("第", String(reading.dropFirst(2))), ("", reading)]
         } else {
             bodies = [("", reading)]
@@ -675,6 +682,10 @@ extension KanaKanjiConverter {
                 for surface in counterSurfaces {
                     emit("\(ordinalPrefix)\(value)\(surface)")
                 }
+            }
+            // 助数詞の無い 第+数(だいいち→第1。4038、ユーザ指定)
+            if !ordinalPrefix.isEmpty, body != "し", body != "く", let value = Self.japaneseNumberReadingValue(body) {
+                emit("第\(value)")
             }
             if ordinalPrefix.isEmpty, let value = Self.sokuonTensAgeValue(body) {
                 emit("\(value)歳")
