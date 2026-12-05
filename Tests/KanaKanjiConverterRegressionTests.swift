@@ -32280,6 +32280,22 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 4030(ユーザ指定): のしたに が 伸したに。の+位置の名詞+助詞 は の下に の形を先頭に(単文節・連文節とも)
+    func testPositionalNounAfterNo4030() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("のしたに", "の下に"), ("のうえで", "の上で"), ("のなかから", "の中から"), ("のまえを", "の前を"), ("のとなりの", "の隣の")] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, "\(reading): \(leadingCandidates3879(reading).prefix(5))")
+            // 連文節が候補を返す読みでは、その先頭も同じ(候補欄は連文節の先頭を先に置く)
+            if let multiTop = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first {
+                XCTAssertEqual(multiTop, expected, reading)
+            }
+        }
+        // 助詞が無い・の で始まらない読みは変えない
+        XCTAssertNotEqual(leadingCandidates3879("のした").first, "の下")
+        XCTAssertEqual(leadingCandidates3879("のみかい").first, "飲み会")
+    }
+
     // 3941(ユーザ指定): のみかな が 野見かな。かなの のみかな を先頭に、2 番めは 飲みかな
     func testNomiKana3941() throws {
         try prepareRealLMDictionary()

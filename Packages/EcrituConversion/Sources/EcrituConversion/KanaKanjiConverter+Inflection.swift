@@ -744,9 +744,32 @@ extension KanaKanjiConverter {
         "げきに", "つりに", "たての", "たては", "さまに", "くまの", "さかに", "かたなは", "こつが", "はくが", "けいが", "けいは",
         "さんが", "たきの", "しまつの", "いもの", "いもに", "りゃくが", "げつが", "うわきの", "はやしの", "きれは",
     ]
+    // の+位置の名詞+助詞(のしたに=の下に。名詞を確定した後に続けて打つ形)。伸したに/野下に/熨斗谷 のように
+    // の を語に吸った稀な語が先頭だった(4030、ユーザ指定)。名詞は表の表記に決める(した の単独の先頭は かな の した)
+    static let positionalNounAfterNo: [String: String] = [
+        "うえ": "上", "した": "下", "まえ": "前", "うしろ": "後ろ", "なか": "中", "よこ": "横", "そと": "外",
+        "となり": "隣", "あいだ": "間", "おく": "奥", "まわり": "周り", "うら": "裏", "てまえ": "手前", "むこう": "向こう",
+    ]
+    static let positionalNounAfterNoParticles = ["から", "まで", "に", "で", "を", "が", "は", "の", "へ", "も"]
+    static func positionalNounAfterNoLead(reading: String) -> String? {
+        guard reading.hasPrefix("の") else {
+            return nil
+        }
+        let rest = reading.dropFirst()
+        for particle in positionalNounAfterNoParticles where rest.hasSuffix(particle) {
+            if let noun = positionalNounAfterNo[String(rest.dropLast(particle.count))] {
+                return "の" + noun + particle
+            }
+        }
+        return nil
+    }
+
     func particleFollowingSingleTopLead(reading: String, mode: KanaKanjiCandidateSourceMode) -> String? {
         if let override = Self.particleLeadOverrides[reading] {
             return override
+        }
+        if let positional = Self.positionalNounAfterNoLead(reading: reading) {
+            return positional
         }
         guard reading.count >= 2, let particle = reading.last, "のをがはに".contains(particle) else {
             return nil
