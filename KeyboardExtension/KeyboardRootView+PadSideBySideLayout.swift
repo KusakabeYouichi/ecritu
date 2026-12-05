@@ -31,6 +31,8 @@ extension KeyboardRootView {
             ForEach(Array(columns.enumerated()), id: \.offset) { index, column in
                 padColumnView(column)
                     .frame(width: widths[index], height: fourRowDesignedHeight, alignment: .top)
+                    // 触れている列を前に。並び(P.1)で右隣・左隣のどちらに何が来ても、吹き出しが隣の列に隠れない
+                    .zIndex(PadSideBySideLayout.columnZIndex(column, touchingColumn: touchingPadColumn))
             }
         }
         .frame(maxWidth: .infinity)
@@ -48,6 +50,18 @@ extension KeyboardRootView {
             return AnyView(padNumberBlock)
         case .actions:
             return AnyView(padActionColumn)
+        }
+    }
+
+    // 段の重なり順(activeLayerIndex)に加えて、触れている列を覚える。離したときは、覚えている列が自分のときだけ消す
+    // (別の列を押したまま離した指で、押している列を下げない)。吹き出し・長押しの盤は触れている間だけ出るので、
+    // 盤の寿命はこの間に収まる(FlickKeyView の finalizeTouchInteractionState で盤と触れている印を一緒に下ろす)
+    private func updatePadActiveLayer(_ isTouching: Bool, layerIndex: Int, column: PadSideBySideLayout.Column) {
+        updateActiveLayer(isTouching, layerIndex: layerIndex)
+        if isTouching {
+            touchingPadColumn = column
+        } else if touchingPadColumn == column {
+            touchingPadColumn = nil
         }
     }
 
@@ -135,7 +149,7 @@ extension KeyboardRootView {
                             flickGuideDisplayModeOverride: kanaFlickGuideDisplayMode,
                             showsDirectionalHints: kanaFlickGuideDisplayMode == .fourDirections,
                             onTouchStateChanged: { isTouching in
-                                updateActiveLayer(isTouching, layerIndex: rowIndex)
+                                updatePadActiveLayer(isTouching, layerIndex: rowIndex, column: .kana)
                             }
                         )
                             .frame(maxWidth: .infinity)
@@ -171,7 +185,7 @@ extension KeyboardRootView {
                 directionalFlickThreshold: modifierDirectionalFlickThreshold,
                 directionalCommitThreshold: modifierDirectionalCommitThreshold,
                 onTouchStateChanged: { isTouching in
-                    updateActiveLayer(isTouching, layerIndex: layerIndex)
+                    updatePadActiveLayer(isTouching, layerIndex: layerIndex, column: .kana)
                 }
             )
                 .overlay(
@@ -190,7 +204,7 @@ extension KeyboardRootView {
                 showsDirectionalHints: kanaFlickGuideDisplayMode == .fourDirections,
                 idleReplacement: kana.id == punctuationKana.id ? punctuationIdleReplacement : nil,
                 onTouchStateChanged: { isTouching in
-                    updateActiveLayer(isTouching, layerIndex: layerIndex)
+                    updatePadActiveLayer(isTouching, layerIndex: layerIndex, column: .kana)
                 }
             )
         }
@@ -379,7 +393,7 @@ extension KeyboardRootView {
                     quotationStyles: quotationStyles
                 ),
                 onTouchStateChanged: { isTouching in
-                    updateActiveLayer(isTouching, layerIndex: rowIndex)
+                    updatePadActiveLayer(isTouching, layerIndex: rowIndex, column: .latin)
                 }
             )
         } else {
@@ -402,7 +416,7 @@ extension KeyboardRootView {
                 // QWERTY/AZERTY のラテン文字はフリックを持たない(iPhone の allowsDirectionalFlick と同じ)
                 allowsDirectionalFlick: latinLayoutMode == .flick || !isLetter,
                 onTouchStateChanged: { isTouching in
-                    updateActiveLayer(isTouching, layerIndex: rowIndex)
+                    updatePadActiveLayer(isTouching, layerIndex: rowIndex, column: .latin)
                 }
             )
         }
@@ -439,7 +453,7 @@ extension KeyboardRootView {
                             downDirectionalHintVerticalOffsetAdjustment: numberDownDirectionalHintVerticalOffsetAdjustment,
                             directionalHintOpacity: numberDirectionalHintOpacity,
                             onTouchStateChanged: { isTouching in
-                                updateActiveLayer(isTouching, layerIndex: rowIndex)
+                                updatePadActiveLayer(isTouching, layerIndex: rowIndex, column: .number)
                             }
                         )
                             .frame(maxWidth: .infinity)

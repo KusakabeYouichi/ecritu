@@ -2164,6 +2164,52 @@ final class PadColumnOrderTests: XCTestCase {
         )
     }
 
+    // MARK: - 列の重なり順
+
+    // ユーザ報告: かなを右から 2 番め(編集が右端)にすると、さ・は・ら の右フリックの吹き出しが削除・空白の下に隠れた。
+    // かなに触れている間は、かなの列が右隣の編集の列より前
+    func testTouchedKanaIsAboveTheActionsColumnOnItsRight() {
+        let columns = PadSideBySideLayout.columns(
+            showsNumberPad: true, order: PadColumnOrder(decoding: "switches,latin,number,kana,actions")
+        )
+        XCTAssertEqual(columns.map { PadSideBySideLayout.columnZIndex($0, touchingColumn: .kana) }, [0, 0, 0, 1, 0])
+    }
+
+    // 並び(5 列の 120 通り)と触れている列のどの組でも、触れている列だけが一番前(左隣・右隣のどちらにはみ出しても隠れない)
+    func testTouchedColumnIsStrictlyFrontmostInEveryOrder() {
+        func permutations(_ items: [PadColumnOrder.Element]) -> [[PadColumnOrder.Element]] {
+            guard items.count > 1 else { return [items] }
+            return items.indices.flatMap { index -> [[PadColumnOrder.Element]] in
+                var rest = items
+                let head = rest.remove(at: index)
+                return permutations(rest).map { [head] + $0 }
+            }
+        }
+        let orders = permutations(PadColumnOrder.Element.allCases)
+        XCTAssertEqual(orders.count, 120)
+        for elements in orders {
+            let encoded = elements.map(\.rawValue).joined(separator: ",")
+            for showsNumberPad in [true, false] {
+                let columns = PadSideBySideLayout.columns(showsNumberPad: showsNumberPad, order: PadColumnOrder(decoding: encoded))
+                for touched in columns {
+                    let touchedZ = PadSideBySideLayout.columnZIndex(touched, touchingColumn: touched)
+                    for other in columns where other != touched {
+                        XCTAssertGreaterThan(
+                            touchedZ, PadSideBySideLayout.columnZIndex(other, touchingColumn: touched),
+                            "\(encoded) 数字\(showsNumberPad) 触れている \(touched) / \(other)"
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // 何も触れていなければ、どの列も同じ高さ(今までの描き順のまま)
+    func testNoColumnIsRaisedWhenNothingIsTouched() {
+        let columns = PadSideBySideLayout.columns(showsNumberPad: true, order: .standard)
+        XCTAssertEqual(columns.map { PadSideBySideLayout.columnZIndex($0, touchingColumn: nil) }, [0, 0, 0, 0, 0])
+    }
+
     // 描画の入口: 縦画面は縦の値、横画面は横の値を使う。縦でもラテン文字 3×3 なら数字を入れて 5 列
     func testRawValueEntryPicksTheOrderOfTheCurrentOrientation() {
         let portrait = "kana,latin,switches,number,actions"

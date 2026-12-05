@@ -64,6 +64,13 @@ enum PadSideBySideLayout {
         )
     }
 
+    // 列の重なり順。触れている列だけを前に出す(何も触れていなければ全部同じ)。列は HStack の兄弟で、
+    // 何もしないと右の列ほど前に描かれ、右隣の列に吹き出しがはみ出すとその下に隠れた(かなの右フリックが削除・空白の下)。
+    // 列の中の段の zIndex は列の中の順にしか効かないので、列どうしはここで決める
+    static func columnZIndex(_ column: Column, touchingColumn: Column?) -> Double {
+        column == touchingColumn ? 1 : 0
+    }
+
     static func column(for element: PadColumnOrder.Element) -> Column {
         switch element {
         case .switches:

@@ -149,6 +149,9 @@ struct KeyboardRootView: View {
     // 触れているのが左の面切替の列か(3167)。列は段より前に描いているので、
     // 段のキーの左フリックの吹き出しが列に隠れていた。列側が触られていないときは列を下げる
     @State var isTouchingLeftModeSwitchColumn = false
+    // iPad の配列で、いま触れている列(PadSideBySideLayout.columnZIndex)。触れている列を前に出し、
+    // 吹き出し・長押しの盤が隣の列の下に隠れないようにする。iPhone は使わない
+    @State var touchingPadColumn: PadSideBySideLayout.Column? = nil
     @State var lastShownSpaceToastTrigger = -1
     // フルアクセス案内を閉じたか。オフのままでも変換は動くので、閉じれば通常どおり使える。
     // フルアクセス未許可の案内を閉じた記録。拡張ローカルの UserDefaults.standard に永続化する
