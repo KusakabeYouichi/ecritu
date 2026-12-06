@@ -245,12 +245,25 @@ extension KanaKanjiConverter {
         return forms.contains(prevSurface + "た")
     }
 
+    /// 直前の文字列の末尾にあるラテン文字の語(iPad版 の iPad)。末尾がラテン文字でなければ nil。
+    /// 1 字の語(英文の a/I、A型 の A)は使わない(統計が薄く、文頭の短い漢字の語を立たせやすい。A型 は latinContextPreferredCandidates)。
+    /// 呼び出し側は語の途中で切れていない文字列を渡す(切れていると別の語として LM を引いてしまう)
+    public static func latinContextWord(in precedingText: String) -> String? {
+        let word = precedingText.reversed().prefix { $0.isASCII && $0.isLetter }
+        guard word.count >= 2 else { return nil }
+        return String(word.reversed())
+    }
+
     // precedingCharacter: 入力欄で読みの直前にある確定済み文字(数字なら文頭の助数詞を持ち上げる。2887)
+    // precedingText: 入力欄で読みの直前にある確定済みの文字列。末尾がラテン文字の語(Mac/iPad)なら、その語を文頭の代わりに
+    // 置いて最初の語との bigram を効かせる(Mac→版、iPad→用。ラテン文字を確定してからかなを打つと 版では が ばんでは だった。
+    // ユーザ報告 2026-12-06)。語の切り出しは latinContextWord(in:)
     public func multiClauseCandidates(
         for reading: String,
         systemCandidateMode: KanaKanjiCandidateSourceMode,
         minReadingCountOverride: Int? = nil,
-        precedingCharacter: Character? = nil
+        precedingCharacter: Character? = nil,
+        precedingText: String? = nil
     ) -> [String] {
         // 1 字の読みの単独の並びを決めた読み(singleKanaOrder、3999)では連文節を返さない。候補欄は連文節の最良を先頭に置くので、
         // き が LM の 樹 で始まった(実機 4003、単文節は 気/紀/木/記/樹 の指定どおりだった。ユーザ報告 4005)
@@ -262,7 +275,8 @@ extension KanaKanjiConverter {
             for: reading,
             systemCandidateMode: systemCandidateMode,
             minReadingCountOverride: minReadingCountOverride,
-            precedingCharacter: precedingCharacter
+            precedingCharacter: precedingCharacter,
+            contextWord: precedingText.flatMap(Self.latinContextWord(in:))
         )
         // emoji 候補がオフなら絵文字を含む連文節の候補も出さない(3423)
         if !withStateLock({ emojiCandidatesEnabled }) {
@@ -466,7 +480,8 @@ extension KanaKanjiConverter {
         for reading: String,
         systemCandidateMode: KanaKanjiCandidateSourceMode,
         minReadingCountOverride: Int?,
-        precedingCharacter: Character?
+        precedingCharacter: Character?,
+        contextWord: String? = nil
     ) -> [String] {
         let digitPrefixed = precedingCharacter.map(Self.isCounterBoostDigit) ?? false
         guard store.hasWordLMMetadata else {
@@ -2320,6 +2335,9 @@ extension KanaKanjiConverter {
         defer { scratch.unigramSurfaces = unigramSurfaces }
         unigramSurfaces.insert(Self.multiClauseBOSMarker)
         unigramSurfaces.insert(Self.multiClauseEOSMarker)
+        if let contextWord {
+            unigramSurfaces.insert(contextWord)
+        }
         // 単独名詞判定の連接先(が/を/は/の/に/も)はラティスに無くても unigram を引いておく(addPair の門番を通すため。2841)
         for follower in Self.multiClauseStandaloneNounEvidenceFollowers {
             unigramSurfaces.insert(follower)
@@ -2384,6 +2402,8 @@ extension KanaKanjiConverter {
         for (surface, cost) in unigramCosts {
             unigramCostByID[symbolID(surface)] = cost
         }
+        // 直前のラテン文字の語(Mac/iPad)。LM にある語だけ。文頭の遷移の bigram をこの語から引く(文頭の扱いのほかの規則はそのまま)
+        let contextWordID: Int32? = contextWord.map(symbolID).flatMap { unigramCostByID[$0] != nil ? $0 : nil }
 
         // 旧字体(氣持/會社/變更 等)のノード抑制(2987、単文節側と同基準)。同じスパンに
         // 新字体版のノードが立っているときだけ落とす。新字体版が無い固有名詞(國場組/守禮門/
@@ -2533,6 +2553,9 @@ extension KanaKanjiConverter {
         }
         for idx in nodesStartingAt[0] {
             addPair(Self.multiClauseBOSMarker, nodes[idx].surface, SID.BOS, nodes[idx].surfaceID)
+            if let contextWord, let contextWordID {
+                addPair(contextWord, nodes[idx].surface, contextWordID, nodes[idx].surfaceID)
+            }
         }
         if n >= 1 {
             for boundary in 1..<n {
@@ -3157,8 +3180,11 @@ extension KanaKanjiConverter {
             // 中間へ圧縮することで、過大な文末選好だけを弱める。
             // ペアキーは1回だけ連結して両判定で使い回す(エッジごとに呼ばれるため、
             // 二重連結は DP 全体で数千個の一時 String になる。アリーナ肥大対策 2560)
-            let bigramPairKey = MultiClauseSymbols.pairKey(prevID, surfaceID)
-            if !prevIsBOS,
+            // 直前にラテン文字の語(Mac)があるときは、文頭の遷移もその語からの bigram(Mac→版)で評価する。
+            // コーパスの文頭の統計ではなく、本当に直前にある語の統計なので、上の理由は当たらない
+            let bigramPrevID = prevIsBOS ? contextWordID : prevID
+            let bigramPairKey = MultiClauseSymbols.pairKey(bigramPrevID ?? prevID, surfaceID)
+            if bigramPrevID != nil,
                 !deniesBigramBorrow,
                 !Self.multiClauseBigramPairDeniedID.contains(bigramPairKey),
                 let directBigram = bigramCostByIDPair[bigramPairKey] {
@@ -3791,7 +3817,8 @@ extension KanaKanjiConverter {
             }
             // bigram 未観測ペアの補完(定数コメント参照)。観測が無いと unigram 差だけで
             // 決まり、文として成立しない組み合わせが勝つ(柔らかくて農耕 等。2564)
-            if let bonus = Self.multiClauseBigramPairBonusesID[bigramPairKey] {
+            // 組の加点は本当の直前の語(文頭なら BOS)で引く。直前のラテン文字の語は bigram の参照にだけ使う
+            if let bonus = Self.multiClauseBigramPairBonusesID[MultiClauseSymbols.pairKey(prevID, surfaceID)] {
                 penalty -= bonus
             }
             // 接尾の がる を単独の動詞として活用したかな(がりそう/がって/がらない)は語として立たない。形容詞+がる は

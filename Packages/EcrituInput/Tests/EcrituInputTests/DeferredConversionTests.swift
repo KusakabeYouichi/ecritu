@@ -116,7 +116,8 @@ final class DeferredConversionTests: XCTestCase {
             segment(String(repeating: "亜", count: 8), .converted), segment("あ", .raw),
         ])
         XCTAssertEqual(refreshed?.pendingConversion?.reading, String(repeating: "あ", count: 9))
-        XCTAssertEqual(refreshed?.pendingConversion?.precedingText, String(repeating: "亜", count: 8))
+        // 直前の文字列は確定した 13 字(持てる長さ InputSession.precedingTextLength=16 に収まる)
+        XCTAssertEqual(refreshed?.pendingConversion?.precedingText, String(repeating: "亜", count: 13))
 
         let second = deliver(refreshed?.pendingConversion)
         XCTAssertEqual(second?.committed, "")

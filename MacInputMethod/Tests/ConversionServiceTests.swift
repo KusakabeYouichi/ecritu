@@ -34,6 +34,19 @@ final class ConversionServiceTests: XCTestCase {
         service.candidates(reading: reading, precedingText: precedingText)
     }
 
+    // 確定したラテン文字の語の直後は、その語を連文節の文頭の文脈にする(Mac→版 の bigram)。
+    // Mac と打って確定してから ばんでは と打つと ばんでは、iPad の後の ばんとは が バントは だった(ユーザ報告 2026-12-06)。
+    // 直前がかなや句読点なら今までどおり。語が直前の文字列の長さいっぱいなら、途中で切れているかもしれないので使わない
+    func testLatinWordBeforeReadingIsUsedAsContext() {
+        XCTAssertEqual(candidates("ばんでは", after: "Mac").first, "版では")
+        XCTAssertEqual(candidates("ばんとは", after: "iPad").first, "版とは")
+        XCTAssertEqual(candidates("ばんとは", after: "これは iPhone").first, "版とは")
+        XCTAssertEqual(candidates("ばんでは", after: "まっく").first, "ばんでは")
+        XCTAssertEqual(candidates("ばんとは", after: "iPad。").first, "バントは")
+        XCTAssertEqual(candidates("ばんとは", after: String(repeating: "x", count: 12) + "iPad").first, "バントは")
+        XCTAssertEqual(candidates("ばんとは", after: String(repeating: "x", count: 11) + " iPad").first, "版とは")
+    }
+
     // 出荷時の追加語彙を書き写すので、iPhone 版と同じく おこなう の先頭は 行なう(送り仮名の初期設定は本則だけでも、
     // 追加語彙が優先される)。以前の Mac 版は書き写さず 行う が先頭だった(ユーザ報告 2026-12-06)
     func testInitialAjoutVocabularyIsSeeded() {

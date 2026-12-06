@@ -222,6 +222,8 @@ extension KeyboardViewController {
         // 候補生成キューから読むと main の編集と順序が不定になる。セキュリティー検査 2026-10-25)
         // 未確定が文脈に入っているとき(mountain view など)は、未確定の手前の字を見る(4011)
         let precedingCharacter = precedingCharacterBeforeComposition(composingRawText: composingRawText)
+        // 直前のラテン文字の語(Mac 確定→ばんでは の Mac)。連文節の文頭の文脈に使う(ユーザ報告 2026-12-06)
+        let precedingLatinWord = precedingLatinContextWordBeforeComposition(composingRawText: composingRawText)
         #if DEBUG
         // 調査用(3827): 段階ごとの時間(ConversionTimingProbe)
         let timingKickoffAt = CFAbsoluteTimeGetCurrent()
@@ -279,7 +281,8 @@ extension KeyboardViewController {
                     converter.multiClauseCandidates(
                         for: reading,
                         systemCandidateMode: systemCandidateMode,
-                        precedingCharacter: precedingCharacter
+                        precedingCharacter: precedingCharacter,
+                        precedingText: precedingLatinWord
                     )
                 }
                 // 候補ゼロ救済(2642): 単文節も連文節(4かな以上)も空の短い読み

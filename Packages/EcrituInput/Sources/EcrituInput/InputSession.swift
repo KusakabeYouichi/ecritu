@@ -34,8 +34,9 @@ public final class InputSession {
     private static let autoCommitKeepLength = 8
     /// この文字数を超えたら、全体の 1 位と食い違っても先頭を確定する
     private static let readingHardLimit = 24
-    /// 直前の文字列として持つ文字数
-    private static let precedingTextLength = 8
+    /// 直前の文字列として持つ文字数。変換は末尾のラテン文字の語(MacBook)を文脈に使うので、よくある語が収まる長さにする。
+    /// 語が先頭まで続いていてこの長さちょうどなら、語の途中で切れているかもしれない(使う側で捨てる)
+    public static let precedingTextLength = 16
 
     /// 記号の対応
     private static let symbolMapping: [Character: String] = [

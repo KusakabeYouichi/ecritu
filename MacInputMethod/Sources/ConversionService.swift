@@ -19,6 +19,20 @@ final class ConversionService: ConversionProviding {
     private struct MemoKey: Hashable {
         let reading: String
         let precedingCharacter: Character?
+        /// 直前のラテン文字の語(Mac)。連文節の文頭の文脈に使う
+        let contextWord: String?
+
+        init(reading: String, precedingText: String) {
+            self.reading = reading
+            precedingCharacter = precedingText.last
+            // 語が直前の文字列の先頭まで続き、文字列が持てる長さいっぱいなら、語の途中で切れているかもしれないので使わない
+            let word = KanaKanjiConverter.latinContextWord(in: precedingText)
+            if let word, word.count == precedingText.count, precedingText.count >= InputSession.precedingTextLength {
+                contextWord = nil
+            } else {
+                contextWord = word
+            }
+        }
     }
 
     private let converter: KanaKanjiConverter
@@ -88,7 +102,7 @@ final class ConversionService: ConversionProviding {
 
     /// 求め終わるまで待つ。メインスレッド(確定・候補の選択)と裏のスレッド(打鍵のたびのライヴ変換)の両方から呼ばれる
     func candidates(reading: String, precedingText: String) -> [String] {
-        let key = MemoKey(reading: reading, precedingCharacter: precedingText.last)
+        let key = MemoKey(reading: reading, precedingText: precedingText)
         if let memorized = memorized(key) {
             return memorized
         }
@@ -98,7 +112,7 @@ final class ConversionService: ConversionProviding {
         if let memorized = memorized(key) {
             return memorized
         }
-        let result = convert(reading: reading, precedingCharacter: key.precedingCharacter)
+        let result = convert(reading: reading, precedingCharacter: key.precedingCharacter, contextWord: key.contextWord)
         memoLock.lock()
         if memo.count >= Self.memoLimit {
             memo.removeAll()
@@ -110,7 +124,7 @@ final class ConversionService: ConversionProviding {
 
     /// 覚え書きにあるときだけ返す。エンジンを待たない(打鍵を待たせないため、converterLock は取らない)
     func cachedCandidates(reading: String, precedingText: String) -> [String]? {
-        memorized(MemoKey(reading: reading, precedingCharacter: precedingText.last))
+        memorized(MemoKey(reading: reading, precedingText: precedingText))
     }
 
     func learn(reading: String, candidate: String) {
@@ -232,8 +246,8 @@ final class ConversionService: ConversionProviding {
         return memo[key]
     }
 
-    private func convert(reading: String, precedingCharacter: Character?) -> [String] {
-        let merged = mergedCandidates(reading: reading, precedingCharacter: precedingCharacter)
+    private func convert(reading: String, precedingCharacter: Character?, contextWord: String?) -> [String] {
+        let merged = mergedCandidates(reading: reading, precedingCharacter: precedingCharacter, contextWord: contextWord)
         // iOS と同じ位置(合流の後、提示の整えの前)で提示の件数に切る
         let presented = candidatesForPresentation(
             from: Array(merged.candidates.prefix(Self.presentationLimit)),
@@ -256,7 +270,8 @@ final class ConversionService: ConversionProviding {
 
     private func mergedCandidates(
         reading: String,
-        precedingCharacter: Character?
+        precedingCharacter: Character?,
+        contextWord: String?
     ) -> (candidates: [String], multiClauseLeadingKana: Bool) {
         // X.1 かな漢字候補モード。converterLock の中なので、memoLock を取らずに読める
         let sourceMode = currentSettings.candidateSourceMode
@@ -268,7 +283,8 @@ final class ConversionService: ConversionProviding {
         var multiClause = converter.multiClauseCandidates(
             for: reading,
             systemCandidateMode: sourceMode,
-            precedingCharacter: precedingCharacter
+            precedingCharacter: precedingCharacter,
+            precedingText: contextWord
         )
         // 単文節も連文節も空の短い読み(助詞始まりの断片)は、連文節を短い読みで取り直す
         if multiClause.isEmpty, single.isEmpty, reading.count >= 2 {
