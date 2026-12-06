@@ -6679,6 +6679,11 @@ extension KanaKanjiConverter {
                             cost += Self.multiClauseEnBunWithoutNumberPenalty
                         }
                     }
+                    // 語の直後の 何でしょう/何だろう(定数コメント参照。4043)
+                    if node.reading.hasPrefix("なん"), Self.multiClauseNandeshouKanjiForms.contains(node.surface),
+                        !prevNode.surface.unicodeScalars.allSatisfy({ (0x3041...0x309F).contains($0.value) }) {
+                        cost += Self.multiClauseNandeshouKanjiAfterWordPenalty
+                    }
                     // 数字の直後の 大+名詞(定数コメント参照。3809)
                     // 数字の直後の 助数詞+以内/以上…(定数コメント参照。3809)
                     if digitPrefixed, prevNode.start == 0, node.surface.count == 2, Self.multiClauseRangeWordsAfterCounter.contains(node.surface),

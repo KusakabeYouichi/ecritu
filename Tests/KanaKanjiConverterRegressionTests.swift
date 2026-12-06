@@ -15626,6 +15626,25 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertTrue(converter.candidates(for: "はんかい", limit: 8, systemCandidateMode: .surface).contains("樊噲"))
     }
 
+    // なんでしょう/なんでしょうか/なんですか が かな 1 候補だけで 何でしょう 等が無かった(ユーザ報告 4043)。
+    // かなの1ノード(curated)と同じ範囲に漢字の形が無かったため。名詞+なんでしょう は従来どおり
+    func testNandeshouOffersKanjiForm4043() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, kanji) in [
+            ("なんでしょう", "何でしょう"), ("なんでしょうか", "何でしょうか"), ("なんですか", "何ですか"),
+            ("なんだろうか", "何だろうか"), ("これはなんでしょう", "これは何でしょう"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            if ProcessInfo.processInfo.environment["PROBE4043"] != nil { print("PROBE4043 \(reading): \(list.prefix(8))") }
+            XCTAssertTrue(list.prefix(4).contains(kanji), "\(reading): \(list.prefix(8))")
+        }
+        XCTAssertEqual(leadingCandidates3879("すきなんでしょう").first, "好きなんでしょう")
+        XCTAssertEqual(leadingCandidates3879("たいへんなんです").first, "大変なんです")
+        XCTAssertEqual(leadingCandidates3879("げんきなんだろうか").first, "元気なんだろうか")
+        XCTAssertEqual(leadingCandidates3879("おいそがしいかたなのでしょう").first, "お忙しい方なのでしょう")
+    }
+
     // れきしつ→礫質(vin.plist)。礫質土壌 は従来どおり(2731)
     func testRekishitsuFromVin() throws {
         try prepareRealLMDictionary()
