@@ -6666,6 +6666,11 @@ extension KanaKanjiConverter {
                             !(prevNode.surface.last.map { Self.multiClauseNumberTailCharacters.contains($0) } ?? false) {
                             cost += Self.multiClauseDaiCounterWithoutNumberPenalty
                         }
+                        // 数の無い文頭の 円/縁+分(定数コメント参照。4041)
+                        if node.surface == "分", node.reading == "ぶん", prevNode.start == 0, !digitPrefixed,
+                            prevNode.surface == "円" || prevNode.surface == "縁" {
+                            cost += Self.multiClauseEnBunWithoutNumberPenalty
+                        }
                     }
                     // 数字の直後の 大+名詞(定数コメント参照。3809)
                     // 数字の直後の 助数詞+以内/以上…(定数コメント参照。3809)

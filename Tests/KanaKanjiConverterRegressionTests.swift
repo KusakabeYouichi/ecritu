@@ -36186,4 +36186,23 @@ extension KanaKanjiConverterRegressionTests {
             XCTAssertTrue(a < b && a != .max, "\(reading): \(list.prefix(8))")
         }
     }
+
+    // 4041(ユーザ報告): えんぶんおおい が 円分多い/縁分多い で 塩分 が出なかった。数の後ろの 千円分/1000+えんぶん は 円分 のまま
+    func testEnbunOoiAndIsshoniIkimasenka4041() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        if let probe = ProcessInfo.processInfo.environment["PROBE4041"] {
+            for reading in probe.split(separator: ",").map(String.init) {
+                print("PROBE4041 \(reading): \(leadingCandidates3879(reading).prefix(8))")
+            }
+            print("PROBE4041 0+えんぶん multi=\(converter.multiClauseCandidates(for: "えんぶん", systemCandidateMode: .surface, precedingCharacter: "0").prefix(6)) single=\(converter.candidates(for: "えんぶん", limit: 8, systemCandidateMode: .surface))")
+        }
+        for (reading, expected) in [
+            ("えんぶん", "塩分"), ("えんぶんおおい", "塩分多い"), ("えんぶんひかえめ", "塩分控えめ"),
+            ("えんぶんがおおい", "塩分が多い"), ("せんえんぶん", "千円分"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
 }

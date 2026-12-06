@@ -4660,6 +4660,10 @@ extension KanaKanjiConverter {
     // 台(だい)は数の後ろの助数詞。数でない語の直後や、数字の直後でない文頭では高くする(国内栽培面積だい が 面積台 で、後ろに
     // 2位 を打つと 台2位 になった。第 が先。3809、ユーザ指摘)。高台/舞台/灯台 などは 1 語なので関係しない
     static let multiClauseDaiCounterWithoutNumberPenalty = 1500
+    // 〜円分 の 円+分 は数の後ろの言い方。数の無い文頭では高くする(えんぶんおおい が 円分多い/縁分多い で 塩分多い が出なかった。
+    // 円→分(〜円分)と 分→多い(その分多い)の bigram が両方あり、bigram の無い 塩分→多い に 260 差で勝っていた。4041、ユーザ報告)。
+    // 千円分 は 千 の後ろの 円 なので、確定済みの数字の後ろ(1000+えんぶん)は digitPrefixed で対象外
+    static let multiClauseEnBunWithoutNumberPenalty = 1500
     static let multiClauseNumberTailCharacters: Set<Character> = [
         "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "〇", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "百", "千", "万", "億", "兆", "何", "数",
     ]
