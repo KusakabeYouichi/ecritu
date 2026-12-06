@@ -36204,5 +36204,7 @@ extension KanaKanjiConverterRegressionTests {
             let list = leadingCandidates3879(reading)
             XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
         }
+        let afterDigit = converter.multiClauseCandidates(for: "えんぶん", systemCandidateMode: .surface, precedingCharacter: "0")
+        XCTAssertEqual(afterDigit.first, "円分", "1000+えんぶん: \(afterDigit.prefix(6))")
     }
 }
