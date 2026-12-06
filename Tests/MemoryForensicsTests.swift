@@ -124,7 +124,53 @@ final class MemoryForensicsTests: XCTestCase {
         step("kaomojiEntriesByReading(全読み)") { KaomojiCatalog.importedEntriesByReading.values.reduce(0) { $0 + $1.count } }
         step("inflectionRules") { KanaKanjiConverter.allInflectionRules.count }
         step("connectionMatrix?") { KanaKanjiConverter.allInflectionRules.reduce(0) { $0 + $1.readingSuffix.count } }
+        // 活用ルールの文字列のうちヒープに置かれるもの(UTF-8 で 16 バイト以上)の本数と、中身の種類数
+        var heapStrings = 0
+        var heapBytes = 0
+        var uniqueHeap = Set<String>()
+        for rule in KanaKanjiConverter.allInflectionRules {
+            for text in [rule.readingSuffix, rule.baseReadingSuffix, rule.outputCandidateSuffix] where text.utf8.count > 15 {
+                heapStrings += 1
+                heapBytes += text.utf8.count
+                uniqueHeap.insert(text)
+            }
+        }
+        print("CATALOG inflection heapStrings=\(heapStrings) heapBytes=\(heapBytes) unique=\(uniqueHeap.count) uniqueBytes=\(uniqueHeap.reduce(0) { $0 + $1.utf8.count })")
+        KanjiRadicalCatalog.resourceDirectoryURLOverride = URL(
+            fileURLWithPath: "\(ecrituRepositoryRoot)/references", isDirectory: true
+        )
+        defer { KanjiRadicalCatalog.resourceDirectoryURLOverride = nil }
+        last = usedMB()
+        step("radical.allForms") { KanjiRadicalCatalog.allForms.count }
+        step("radical.formsByKanaName") { KanjiRadicalCatalog.formsByKanaName.count }
         print(String(format: "CATALOG total(touched)=%.2fMB", usedMB()))
     }
 
+}
+
+// 活用ルールの文字列は中身が同じなら 1 つの実体を共有する(4040)。品詞ごとの生成で同じ接尾辞を毎回連結して作るので、
+// かな 6 字以上(UTF-8 で 16 バイト以上)の文字列が中身ごとに何度もヒープに作られていた(表の確保 0.83→0.76MB)
+final class InflectionRuleStringSharingTests: XCTestCase {
+    func testLongSuffixesShareOneStoragePerContent() {
+        var addressByText: [String: UInt] = [:]
+        var mismatches: [String] = []
+        var checked = 0
+        for rule in KanaKanjiConverter.allInflectionRules {
+            for text in [rule.readingSuffix, rule.baseReadingSuffix, rule.outputCandidateSuffix] where text.utf8.count > 15 {
+                guard let address = text.utf8.withContiguousStorageIfAvailable({ UInt(bitPattern: $0.baseAddress) }) else {
+                    continue
+                }
+                checked += 1
+                if let known = addressByText[text] {
+                    if known != address, mismatches.count < 5 {
+                        mismatches.append(text)
+                    }
+                } else {
+                    addressByText[text] = address
+                }
+            }
+        }
+        XCTAssertGreaterThan(checked, 1000)
+        XCTAssertEqual(mismatches, [], "同じ中身で別の実体: \(mismatches)")
+    }
 }
