@@ -36200,6 +36200,9 @@ extension KanaKanjiConverterRegressionTests {
         for (reading, expected) in [
             ("えんぶん", "塩分"), ("えんぶんおおい", "塩分多い"), ("えんぶんひかえめ", "塩分控えめ"),
             ("えんぶんがおおい", "塩分が多い"), ("せんえんぶん", "千円分"),
+            // 行き/生き/活き の活用派生が同点で、表の順で 生きませんか が先頭だった
+            ("いっしょにいきませんか", "一緒に行きませんか"), ("いっしょにいきましょう", "一緒に行きましょう"),
+            ("がっこうにいきます", "学校に行きます"), ("いきませんか", "行きませんか"),
         ] {
             let list = leadingCandidates3879(reading)
             XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")

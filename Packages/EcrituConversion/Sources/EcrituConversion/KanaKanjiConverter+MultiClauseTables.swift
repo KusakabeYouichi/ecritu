@@ -4923,6 +4923,9 @@ extension KanaKanjiConverter {
     static let multiClauseHomophoneDemotionExactOnlyReadings: Set<String> = ["いた"]
     static let multiClauseHomophoneDemotionsByReading: [String: [String: Int]] = [
         "かんりょう": ["官僚": 800],
+        // いき+ます系(行きませんか/行きます/行きました)。活用派生は定額で 行き/生き/活き が同点になり、並びが表の順で決まって
+        // いっしょにいきませんか が 一緒に生きませんか だった(4041、ユーザ報告)。同点を割るだけの幅
+        "いきま": ["生き": 300, "活き": 400],
         // 青土(あおに=顔料の土。稀)。あおになってる が 青土+なってる(8290)で 青+に+なってる(9120)に勝っていた(4010、ユーザ報告)。
         // あおになる/あおになった は 青に〜 で正しく、縮約の なってる だけ崩れていた。同じ語の 青丹(8700)は元から届かないので触らない
         "あおに": ["青土": 2500],
