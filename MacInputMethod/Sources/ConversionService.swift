@@ -41,8 +41,12 @@ final class ConversionService: ConversionProviding {
         KanaKanjiStore.sharedContainerURLOverride = containerDirectory
         // Mac 版だけの並びの直しを、変換が seed を引く前に入れる
         MacConversionAdditions.install()
-        converter = KanaKanjiConverter(store: KanaKanjiStore(appGroupID: appGroupID))
         defaults = UserDefaults(suiteName: appGroupID)
+        // エンジンが追加語彙を読む前に、出荷時の追加語彙を書き写す(iOS ではアプリが初めて起動したときに行なう)
+        if let defaults {
+            Self.seedInitialAjoutVocabulary(into: defaults, bundled: Self.bundledInitialAjoutVocabulary())
+        }
+        converter = KanaKanjiConverter(store: KanaKanjiStore(appGroupID: appGroupID))
         // 値の無い Mac は現代的初期設定(新規インストールの iOS と同じ値)
         currentSettings = defaults.map(ConversionSettings.init(defaults:)) ?? .contemporary
         currentSettings.apply(to: converter)
@@ -152,6 +156,75 @@ final class ConversionService: ConversionProviding {
     /// 学習の置き場のキー(エンジンの KanaKanjiStore と同じ名前。iOS の SettingsKeys と同じ)
     static let learningScoresKey = "kanaKanjiLearningScores"
     static let learnedVocabularyKey = "kanaKanjiLearnedVocabulary"
+
+    /// 追加語彙と、出荷時の追加語彙を書き写した記録のキー(iOS の SettingsKeys と同じ名前)
+    static let ajoutVocabularyKey = "ÉcrituAjoutVocab"
+    static let initialAjoutResourceName = "InitialAjoutVocabMigration"
+    static let initialAjoutAppliedSeedKey = "kanaKanjiInitialUserDictionaryAppliedSeed"
+    static let initialAjoutAppliedSignatureKey = "kanaKanjiInitialUserDictionaryAppliedSignature"
+
+    /// 出荷時の追加語彙(references/sacoche.plist から作る InitialAjoutVocabMigration.json)を、保存した追加語彙へ書き写す。
+    /// iOS のアプリが初めて起動したときに行なう migrateInitialAjoutVocabularyIfNeeded と同じ手順:
+    /// 中身が前回書き写したときと同じなら何もしない。前回書き写した語のうち今の同梱に無いものは消し(撤回が届くように)、
+    /// 同梱の語を足す。保存してある語の並びを先にする。
+    /// 書き写した語は追加語彙なので、送り仮名などの設定より優先される(おこなう→行なう。ユーザ報告 2026-12-06)。
+    /// Mac 版には追加語彙を手で足す画面がまだ無いので、iOS の初回だけの既知の撤回リストは要らない
+    static func seedInitialAjoutVocabulary(into defaults: UserDefaults, bundled: [String: [String]]) {
+        guard !bundled.isEmpty,
+            let signatureData = try? JSONSerialization.data(withJSONObject: bundled, options: [.sortedKeys]) else {
+            return
+        }
+        var hash: UInt64 = 0xcbf29ce484222325
+        for byte in signatureData {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x100000001b3
+        }
+        let signature = String(format: "%016llx", hash)
+        let hasAppliedSeed = defaults.object(forKey: initialAjoutAppliedSeedKey) != nil
+        guard defaults.string(forKey: initialAjoutAppliedSignatureKey) != signature || !hasAppliedSeed else {
+            return
+        }
+
+        func decoded(_ key: String) -> [String: [String]] {
+            guard let data = defaults.data(forKey: key),
+                let value = try? JSONDecoder().decode([String: [String]].self, from: data) else {
+                return [:]
+            }
+            return value
+        }
+        var current = decoded(ajoutVocabularyKey)
+        for (reading, candidates) in decoded(initialAjoutAppliedSeedKey) {
+            let retracted = Set(candidates).subtracting(bundled[reading] ?? [])
+            guard !retracted.isEmpty else { continue }
+            let kept = (current[reading] ?? []).filter { !retracted.contains($0) }
+            current[reading] = kept.isEmpty ? nil : kept
+        }
+        var merged = bundled
+        for (reading, candidates) in current {
+            var seen = Set<String>()
+            let combined = (candidates + (bundled[reading] ?? [])).filter { seen.insert($0).inserted }
+            merged[reading] = combined.isEmpty ? nil : combined
+        }
+
+        if let encoded = try? JSONEncoder().encode(merged) {
+            defaults.set(encoded, forKey: ajoutVocabularyKey)
+        }
+        if let encodedSeed = try? JSONEncoder().encode(bundled) {
+            defaults.set(encodedSeed, forKey: initialAjoutAppliedSeedKey)
+        }
+        defaults.set(signature, forKey: initialAjoutAppliedSignatureKey)
+    }
+
+    /// この束に同梱した出荷時の追加語彙
+    static func bundledInitialAjoutVocabulary() -> [String: [String]] {
+        guard let url = Bundle(for: ConversionService.self).url(
+                forResource: initialAjoutResourceName, withExtension: "json"),
+            let data = try? Data(contentsOf: url),
+            let value = try? JSONDecoder().decode([String: [String]].self, from: data) else {
+            return [:]
+        }
+        return value
+    }
 
     private func memorized(_ key: MemoKey) -> [String]? {
         memoLock.lock()

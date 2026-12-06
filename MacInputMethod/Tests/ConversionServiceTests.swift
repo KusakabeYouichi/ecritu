@@ -34,6 +34,35 @@ final class ConversionServiceTests: XCTestCase {
         service.candidates(reading: reading, precedingText: precedingText)
     }
 
+    // 出荷時の追加語彙を書き写すので、iPhone 版と同じく おこなう の先頭は 行なう(送り仮名の初期設定は本則だけでも、
+    // 追加語彙が優先される)。以前の Mac 版は書き写さず 行う が先頭だった(ユーザ報告 2026-12-06)
+    func testInitialAjoutVocabularyIsSeeded() {
+        XCTAssertEqual(candidates("おこなう").first, "行なう")
+    }
+
+    // 書き写しは iPhone 版と同じ手順: 保存してある語を先に残し、前回書き写して今は同梱に無い語だけ消す。
+    // 同じ中身なら 2 回目は何もしない(手で消した語が戻らない)
+    func testInitialAjoutSeedingKeepsUserEntriesAndRetractsRemovedSeeds() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName + ".seed"))
+        defer { UserDefaults.standard.removePersistentDomain(forName: suiteName + ".seed") }
+        func saved() throws -> [String: [String]] {
+            let data = try XCTUnwrap(defaults.data(forKey: ConversionService.ajoutVocabularyKey))
+            return try JSONDecoder().decode([String: [String]].self, from: data)
+        }
+        defaults.set(try JSONEncoder().encode(["あ": ["亜"]]), forKey: ConversionService.ajoutVocabularyKey)
+        ConversionService.seedInitialAjoutVocabulary(into: defaults, bundled: ["あ": ["阿"], "い": ["伊", "井"]])
+        XCTAssertEqual(try saved(), ["あ": ["亜", "阿"], "い": ["伊", "井"]])
+
+        // 同じ中身: 手で消した 井 は戻らない
+        defaults.set(try JSONEncoder().encode(["あ": ["亜", "阿"], "い": ["伊"]]), forKey: ConversionService.ajoutVocabularyKey)
+        ConversionService.seedInitialAjoutVocabulary(into: defaults, bundled: ["あ": ["阿"], "い": ["伊", "井"]])
+        XCTAssertEqual(try saved(), ["あ": ["亜", "阿"], "い": ["伊"]])
+
+        // 同梱から 阿 と い を外した: 書き写した分だけ消え、保存してあった 亜 は残る
+        ConversionService.seedInitialAjoutVocabulary(into: defaults, bundled: ["う": ["宇"]])
+        XCTAssertEqual(try saved(), ["あ": ["亜"], "う": ["宇"]])
+    }
+
     // 1 字の読みの並びの表(singleKanaOrder)は、学習があっても効く。学習した語を先頭に、その後ろに表の並び。
     // 以前は表ごと効かず、き で 紀 を学習すると 器 が消え、先頭が かなの き だった(ユーザ指定 2026-12-04)
     func testSingleKanaOrderSurvivesLearning() {
