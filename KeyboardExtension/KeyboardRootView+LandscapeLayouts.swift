@@ -909,11 +909,15 @@ extension KeyboardRootView {
     }
 
     var landscapeLatinInlineActionTypewriterMainCluster: some View {
-        GeometryReader { geometry in
-            let topRow = rows.indices.contains(0) ? rows[0] : []
-            let middleRow = rows.indices.contains(1) ? rows[1] : []
-            let bottomRow = rows.indices.contains(2)
-                ? landscapeBottomRowWithInlinePunctuation(rows[2])
+        // 面を切り替えて消えるときは、キーを新しい面の値で作り直さない(4040。定義は keyboardMainContent の段のコメント)。
+        // GeometryReader の closure も inputMode の変化で先に呼び直され、rows は新しい面の段を返す
+        let surfaceInputMode = inputMode
+        return GeometryReader { geometry in
+            let surfaceRows = inputMode == surfaceInputMode ? rows : []
+            let topRow = surfaceRows.indices.contains(0) ? surfaceRows[0] : []
+            let middleRow = surfaceRows.indices.contains(1) ? surfaceRows[1] : []
+            let bottomRow = surfaceRows.indices.contains(2)
+                ? landscapeBottomRowWithInlinePunctuation(surfaceRows[2])
                 : []
             let inlineReturnRowIndex = landscapeLatinInlineReturnRowIndex
 
