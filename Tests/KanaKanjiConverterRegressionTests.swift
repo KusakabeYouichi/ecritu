@@ -15616,6 +15616,16 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertFalse(list.contains("瘠せる") || list.contains("瘦せる"), "list=\(list)")
     }
 
+    // みそ: 味噲(噲 はカイと読む別字)が 味噌 の隣に並び見分けられなかった(ユーザ報告 4042)。樊噲 は残す
+    func testMisoLookalikeMisprintSuppressed4042() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let list = converter.candidates(for: "みそ", limit: 8, systemCandidateMode: .surface)
+        XCTAssertEqual(list.first, "味噌", "list=\(list)")
+        XCTAssertFalse(list.contains("味噲"), "list=\(list)")
+        XCTAssertTrue(converter.candidates(for: "はんかい", limit: 8, systemCandidateMode: .surface).contains("樊噲"))
+    }
+
     // れきしつ→礫質(vin.plist)。礫質土壌 は従来どおり(2731)
     func testRekishitsuFromVin() throws {
         try prepareRealLMDictionary()
