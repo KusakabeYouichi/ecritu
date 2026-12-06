@@ -219,6 +219,7 @@
 	<dict><key>phrase</key><string>日間</string><key>shortcut</key><string>かかん</string><key>pos</key><string>名詞</string></dict>	<!-- 日間(かかん): 日間 の読みは にちかん/にっかん で かかん は雑音。可換代数/果敢に が 日間代数/日間に だった(一括検査 3640b、ユーザ指定 3641) -->
 	<dict><key>phrase</key><string>睡る</string><key>shortcut</key><string>ねむる</string></dict>
 	<dict><key>phrase</key><string>睡れる</string><key>shortcut</key><string>ねむれる</string><key>pos</key><string>名詞</string></dict>	<!-- 睡れる は 睡る の活用でなく ねむれる の辞書の直接エントリ(rank0)なので別に抑制する -->	<!-- 睡る(ねむる): 眠る の稀な表記。LM が 睡れる 7590<眠れる 8139 で 眠れる宇宙の王女 が 睡れる だった(一括検査 3640b、ユーザ指定 3641) -->
+	<dict><key>phrase</key><string>千歳</string><key>shortcut</key><string>せんざい</string><key>pos</key><string>名詞</string></dict>	<!-- 千歳(せんざい): 千歳 の読みは ちとせ/せんさい がふつう。LM は 千歳(地名 ちとせ の分)5896<洗剤 6530 で、あたらしいせんざい が 新しい千歳 だった(ユーザ報告の 新しい宣材 を直したときに見つけた)。ちとせ の 千歳 は残る -->
 	<dict><key>phrase</key><string>毛拉</string><key>shortcut</key><string>もうら</string><key>pos</key><string>名詞</string></dict>	<!-- 毛拉(もうら): 中国語の音訳(ムッラー)。もうらないとね の単文節で 網羅ないとね の次に 毛拉ないとね が出ていた(ユーザ報告 3640)。生浦/茂浦/真浦/藻浦 は姓・地名なので残す -->
 	<dict><key>phrase</key><string>佚</string><key>shortcut</key><string>いつ</string></dict>	<!-- 佚(いつ): 逸 の古い字。単独では使わず、いつくうの が 佚空の に合成された(ユーザ報告 3630) -->
 	<dict><key>phrase</key><string>稲氷</string><key>shortcut</key><string>いないの</string><key>pos</key><string>名詞</string></dict>	<!-- 稲氷(いないの): Sudachi のレア語(LM 未収録)。いないのかな の単文節の先頭が 稲氷かな になり、候補欄の 2 番めに割り込んでいた(ユーザ報告 3754) -->
