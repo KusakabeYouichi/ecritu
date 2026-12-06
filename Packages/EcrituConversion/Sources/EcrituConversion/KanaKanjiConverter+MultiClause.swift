@@ -861,13 +861,18 @@ extension KanaKanjiConverter {
                 //     — 手動キュレーションの単語であり、かな文丸ごとの学習汚染(ですね事件)とは
                 //     異なる。学習語彙側のかな識別スキップは維持。
                 //     追加語彙はユーザ明示登録なので装飾フィルタも免除(あ・うん 等の実在固有名)。
+                // 語を補うためだけの登録(plist の supplyOnly。香信=こうしん)は床を与えず、辞書語として LM で競わせる。
+                // 床があると 契約の更新 が 契約の香信 になっていた(ユーザ報告)
                 for surface in initialAjoutVocabulary[segmentReading] ?? [] {
-                    add(surface, isDictWord: true, isCurated: true, exemptDecorative: true)
+                    let isSupplyOnly = SupplyOnlyVocabularyTable.contains(reading: segmentReading, surface: surface)
+                    add(surface, isDictWord: true, isCurated: !isSupplyOnly, exemptDecorative: true)
                 }
                 // 手動追加語彙(アプリの語彙管理から登録)も同格の curated として列挙する
-                // (従来は連文節に載らない既存ギャップだった)。
+                // (従来は連文節に載らない既存ギャップだった)。supplyOnly は語の性質なので、同じ語がこちらから入っても床を与えない
+                // (回帰テストは同梱の語をこちらへ入れる)
                 for surface in manualAjoutVocabulary[segmentReading] ?? [] {
-                    add(surface, isDictWord: true, isCurated: true, exemptDecorative: true)
+                    let isSupplyOnly = SupplyOnlyVocabularyTable.contains(reading: segmentReading, surface: surface)
+                    add(surface, isDictWord: true, isCurated: !isSupplyOnly, exemptDecorative: true)
                 }
                 // 読み全体に一致する学習語彙は格子に載せない(3240)。載せると床 1500 の 1 ノードが最良になり、連文節は
                 // 「単文節に任せる」で空を返す。学習語彙は単文節側が先頭に出すので、格子は別解(漢字変換/感じ変換)を
