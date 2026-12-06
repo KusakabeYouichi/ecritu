@@ -142,6 +142,42 @@ extension KanaKanjiConverter {
                 body(baseReadingSuffix)
             }
         }
+
+        // 中身の同じ文字列・配列を 1 つの実体に寄せた写し(4040)。ルールは品詞ごとの生成で同じ接尾辞を毎回連結して作るので、
+        // UTF-8 で 16 バイト以上(かな 6 字以上)の文字列は中身が同じでも別々のヒープの塊になる。表の確保は 0.83→0.76MB
+        // (読みと出力が同じ実体を共有するものなど、もとから寄っていた分が多く、見込みの 0.35MB には届かなかった)
+        func interned(_ strings: inout [String: String], _ arrays: inout [[String]: [String]]) -> InflectionRule {
+            func pool(_ text: String) -> String {
+                // 15 バイト以下は String の中に収まりヒープを使わないので寄せる意味が無い
+                guard text.utf8.count > 15 else {
+                    return text
+                }
+                if let shared = strings[text] {
+                    return shared
+                }
+                strings[text] = text
+                return text
+            }
+            var sharedArray: [String]?
+            if let explicitBaseCandidateSuffixes {
+                if let shared = arrays[explicitBaseCandidateSuffixes] {
+                    sharedArray = shared
+                } else {
+                    let pooled = explicitBaseCandidateSuffixes.map(pool)
+                    arrays[explicitBaseCandidateSuffixes] = pooled
+                    sharedArray = pooled
+                }
+            }
+            let reading = pool(readingSuffix)
+            return InflectionRule(
+                readingSuffix: reading,
+                baseReadingSuffix: pool(baseReadingSuffix),
+                baseCandidateSuffixes: sharedArray,
+                // 既定(読みと同じ)は読みの実体をそのまま使う
+                outputCandidateSuffix: outputCandidateSuffix == readingSuffix ? reading : pool(outputCandidateSuffix),
+                allowedClasses: allowedClasses
+            )
+        }
     }
 
     struct ConsonantStemPattern {
@@ -2261,6 +2297,10 @@ extension KanaKanjiConverter {
         // スライスだと元の入れ物をそのまま使い回すので縮まない
         // 未初期化の入れ物への添字代入(buffer[index] = rule)は「前の値」を解放しようとするので、そこにゴミが
         // 残っているとここで落ちる(連語スキャン 3774 で TSV 読み込み後の最初の変換が毎回 SIGSEGV)。initialize で写す
+        // 同じ中身の文字列を 1 つの実体に寄せる(InflectionRule.interned。4040)。寄せ表は作り終えたら捨てる
+        var stringPool: [String: String] = [:]
+        var arrayPool: [[String]: [String]] = [:]
+        rules = rules.map { $0.interned(&stringPool, &arrayPool) }
         let compactRules = Array(unsafeUninitializedCapacity: rules.count) { buffer, initializedCount in
             _ = buffer.initialize(from: rules)
             initializedCount = rules.count

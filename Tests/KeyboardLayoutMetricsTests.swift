@@ -2297,3 +2297,62 @@ final class PadColumnOrderTests: XCTestCase {
         }
     }
 }
+
+// 面の切り替えで、消える面のキーを新しい面の値で作り直さない(4040)。実機 12-05 23:39 に AZERTY から面を戻した瞬間
+// malloc の使用量が 7MB 跳ね、メモリ警告の線を越えた。inputState が @Observable なので、キーを並べる ForEach の closure が
+// 消える前に新しい面の状態で呼び直され、AZERTY の 26 キーがかなのガイド文字まで作っていた。
+// 面の切り替えを知らせる時点(新しい面ができ、古い面がまだ残る山)の増分を、AZERTY から出るときと他の面から出るときで比べる
+@MainActor
+final class SurfaceSwitchTransientAllocationTests: XCTestCase {
+    private func used() -> Double {
+        var s = malloc_statistics_t()
+        malloc_zone_statistics(nil, &s)
+        return Double(s.size_in_use) / 1_048_576
+    }
+
+    private func settle(_ view: UIView) {
+        view.setNeedsLayout()
+        view.layoutIfNeeded()
+        CATransaction.flush()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+    }
+
+    // 面を順に切り替え、それぞれの切り替えを知らせた時点の増分(MB)を返す
+    private func transientPeaks(landscape: Bool, sequence: [KeyboardInputMode]) -> [Double] {
+        let size = landscape ? CGSize(width: 852, height: 200) : CGSize(width: 393, height: 261)
+        var atCallback: Double?
+        func root(_ mode: KeyboardInputMode) -> some View {
+            makeTestKeyboardRootView(initialInputMode: mode, latinLayoutMode: .azerty, onInputModeChanged: { _, _ in
+                atCallback = self.used()
+            })
+            .environment(\.verticalSizeClass, landscape ? .compact : .regular)
+            .frame(width: size.width, height: size.height)
+        }
+        let host = UIHostingController(rootView: AnyView(root(.number)))
+        host.safeAreaRegions = []
+        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        settle(host.view)
+        // 同じビューの木で initialInputMode を変えると、欄の種類への追従(onChange)で面が切り替わる
+        return sequence.map { mode in
+            atCallback = nil
+            let before = used()
+            host.rootView = AnyView(root(mode))
+            settle(host.view)
+            return (atCallback ?? before) - before
+        }
+    }
+
+    // 修正前: 数字→かな +2.4 に対し AZERTY→かな +7.2(縦)/ +2.6 に対し +4.1(横)。修正後はどちらも差 0.2 以内
+    func testLeavingAzertyDoesNotRebuildOutgoingKeys() {
+        for landscape in [false, true] {
+            let peaks = transientPeaks(landscape: landscape, sequence: [.kana, .latin, .kana])
+            let fromNumber = peaks[0]
+            let fromAzerty = peaks[2]
+            XCTAssertLessThan(fromAzerty - fromNumber, 0.8,
+                              "landscape=\(landscape): 数字→かな \(fromNumber)MB / AZERTY→かな \(fromAzerty)MB")
+        }
+    }
+}

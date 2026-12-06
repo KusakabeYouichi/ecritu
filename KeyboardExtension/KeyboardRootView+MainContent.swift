@@ -55,6 +55,12 @@ extension KeyboardRootView {
                 }
             }
 
+            // 面を切り替えると、消える段の中身(ForEach の closure)が消える前に新しい面の状態で作り直される(4040)。
+            // inputState は @Observable で、closure が読んだ inputMode の変化で closure だけが先に呼び直されるため。
+            // AZERTY の 26 キーがかなの値でガイド文字まで作り、一時確保が +3MB 増えていた。組み立てたときの面と
+            // 今の面が違えば、その段はもう消えるのでキーを並べない。if で空のビューに差し替える形は型が太って
+            // 落ちる(2921 と同じ AttributeGraph の比較で SIGSEGV。シミュレーターで確認)ので、並べる一覧のほうを空にする
+            let surfaceInputMode = inputMode
             ForEach(Array(rows.enumerated()), id: \.offset) { rowIndex, row in
                 HStack(spacing: keyboardRowSpacing) {
                     let bottomRowKeyMetrics = portraitLatinBottomRowKeyMetrics(rowIndex: rowIndex)
@@ -64,7 +70,7 @@ extension KeyboardRootView {
                         compactLeftModeSwitchButton(slot: compactLeftModeSwitchSlot, height: mainFlickKeyHeight)
                     }
 
-                    ForEach(row) { kana in
+                    ForEach(inputMode == surfaceInputMode ? row : []) { kana in
                         if shouldReplacePortraitAzertyRightShiftWithDelete(
                             rowIndex: rowIndex,
                             kana: kana

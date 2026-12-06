@@ -260,6 +260,14 @@ check_debug_only_strings() {
     else
       bad "$label: Debug 構成のはずが DEBUG 専用の文字列が無い(Release で作った版に --testflight-debug を付けていないか)"
     fi
+  fi
+  # 提出用の App は、デバッグ版・TestFlight の版が共有設定に残した記録を消すために、そのキーの名前を持つ
+  # (ContentView+Bootstrap の leftoverDiagnosticsKeys。4012)。記録を書いたり読んだりはしないので、Release の App では許す(4039)
+  if [[ $DEBUG_BUILD -ne 1 && "$label" == "App" ]]; then
+    hits=$(echo "$hits" | tr ' ' '\n' | grep -v -E "^keyboardConversionLastTrace$" | grep -v '^$' | tr '\n' ' ')
+  fi
+  if [[ $DEBUG_BUILD -eq 1 ]]; then
+    :
   elif [[ -n "$hits" ]]; then
     bad "$label: DEBUG 専用/撮影用の文字列がバイナリに残っている: $hits"
   else

@@ -36151,3 +36151,39 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertTrue(leadingCandidates3879("かどうか").contains("華道家"))
     }
 }
+
+extension KanaKanjiConverterRegressionTests {
+    // 4040(ユーザ報告): すしやに で 寿し屋に が先頭へ乱入、鮓や/鮨や の順、ぎゅうふぃれ の 牛フィレ、
+    // じょうだんかと の振動、しようりょう の 使用量、がいどもじってのは の ガイド文字ってのは
+    func testSushiyaGyuFilletJoudanShiyouryouMojitte4040() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        if let probe = ProcessInfo.processInfo.environment["PROBE4040"] {
+            for reading in probe.split(separator: ",").map(String.init) {
+                print("PROBE4040 \(reading): \(leadingCandidates3879(reading).prefix(8)) single=\(converter.candidates(for: reading, limit: 12, systemCandidateMode: .surface))")
+            }
+        }
+        for (reading, expected) in [
+            ("すしや", "寿司屋"), ("すしやに", "寿司屋に"), ("すしやで", "寿司屋で"),
+            ("ぎゅうふぃれ", "牛フィレ"),
+            ("じょうだん", "冗談"), ("じょうだんか", "冗談か"), ("じょうだんかと", "冗談かと"),
+            ("じょうだんかとおもった", "冗談かと思った"), ("じょうだんは", "冗談は"),
+            ("しようりょう", "使用量"), ("しようりょうをはらう", "使用料を払う"),
+            ("がいどもじってのは", "ガイド文字ってのは"), ("もじって", "文字って"), ("もじってのは", "文字ってのは"),
+            ("もじってむずかしい", "文字って難しい"), ("えもじって", "絵文字って"),
+            // 名前をもじる(言葉遊びにする)の意味。を+動詞 では 捩って のまま
+            ("なまえをもじって", "名前を捩って"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+        // 鮨 が 鮓 より先(単文節も連文節も)
+        // (候補欄の後半は単文節の並び)
+        for (reading, sushi, sushiOld) in [("すし", "鮨", "鮓"), ("すしや", "鮨や", "鮓や"), ("すしやに", "鮨やに", "鮓やに")] {
+            let list = converter.candidates(for: reading, limit: 12, systemCandidateMode: .surface)
+            let a = list.firstIndex(of: sushi) ?? .max
+            let b = list.firstIndex(of: sushiOld) ?? .max
+            XCTAssertTrue(a < b && a != .max, "\(reading): \(list.prefix(8))")
+        }
+    }
+}
