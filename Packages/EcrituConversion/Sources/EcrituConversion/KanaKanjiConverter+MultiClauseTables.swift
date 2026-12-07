@@ -4686,6 +4686,9 @@ extension KanaKanjiConverter {
     // 数・何 の前の あと(あと何分/あと5分/あと一日)は残りの量なので かな。後(4029)が かな の あと(5638)より安く、
     // あとなんぷんかかりますか が 後何分掛かりますか だった(4054、ユーザ指定)
     static let multiClauseKanaAtoBeforeQuantityBonus = 2500
+    // 時間の長さ(5分/1時間/30秒/3日)+で+つく は 到着の 着く(あとごふんでつきます が あと5分で付きます だった。4055、ユーザ指定)
+    static let multiClauseDurationTailsBeforeArrive: [String] = ["分", "時間", "秒", "日"]
+    static let multiClauseArriveAfterDurationBonus = 2500
     // 連語表で かな を先にする組(references/colloc_sweep/manual.json の kana)は、漢字の形が対抗として外れ候補から消える。
     // 先頭が 名詞+(助詞)+かなの頭 のとき、同じ形の漢字の頭の候補を 2 番めに置く(音楽をかけて→音楽を掛けて。4050、ユーザ指定)
     static let kanaFirstCollocationSecondForms: [(nouns: [String], particles: [String], kanaHead: String, kanjiHead: String)] = [

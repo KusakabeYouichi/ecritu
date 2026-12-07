@@ -6718,6 +6718,12 @@ extension KanaKanjiConverter {
                             cost += Self.multiClauseEnBunWithoutNumberPenalty
                         }
                     }
+                    // 時間の長さ+で+つく は 着く(定数コメント参照。4055)
+                    if node.surface.hasPrefix("着"), node.reading.hasPrefix("つ"), prevNode.surface == "で", prevNode.isKanaIdentity,
+                        previousOfPrev >= 0,
+                        Self.multiClauseDurationTailsBeforeArrive.contains(where: { nodes[previousOfPrev].surface.hasSuffix($0) }) {
+                        cost -= Self.multiClauseArriveAfterDurationBonus
+                    }
                     // 数・何 の前の あと は かな(定数コメント参照。4054)
                     if prevNode.isKanaIdentity, prevNode.reading == "あと", let head = node.surface.first,
                         head.isNumber || "一二三四五六七八九十百千万何数".contains(head) {

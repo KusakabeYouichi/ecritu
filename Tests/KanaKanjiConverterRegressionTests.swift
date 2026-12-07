@@ -35913,6 +35913,20 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertTrue(leadingCandidates3879("どしがたい").contains("度し難い"))
     }
 
+    // あとごふんでつきます は あと5分で着きます(時間の長さ+で+つく は 着く。4055、ユーザ指定)
+    func testArriveAfterDuration4055() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("あとごふんでつきます", "あと5分で着きます"), ("なんぷんでつきますか", "何分で着きますか")] {
+            let list = leadingCandidates3879(reading)
+            if ProcessInfo.processInfo.environment["PROBE4055"] != nil { print("PROBE4055 \(reading): \(list.prefix(6))") }
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+        XCTAssertTrue(leadingCandidates3879("いちじかんでつく").first?.hasSuffix("時間で着く") ?? false)   // 一時間/1時間 は数詞の表記(X.13)の扱い
+        // 時間の長さでない語の後は今までどおり(手でつく/気がつく)
+        XCTAssertFalse(leadingCandidates3879("きがつきます").first?.contains("着") ?? false)
+    }
+
     // 4011(ユーザ報告: 2+つも が 2ツモ): 数字の直後の つ+助詞 は、助詞をかなのまま残す。調べる途中で見つけた崩れ
     // (2+つもない が つ藻ない、2+つには が つ二は、2+つのもの が つ野茂の、2+つもり が つ森)も同じ。
     // つ+動詞(つ持って/つ買うか)と ほかの助数詞(回には/人乗り)は今までどおり
