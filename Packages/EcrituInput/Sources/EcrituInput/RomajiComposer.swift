@@ -7,8 +7,16 @@ struct RomajiComposer {
     private(set) var pending = ""
     /// pending の字ごとに、Shift で打ったか
     private var pendingShifted: [Bool] = []
+    /// text を、できた区切り(1 つの音か 1 字)ごとに、それを作った打鍵と組にしたもの。つなぐと text になる。
+    /// 削除や確定で区切りの途中まで消えたときは、残りの打鍵が分からないので、残りの文字そのものを打鍵とみなす
+    private var chunks: [(text: String, typed: String)] = []
 
     var isEmpty: Bool { text.isEmpty && pending.isEmpty }
+
+    /// 打ったとおりの字(Shift で打った字は大文字)。⌃; の表示に使う
+    var typedText: String {
+        chunks.map(\.typed).joined() + displayedPending
+    }
 
     /// 表示する打ちかけ(Shift で打った字は大文字のまま)
     var displayedPending: String {
@@ -41,7 +49,7 @@ struct RomajiComposer {
             return
         }
         if let kana = Self.table[joined] {
-            text += Self.kana(kana, shifted: joinedShifted)
+            append(Self.kana(kana, shifted: joinedShifted), typed: displayedPending + String(typed))
             clearPending()
             return
         }
@@ -51,24 +59,24 @@ struct RomajiComposer {
             return
         }
         if pending == "n" {
-            text += Self.kana("ん", shifted: pendingShifted[0])
+            append(Self.kana("ん", shifted: pendingShifted[0]), typed: displayedPending)
             clearPending()
             input(typed)
             return
         }
         if pending.count == 1, pending == String(character), Self.isConsonant(character) {
-            text += Self.kana("っ", shifted: joinedShifted)
+            append(Self.kana("っ", shifted: joinedShifted), typed: displayedPending)
             pending = String(character)
             pendingShifted = [shifted]
             return
         }
         guard !pending.isEmpty else {
-            text.append(typed)
+            append(String(typed), typed: String(typed))
             return
         }
         // pending の先頭 1 字をラテン文字のまま移し、残り + 入力を処理し直す(打ったときの大文字・小文字のまま)
         let pendingTyped = Array(displayedPending)
-        text.append(pendingTyped[0])
+        append(String(pendingTyped[0]), typed: String(pendingTyped[0]))
         clearPending()
         for next in pendingTyped.dropFirst() + [typed] {
             input(next)
@@ -82,15 +90,25 @@ struct RomajiComposer {
             pendingShifted.removeLast()
         } else if !text.isEmpty {
             text.removeLast()
+            var last = chunks.removeLast()
+            last.text.removeLast()
+            if !last.text.isEmpty {
+                chunks.append((last.text, last.text))
+            }
         }
     }
 
     /// 末尾の n の確定: pending が n ちょうどなら ん にする。ほかの pending は残す
     mutating func flush() {
         if pending == "n" {
-            text += Self.kana("ん", shifted: pendingShifted[0])
+            append(Self.kana("ん", shifted: pendingShifted[0]), typed: displayedPending)
             clearPending()
         }
+    }
+
+    private mutating func append(_ produced: String, typed: String) {
+        text += produced
+        chunks.append((produced, typed))
     }
 
     /// 打ちかけのローマ字を捨てる。text は変えない
@@ -107,14 +125,26 @@ struct RomajiComposer {
         shifted ? katakana(from: kana) : kana
     }
 
-    /// text を書き換える(⌃K・⌃J で変えた表記のまま続けて打つとき)。pending は変えない
+    /// text を書き換える(⌃K・⌃J で変えた表記のまま続けて打つとき)。transform は 1 字を 1 字に置き換えるもの。pending と打鍵は変えない
     mutating func transformText(_ transform: (String) -> String) {
-        text = transform(text)
+        chunks = chunks.map { (transform($0.text), $0.typed) }
+        text = chunks.map(\.text).joined()
     }
 
     /// text の先頭 count 文字を取り除く(確定した分)
     mutating func removePrefix(_ count: Int) {
         text = String(text.dropFirst(count))
+        var remaining = count
+        while remaining > 0, let first = chunks.first {
+            if first.text.count <= remaining {
+                remaining -= first.text.count
+                chunks.removeFirst()
+            } else {
+                let rest = String(first.text.dropFirst(remaining))
+                chunks[0] = (rest, rest)
+                remaining = 0
+            }
+        }
     }
 
     private static func isConsonant(_ character: Character) -> Bool {

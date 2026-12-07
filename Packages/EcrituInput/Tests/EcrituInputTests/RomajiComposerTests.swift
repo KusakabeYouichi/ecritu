@@ -213,6 +213,40 @@ final class RomajiComposerTests: XCTestCase {
         assertComposes("Kq", text: "Kq", pending: "")
     }
 
+    // ⌃; のための打ったとおりの字
+    func testR33TypedTextKeepsKeystrokes() {
+        XCTAssertEqual(compose("apple").typedText, "apple")
+        XCTAssertEqual(compose("konnnichiha").typedText, "konnnichiha")
+        XCTAssertEqual(compose("macbook").typedText, "macbook")
+        XCTAssertEqual(compose("KIMONO").typedText, "KIMONO")
+        XCTAssertEqual(compose("kok").typedText, "kok")
+
+        var flushed = compose("kan")
+        flushed.flush()
+        XCTAssertEqual(flushed.typedText, "kan")
+
+        var transformed = compose("kimono")
+        transformed.transformText(katakana(from:))
+        XCTAssertEqual(transformed.text, "キモノ")
+        XCTAssertEqual(transformed.typedText, "kimono")
+
+        var deleted = compose("kanji")
+        deleted.deleteBackward()
+        XCTAssertEqual(deleted.typedText, "kan")
+
+        var removed = compose("kyouto")
+        removed.removePrefix(2)
+        XCTAssertEqual(removed.text, "うと")
+        XCTAssertEqual(removed.typedText, "uto")
+    }
+
+    // 区切りの途中まで消えたときは、残りの打鍵が分からないので残りの字そのもの
+    func testR34PartlyRemovedChunkFallsBackToItsText() {
+        var removed = compose("kyaku")
+        removed.removePrefix(1)
+        XCTAssertEqual(removed.typedText, "ゃku")
+    }
+
     func testR28DiscardPendingDropsOnlyPending() {
         var composer = compose("kanz")
         composer.discardPending()

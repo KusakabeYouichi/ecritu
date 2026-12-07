@@ -39,6 +39,11 @@ final class KeyEventTranslatorTests: XCTestCase {
         XCTAssertEqual(action(40, "\u{0B}", ignoringModifiers: "k", .control), .session(.toKatakana))
     }
 
+    // T4b
+    func testControlSemicolonSwitchesDisplayToTypedLatin() {
+        XCTAssertEqual(action(41, ";", ignoringModifiers: ";", .control), .session(.toLatin))
+    }
+
     // T5
     func testOtherControlCombinationCommitsThenPasses() {
         XCTAssertEqual(action(0, "\u{01}", ignoringModifiers: "a", .control), .commitAndPass)

@@ -36,8 +36,8 @@ public enum KeyInput: Equatable {
     case character(Character)
     case space, enter, backspace, escape, tab
     case left(shift: Bool), right(shift: Bool), up, down
-    /// F6 / ⌃J、F7 / ⌃K
-    case toHiragana, toKatakana
+    /// F6 / ⌃J、F7 / ⌃K、⌃;(打ったとおりのラテン文字)
+    case toHiragana, toKatakana, toLatin
     case switchToLatin, switchToJapanese
 }
 

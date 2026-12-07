@@ -460,6 +460,40 @@ final class InputSessionTests: XCTestCase {
         XCTAssertEqual(session.type("koK").markedString, "子K")
     }
 
+    // ⌃; は打ったとおりのラテン文字(Apple の日本語入力と同じ)
+    func testS68ControlSemicolonShowsTypedLatinAndCommitsIt() {
+        session.type("apple")
+        XCTAssertEqual(session.press(.toLatin).markedString, "apple")
+        XCTAssertEqual(session.press(.enter).committed, "apple")
+        XCTAssertTrue(fake.learned.isEmpty)
+
+        session.type("koK")
+        XCTAssertEqual(session.press(.toLatin).markedString, "koK")
+        // 削除キーで上書きをやめる(Escape で打ったとおりのかなを見る)
+        session.press(.backspace)
+        XCTAssertEqual(session.press(.escape).markedString, "こK")
+    }
+
+    // ⌃; の後に続けて打つと、ラテン文字を確定してから打った字を扱う(ラテン文字は未確定に残さない)
+    func testS69TypingAfterControlSemicolonCommitsLatinFirst() {
+        session.type("kimono")
+        session.press(.toLatin)
+        XCTAssertEqual(session.handle(.character("g")).committed, "kimono")
+        session.press(.character("a"))
+        XCTAssertEqual(session.press(.escape).markedString, "が")
+    }
+
+    func testS70ControlSemicolonWhenEmptyPassesKey() {
+        XCTAssertFalse(session.handle(.toLatin).handled)
+    }
+
+    // 選択中の ⌃; は、対象を戻して打ったとおりにする
+    func testS71ControlSemicolonWhileSelectingShowsTypedLatin() {
+        session.type("kanji")
+        session.press(.space)
+        XCTAssertEqual(session.press(.toLatin).markedString, "kanji")
+    }
+
     func testS28LatinRunPassesSymbolsAndLetters() {
         session.press(.character("A"))
         for character in ".ka" {

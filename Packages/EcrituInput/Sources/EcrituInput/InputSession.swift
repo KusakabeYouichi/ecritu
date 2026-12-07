@@ -15,8 +15,8 @@ public final class InputSession {
         return false
     }
 
-    /// 入力中の表記の上書き(無し / 打ったとおり(Escape) / ひらがな / カタカナ)
-    private enum DisplayOverride { case none, typed, hiragana, katakana }
+    /// 入力中の表記の上書き(無し / 打ったとおりのかな(Escape) / ひらがな / カタカナ / 打ったとおりのラテン文字(⌃;))
+    private enum DisplayOverride { case none, typed, hiragana, katakana, latin }
 
     private struct Selection {
         /// 対象 = text の先頭 targetLength 文字
@@ -297,7 +297,7 @@ public final class InputSession {
         case .enter, .backspace, .tab, .left, .right, .up, .down, .escape:
             precedingText = ""
             return false
-        case .toHiragana, .toKatakana:
+        case .toHiragana, .toKatakana, .toLatin:
             return false
         // 切り替えではカーソルが動かないので、直前の文字列は残す
         case .switchToLatin:
@@ -316,6 +316,12 @@ public final class InputSession {
     private func handleComposing(_ key: KeyInput) -> Bool {
         switch key {
         case .character(let character):
+            // ⌃; で打ったとおりのラテン文字にしているときは、それを確定してから、空の状態としてキーを扱う
+            // (ラテン文字は未確定に残さない)
+            if displayOverride == .latin {
+                commitDisplayed()
+                return handleEmpty(key, symbolsPassAfterDigit: false)
+            }
             // 大文字(Shift)はカタカナの音として未確定に足す(ここでは+KIMONO → ここではキモノ)。何も打っていないときの大文字は
             // ラテン文字のまま(handleEmpty の latinRun。Apple を切り替えなしで打つ。ユーザ指定 2026-12-07)
             if character.isLowercaseLatinLetter || character.isUppercaseLatinLetter || character == "-"
@@ -326,7 +332,7 @@ public final class InputSession {
                 switch displayOverride {
                 case .katakana: composer.transformText(katakana(from:))
                 case .hiragana: composer.transformText(hiragana(from:))
-                case .none, .typed: break
+                case .none, .typed, .latin: break
                 }
                 displayOverride = .none
                 composer.input(character)
@@ -387,6 +393,12 @@ public final class InputSession {
                 displayOverride = key == .toHiragana ? .hiragana : .katakana
             }
             return true
+        case .toLatin:
+            // 打ったとおりのラテン文字(Apple の日本語入力の ⌃; と同じ。打ちかけの子音も含める)
+            if !composer.isEmpty {
+                displayOverride = .latin
+            }
+            return true
         case .switchToLatin:
             commitAllInternal(keepsPrecedingText: true)
             mode = .latin
@@ -420,7 +432,7 @@ public final class InputSession {
             state = .composing
             displayOverride = .none
             return true
-        case .toHiragana, .toKatakana:
+        case .toHiragana, .toKatakana, .toLatin:
             state = .composing
             return handleComposing(key)
         case .character(let character):
@@ -475,7 +487,7 @@ public final class InputSession {
             precedingText = ""
             state = .empty
             return false
-        case .toHiragana, .toKatakana:
+        case .toHiragana, .toKatakana, .toLatin:
             state = .empty
             return false
         // 切り替えではカーソルが動かないので、直前の文字列は残す
@@ -717,6 +729,10 @@ public final class InputSession {
                 add(hiragana(from: composer.text), .raw)
             case .katakana:
                 add(katakana(from: composer.text), .raw)
+            case .latin:
+                // 打ちかけの子音まで含む
+                add(composer.typedText, .raw)
+                return MarkedText(segments: segments)
             }
         case .selecting(let selection):
             let target = selection.candidates[selection.index]

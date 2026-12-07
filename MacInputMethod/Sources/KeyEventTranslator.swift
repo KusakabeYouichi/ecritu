@@ -76,6 +76,8 @@ enum KeyEventTranslator {
                 return .session(.toHiragana)
             case "k":
                 return .session(.toKatakana)
+            case ";":
+                return .session(.toLatin)
             default:
                 return .commitAndPass
             }
