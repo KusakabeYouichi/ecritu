@@ -428,6 +428,14 @@ public final class KanaKanjiConverter {
         inflectionDerivedCandidatesForScriptVariant = []
 
         var finalCandidates = finalizeSortedCandidates(context, scores: scores)
+        #if DEBUG
+        // 実機だけで並びが違うときの切り分け(4052、おかいどくひん): 後段ごとの先頭 2 つを診断の点数の記録に足す
+        var stageTrace: [String] = []
+        func markStage(_ name: String) {
+            stageTrace.append("\(name):" + finalCandidates.prefix(2).joined(separator: ","))
+        }
+        markStage("並べ")
+        #endif
         // その読みでは意味をなさない候補を単文節でも外す(じゅくごくん の 熟語くん: 敬称の合成。3890)
         for rule in Self.contextCuedDroppedSurfaces where normalizedReading.contains(rule.cue) {
             finalCandidates.removeAll { $0.contains(rule.surface) }
@@ -523,6 +531,9 @@ public final class KanaKanjiConverter {
         }
         // め終わり読みの『め/目』選好(序数/形容詞語幹。設定に応じたペア整列・補生成・除去)。
         finalCandidates = applyMeSuffixPreferences(reading: normalizedReading, to: finalCandidates)
+        #if DEBUG
+        markStage("め")
+        #endif
         finalCandidates = Self.applyFormalNounMeKana(
             to: finalCandidates, reading: normalizedReading, enabled: withStateLock { formalNounMeKanaCandidatesEnabled }
         )
@@ -557,8 +568,14 @@ public final class KanaKanjiConverter {
         finalCandidates = potentialVerbBaseCandidatesAlignedToConsonantStem(finalCandidates, reading: normalizedReading)
         // 送り仮名の許容形(終る/届)を設定に従って並べ替え・除去(2820)
         finalCandidates = applyInflectionalKanaVariantPreference(reading: normalizedReading, to: finalCandidates)
+        #if DEBUG
+        markStage("送り")
+        #endif
         // カタカナだけ/ラテン文字だけの先頭には、もう一方の文字の候補を 2 番目に(ユーザ指定 3677: Ice/アイス、Kona/コナ)
         finalCandidates = Self.scriptCounterpartSecond(finalCandidates)
+        #if DEBUG
+        markStage("文字")
+        #endif
         // 同音の漢字による書きかえの組(聯想/連想)は、両方を出す設定のとき隣り合わせに並べる(間の語を割り込ませない。3644)
         // X.9 の組(臆測/憶測)はその設定で(3570)
         let (kanjiRewrite, lateStandardized) = withStateLock { (kanjiRewritePreference, lateStandardizedRewritePreference) }
@@ -578,6 +595,9 @@ public final class KanaKanjiConverter {
         #endif
         // ワインの語はカタカナの形を先に(単独・助詞つき・文の中で揃える。ユーザ指定 3846)
         finalCandidates = WineScriptOrdering.katakanaFirst(reading: normalizedReading, candidates: finalCandidates)
+        #if DEBUG
+        markStage("ワイン")
+        #endif
         // 読みそのままのかなを末尾に置く読み(よぶんだよね。連文節の側と揃える。3850)
         finalCandidates = Self.kanaLastOrdered(reading: normalizedReading, candidates: finalCandidates)
         // 文の頭の表記の並びを決めた読み(はしのほうがいいね。連文節の側と揃える。3855)
@@ -590,6 +610,9 @@ public final class KanaKanjiConverter {
         // 日常語と同じ読みの専門語(裄=ゆき、袷=あわせ、袘=ふき)は、読み全体が合うときだけ決めた番めへ動かす(references/kimono.plist の
         // position のある行。3874、ユーザ指定)。先頭は変えない
         finalCandidates = TrailingCandidateTable.promoted(reading: normalizedReading, candidates: finalCandidates)
+        #if DEBUG
+        markStage("末尾")
+        #endif
 
         if !finalCandidates.isEmpty {
             withStateLock {
@@ -606,6 +629,15 @@ public final class KanaKanjiConverter {
             }
         }
 
+        #if DEBUG
+        markStage("最後")
+        let stageText = stageTrace.joined(separator: " ")
+        withStateLock {
+            if let current = scoreTraceByReadingForDiagnostics[context.reading] {
+                scoreTraceByReadingForDiagnostics[context.reading] = current + " 段[" + stageText + "]"
+            }
+        }
+        #endif
         return finalCandidates
     }
 
