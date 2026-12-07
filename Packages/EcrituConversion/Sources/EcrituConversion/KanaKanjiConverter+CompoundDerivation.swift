@@ -1444,7 +1444,11 @@ extension KanaKanjiConverter {
                 // 4+いじょう が 位じょう、3+もくようび が 目ようび/目曜日、7つ+にんていされています が 人ていされています だった。
                 // 付属語・助詞で始まる末尾(かい+しか→回しか、えん+だけどな→円だけどな、かい+も…)は語の切れ目なので今までどおり。
                 // 先頭がこの助数詞の字で始まる語(時試験 に対する 次試験)も今までどおり
-                let tailIsBound = (tail.first.map { "もはがをにでとへのやかだ".contains($0) } ?? false)
+                // 助詞の字+1 字(も+く、は+い)は助詞+語でなく語の途中。5+こうもく が 校もく/校木 で 項目 より前だった(4048、ユーザ報告)。
+                // 1 字(も)、3 字以上(もおしたこと)、2 字とも助詞の字(では/にも)は今までどおり助詞の形とみなす
+                let boundParticleHeads = "もはがをにでとへのやかだ"
+                let tailIsBound = (tail.first.map { boundParticleHeads.contains($0) } ?? false)
+                    && (tail.count != 2 || tail.dropFirst().allSatisfy { boundParticleHeads.contains($0) })
                     || counterPromotableKanaTails.contains(where: { tail.hasPrefix($0) })
                 let topIsOtherWord: Bool = {
                     guard let top = candidates.first, top != reading, let head = top.first,

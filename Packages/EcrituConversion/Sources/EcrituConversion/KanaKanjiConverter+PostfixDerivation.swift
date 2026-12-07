@@ -195,7 +195,8 @@ extension KanaKanjiConverter {
                 nextSuffix: passthrough
             )
 
-            guard !filteredStemCandidates.isEmpty else {
+            let suruFilteredStemCandidates = suruStemsForShiPostfix(filteredStemCandidates, stemReading: stem, nextSuffix: passthrough)
+            guard !suruFilteredStemCandidates.isEmpty else {
                 continue
             }
             // 終助詞の前で seed が かな を先頭に置く語幹(もん)は、キャッシュの並びが学習で漢字先頭(門)でも かな を先にする。
@@ -203,11 +204,11 @@ extension KanaKanjiConverter {
             let orderedStemCandidates: [String]
             if Self.sentenceFinalParticlesKeepingKanaStem.contains(passthrough),
                 KanaKanjiSeedDictionary.seed[stem]?.first == stem,
-                filteredStemCandidates.first != stem,
-                filteredStemCandidates.contains(stem) {
-                orderedStemCandidates = [stem] + filteredStemCandidates.filter { $0 != stem }
+                suruFilteredStemCandidates.first != stem,
+                suruFilteredStemCandidates.contains(stem) {
+                orderedStemCandidates = [stem] + suruFilteredStemCandidates.filter { $0 != stem }
             } else {
-                orderedStemCandidates = filteredStemCandidates
+                orderedStemCandidates = suruFilteredStemCandidates
             }
 
             let suffixVariants = Self.postfixOutputSuffixVariants(for: passthrough)
@@ -403,7 +404,7 @@ extension KanaKanjiConverter {
                     let stemWordCosts = store.wordCosts(for: nextStem)
                     let isExplanatorySuffix = Self.explanatorySuffixRequiresPredicateStem(nextSuffix)
                     let inflectedSurfaces = Set(inflectedStemCandidates.filter { $0 != nextStem })
-                    for candidate in filteredStemCandidates {
+                    for candidate in suruStemsForShiPostfix(filteredStemCandidates, stemReading: nextStem, nextSuffix: nextSuffix) {
                         let isHarvestTierStem = (stemWordCosts[candidate] ?? 0)
                             >= KanaKanjiConverter.CandidateScore.harvestTierWordCostFloor
                         let isPredicateExplanatory = isExplanatorySuffix

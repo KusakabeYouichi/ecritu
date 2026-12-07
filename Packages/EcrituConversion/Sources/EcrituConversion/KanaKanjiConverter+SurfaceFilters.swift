@@ -57,6 +57,30 @@ extension KanaKanjiConverter {
         return candidates.filter { !Self.isAllKanjiSurface($0) }
     }
 
+    // 名詞+し は、サ変名詞の連用形(寄付し)としてだけ成り立つ。接続助詞の し を付ける素通り合成は語の種類を見ないので、
+    // きふし に 貴腐し/棋譜し/基布し/気府し が並び、並びも語幹の辞書順(寄付し が 寄附し より前)だった(4048、ユーザ報告)。
+    // 語幹の読みにサ変の語があるときだけ、漢字を含む語幹をサ変の語に絞り、〜する の seed の順(きふする: 寄附/寄付/記譜/帰府)に並べる。
+    // かなの語幹とサ変の語が無い読みは今までどおり(述語+し の そうだし/いいし は語幹がかなか活用形)
+    func suruStemsForShiPostfix(_ candidates: [String], stemReading: String, nextSuffix: String) -> [String] {
+        guard nextSuffix == "し" else {
+            return candidates
+        }
+        let classMap = inflectionMetadata(for: stemReading).classMap
+        let suruStems = candidates.filter { classMap[$0] == InflectionClass.suru }
+        guard !suruStems.isEmpty else {
+            return candidates
+        }
+        var ordered = suruStems
+        if KanaKanjiSeedDictionary.seed[stemReading] == nil,
+            let suruSeed = KanaKanjiSeedDictionary.seed[stemReading + "する"] {
+            let seeded = suruSeed.compactMap { $0.hasSuffix("する") ? String($0.dropLast(2)) : nil }.filter { suruStems.contains($0) }
+            let seededSet = Set(seeded)
+            ordered = seeded + suruStems.filter { !seededSet.contains($0) }
+        }
+        let others = candidates.filter { classMap[$0] != InflectionClass.suru && !Self.containsKanjiCandidate($0) }
+        return ordered + others
+    }
+
     static func postfixSuffixRequiresVerbalStem(_ suffix: String, stemReading: String) -> Bool {
         for required in verbalStemRequiredPostfixPrefixes where suffix.hasPrefix(required) {
             return true
