@@ -35680,6 +35680,21 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(list.contains("校木") || list.contains("校もく"), "\(list.prefix(8))")
     }
 
+    // でおねがいします が で御願いします だった(ユーザ報告 4048)。単独の おねがいします と同じく お願い を先に
+    func testDeOnegaishimasuPrefersOnegai4048() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("でおねがいします", "でお願いします"), ("おねがいします", "お願いします"),
+            ("よろしくおねがいします", "よろしくお願いします"), ("それでおねがいします", "それでお願いします"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+        let multi = converter.multiClauseCandidates(for: "でおねがいします", systemCandidateMode: .surface, precedingCharacter: "a", precedingText: "a")
+        XCTAssertEqual(multi.first, "でお願いします", "\(multi.prefix(6))")
+    }
+
     // 4011(ユーザ報告: 2+つも が 2ツモ): 数字の直後の つ+助詞 は、助詞をかなのまま残す。調べる途中で見つけた崩れ
     // (2+つもない が つ藻ない、2+つには が つ二は、2+つのもの が つ野茂の、2+つもり が つ森)も同じ。
     // つ+動詞(つ持って/つ買うか)と ほかの助数詞(回には/人乗り)は今までどおり
