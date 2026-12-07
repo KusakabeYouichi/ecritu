@@ -481,6 +481,16 @@ final class InputSessionTests: XCTestCase {
         XCTAssertEqual(session.type("ka").markedString, "か")
     }
 
+    // 入力メソッドの側が、連なりの途中かを見てカーソルの手前と突き合わせる(クリックで移った後の abc がラテン文字のままだった)
+    func testS31bIsInLatinRunFollowsTheRun() {
+        XCTAssertFalse(session.isInLatinRun)
+        session.press(.character("A"))
+        XCTAssertTrue(session.isInLatinRun)
+        session.contextLost(restoring: "かな")
+        XCTAssertFalse(session.isInLatinRun)
+        XCTAssertEqual(session.type("abc").markedString, "あbc")
+    }
+
     func testS31ContextLostEndsLatinRun() {
         session.press(.character("A"))
         session.contextLost()

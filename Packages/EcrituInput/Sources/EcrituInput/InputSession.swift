@@ -9,6 +9,12 @@ public final class InputSession {
     /// 変えるのは handle(.switchTo…) だけ
     public private(set) var mode: Mode = .japanese
 
+    /// 日本語入力のまま Shift+字 で始めたラテン文字の連なり(Space まで続く)の途中か
+    public var isInLatinRun: Bool {
+        if case .latinRun = state { return true }
+        return false
+    }
+
     /// 入力中の表記の上書き(無し / 打ったとおり(Escape) / ひらがな / カタカナ)
     private enum DisplayOverride { case none, typed, hiragana, katakana }
 

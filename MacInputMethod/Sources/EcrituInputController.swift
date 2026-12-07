@@ -48,6 +48,9 @@ final class EcrituInputController: IMKInputController {
 
         switch KeyEventTranslator.action(for: event) {
         case .session(let key):
+            if case .character = key {
+                endStaleLatinRun(client)
+            }
             let result = session.handle(key)
             apply(result, to: client)
             // 入力層が受けなかった Esc(未確定が無いとき)は、記号・絵文字・顔文字の一覧が見えていれば閉じる。アプリへは通さない
@@ -91,6 +94,28 @@ final class EcrituInputController: IMKInputController {
 
     override func commitComposition(_ sender: Any!) {
         commitAndClose(sender)
+    }
+
+    /// Shift+字 で始めたラテン文字の連なりの途中なのに、カーソルの手前がもうその続きでなければ(クリックで別の行へ移った、
+    /// 全部消した)連なりを終える。クリックは入力メソッドに届かないので、そのままだと小文字の abc までラテン文字のまま入った
+    /// (ユーザ報告 2026-12-07。入力ソースを選び直すと直っていた)。続きとみなすのは、手前の 1 字が空白でない ASCII のとき。
+    /// 手前を読めない入力欄と、カーソルが先頭なのに中身が空でない入力欄(位置を正しく返さない)では今までどおり続ける
+    private func endStaleLatinRun(_ client: IMKTextInput) {
+        guard session.isInLatinRun else { return }
+        let selection = client.selectedRange()
+        guard selection.location != NSNotFound else { return }
+        let continues: Bool
+        if selection.location == 0 {
+            guard client.length() == 0 else { return }
+            continues = false
+        } else {
+            guard let before = client.attributedSubstring(from: NSRange(location: selection.location - 1, length: 1))?.string,
+                  let last = before.last else { return }
+            continues = last.isASCII && !last.isWhitespace && !last.isNewline
+        }
+        if !continues {
+            session.contextLost(restoring: Self.textBeforeCursor(in: client))
+        }
     }
 
     /// カーソル(選択があればその始まり)の手前の文字列(InputSession.precedingTextLength まで)。読めない入力欄では nil。
