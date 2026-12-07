@@ -476,6 +476,18 @@ extension KanaKanjiConverter {
 
         // 基底候補の並びを整える(seed順+かな識別のLM昇格/降格。postfix語幹と共通ヘルパ)。
         baseCandidates = orderedDerivationBaseCandidates(baseCandidates, reading: baseReading)
+        // サ変名詞の語幹(きふ)から作る活用は、語幹に seed が無く 〜する に seed があればその順にそろえる。
+        // きふして(seed)は 寄附 先頭なのに、seed の無い きふしてた/きふしました は 語幹の辞書順で 寄付 先頭だった
+        // (4044、ユーザ指定: 活用はすべて 3772 の判定 寄附/寄付/記譜/帰府 の順)
+        if rule.baseReadingSuffix.isEmpty, rule.allowedClasses == .suru,
+            KanaKanjiSeedDictionary.seed[baseReading] == nil,
+            let suruSeed = KanaKanjiSeedDictionary.seed[baseReading + "する"] {
+            let stems = suruSeed.compactMap { $0.hasSuffix("する") ? String($0.dropLast(2)) : nil }.filter { baseCandidates.contains($0) }
+            if !stems.isEmpty {
+                let stemSet = Set(stems)
+                baseCandidates = stems + baseCandidates.filter { !stemSet.contains($0) }
+            }
+        }
 
         let metadata = inflectionMetadata(for: baseReading)
         // 追加語彙(sacoche/misc.plist 等=initialAjoutVocabulary)も手動追加と同様にサ変推論の対象に
