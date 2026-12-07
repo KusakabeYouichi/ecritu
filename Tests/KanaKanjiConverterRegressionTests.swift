@@ -27026,7 +27026,7 @@ extension KanaKanjiConverterRegressionTests {
         converter.setScriptVariantSuppressionCategories(ScriptVariantSuppressionCategory.defaultEnabled)
         // せんざい: 指定順(宣材 は 3570 で 3 番めへ)。千戝(戝=財の異体字)は出さない
         let senzai = converter.candidates(for: "せんざい", limit: 30, systemCandidateMode: .surface)
-        XCTAssertEqual(Array(senzai.prefix(12)), ["洗剤", "潜在", "宣材", "千載", "線材", "船材", "前栽", "千歳", "浅存", "煎剤", "仙才", "せんざい"], "\(senzai)")
+        XCTAssertEqual(Array(senzai.prefix(12)), ["洗剤", "潜在", "宣材", "千載", "線材", "船材", "前栽", "浅存", "煎剤", "仙才", "せんざい", "浅在"], "\(senzai)")
         XCTAssertFalse(senzai.contains("千戝"), "\(senzai)")
         // すった: 刷った→吸った→擦った(自分で)。かなは出さない。派生枠を広げ 刷った も立つ
         for suffix in ["", "の"] {
@@ -36302,5 +36302,14 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(top("かれがきた"), "彼が来た")
         // 香茹 は印なし(印を付けると こうこをたべた が 考古を食べた になるので床を残す)
         XCTAssertEqual(top("こうこをたべた"), "香茹を食べた")
+    }
+
+    // 千歳(せんざい)は稀な読み。LM の 千歳 は地名 ちとせ の分で安く、あたらしいせんざい が 新しい千歳 だった
+    func testSenzaiIsNotChitose() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(converter.multiClauseCandidates(for: "あたらしいせんざい", systemCandidateMode: .surface).first, "新しい洗剤")
+        XCTAssertFalse(converter.candidates(for: "せんざい", limit: 30, systemCandidateMode: .surface).contains("千歳"))
+        XCTAssertTrue(converter.candidates(for: "ちとせ", limit: 30, systemCandidateMode: .surface).contains("千歳"))
     }
 }
