@@ -406,16 +406,42 @@ final class InputSessionTests: XCTestCase {
         XCTAssertEqual(session.type("ka").markedString, "か")
     }
 
-    func testS27UppercaseCommitsAndStartsLatinRun() {
+    // 入力中の大文字(Shift)は確定せず、カタカナの音として未確定に足す。何も打っていないときの大文字はラテン文字(S26・S28)。
+    // ユーザ指定 2026-12-07(前は 漢字 を確定してラテン文字の連なりを始めていた)
+    func testS27UppercaseWhileComposingAddsKatakana() {
         session.type("kanji")
         let upper = session.handle(.character("A"))
-        XCTAssertEqual(upper.committed, "漢字")
-        XCTAssertFalse(upper.handled)
+        XCTAssertEqual(upper.committed, "")
+        XCTAssertTrue(upper.handled)
+        XCTAssertEqual(upper.markedString, "かんじア")
+        XCTAssertEqual(fake.calls.last?.reading, "かんじア")
 
         let lower = session.handle(.character("b"))
-        XCTAssertFalse(lower.handled)
-        XCTAssertEqual(lower.committed, "")
-        XCTAssertNil(lower.marked)
+        XCTAssertTrue(lower.handled)
+        XCTAssertEqual(lower.markedString, "かんじアb")
+    }
+
+    // 変換には、Shift で打ったカタカナを含む未確定の文字列をそのまま渡す(カタカナのまま 1 語にするのは変換の側)
+    func testS64KatakanaTypedWithShiftIsPassedToConversionAsTyped() {
+        session.type("kokodehaKIMONOwo")
+        XCTAssertEqual(fake.calls.last?.reading, "ここではキモノを")
+        // 選択の対象を縮めても、カタカナはカタカナのまま渡す
+        session.press(.left(shift: true))
+        XCTAssertTrue(fake.calls.contains { $0.reading == "ここではキモノ" }, "\(fake.calls)")
+    }
+
+    // Escape は打ったとおり(カタカナはカタカナ)、⌃J はひらがな、⌃K はカタカナ
+    func testS65OverridesWithKatakanaTypedWithShift() {
+        session.type("koKO")
+        XCTAssertEqual(session.press(.escape).markedString, "こコ")
+        XCTAssertEqual(session.press(.toHiragana).markedString, "ここ")
+        XCTAssertEqual(session.press(.toKatakana).markedString, "ココ")
+        XCTAssertEqual(session.press(.enter).committed, "ココ")
+    }
+
+    // 打ちかけの大文字は大文字で見せる
+    func testS66ShiftedPendingIsShownAsTyped() {
+        XCTAssertEqual(session.type("koK").markedString, "子K")
     }
 
     func testS28LatinRunPassesSymbolsAndLetters() {

@@ -130,6 +130,12 @@ final class ConversionService: ConversionProviding {
     func learn(reading: String, candidate: String) {
         converterLock.lock()
         defer { converterLock.unlock() }
+        // Shift で打ったカタカナを含む読みは学習しない(カタカナは打った人が決めた表記で、選んだ変換ではない。
+        // ひらがなの読みで覚えると、ひらがなで打った きもの まで キモノ になる)。取り消しの的も残さない
+        if reading.contains(where: { $0.unicodeScalars.contains { (0x30A1...0x30FA).contains($0.value) } }) {
+            lastLearningSnapshot = nil
+            return
+        }
         lastLearningSnapshot = converter.learn(reading: reading, candidate: candidate)
         memoLock.lock()
         memo.removeAll()
@@ -208,8 +214,16 @@ final class ConversionService: ConversionProviding {
         return memo[key]
     }
 
-    private func convert(reading: String, precedingCharacter: Character?, contextWord: String?) -> [String] {
-        let merged = mergedCandidates(reading: reading, precedingCharacter: precedingCharacter, contextWord: contextWord)
+    /// typed は未確定の文字列。Shift で打ったカタカナを含むことがある(ここではキモノをぬいで)。エンジンにはひらがなの読みと、
+    /// カタカナがあれば未確定の文字列(composingText)を渡し、カタカナの部分はカタカナのまま 1 語にする(iPhone 版と同じ。4056)
+    private func convert(reading typed: String, precedingCharacter: Character?, contextWord: String?) -> [String] {
+        let normalized = KanaTextNormalizer.normalizedReading(typed)
+        let composingText: String? =
+            KanaKanjiConverter.literalKatakanaRuns(composingText: typed, reading: normalized).isEmpty ? nil : typed
+        let reading = composingText == nil ? typed : normalized
+        let merged = mergedCandidates(
+            reading: reading, composingText: composingText, precedingCharacter: precedingCharacter, contextWord: contextWord
+        )
         // iOS と同じ位置(合流の後、提示の整えの前)で提示の件数に切る
         let presented = candidatesForPresentation(
             from: Array(merged.candidates.prefix(Self.presentationLimit)),
@@ -222,8 +236,12 @@ final class ConversionService: ConversionProviding {
         var result = processed.filter { candidate in
             !Self.containsForbiddenCharacter(candidate) && seen.insert(candidate).inserted
         }
-        if !result.contains(reading) {
-            result.append(reading)
+        if let composingText {
+            // 後処理で足された候補も含め、カタカナの部分が残らない候補は出さない。最後の候補は打ったとおり
+            result = KanaKanjiConverter.candidatesKeepingLiteralKatakana(result, composingText: composingText, reading: reading)
+        }
+        if !result.contains(typed) {
+            result.append(typed)
         }
         return result
     }
@@ -232,28 +250,35 @@ final class ConversionService: ConversionProviding {
 
     private func mergedCandidates(
         reading: String,
+        composingText: String?,
         precedingCharacter: Character?,
         contextWord: String?
     ) -> (candidates: [String], multiClauseLeadingKana: Bool) {
         // X.1 かな漢字候補モード。converterLock の中なので、memoLock を取らずに読める
         let sourceMode = currentSettings.candidateSourceMode
-        let single = converter.candidates(
+        var single = converter.candidates(
             for: reading,
             limit: Self.singleCandidateLimit,
             systemCandidateMode: sourceMode
         )
+        // カタカナで打った部分が残っていない単文節の候補(キモノ→着物)は出さない(iPhone 版の提示の層と同じ。4056)
+        if let composingText {
+            single = KanaKanjiConverter.candidatesKeepingLiteralKatakana(single, composingText: composingText, reading: reading)
+        }
         var multiClause = converter.multiClauseCandidates(
             for: reading,
             systemCandidateMode: sourceMode,
             precedingCharacter: precedingCharacter,
-            precedingText: contextWord
+            precedingText: contextWord,
+            composingText: composingText
         )
         // 単文節も連文節も空の短い読み(助詞始まりの断片)は、連文節を短い読みで取り直す
         if multiClause.isEmpty, single.isEmpty, reading.count >= 2 {
             multiClause = converter.multiClauseCandidates(
                 for: reading,
                 systemCandidateMode: sourceMode,
-                minReadingCountOverride: 2
+                minReadingCountOverride: 2,
+                composingText: composingText
             )
         }
         // 連文節エンジンが全かなを最良に選んだか(提示の整えで、かなを先頭に残す根拠になる)
@@ -287,7 +312,8 @@ final class ConversionService: ConversionProviding {
     // MARK: - 提示の整え
     // 写しの元: KeyboardExtension/KeyboardViewController+CandidatePresentation.swift:651-743
     // (candidatesForPresentation、kanaKeptAtSeedPositionReadings、kanaKeptAtEnginePositionReadings、isKanaOnlyText)。
-    // 次の区切りでパッケージへ移して共有する。Mac では未確定の文字列と読みが同じなので、どちらも reading を使う
+    // 次の区切りでパッケージへ移して共有する。ここに渡す reading はひらがなの読み
+    // (Shift で打ったカタカナは convert でひらがなにしてあり、カタカナの部分の扱いは convert と mergedCandidates が行なう)
 
     // たこ: 胼胝/胝/胼/腓胝 の次に かな(3749、ユーザ指定)。きが: 起臥/木香 の次に かな(3752、ユーザ指定)
     // うそつく/うそついて/うそついた: 嘘つく の次に かな(3840、ユーザ指定)

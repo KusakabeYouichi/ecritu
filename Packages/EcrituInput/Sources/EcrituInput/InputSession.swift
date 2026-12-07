@@ -9,8 +9,8 @@ public final class InputSession {
     /// 変えるのは handle(.switchTo…) だけ
     public private(set) var mode: Mode = .japanese
 
-    /// 入力中の表記の上書き(無し / ひらがな / カタカナ)
-    private enum DisplayOverride { case none, hiragana, katakana }
+    /// 入力中の表記の上書き(無し / 打ったとおり(Escape) / ひらがな / カタカナ)
+    private enum DisplayOverride { case none, typed, hiragana, katakana }
 
     private struct Selection {
         /// 対象 = text の先頭 targetLength 文字
@@ -310,7 +310,10 @@ public final class InputSession {
     private func handleComposing(_ key: KeyInput) -> Bool {
         switch key {
         case .character(let character):
-            if character.isLowercaseLatinLetter || character == "-" || (character == "'" && composer.pending == "n")
+            // 大文字(Shift)はカタカナの音として未確定に足す(ここでは+KIMONO → ここではキモノ)。何も打っていないときの大文字は
+            // ラテン文字のまま(handleEmpty の latinRun。Apple を切り替えなしで打つ。ユーザ指定 2026-12-07)
+            if character.isLowercaseLatinLetter || character.isUppercaseLatinLetter || character == "-"
+                || (character == "'" && composer.pending == "n")
                 || composer.continuesSymbolSpelling(with: character) {
                 displayOverride = .none
                 composer.input(character)
@@ -319,7 +322,7 @@ public final class InputSession {
                 }
                 return true
             }
-            // 数字・記号・大文字: 表示中の文字列を確定してから、空の状態としてキーを扱う(対応のある記号は常に対応先)
+            // 数字・記号: 表示中の文字列を確定してから、空の状態としてキーを扱う(対応のある記号は常に対応先)
             composer.flush()
             commitDisplayed()
             return handleEmpty(key, symbolsPassAfterDigit: false)
@@ -361,7 +364,7 @@ public final class InputSession {
             return true
         case .escape:
             if displayOverride == .none {
-                displayOverride = .hiragana
+                displayOverride = .typed
             }
             return true
         case .toHiragana, .toKatakana:
@@ -695,8 +698,10 @@ public final class InputSession {
                 } else {
                     add(composer.text, .raw)
                 }
-            case .hiragana:
+            case .typed:
                 add(composer.text, .raw)
+            case .hiragana:
+                add(hiragana(from: composer.text), .raw)
             case .katakana:
                 add(katakana(from: composer.text), .raw)
             }
@@ -710,7 +715,7 @@ public final class InputSession {
                 add(bestCandidate(reading: rest, precedingText: precedingForRest), .converted)
             }
         }
-        add(composer.pending, .raw)
+        add(composer.displayedPending, .raw)
         return segments.isEmpty ? nil : MarkedText(segments: segments)
     }
 

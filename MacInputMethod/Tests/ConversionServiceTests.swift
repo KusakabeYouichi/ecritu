@@ -144,6 +144,33 @@ final class ConversionServiceTests: XCTestCase {
         }
     }
 
+    // Shift で打ったカタカナは、カタカナのまま 1 語(iPhone 版と同じ 4056。ユーザ指定 2026-12-07)。
+    // カタカナとひらがなの切り替わりは語の切れ目なので 履き物 で割れず、着物 にも変えない
+    func testKatakanaTypedWithShiftStaysAsOneWord() {
+        let list = candidates("ここではキモノをぬいでください")
+        XCTAssertEqual(list.first, "ここではキモノを脱いでください", "\(list.prefix(8))")
+        XCTAssertTrue(list.allSatisfy { $0.contains("キモノ") }, "\(list)")
+        // 単文節の候補も同じ(キモノ→着物 を出さない)
+        let short = candidates("キモノを")
+        XCTAssertFalse(short.isEmpty)
+        XCTAssertTrue(short.allSatisfy { $0.contains("キモノ") }, "\(short)")
+        // 全部がカタカナなら打ったとおり
+        XCTAssertEqual(candidates("キモノ").first, "キモノ")
+        // ひらがなで打てば今までどおり変換する
+        XCTAssertNotEqual(candidates("きもの").first, "キモノ")
+    }
+
+    // カタカナを含む読みは学習しない(ひらがなで打った きもの まで キモノ にしない)。取り消しの的も変えない
+    func testLearningWithKatakanaTypedWithShiftIsSkipped() {
+        let before = candidates("きもの").first
+        service.learn(reading: "かんじ", candidate: "幹事")
+        service.learn(reading: "キモノ", candidate: "キモノ")
+        XCTAssertEqual(candidates("きもの").first, before)
+        // 取り消しは、カタカナの学習を飛ばした後なので何もしない(前の 幹事 の学習を取り消さない)
+        service.undoLastLearning()
+        XCTAssertEqual(candidates("かんじ").first, "幹事")
+    }
+
     // C3
     func testSentenceIsConvertedAsWholeByMultiClause() {
         XCTAssertEqual(candidates("きょうはいいてんきです").first, "今日はいい天気です")

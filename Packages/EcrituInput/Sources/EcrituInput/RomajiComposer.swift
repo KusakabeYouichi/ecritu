@@ -1,11 +1,19 @@
 import Foundation
 
-/// ローマ字をかなに組み立てる。text はかな(規則に当たらなかったラテン文字が混ざり得る)、pending は打ちかけのローマ字(常に末尾)
+/// ローマ字をかなに組み立てる。text はかな(規則に当たらなかったラテン文字が混ざり得る)、pending は打ちかけのローマ字(常に末尾。小文字)。
+/// Shift で打った字(大文字)を含む音はカタカナにする(KIMONO → キモノ。未確定にカタカナで打った部分は、変換でもカタカナのまま 1 語になる)
 struct RomajiComposer {
     private(set) var text = ""
     private(set) var pending = ""
+    /// pending の字ごとに、Shift で打ったか
+    private var pendingShifted: [Bool] = []
 
     var isEmpty: Bool { text.isEmpty && pending.isEmpty }
+
+    /// 表示する打ちかけ(Shift で打った字は大文字のまま)
+    var displayedPending: String {
+        String(zip(pending, pendingShifted).map { $0.1 ? Character($0.0.uppercased()) : $0.0 })
+    }
 
     /// 変換できる = text が空でなく、ASCII を 1 字も含まない
     var isConvertible: Bool {
@@ -20,42 +28,49 @@ struct RomajiComposer {
 
     private var emittedSymbol: String?
 
-    mutating func input(_ character: Character) {
+    /// typed は打った字。大文字(Shift)なら小文字として綴りを引き、できた音をカタカナにする。
+    /// 1 つの音の綴り(kya など)のどれかの字が大文字なら、その音をカタカナにする
+    mutating func input(_ typed: Character) {
+        let character = Character(typed.lowercased())
+        let shifted = typed != character
         let joined = pending + String(character)
+        let joinedShifted = shifted || pendingShifted.contains(true)
         if let symbol = Self.symbolTable[joined] {
             emittedSymbol = symbol
-            pending = ""
+            clearPending()
             return
         }
         if let kana = Self.table[joined] {
-            text += kana
-            pending = ""
+            text += Self.kana(kana, shifted: joinedShifted)
+            clearPending()
             return
         }
         if Self.prefixes.contains(joined) {
             pending = joined
+            pendingShifted.append(shifted)
             return
         }
         if pending == "n" {
-            text += "ん"
-            pending = ""
-            input(character)
+            text += Self.kana("ん", shifted: pendingShifted[0])
+            clearPending()
+            input(typed)
             return
         }
         if pending.count == 1, pending == String(character), Self.isConsonant(character) {
-            text += "っ"
+            text += Self.kana("っ", shifted: joinedShifted)
             pending = String(character)
+            pendingShifted = [shifted]
             return
         }
-        guard let first = pending.first else {
-            text.append(character)
+        guard !pending.isEmpty else {
+            text.append(typed)
             return
         }
-        // pending の先頭 1 字をラテン文字のまま移し、残り + 入力を処理し直す
-        let rest = pending.dropFirst() + String(character)
-        text.append(first)
-        pending = ""
-        for next in rest {
+        // pending の先頭 1 字をラテン文字のまま移し、残り + 入力を処理し直す(打ったときの大文字・小文字のまま)
+        let pendingTyped = Array(displayedPending)
+        text.append(pendingTyped[0])
+        clearPending()
+        for next in pendingTyped.dropFirst() + [typed] {
             input(next)
         }
     }
@@ -64,6 +79,7 @@ struct RomajiComposer {
     mutating func deleteBackward() {
         if !pending.isEmpty {
             pending.removeLast()
+            pendingShifted.removeLast()
         } else if !text.isEmpty {
             text.removeLast()
         }
@@ -72,14 +88,23 @@ struct RomajiComposer {
     /// 末尾の n の確定: pending が n ちょうどなら ん にする。ほかの pending は残す
     mutating func flush() {
         if pending == "n" {
-            text += "ん"
-            pending = ""
+            text += Self.kana("ん", shifted: pendingShifted[0])
+            clearPending()
         }
     }
 
     /// 打ちかけのローマ字を捨てる。text は変えない
     mutating func discardPending() {
+        clearPending()
+    }
+
+    private mutating func clearPending() {
         pending = ""
+        pendingShifted = []
+    }
+
+    private static func kana(_ kana: String, shifted: Bool) -> String {
+        shifted ? katakana(from: kana) : kana
     }
 
     /// text の先頭 count 文字を取り除く(確定した分)
@@ -166,7 +191,7 @@ struct RomajiComposer {
 
     /// 打ちかけが z のとき、記号の綴りの続きとして受け取る文字か(. , / は普段は記号として確定するので、呼び出し側が先に尋ねる)
     func continuesSymbolSpelling(with character: Character) -> Bool {
-        Self.symbolTable[pending + String(character)] != nil
+        Self.symbolTable[pending + character.lowercased()] != nil
     }
 
     /// 表のキーの真の接頭辞(打ちかけとして待つもの)

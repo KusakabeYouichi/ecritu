@@ -278,13 +278,7 @@ extension KanaKanjiConverter {
         guard let composingText else {
             return candidates
         }
-        let runs = Self.literalKatakanaRuns(composingText: composingText, reading: reading)
-        guard !runs.isEmpty else {
-            return candidates
-        }
-        let source = Array(composingText)
-        let literals = runs.filter { $0.upperBound <= source.count }.map { String(source[$0]) }
-        return candidates.filter { candidate in literals.allSatisfy { candidate.contains($0) } }
+        return Self.candidatesKeepingLiteralKatakana(candidates, composingText: composingText, reading: reading)
     }
 
     private func multiClauseCandidatesBeforeLiteralKatakanaFilter(

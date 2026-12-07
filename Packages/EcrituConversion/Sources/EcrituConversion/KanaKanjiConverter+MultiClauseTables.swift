@@ -45,6 +45,20 @@ extension KanaKanjiConverter {
         }
         return runs
     }
+
+    /// 未確定にカタカナで打った部分が 1 つでも残っていない候補(キモノ→着物、アイス→Ice)を外す。カタカナの部分が無ければそのまま。
+    /// 連文節(multiClauseCandidates の中)と Mac 版の単文節の候補で使う。iPhone 版の提示の層は同じ処理を手元に持っている
+    /// (4056。次に iPhone 版を触るときにこれへ寄せる)
+    public static func candidatesKeepingLiteralKatakana(_ candidates: [String], composingText: String, reading: String) -> [String] {
+        let runs = literalKatakanaRuns(composingText: composingText, reading: reading)
+        guard !runs.isEmpty else {
+            return candidates
+        }
+        let source = Array(composingText)
+        let literals = runs.filter { $0.upperBound <= source.count }.map { String(source[$0]) }
+        return candidates.filter { candidate in literals.allSatisfy { candidate.contains($0) } }
+    }
+
     static func isKatakanaLetter(_ character: Character) -> Bool {
         guard let scalar = character.unicodeScalars.first, character.unicodeScalars.count == 1 else { return false }
         return (0x30A1...0x30FA).contains(scalar.value)

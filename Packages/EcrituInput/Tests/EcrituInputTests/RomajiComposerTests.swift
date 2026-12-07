@@ -182,6 +182,37 @@ final class RomajiComposerTests: XCTestCase {
         XCTAssertEqual(katakana(from: "ゐゑ"), "ヰヱ")
     }
 
+    // Shift で打った字(大文字)を含む音はカタカナ(未確定の途中のカタカナ。ユーザ指定 2026-12-07)
+    func testR30ShiftedLettersComposeKatakana() {
+        assertComposes("KIMONO", text: "キモノ", pending: "")
+        assertComposes("kokodehaKIMONOwo", text: "ここではキモノを", pending: "")
+        // 1 つの音の綴りのどれかの字が大文字ならカタカナ
+        assertComposes("Kya", text: "キャ", pending: "")
+        assertComposes("kYa", text: "キャ", pending: "")
+        assertComposes("SHAtsu", text: "シャつ", pending: "")
+    }
+
+    func testR31ShiftedNAndSokuonAndLongVowel() {
+        assertComposes("PANda", text: "パンだ", pending: "")
+        assertComposes("PANNda", text: "パンだ", pending: "")
+        assertComposes("KITTO", text: "キット", pending: "")
+        assertComposes("SU-PA-", text: "スーパー", pending: "")
+        var composer = compose("PAN")
+        composer.flush()
+        XCTAssertEqual(composer.text, "パン")
+    }
+
+    func testR32ShiftedPendingIsShownAsTyped() {
+        var composer = compose("koKY")
+        XCTAssertEqual(composer.text, "こ")
+        XCTAssertEqual(composer.pending, "ky")
+        XCTAssertEqual(composer.displayedPending, "KY")
+        composer.deleteBackward()
+        XCTAssertEqual(composer.displayedPending, "K")
+        // 綴りにならない字は打ったとおりの大文字・小文字でラテン文字のまま
+        assertComposes("Kq", text: "Kq", pending: "")
+    }
+
     func testR28DiscardPendingDropsOnlyPending() {
         var composer = compose("kanz")
         composer.discardPending()
