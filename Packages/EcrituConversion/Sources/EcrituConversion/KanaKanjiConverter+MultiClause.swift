@@ -6718,6 +6718,15 @@ extension KanaKanjiConverter {
                             cost += Self.multiClauseEnBunWithoutNumberPenalty
                         }
                     }
+                    // サ変名詞の直後の読みの終わりの 島(定数コメント参照。4052)
+                    if node.end == n, node.surface == "島", node.reading == "しま", !prevNode.isKanaIdentity,
+                        inflectionMetadata(for: prevNode.reading).classMap[prevNode.surface] == InflectionClass.suru {
+                        cost += Self.multiClauseIslandAfterSuruNounAtEndPenalty
+                    }
+                    if node.end == n, node.isKanaIdentity, node.reading == "しま", !prevNode.isKanaIdentity,
+                        inflectionMetadata(for: prevNode.reading).classMap[prevNode.surface] == InflectionClass.suru {
+                        cost -= Self.multiClauseKanaShimaAfterSuruNounAtEndBonus
+                    }
                     // 助詞の直後の かなの でなく(定数コメント参照。4049)
                     if node.isKanaIdentity, node.isCurated, node.reading == "でなく",
                         prevNode.isKanaIdentity, Self.multiClauseCaseParticleSurfacesID.contains(prevNode.surfaceID) {

@@ -35855,6 +35855,24 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // とうこう+する の形はどれも 投稿 が先頭(3772)、打っている途中の しま は 島 にしない(4052、ユーザ報告)
+    func testToukouSuruFormsAndShimaInProgress4052() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        // とうこうしました は語幹 とうこう の seed(登校 先頭)を継ぐ。名詞の並びを変えるかはユーザ判断待ち(4052)
+        for reading in ["とうこうし", "とうこうしま", "とうこうしまし", "とうこうする", "とうこうした", "とうこうして", "とうこうしてる"] {
+            let list = leadingCandidates3879(reading)
+            if ProcessInfo.processInfo.environment["PROBE4052"] != nil { print("PROBE4052 \(reading): \(list.prefix(6))") }
+            XCTAssertTrue(list.first?.hasPrefix("投稿") == true, "\(reading): \(list.prefix(6))")
+        }
+        for reading in ["べんきょうしま", "しゅっきんしま"] {
+            let list = leadingCandidates3879(reading)
+            if ProcessInfo.processInfo.environment["PROBE4052"] != nil { print("PROBE4052 \(reading): \(list.prefix(6))") }
+            XCTAssertTrue(list.first?.hasSuffix("しま") == true, "\(reading): \(list.prefix(6))")
+        }
+        XCTAssertEqual(leadingCandidates3879("とうこう").first, "登校")
+    }
+
     // 4011(ユーザ報告: 2+つも が 2ツモ): 数字の直後の つ+助詞 は、助詞をかなのまま残す。調べる途中で見つけた崩れ
     // (2+つもない が つ藻ない、2+つには が つ二は、2+つのもの が つ野茂の、2+つもり が つ森)も同じ。
     // つ+動詞(つ持って/つ買うか)と ほかの助数詞(回には/人乗り)は今までどおり
