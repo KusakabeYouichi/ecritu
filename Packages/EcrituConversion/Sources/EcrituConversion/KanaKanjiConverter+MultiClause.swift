@@ -6718,6 +6718,11 @@ extension KanaKanjiConverter {
                             cost += Self.multiClauseEnBunWithoutNumberPenalty
                         }
                     }
+                    // 数・何 の前の あと は かな(定数コメント参照。4054)
+                    if prevNode.isKanaIdentity, prevNode.reading == "あと", let head = node.surface.first,
+                        head.isNumber || "一二三四五六七八九十百千万何数".contains(head) {
+                        cost -= Self.multiClauseKanaAtoBeforeQuantityBonus
+                    }
                     // サ変名詞の直後の読みの終わりの 島(定数コメント参照。4052)
                     if node.end == n, node.surface == "島", node.reading == "しま", !prevNode.isKanaIdentity,
                         inflectionMetadata(for: prevNode.reading).classMap[prevNode.surface] == InflectionClass.suru {

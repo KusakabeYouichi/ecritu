@@ -4683,10 +4683,14 @@ extension KanaKanjiConverter {
     // だった。4052、ユーザ報告)。島 を高くして かなの しま に。読みの途中の 島(勉強島で 等の地名)は対象外
     static let multiClauseIslandAfterSuruNounAtEndPenalty = 4000
     static let multiClauseKanaShimaAfterSuruNounAtEndBonus = 2500
+    // 数・何 の前の あと(あと何分/あと5分/あと一日)は残りの量なので かな。後(4029)が かな の あと(5638)より安く、
+    // あとなんぷんかかりますか が 後何分掛かりますか だった(4054、ユーザ指定)
+    static let multiClauseKanaAtoBeforeQuantityBonus = 2500
     // 連語表で かな を先にする組(references/colloc_sweep/manual.json の kana)は、漢字の形が対抗として外れ候補から消える。
     // 先頭が 名詞+(助詞)+かなの頭 のとき、同じ形の漢字の頭の候補を 2 番めに置く(音楽をかけて→音楽を掛けて。4050、ユーザ指定)
     static let kanaFirstCollocationSecondForms: [(nouns: [String], particles: [String], kanaHead: String, kanjiHead: String)] = [
         (["音楽", "曲", "CD", "レコード"], ["を", ""], "かけ", "掛け"),
+        (["何分", "何時間", "何日", "時間", "手間", "お金", "費用"], ["が", ""], "かか", "掛か"),
     ]
     static func kanaFirstCollocationSecondFormPlaced(_ candidates: [String]) -> [String] {
         guard let top = candidates.first else {
