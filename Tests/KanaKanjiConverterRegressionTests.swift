@@ -35781,6 +35781,28 @@ extension KanaKanjiConverterRegressionTests {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
         XCTAssertEqual(Array(leadingCandidates3879("おかいどくひん").prefix(2)), ["お買得品", "お買い得品"])
+        // 1 字ずつ打つ(途中の読みの変換がキャッシュに載る)ときも同じ(実機で お買い得品 が先だった。4052、ユーザ報告)
+        let typed = "おかいどくひん"
+        var incremental: [String] = []
+        for length in 1...typed.count {
+            let prefix = String(typed.prefix(length))
+            let multi = converter.multiClauseCandidates(for: prefix, systemCandidateMode: .surface)
+            incremental = multi.isEmpty ? converter.candidates(for: prefix, limit: 12, systemCandidateMode: .surface) : multi
+        }
+        if ProcessInfo.processInfo.environment["PROBE4052"] != nil {
+            print("PROBE4052 incremental: \(incremental.prefix(6))")
+            converter.setWineTermPriorityEnabled(true)
+            print("PROBE4052 wine: \(leadingCandidates3879("おかいどくひん").prefix(6)) single=\(converter.candidates(for: "おかいどくひん", limit: 8, systemCandidateMode: .surface).prefix(6))")
+            converter.setWineTermPriorityEnabled(false)
+            for (name, pref) in [("contemporary", InflectionalKanaVariantPreference.contemporary), ("default", .default), ("conservative", .conservative)] {
+                converter.setInflectionalKanaVariantPreference(pref)
+                let base = leadingCandidates3879("おかいどくひん")
+                print("PROBE4052 \(name): \(converter.applyInflectionalKanaVariantPreference(reading: "おかいどくひん", to: base).prefix(4)) single=\(converter.candidates(for: "おかいどくひん", limit: 8, systemCandidateMode: .surface).prefix(4))")
+            }
+            converter.setInflectionalKanaVariantPreference(.default)
+            print("PROBE4052 normalise: \(converter.candidates(for: "おかいどくひん", limit: 8, systemCandidateMode: .normalise).prefix(6))")
+        }
+        XCTAssertEqual(Array(incremental.prefix(2)), ["お買得品", "お買い得品"], "\(incremental.prefix(6))")
         for reading in ["ひん", "ひんかな", "わからひん", "おかいどくひん"] {
             let list = leadingCandidates3879(reading)
             XCTAssertFalse(list.contains { $0.contains("干ん") || $0.contains("簸ん") || $0.contains("乾ん") }, "\(reading): \(list.prefix(8))")
@@ -35796,11 +35818,11 @@ extension KanaKanjiConverterRegressionTests {
         for reading in ["あつすぎるということもないだろう", "あつすぎることもないだろう"] {
             let list = leadingCandidates3879(reading)
             if ProcessInfo.processInfo.environment["PROBE4051"] != nil { print("PROBE4051 \(reading): \(list.prefix(8))") }
-            XCTAssertTrue(list.first?.hasPrefix("熱すぎる") == true, "\(reading): \(list.prefix(8))")
+            XCTAssertEqual(list.prefix(3).map { String($0.prefix(1)) }, ["熱", "厚", "暑"], "\(reading): \(list.prefix(8))")
             XCTAssertFalse(list.contains { $0.hasPrefix("篤") || $0.hasPrefix("敦") }, "\(reading): \(list.prefix(8))")
         }
         let single = leadingCandidates3879("あつい")
-        XCTAssertEqual(Array(single.prefix(3)), ["熱い", "暑い", "厚い"], "\(single.prefix(8))")
+        XCTAssertEqual(Array(single.prefix(3)), ["熱い", "厚い", "暑い"], "\(single.prefix(8))")   // 4052: 頻度順(ユーザ指定)
         XCTAssertFalse(single.contains("敦い"))
         for (reading, expected) in [
             ("きょうはあつい", "今日は暑い"), ("へやがあつすぎる", "部屋が暑すぎる"), ("なつはあついきこう", "夏は暑い気候"),
