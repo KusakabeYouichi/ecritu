@@ -1461,6 +1461,16 @@ extension KanaKanjiConverter {
                     KanaKanjiConverter.isAllKanjiSurface(top), isCommonWord?(top) ?? false {
                     continue
                 }
+                // (1b) 先頭が 常用の漢字の語+かな(項目とも)で、その語の読みが助数詞の読みより長い(こうもく > こう)なら、
+                //      助数詞はその語の途中を切っている。末尾が助詞の字で始まっても合成しない(4+こうもくとも が 校も句とも/校もくとも
+                //      だった。4050、ユーザ報告)
+                if topIsOtherWord, let top = candidates.first {
+                    let kanjiHead = String(top.prefix { KanaKanjiConverter.isAllKanjiSurface(String($0)) })
+                    if kanjiHead.count >= 2, kanjiHead.count < top.count, isCommonWord?(kanjiHead) ?? false,
+                        reading.count - (top.count - kanjiHead.count) > counterReading.count {
+                        continue
+                    }
+                }
                 // (2) 先頭が漢字で始まる別の語で、末尾が 3 かな以上の付属語でないかな(あついじょう/ていされています)なら、
                 //     かなのままの合成(機あついじょう/人ていされています)は作らない
                 let skipsRawKanaComposition = topIsOtherWord && !tailIsBound && tail.count >= 3

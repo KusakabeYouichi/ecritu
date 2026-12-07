@@ -35678,6 +35678,11 @@ extension KanaKanjiConverterRegressionTests {
         if ProcessInfo.processInfo.environment["PROBE4048"] != nil { print("PROBE4048 5+こうもく: \(list.prefix(8))") }
         XCTAssertEqual(list.first, "項目", "\(list.prefix(8))")
         XCTAssertFalse(list.contains("校木") || list.contains("校もく"), "\(list.prefix(8))")
+        // 助詞が続いても同じ(4+こうもくとも が 校も句とも だった。4050、ユーザ報告)
+        for reading in ["こうもくとも", "こうもくも", "こうもくは"] {
+            let withParticle = digitContextLeadingCandidates4011(reading, digit: "4")
+            XCTAssertTrue(withParticle.first?.hasPrefix("項目") == true, "\(reading): \(withParticle.prefix(6))")
+        }
     }
 
     // でおねがいします が で御願いします だった(ユーザ報告 4048)。単独の おねがいします と同じく お願い を先に
