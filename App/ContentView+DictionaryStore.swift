@@ -6,51 +6,14 @@ import Contacts
 
 extension ContentView {
     func normalizedKanaReading(from text: String) -> String {
-        var result = ""
-
-        for character in text {
-            let source = String(character)
-            let normalized = source.applyingTransform(.hiraganaToKatakana, reverse: true) ?? source
-
-            guard normalized.count == 1,
-                    let first = normalized.first,
-                    let scalar = String(first).unicodeScalars.first else {
-                continue
-            }
-
-            if (0x3040...0x309F).contains(scalar.value) || scalar.value == 0x30FC {
-                result.append(first)
-            }
-        }
-
-        return result
+        SeededVocabularyMigration.normalizedReading(text)
     }
 
     func loadDictionaryEntries(forKey key: String) -> [String: [String]] {
         guard let defaults = Self.sharedDefaults else {
             return [:]
         }
-
-        if let dictionaryData = defaults.data(forKey: key),
-            let decoded = try? JSONDecoder().decode([String: [String]].self, from: dictionaryData) {
-            return decoded
-        }
-
-        guard let rawDictionary = defaults.dictionary(forKey: key) else {
-            return [:]
-        }
-
-        var decoded: [String: [String]] = [:]
-
-        for (reading, rawCandidates) in rawDictionary {
-            if let candidates = rawCandidates as? [String] {
-                decoded[reading] = candidates
-            } else if let candidates = rawCandidates as? [Any] {
-                decoded[reading] = candidates.compactMap { $0 as? String }
-            }
-        }
-
-        return decoded
+        return SeededVocabularyMigration.loadEntries(defaults: defaults, key: key)
     }
 
     func decodeStringArray(forKey key: String, defaults: UserDefaults) -> [String] {
@@ -115,21 +78,7 @@ extension ContentView {
     }
 
     func uniqueCandidatesPreservingOrder(_ candidates: [String]) -> [String] {
-        var seen = Set<String>()
-        var result: [String] = []
-
-        for candidate in candidates {
-            let trimmed = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
-
-            guard !trimmed.isEmpty,
-                    seen.insert(trimmed).inserted else {
-                continue
-            }
-
-            result.append(trimmed)
-        }
-
-        return result
+        SeededVocabularyMigration.uniqueCandidatesPreservingOrder(candidates)
     }
 
     func uniqueShortcutCandidatesPreservingOrder(_ candidates: [String]) -> [String] {
@@ -149,70 +98,18 @@ extension ContentView {
     }
 
     func normalizedDictionaryEntries(_ dictionary: [String: [String]]) -> [String: [String]] {
-        var normalized: [String: [String]] = [:]
-
-        for (reading, candidates) in dictionary {
-            let normalizedReading = normalizedKanaReading(from: reading)
-
-            guard !normalizedReading.isEmpty else {
-                continue
-            }
-
-            let mergedCandidates = uniqueCandidatesPreservingOrder(
-                (normalized[normalizedReading] ?? []) + candidates
-            )
-
-            if !mergedCandidates.isEmpty {
-                normalized[normalizedReading] = mergedCandidates
-            }
-        }
-
-        return normalized
+        SeededVocabularyMigration.normalizedEntries(dictionary)
     }
 
     func mergedDictionary(
         preferred: [String: [String]],
         fallback: [String: [String]]
     ) -> [String: [String]] {
-        var merged = fallback
-
-        for (reading, preferredCandidates) in preferred {
-            let combined = uniqueCandidatesPreservingOrder(
-                preferredCandidates + (fallback[reading] ?? [])
-            )
-
-            if combined.isEmpty {
-                merged.removeValue(forKey: reading)
-            } else {
-                merged[reading] = combined
-            }
-        }
-
-        return merged
+        SeededVocabularyMigration.mergedEntries(preferred: preferred, fallback: fallback)
     }
 
     func dictionarySignature(_ dictionary: [String: [String]]) -> String {
-        let normalized = normalizedDictionaryEntries(dictionary)
-
-        guard !normalized.isEmpty else {
-            return "empty"
-        }
-
-        guard let data = try? JSONSerialization.data(
-            withJSONObject: normalized,
-            options: [.sortedKeys]
-        ) else {
-            return "encoding-error"
-        }
-
-        var hash: UInt64 = 0xcbf29ce484222325
-
-        for byte in data {
-            hash ^= UInt64(byte)
-            hash = hash &* 0x100000001b3
-        }
-
-        return String(format: "%016llx", hash)
+        SeededVocabularyMigration.signature(dictionary)
     }
 
     func loadBundledInitialDictionaryEntries(filename: String) -> [String: [String]] {
