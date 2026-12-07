@@ -35789,6 +35789,29 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertTrue(converter.candidates(for: "たべん", limit: 12, systemCandidateMode: .surface).contains("食べん"))
     }
 
+    // あつい は 熱い を 厚い より先に、篤/敦+すぎる は出さない。天候の語の後は 暑い(ユーザ指定 4051)
+    func testAtsuiOrder4051() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for reading in ["あつすぎるということもないだろう", "あつすぎることもないだろう"] {
+            let list = leadingCandidates3879(reading)
+            if ProcessInfo.processInfo.environment["PROBE4051"] != nil { print("PROBE4051 \(reading): \(list.prefix(8))") }
+            XCTAssertTrue(list.first?.hasPrefix("熱すぎる") == true, "\(reading): \(list.prefix(8))")
+            XCTAssertFalse(list.contains { $0.hasPrefix("篤") || $0.hasPrefix("敦") }, "\(reading): \(list.prefix(8))")
+        }
+        let single = leadingCandidates3879("あつい")
+        XCTAssertEqual(Array(single.prefix(3)), ["熱い", "暑い", "厚い"], "\(single.prefix(8))")
+        XCTAssertFalse(single.contains("敦い"))
+        for (reading, expected) in [
+            ("きょうはあつい", "今日は暑い"), ("へやがあつすぎる", "部屋が暑すぎる"), ("なつはあついきこう", "夏は暑い気候"),
+            ("おちゃがあつい", "お茶が熱い"), ("ほんがあつい", "本が厚い"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            if ProcessInfo.processInfo.environment["PROBE4051"] != nil { print("PROBE4051 \(reading): \(list.prefix(6))") }
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
     // 4011(ユーザ報告: 2+つも が 2ツモ): 数字の直後の つ+助詞 は、助詞をかなのまま残す。調べる途中で見つけた崩れ
     // (2+つもない が つ藻ない、2+つには が つ二は、2+つのもの が つ野茂の、2+つもり が つ森)も同じ。
     // つ+動詞(つ持って/つ買うか)と ほかの助数詞(回には/人乗り)は今までどおり
