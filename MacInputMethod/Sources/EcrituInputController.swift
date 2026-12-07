@@ -93,10 +93,11 @@ final class EcrituInputController: IMKInputController {
         commitAndClose(sender)
     }
 
-    /// カーソルの手前の文字列(InputSession.precedingTextLength まで)。選択があるときと、読めない入力欄では nil
+    /// カーソル(選択があればその始まり)の手前の文字列(InputSession.precedingTextLength まで)。読めない入力欄では nil。
+    /// 選択した文字は打つと置き換わるので、手前の文字列は選択があっても同じ。Safari のアドレス欄は補完を選択状態で出す
     static func textBeforeCursor(in client: IMKTextInput) -> String? {
         let selection = client.selectedRange()
-        guard selection.location != NSNotFound, selection.length == 0, selection.location > 0 else {
+        guard selection.location != NSNotFound, selection.location > 0 else {
             return nil
         }
         let length = min(selection.location, InputSession.precedingTextLength)
