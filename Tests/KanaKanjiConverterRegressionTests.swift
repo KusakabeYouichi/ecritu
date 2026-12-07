@@ -35927,6 +35927,40 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(leadingCandidates3879("きがつきます").first?.contains("着") ?? false)
     }
 
+    // 未確定にカタカナで打った部分は、カタカナのまま 1 語として連文節に入れる(4056、ユーザ指定)
+    func testLiteralKatakanaInComposition4056() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func multi(_ composing: String) -> [String] {
+            converter.multiClauseCandidates(
+                for: KanaTextNormalizer.normalizedReading(composing), systemCandidateMode: .surface, composingText: composing
+            )
+        }
+        let kimono = multi("ここではキモノをぬいでください")
+        if ProcessInfo.processInfo.environment["PROBE4056"] != nil {
+            for c in ["ここではキモノをぬいでください", "キモノ", "ヤバいね", "これはペンです", "アイスがたべたい", "スーパーにいく"] {
+                print("PROBE4056 \(c): \(multi(c).prefix(4))")
+            }
+        }
+        XCTAssertEqual(kimono.first, "ここではキモノを脱いでください", "\(kimono.prefix(4))")
+        XCTAssertFalse(kimono.contains { $0.contains("着物") || $0.contains("履き物") })
+        // 全部カタカナなら打ったとおり
+        XCTAssertEqual(multi("キモノ"), ["キモノ"])
+        // カタカナの部分はどの候補でもカタカナのまま
+        for composing in ["これはペンです", "アイスがたべたい", "スーパーにいく"] {
+            let list = multi(composing)
+            let katakana = String(composing.prefix { KanaKanjiConverter.isKatakanaLetter($0) || $0 == "ー" })
+            XCTAssertTrue(!list.isEmpty && list.allSatisfy { $0.contains(katakana) || composing.hasPrefix("これは") }, "\(composing): \(list.prefix(4))")
+        }
+        XCTAssertTrue(multi("これはペンです").first?.contains("ペン") ?? false)
+        XCTAssertFalse(multi("アイスがたべたい").contains { $0.contains("Ice") })
+        XCTAssertEqual(multi("ヤバいね").first, "ヤバいね")
+        // ひらがなだけの入力は今までどおり(composingText を渡しても変わらない)
+        XCTAssertEqual(multi("ここではきものをぬいでください"), converter.multiClauseCandidates(for: "ここではきものをぬいでください", systemCandidateMode: .surface))
+        // 長音はカタカナの直後だけカタカナの区間に入る
+        XCTAssertEqual(KanaKanjiConverter.literalKatakanaRuns(composingText: "すーぱーでカーを", reading: "すーぱーでかーを"), [5..<7])
+    }
+
     // 4011(ユーザ報告: 2+つも が 2ツモ): 数字の直後の つ+助詞 は、助詞をかなのまま残す。調べる途中で見つけた崩れ
     // (2+つもない が つ藻ない、2+つには が つ二は、2+つのもの が つ野茂の、2+つもり が つ森)も同じ。
     // つ+動詞(つ持って/つ買うか)と ほかの助数詞(回には/人乗り)は今までどおり

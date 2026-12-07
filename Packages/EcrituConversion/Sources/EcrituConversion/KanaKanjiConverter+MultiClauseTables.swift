@@ -16,6 +16,39 @@ extension KanaKanjiConverter {
     static let multiClauseMinReadingCount = 4
     // 直前に LM のラテン文字の語(iPad/Mac)があるときの下限(iPad+ばんと→版と。4049)
     static let multiClauseMinReadingCountAfterLatinContextWord = 2
+    // 未確定にカタカナで打った部分(4056、ユーザ指定)。カタカナとひらがなの切り替わりを語の切れ目とし、カタカナの区間は
+    // 打ったとおりの表記の 1 語(名詞と同じ扱い。表記の LM があればその値、無ければ登録語と同じ床)にする。区間の中や境目を
+    // またぐノードは作らない(ここではキモノをぬいでください が 履き物 で割れず、着物 にも変えない)。
+    // 長音 ー はカタカナの直後に続くときだけカタカナの区間に含める(すーぱー のようなひらがなの長音は対象外)。
+    // 読みと未確定の文字が 1 字ずつ対応しないとき(記号の混じった入力など)は何もしない
+    // カタカナで打った語の直後の い で始まる漢字・カタカナの語(ヤバ+稲/イネ)。ヤバい/エモい/ダサい の い は形容詞の語尾
+    static let multiClauseNonKanaAfterLiteralKatakanaIPenalty = 4000
+    public static func literalKatakanaRuns(composingText: String, reading: String) -> [Range<Int>] {
+        let source = Array(composingText)
+        let normalized = Array(KanaTextNormalizer.normalizedReading(reading))
+        guard source.count == normalized.count, source.contains(where: { isKatakanaLetter($0) }) else {
+            return []
+        }
+        var runs: [Range<Int>] = []
+        var runStart: Int?
+        for (i, character) in source.enumerated() {
+            let isKatakana = isKatakanaLetter(character) || (character == "ー" && runStart != nil)
+            if isKatakana {
+                if runStart == nil { runStart = i }
+            } else if let start = runStart {
+                runs.append(start..<i)
+                runStart = nil
+            }
+        }
+        if let start = runStart {
+            runs.append(start..<source.count)
+        }
+        return runs
+    }
+    static func isKatakanaLetter(_ character: Character) -> Bool {
+        guard let scalar = character.unicodeScalars.first, character.unicodeScalars.count == 1 else { return false }
+        return (0x30A1...0x30FA).contains(scalar.value)
+    }
     static let multiClauseMaxReadingCount = 40      // これを超える長文は連文節DPを回さない(計算量抑制)
     static let multiClauseMaxSegmentReadingCount = 12
     static let multiClauseSupplementMaxLen = 8

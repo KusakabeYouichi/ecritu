@@ -263,6 +263,13 @@ extension KeyboardViewController {
                     systemCandidateMode: systemCandidateMode
                 )
             }
+            // 未確定にカタカナで打った部分があれば、それが残っていない単文節の候補(キモノ→着物)は出さない(4056、ユーザ指定)
+            let literalKatakanaRuns = KanaKanjiConverter.literalKatakanaRuns(composingText: composingRawText, reading: reading)
+            if !literalKatakanaRuns.isEmpty {
+                let source = Array(composingRawText)
+                let literals = literalKatakanaRuns.filter { $0.upperBound <= source.count }.map { String(source[$0]) }
+                converterCandidates.removeAll { candidate in !literals.allSatisfy { candidate.contains($0) } }
+            }
             let singleForTrace = Array(converterCandidates.prefix(8))
             var multiClauseLeadingKana = false
             #if DEBUG
@@ -282,7 +289,9 @@ extension KeyboardViewController {
                         for: reading,
                         systemCandidateMode: systemCandidateMode,
                         precedingCharacter: precedingCharacter,
-                        precedingText: precedingLatinWord
+                        precedingText: precedingLatinWord,
+                        // 未確定にカタカナで打った部分はカタカナのまま 1 語に(4056、ユーザ指定)
+                        composingText: composingRawText
                     )
                 }
                 // 候補ゼロ救済(2642): 単文節も連文節(4かな以上)も空の短い読み
