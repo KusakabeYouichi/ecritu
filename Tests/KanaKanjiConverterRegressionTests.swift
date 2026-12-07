@@ -35669,6 +35669,17 @@ extension KanaKanjiConverterRegressionTests {
         )
     }
 
+    // 5+こうもく が 校木/校もく で始まり 項目 が 3 番めだった(ユーザ報告 4048)。助数詞 校+残りのかな もく の合成で、
+    // 残りの頭の も を助詞と見て、読み全体の常用の語(項目)を先頭に残す止め(3807)を外していた
+    func testDigitThenKoumokuKeepsWholeWord4048() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let list = digitContextLeadingCandidates4011("こうもく", digit: "5")
+        if ProcessInfo.processInfo.environment["PROBE4048"] != nil { print("PROBE4048 5+こうもく: \(list.prefix(8))") }
+        XCTAssertEqual(list.first, "項目", "\(list.prefix(8))")
+        XCTAssertFalse(list.contains("校木") || list.contains("校もく"), "\(list.prefix(8))")
+    }
+
     // 4011(ユーザ報告: 2+つも が 2ツモ): 数字の直後の つ+助詞 は、助詞をかなのまま残す。調べる途中で見つけた崩れ
     // (2+つもない が つ藻ない、2+つには が つ二は、2+つのもの が つ野茂の、2+つもり が つ森)も同じ。
     // つ+動詞(つ持って/つ買うか)と ほかの助数詞(回には/人乗り)は今までどおり
@@ -36254,8 +36265,16 @@ extension KanaKanjiConverterRegressionTests {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
         if let probe = ProcessInfo.processInfo.environment["PROBE4041"] {
-            for reading in probe.split(separator: ",").map(String.init) {
-                print("PROBE4041 \(reading): \(leadingCandidates3879(reading).prefix(8))")
+            for item in probe.split(separator: ",").map(String.init) {
+                // 「5|こうもく」は直前の文字 5 の後ろの こうもく(連文節が空なら単文節)
+                let parts = item.split(separator: "|", maxSplits: 1).map(String.init)
+                if parts.count == 2 {
+                    let multi = converter.multiClauseCandidates(for: parts[1], systemCandidateMode: .surface, precedingCharacter: parts[0].last, precedingText: parts[0])
+                    let single = converter.candidates(for: parts[1], limit: 8, systemCandidateMode: .surface)
+                    print("PROBE4041 \(item): multi=\(multi.prefix(8)) single=\(single.prefix(8))")
+                } else {
+                    print("PROBE4041 \(item): \(leadingCandidates3879(item).prefix(8))")
+                }
             }
             print("PROBE4041 0+えんぶん multi=\(converter.multiClauseCandidates(for: "えんぶん", systemCandidateMode: .surface, precedingCharacter: "0").prefix(6)) single=\(converter.candidates(for: "えんぶん", limit: 8, systemCandidateMode: .surface))")
         }
