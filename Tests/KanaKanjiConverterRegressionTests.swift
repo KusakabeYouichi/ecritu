@@ -15645,6 +15645,16 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertEqual(leadingCandidates3879("おいそがしいかたなのでしょう").first, "お忙しい方なのでしょう")
     }
 
+    // これはなんですか が かなの これはなんですか だった(なんですか の seed は読み全体だけに効く。4044、ユーザ報告)
+    func testKorehaNandesuka4044() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(leadingCandidates3879("これはなんですか").first, "これは何ですか")
+        XCTAssertEqual(Array(leadingCandidates3879("なんですか").prefix(2)), ["なんですか", "何ですか"])
+        XCTAssertEqual(leadingCandidates3879("たいへんなんですか").first, "大変なんですか")
+        XCTAssertEqual(leadingCandidates3879("なんでしたら").first, "なんでしたら")
+    }
+
     // れきしつ→礫質(vin.plist)。礫質土壌 は従来どおり(2731)
     func testRekishitsuFromVin() throws {
         try prepareRealLMDictionary()

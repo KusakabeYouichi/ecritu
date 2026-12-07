@@ -4666,7 +4666,7 @@ extension KanaKanjiConverter {
     static let multiClauseEnBunWithoutNumberPenalty = 1500
     // 何でしょう/何だろう(misc。なんでしょう 単独で漢字も出すため 4043 で登録)は、ひらがなだけでない語(好き/大変/元気)の直後では
     // 名詞+なんでしょう(好きなんでしょう、元気なんだろう)の なん なので高くする。これは何でしょう のように助詞の後ろは対象外
-    static let multiClauseNandeshouKanjiForms: Set<String> = ["何でしょう", "何だろう"]
+    static let multiClauseNandeshouKanjiForms: Set<String> = ["何でしょう", "何ですか", "何だろう"]
     static let multiClauseNandeshouKanjiAfterWordPenalty = 3000
     static let multiClauseNumberTailCharacters: Set<Character> = [
         "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "〇", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "百", "千", "万", "億", "兆", "何", "数",
