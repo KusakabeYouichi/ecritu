@@ -35791,6 +35791,18 @@ extension KanaKanjiConverterRegressionTests {
         }
         if ProcessInfo.processInfo.environment["PROBE4052"] != nil {
             print("PROBE4052 incremental: \(incremental.prefix(6))")
+            _ = converter.candidates(for: "おかいどくひん", limit: 40, systemCandidateMode: .surface)
+            print("PROBE4052 scoretrace: \(converter.scoreTraceForDiagnostics(reading: "おかいどくひん") ?? "nil")")
+            // 実機の設定値をそろえる(4052 の実機の App Group から)
+            converter.setKanjiRewritePreference(KanjiRewritePreference.decode("bothBeforeFirst"))
+            print("PROBE4052 +rewrite: \(converter.candidates(for: "おかいどくひん", limit: 40, systemCandidateMode: .surface).prefix(3))")
+            converter.setLateStandardizedRewritePreference(KanjiRewritePreference.decode("bothBeforeFirst"))
+            print("PROBE4052 +late: \(converter.candidates(for: "おかいどくひん", limit: 40, systemCandidateMode: .surface).prefix(3))")
+            converter.setInflectionalKanaVariantPreference(InflectionalKanaVariantPreference.decode("stem:standardOnly,compound:standardFirst,noun:standardFirst"))
+            print("PROBE4052 +okuri: \(converter.candidates(for: "おかいどくひん", limit: 40, systemCandidateMode: .surface).prefix(3))")
+            converter.setKaCounterVariantPreference(KaCounterVariantPreference.decode("hiragana,kanji,smallKe,katakana,-smallKa,-ke,-ko"))
+            converter.setNumeralStylePreference(NumeralStylePreference.decode("arabicFirst"))
+            print("PROBE4052 +ka/num: \(converter.candidates(for: "おかいどくひん", limit: 40, systemCandidateMode: .surface).prefix(3))")
             converter.setWineTermPriorityEnabled(true)
             print("PROBE4052 wine: \(leadingCandidates3879("おかいどくひん").prefix(6)) single=\(converter.candidates(for: "おかいどくひん", limit: 8, systemCandidateMode: .surface).prefix(6))")
             converter.setWineTermPriorityEnabled(false)
@@ -35800,9 +35812,18 @@ extension KanaKanjiConverterRegressionTests {
                 print("PROBE4052 \(name): \(converter.applyInflectionalKanaVariantPreference(reading: "おかいどくひん", to: base).prefix(4)) single=\(converter.candidates(for: "おかいどくひん", limit: 8, systemCandidateMode: .surface).prefix(4))")
             }
             converter.setInflectionalKanaVariantPreference(.default)
+            for limit in [12, 24, 40, 60] {
+                print("PROBE4052 limit\(limit): \(converter.candidates(for: "おかいどくひん", limit: limit, systemCandidateMode: .surface).prefix(3)) n=\(converter.candidates(for: "おかいどくひん", limit: limit, systemCandidateMode: .normalise).prefix(3))")
+            }
             print("PROBE4052 normalise: \(converter.candidates(for: "おかいどくひん", limit: 8, systemCandidateMode: .normalise).prefix(6))")
         }
         XCTAssertEqual(Array(incremental.prefix(2)), ["お買得品", "お買い得品"], "\(incremental.prefix(6))")
+        // 送り仮名の設定(X.11 現代的: 複合語の前部要素は本則を先に)でも お買得品 が先(出荷時の追加語彙で守る。4052、ユーザ指定)。
+        // 注意: loadDeviceAddedVocabulary は misc も追加語彙に混ぜるので、misc の お買い得品 も守られ、この確認は実機の入れ替わりを
+        // 捕まえられない(実機では misc は追加語彙でない)。補助関数を実機と同じ読み込みにするのは別件
+        converter.setInflectionalKanaVariantPreference(.contemporary)
+        defer { converter.setInflectionalKanaVariantPreference(.default) }
+        XCTAssertEqual(Array(converter.candidates(for: "おかいどくひん", limit: 12, systemCandidateMode: .surface).prefix(2)), ["お買得品", "お買い得品"])
         for reading in ["ひん", "ひんかな", "わからひん", "おかいどくひん"] {
             let list = leadingCandidates3879(reading)
             XCTAssertFalse(list.contains { $0.contains("干ん") || $0.contains("簸ん") || $0.contains("乾ん") }, "\(reading): \(list.prefix(8))")
