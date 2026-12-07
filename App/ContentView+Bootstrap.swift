@@ -574,12 +574,9 @@ extension ContentView {
         )
     }
 
-    // バンドル同梱の初期語彙(追加語彙/抑制語彙)を端末の語彙へ播種する共通手順(2805 で 2 本を統合)。
-    // 署名(バンドル内容のハッシュ)が前回適用時と同じなら何もしない。ただし播種記録(AppliedSeed)が無い
-    // 端末では、署名が一致していても一度だけ削除同期を実行する(削除同期導入前に撤回済みエントリが
-    // 残留しているのを回収するため。抑制側 1889 と同機構)。
-    // 削除同期: 過去に播種したもののうち新バンドルに無いペアを端末からも除去する(撤回が実機に届くように)。
-    // 初回のベースラインは呼び出し側が決める(firstRunRemovalBaseline)。
+    // バンドル同梱の初期語彙(追加語彙/抑制語彙)を端末の語彙へ播種する(2805 で 2 本を統合)。
+    // 手順(署名・削除同期・並べ方)は iPhone/Mac 共通の SeededVocabularyMigration(EcrituConversionBase)にある。
+    // ここはつなぎだけ: アプリの共有設定を渡し、書き写したら移行済みの印を立ててキーボードへ知らせる
     private func migrateSeededDictionaryIfNeeded(
         bundled initialDictionary: [String: [String]],
         vocabularyKey: String,
@@ -591,48 +588,16 @@ extension ContentView {
         guard let defaults = Self.sharedDefaults else {
             return
         }
-
-        guard !initialDictionary.isEmpty else {
-            return
-        }
-
-        let initialSignature = dictionarySignature(initialDictionary)
-        let appliedSignature = defaults.string(forKey: appliedSignatureKey)
-        let hasAppliedSeed = defaults.object(forKey: appliedSeedKey) != nil
-        guard appliedSignature != initialSignature || !hasAppliedSeed else {
-            return
-        }
-
-        var currentDictionary = normalizedDictionaryEntries(
-            loadDictionaryEntries(forKey: vocabularyKey)
+        let ran = SeededVocabularyMigration.run(
+            defaults: defaults,
+            bundled: initialDictionary,
+            keys: .init(vocabulary: vocabularyKey, appliedSeed: appliedSeedKey, appliedSignature: appliedSignatureKey),
+            firstRunRemovalBaseline: firstRunRemovalBaseline
         )
-
-        let previouslySeeded = normalizedDictionaryEntries(
-            loadDictionaryEntries(forKey: appliedSeedKey)
-        )
-        let removalBaseline = previouslySeeded.isEmpty
-            ? firstRunRemovalBaseline(currentDictionary)
-            : previouslySeeded
-        for (reading, candidates) in removalBaseline {
-            let retracted = Set(candidates).subtracting(Set(initialDictionary[reading] ?? []))
-            guard !retracted.isEmpty else { continue }
-            let kept = (currentDictionary[reading] ?? []).filter { !retracted.contains($0) }
-            if kept.isEmpty {
-                currentDictionary.removeValue(forKey: reading)
-            } else {
-                currentDictionary[reading] = kept
-            }
+        if ran {
+            defaults.set(true, forKey: migratedFlagKey)
+            SettingsSyncNotification.postSettingsDidChange()
         }
-
-        let merged = mergedDictionary(preferred: currentDictionary, fallback: initialDictionary)
-
-        if merged != normalizedDictionaryEntries(loadDictionaryEntries(forKey: vocabularyKey)) {
-            saveDictionaryEntries(merged, forKey: vocabularyKey)
-        }
-
-        saveDictionaryEntries(initialDictionary, forKey: appliedSeedKey)
-        defaults.set(true, forKey: migratedFlagKey)
-        defaults.set(initialSignature, forKey: appliedSignatureKey)
     }
 
     // 初回起動時に 1 回だけ: 保存一覧に無い初期ショートカット(InitialShortcutVocabMigration.json)を末尾へ足す(3243)。

@@ -323,3 +323,70 @@ extension KeyboardCandidateMergingTests {
         )
     }
 }
+
+// 同梱の初期語彙を保存した語彙へ書き写す手順(iPhone/Mac 共通。SeededVocabularyMigration)
+final class SeededVocabularyMigrationTests: XCTestCase {
+    private var defaults: UserDefaults!
+    private let suiteName = "SeededVocabularyMigrationTests"
+    private let keys = SeededVocabularyMigration.initialAjoutVocabularyKeys
+
+    override func setUp() {
+        super.setUp()
+        UserDefaults().removePersistentDomain(forName: suiteName)
+        defaults = UserDefaults(suiteName: suiteName)
+    }
+
+    override func tearDown() {
+        UserDefaults().removePersistentDomain(forName: suiteName)
+        super.tearDown()
+    }
+
+    private func stored() -> [String: [String]] {
+        SeededVocabularyMigration.loadEntries(defaults: defaults, key: keys.vocabulary)
+    }
+
+    private func run(_ bundled: [String: [String]], baseline: [String: [String]] = [:]) -> Bool {
+        SeededVocabularyMigration.run(defaults: defaults, bundled: bundled, keys: keys, firstRunRemovalBaseline: { _ in baseline })
+    }
+
+    func testFirstRunKeepsStoredWordsFirstAndAddsBundled() {
+        SeededVocabularyMigration.saveEntries(["おこなう": ["行う"], "ねこ": ["猫"]], defaults: defaults, key: keys.vocabulary)
+        XCTAssertTrue(run(["おこなう": ["行なう"], "いぬ": ["犬"]]))
+        XCTAssertEqual(stored(), ["おこなう": ["行う", "行なう"], "ねこ": ["猫"], "いぬ": ["犬"]])
+        XCTAssertNotNil(defaults.string(forKey: keys.appliedSignature))
+    }
+
+    func testSameBundleRunsOnlyOnce() {
+        XCTAssertTrue(run(["いぬ": ["犬"]]))
+        XCTAssertFalse(run(["いぬ": ["犬"]]))
+    }
+
+    func testRetractedBundledWordIsRemovedButUserWordStays() {
+        XCTAssertTrue(run(["いぬ": ["犬", "狗"]]))
+        var current = stored()
+        current["いぬ"]?.append("戌")   // 利用者が足した語
+        SeededVocabularyMigration.saveEntries(current, defaults: defaults, key: keys.vocabulary)
+        XCTAssertTrue(run(["いぬ": ["犬"]]))   // 狗 を撤回
+        XCTAssertEqual(stored(), ["いぬ": ["犬", "戌"]])
+    }
+
+    func testFirstRunBaselineRemovesKnownRetractedOnly() {
+        SeededVocabularyMigration.saveEntries(["にほん": ["2本", "日本"]], defaults: defaults, key: keys.vocabulary)
+        XCTAssertTrue(run(["いぬ": ["犬"]], baseline: ["にほん": ["2本"]]))
+        XCTAssertEqual(stored(), ["にほん": ["日本"], "いぬ": ["犬"]])
+    }
+
+    func testRecordMissingRunsOnceEvenIfSignatureMatches() {
+        let bundled = ["いぬ": ["犬"]]
+        defaults.set(SeededVocabularyMigration.signature(bundled), forKey: keys.appliedSignature)
+        XCTAssertTrue(run(bundled))
+        XCTAssertFalse(run(bundled))
+    }
+
+    func testKatakanaReadingIsNormalizedAndKeysMatchApp() {
+        XCTAssertEqual(SeededVocabularyMigration.normalizedReading("イヌ ー"), "いぬー")
+        XCTAssertEqual(keys.vocabulary, "ÉcrituAjoutVocab")
+        XCTAssertEqual(keys.appliedSeed, "kanaKanjiInitialUserDictionaryAppliedSeed")
+        XCTAssertEqual(keys.appliedSignature, "kanaKanjiInitialUserDictionaryAppliedSignature")
+    }
+}
