@@ -89,5 +89,7 @@
 	        <dict><key>phrase</key><string>nanoleaf</string><key>shortcut</key><string>なのりーふ</string></dict>
 	<!-- 動詞の送り仮名で本則以外のを使うための例外 -->
 	        <dict><key>phrase</key><string>行なう</string><key>shortcut</key><string>おこなう</string></dict>
+	<!-- 送り仮名の許容形を本則より先に出すための例外(X.11 の設定で 本則 お買い得品 が先になるので守る表記にする。ユーザ指定 4052) -->
+	        <dict><key>phrase</key><string>お買得品</string><key>shortcut</key><string>おかいどくひん</string></dict>
 </array>
 </plist>

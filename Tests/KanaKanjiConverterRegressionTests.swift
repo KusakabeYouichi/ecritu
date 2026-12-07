@@ -20090,7 +20090,7 @@ extension KanaKanjiConverterRegressionTests {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
 
-        let expectations: [(String, [String])] = [("いし", ["意思", "医師", "石", "意志", "遺志"]), ("だいたい", ["大体", "代替"]), ("きのう", ["きのう", "昨日", "機能"]), ("しゅうかん", ["週間", "習慣"]), ("かし", ["菓子"]), ("じてん", ["自転", "時点"]), ("しょうちゅう", ["焼酎", "尚忠"]), ("かんせん", ["幹線", "感染"]), ("じこ", ["自己", "事故"]), ("きじ", ["生地", "記事"]), ("こうほう", ["広報", "工法"]), ("ちゅうしゃ", ["駐車", "注射"]), ("かいじょう", ["会場", "海上"]), ("がっき", ["楽器", "学期"]), ("せんたく", ["選択", "洗濯"]), ("かがく", ["科学", "化学"]), ("こうか", ["効果", "高価"]), ("せいかく", ["性格", "正確"]), ("いらい", ["依頼", "以来"]), ("せいしん", ["精神", "清新"]), ("たいちょう", ["体調", "隊長"]), ("ぼうし", ["帽子", "防止"]), ("たいしょう", ["対象", "大正"]), ("へんしん", ["返信", "変身"]), ("ようじ", ["用事", "幼児"]), ("きょうぎ", ["協議", "競技"]), ("せいふく", ["制服", "征服"]), ("きげん", ["期限", "起源"]), ("はんちょう", ["班長", "藩庁", "半丁"]), ("めいし", ["名刺", "名詞"]), ("きょうせい", ["強制", "共生"]), ("ぎじ", ["議事", "疑似"]), ("こうせき", ["功績", "鉱石"]), ("こうりつ", ["効率", "公立"]), ("たいきょく", ["大局", "太極", "対局"]), ("かんじょう", ["感情", "勘定"]), ("しょうてん", ["商店", "焦点"]), ("しんり", ["心理", "真理"]), ("せいきょう", ["盛況", "生協", "正教"]), ("しんちょう", ["慎重", "身長", "伸長"]), ("きせい", ["規制", "寄生"]), ("いじ", ["意地", "維持"]), ("きょうよう", ["教養", "強要"]), ("りこう", ["履行", "利口", "理工"]), ("あさいち", ["朝市", "朝一"]), ("かっぱ", ["河童"]), ("きき", ["危機", "機器"]), ("こうひょう", ["公表", "好評", "講評"]), ("せんこう", ["専攻", "先行", "選考", "先攻", "線香"]), ("いちょう", ["銀杏", "胃腸", "いちょう", "萎凋"]), ("こうてい", ["工程", "肯定", "皇帝"]), ("しぼう", ["脂肪", "死亡"]), ("ぼうちょう", ["膨張", "傍聴"]), ("かいひ", ["会費", "回避"]), ("こどう", ["鼓動", "古道", "跨道"]), ("じきゅう", ["時給", "自給"]), ("とうにゅう", ["投入", "豆乳"]), ("しょうがい", ["障害", "生涯", "障碍", "渉外"]), ("じょうすい", ["上水", "浄水"]), ("とうこう", ["登校", "投稿"]), ("はんてん", ["反転", "半纏"]), ("ようりょう", ["容量", "要領"]), ("さんどう", ["参道", "賛同"]), ("ていじ", ["定時", "提示"]), ("こしつ", ["個室", "固執"]), ("えんしゅう", ["円周", "演習"]), ("かんぱち", ["環八", "間八"]), ("こうしゃ", ["後者", "校舎"]), ("ふじん", ["婦人", "夫人", "布陣", "不尽"]), ("ようせい", ["養成", "要請"])]
+        let expectations: [(String, [String])] = [("いし", ["意思", "医師", "石", "意志", "遺志"]), ("だいたい", ["大体", "代替"]), ("きのう", ["きのう", "昨日", "機能"]), ("しゅうかん", ["週間", "習慣"]), ("かし", ["菓子"]), ("じてん", ["自転", "時点"]), ("しょうちゅう", ["焼酎", "尚忠"]), ("かんせん", ["幹線", "感染"]), ("じこ", ["自己", "事故"]), ("きじ", ["生地", "記事"]), ("こうほう", ["広報", "工法"]), ("ちゅうしゃ", ["駐車", "注射"]), ("かいじょう", ["会場", "海上"]), ("がっき", ["楽器", "学期"]), ("せんたく", ["選択", "洗濯"]), ("かがく", ["科学", "化学"]), ("こうか", ["効果", "高価"]), ("せいかく", ["性格", "正確"]), ("いらい", ["依頼", "以来"]), ("せいしん", ["精神", "清新"]), ("たいちょう", ["体調", "隊長"]), ("ぼうし", ["帽子", "防止"]), ("たいしょう", ["対象", "大正"]), ("へんしん", ["返信", "変身"]), ("ようじ", ["用事", "幼児"]), ("きょうぎ", ["協議", "競技"]), ("せいふく", ["制服", "征服"]), ("きげん", ["期限", "起源"]), ("はんちょう", ["班長", "藩庁", "半丁"]), ("めいし", ["名刺", "名詞"]), ("きょうせい", ["強制", "共生"]), ("ぎじ", ["議事", "疑似"]), ("こうせき", ["功績", "鉱石"]), ("こうりつ", ["効率", "公立"]), ("たいきょく", ["大局", "太極", "対局"]), ("かんじょう", ["感情", "勘定"]), ("しょうてん", ["商店", "焦点"]), ("しんり", ["心理", "真理"]), ("せいきょう", ["盛況", "生協", "正教"]), ("しんちょう", ["慎重", "身長", "伸長"]), ("きせい", ["規制", "寄生"]), ("いじ", ["意地", "維持"]), ("きょうよう", ["教養", "強要"]), ("りこう", ["履行", "利口", "理工"]), ("あさいち", ["朝市", "朝一"]), ("かっぱ", ["河童"]), ("きき", ["危機", "機器"]), ("こうひょう", ["公表", "好評", "講評"]), ("せんこう", ["専攻", "先行", "選考", "先攻", "線香"]), ("いちょう", ["銀杏", "胃腸", "いちょう", "萎凋"]), ("こうてい", ["工程", "肯定", "皇帝"]), ("しぼう", ["脂肪", "死亡"]), ("ぼうちょう", ["膨張", "傍聴"]), ("かいひ", ["会費", "回避"]), ("こどう", ["鼓動", "古道", "跨道"]), ("じきゅう", ["時給", "自給"]), ("とうにゅう", ["投入", "豆乳"]), ("しょうがい", ["障害", "生涯", "障碍", "渉外"]), ("じょうすい", ["上水", "浄水"]), ("とうこう", ["投稿", "登校"]), ("はんてん", ["反転", "半纏"]), ("ようりょう", ["容量", "要領"]), ("さんどう", ["参道", "賛同"]), ("ていじ", ["定時", "提示"]), ("こしつ", ["個室", "固執"]), ("えんしゅう", ["円周", "演習"]), ("かんぱち", ["環八", "間八"]), ("こうしゃ", ["後者", "校舎"]), ("ふじん", ["婦人", "夫人", "布陣", "不尽"]), ("ようせい", ["養成", "要請"])]
         for mode in [KanaKanjiCandidateSourceMode.normalise, .surface] {
             for (reading, order) in expectations {
                 let list = converter.candidates(for: reading, limit: 8, systemCandidateMode: mode)
@@ -35781,6 +35781,49 @@ extension KanaKanjiConverterRegressionTests {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
         XCTAssertEqual(Array(leadingCandidates3879("おかいどくひん").prefix(2)), ["お買得品", "お買い得品"])
+        // 1 字ずつ打つ(途中の読みの変換がキャッシュに載る)ときも同じ(実機で お買い得品 が先だった。4052、ユーザ報告)
+        let typed = "おかいどくひん"
+        var incremental: [String] = []
+        for length in 1...typed.count {
+            let prefix = String(typed.prefix(length))
+            let multi = converter.multiClauseCandidates(for: prefix, systemCandidateMode: .surface)
+            incremental = multi.isEmpty ? converter.candidates(for: prefix, limit: 12, systemCandidateMode: .surface) : multi
+        }
+        if ProcessInfo.processInfo.environment["PROBE4052"] != nil {
+            print("PROBE4052 incremental: \(incremental.prefix(6))")
+            _ = converter.candidates(for: "おかいどくひん", limit: 40, systemCandidateMode: .surface)
+            print("PROBE4052 scoretrace: \(converter.scoreTraceForDiagnostics(reading: "おかいどくひん") ?? "nil")")
+            // 実機の設定値をそろえる(4052 の実機の App Group から)
+            converter.setKanjiRewritePreference(KanjiRewritePreference.decode("bothBeforeFirst"))
+            print("PROBE4052 +rewrite: \(converter.candidates(for: "おかいどくひん", limit: 40, systemCandidateMode: .surface).prefix(3))")
+            converter.setLateStandardizedRewritePreference(KanjiRewritePreference.decode("bothBeforeFirst"))
+            print("PROBE4052 +late: \(converter.candidates(for: "おかいどくひん", limit: 40, systemCandidateMode: .surface).prefix(3))")
+            converter.setInflectionalKanaVariantPreference(InflectionalKanaVariantPreference.decode("stem:standardOnly,compound:standardFirst,noun:standardFirst"))
+            print("PROBE4052 +okuri: \(converter.candidates(for: "おかいどくひん", limit: 40, systemCandidateMode: .surface).prefix(3))")
+            converter.setKaCounterVariantPreference(KaCounterVariantPreference.decode("hiragana,kanji,smallKe,katakana,-smallKa,-ke,-ko"))
+            converter.setNumeralStylePreference(NumeralStylePreference.decode("arabicFirst"))
+            print("PROBE4052 +ka/num: \(converter.candidates(for: "おかいどくひん", limit: 40, systemCandidateMode: .surface).prefix(3))")
+            converter.setWineTermPriorityEnabled(true)
+            print("PROBE4052 wine: \(leadingCandidates3879("おかいどくひん").prefix(6)) single=\(converter.candidates(for: "おかいどくひん", limit: 8, systemCandidateMode: .surface).prefix(6))")
+            converter.setWineTermPriorityEnabled(false)
+            for (name, pref) in [("contemporary", InflectionalKanaVariantPreference.contemporary), ("default", .default), ("conservative", .conservative)] {
+                converter.setInflectionalKanaVariantPreference(pref)
+                let base = leadingCandidates3879("おかいどくひん")
+                print("PROBE4052 \(name): \(converter.applyInflectionalKanaVariantPreference(reading: "おかいどくひん", to: base).prefix(4)) single=\(converter.candidates(for: "おかいどくひん", limit: 8, systemCandidateMode: .surface).prefix(4))")
+            }
+            converter.setInflectionalKanaVariantPreference(.default)
+            for limit in [12, 24, 40, 60] {
+                print("PROBE4052 limit\(limit): \(converter.candidates(for: "おかいどくひん", limit: limit, systemCandidateMode: .surface).prefix(3)) n=\(converter.candidates(for: "おかいどくひん", limit: limit, systemCandidateMode: .normalise).prefix(3))")
+            }
+            print("PROBE4052 normalise: \(converter.candidates(for: "おかいどくひん", limit: 8, systemCandidateMode: .normalise).prefix(6))")
+        }
+        XCTAssertEqual(Array(incremental.prefix(2)), ["お買得品", "お買い得品"], "\(incremental.prefix(6))")
+        // 送り仮名の設定(X.11 現代的: 複合語の前部要素は本則を先に)でも お買得品 が先(出荷時の追加語彙で守る。4052、ユーザ指定)。
+        // 注意: loadDeviceAddedVocabulary は misc も追加語彙に混ぜるので、misc の お買い得品 も守られ、この確認は実機の入れ替わりを
+        // 捕まえられない(実機では misc は追加語彙でない)。補助関数を実機と同じ読み込みにするのは別件
+        converter.setInflectionalKanaVariantPreference(.contemporary)
+        defer { converter.setInflectionalKanaVariantPreference(.default) }
+        XCTAssertEqual(Array(converter.candidates(for: "おかいどくひん", limit: 12, systemCandidateMode: .surface).prefix(2)), ["お買得品", "お買い得品"])
         for reading in ["ひん", "ひんかな", "わからひん", "おかいどくひん"] {
             let list = leadingCandidates3879(reading)
             XCTAssertFalse(list.contains { $0.contains("干ん") || $0.contains("簸ん") || $0.contains("乾ん") }, "\(reading): \(list.prefix(8))")
@@ -35796,11 +35839,11 @@ extension KanaKanjiConverterRegressionTests {
         for reading in ["あつすぎるということもないだろう", "あつすぎることもないだろう"] {
             let list = leadingCandidates3879(reading)
             if ProcessInfo.processInfo.environment["PROBE4051"] != nil { print("PROBE4051 \(reading): \(list.prefix(8))") }
-            XCTAssertTrue(list.first?.hasPrefix("熱すぎる") == true, "\(reading): \(list.prefix(8))")
+            XCTAssertEqual(list.prefix(3).map { String($0.prefix(1)) }, ["熱", "厚", "暑"], "\(reading): \(list.prefix(8))")
             XCTAssertFalse(list.contains { $0.hasPrefix("篤") || $0.hasPrefix("敦") }, "\(reading): \(list.prefix(8))")
         }
         let single = leadingCandidates3879("あつい")
-        XCTAssertEqual(Array(single.prefix(3)), ["熱い", "暑い", "厚い"], "\(single.prefix(8))")
+        XCTAssertEqual(Array(single.prefix(3)), ["熱い", "厚い", "暑い"], "\(single.prefix(8))")   // 4052: 頻度順(ユーザ指定)
         XCTAssertFalse(single.contains("敦い"))
         for (reading, expected) in [
             ("きょうはあつい", "今日は暑い"), ("へやがあつすぎる", "部屋が暑すぎる"), ("なつはあついきこう", "夏は暑い気候"),
@@ -35810,6 +35853,78 @@ extension KanaKanjiConverterRegressionTests {
             if ProcessInfo.processInfo.environment["PROBE4051"] != nil { print("PROBE4051 \(reading): \(list.prefix(6))") }
             XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
         }
+    }
+
+    // とうこう+する の形はどれも 投稿 が先頭(3772)、打っている途中の しま は 島 にしない(4052、ユーザ報告)
+    func testToukouSuruFormsAndShimaInProgress4052() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        // 名詞の とうこう も 投稿 先頭(4053、ユーザ指定)。語幹の seed を継ぐ とうこうしました も 投稿
+        for reading in ["とうこう", "とうこうし", "とうこうしま", "とうこうしまし", "とうこうしました", "とうこうする", "とうこうした", "とうこうして", "とうこうしてる"] {
+            let list = leadingCandidates3879(reading)
+            if ProcessInfo.processInfo.environment["PROBE4052"] != nil { print("PROBE4052 \(reading): \(list.prefix(6))") }
+            XCTAssertTrue(list.first?.hasPrefix("投稿") == true, "\(reading): \(list.prefix(6))")
+        }
+        for reading in ["べんきょうしま", "しゅっきんしま"] {
+            let list = leadingCandidates3879(reading)
+            if ProcessInfo.processInfo.environment["PROBE4052"] != nil { print("PROBE4052 \(reading): \(list.prefix(6))") }
+            XCTAssertTrue(list.first?.hasSuffix("しま") == true, "\(reading): \(list.prefix(6))")
+        }
+    }
+
+    // やりとりとかしてない は やり取り+とか+してない(4053、ユーザ指定)。かくてい の族はユーザ指定の並び
+    func testYaritoriTokaAndKakutei4053() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("やりとりとかしてない", "やり取りとかしてない"), ("やりとりした", "やり取りした"), ("めーるのやりとり", "メールのやり取り")] {
+            let list = leadingCandidates3879(reading)
+            if ProcessInfo.processInfo.environment["PROBE4053"] != nil { print("PROBE4053 \(reading): \(list.prefix(6))") }
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+        for (reading, expected) in [
+            ("かくてい", ["確定", "画定", "各停", "各邸", "劃定", "殻底", "角觝", "角抵", "かくてい"]),
+            ("かくていして", ["確定して", "画定して", "劃定して", "角觝して", "角抵して", "かくていして"]),
+            ("かくていはまだしてません", ["確定はまだしてません", "画定はまだしてません", "劃定はまだしてません", "角觝はまだしてません", "角抵はまだしてません", "かくていはまだしてません"]),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading): \(list.prefix(10))")
+        }
+    }
+
+    // あとなんぷんかかりますか は あと何分かかりますか、2 番めは あと何分掛かりますか。数の前の あと は かな。ますか は かな(4054、ユーザ指定)
+    func testAtoNanpunKakarimasuka4054() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let list = leadingCandidates3879("あとなんぷんかかりますか")
+        XCTAssertEqual(Array(list.prefix(2)), ["あと何分かかりますか", "あと何分掛かりますか"], "\(list.prefix(6))")
+        XCTAssertFalse(list.contains { $0.contains("難文") })
+        for (reading, expected) in [("あとごふんでつきます", "あと5分で"), ("あとなんにち", "あと何日"), ("じかんがかかる", "時間がかかる")] {
+            let top = leadingCandidates3879(reading).first ?? ""
+            XCTAssertTrue(top.hasPrefix(expected), "\(reading): \(top)")
+        }
+        XCTAssertEqual(leadingCandidates3879("ますか").first, "ますか")
+        // びるどしてます は ビル+度してます にしない(度する を抑制。4054、ユーザ報告)
+        for reading in ["びるどしてます", "びるどしています", "びるどした"] {
+            let list = leadingCandidates3879(reading)
+            if ProcessInfo.processInfo.environment["PROBE4054"] != nil { print("PROBE4054 \(reading): \(list.prefix(6))") }
+            XCTAssertFalse(list.prefix(3).contains { $0.contains("度し") }, "\(reading): \(list.prefix(6))")
+            XCTAssertTrue(list.first?.hasPrefix("ビルド") == true || list.first?.hasPrefix("Build") == true, "\(reading): \(list.prefix(6))")
+        }
+        XCTAssertTrue(leadingCandidates3879("どしがたい").contains("度し難い"))
+    }
+
+    // あとごふんでつきます は あと5分で着きます(時間の長さ+で+つく は 着く。4055、ユーザ指定)
+    func testArriveAfterDuration4055() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("あとごふんでつきます", "あと5分で着きます"), ("なんぷんでつきますか", "何分で着きますか")] {
+            let list = leadingCandidates3879(reading)
+            if ProcessInfo.processInfo.environment["PROBE4055"] != nil { print("PROBE4055 \(reading): \(list.prefix(6))") }
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+        XCTAssertTrue(leadingCandidates3879("いちじかんでつく").first?.hasSuffix("時間で着く") ?? false)   // 一時間/1時間 は数詞の表記(X.13)の扱い
+        // 時間の長さでない語の後は今までどおり(手でつく/気がつく)
+        XCTAssertFalse(leadingCandidates3879("きがつきます").first?.contains("着") ?? false)
     }
 
     // 4011(ユーザ報告: 2+つも が 2ツモ): 数字の直後の つ+助詞 は、助詞をかなのまま残す。調べる途中で見つけた崩れ
