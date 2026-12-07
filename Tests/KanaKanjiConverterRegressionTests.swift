@@ -35776,6 +35776,19 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // おかいどくひん が おかいどく干ん だった。お買得品/お買い得品 を登録し、稀な一段動詞(干る/簸る)の る→ん を作らない(ユーザ指定 4050)
+    func testOkaidokuhinAndRareVowelStemN4050() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(Array(leadingCandidates3879("おかいどくひん").prefix(2)), ["お買得品", "お買い得品"])
+        for reading in ["ひん", "ひんかな", "わからひん", "おかいどくひん"] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertFalse(list.contains { $0.contains("干ん") || $0.contains("簸ん") || $0.contains("乾ん") }, "\(reading): \(list.prefix(8))")
+        }
+        // 常用の一段の る→ん は残す(食べん/見ん)
+        XCTAssertTrue(converter.candidates(for: "たべん", limit: 12, systemCandidateMode: .surface).contains("食べん"))
+    }
+
     // 4011(ユーザ報告: 2+つも が 2ツモ): 数字の直後の つ+助詞 は、助詞をかなのまま残す。調べる途中で見つけた崩れ
     // (2+つもない が つ藻ない、2+つには が つ二は、2+つのもの が つ野茂の、2+つもり が つ森)も同じ。
     // つ+動詞(つ持って/つ買うか)と ほかの助数詞(回には/人乗り)は今までどおり
