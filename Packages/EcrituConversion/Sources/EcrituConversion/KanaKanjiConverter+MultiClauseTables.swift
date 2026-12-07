@@ -4670,6 +4670,9 @@ extension KanaKanjiConverter {
     // 名詞+なんでしょう(好きなんでしょう、元気なんだろう)の なん なので高くする。これは何でしょう のように助詞の後ろは対象外
     static let multiClauseNandeshouKanjiForms: Set<String> = ["何でしょう", "何ですか", "何だろう"]
     static let multiClauseNandeshouKanjiAfterWordPenalty = 3000
+    // かなの でなく(misc。名詞+でなく=学生でなくなる)は、助詞の直後(水が/声が+でなくなる)では 出なく(出る の否定)の読みが本筋。
+    // 1 語の でなく(床 1500)+なる が 活用の 出なくなる に勝っていた(4049、ユーザ報告)
+    static let multiClauseKanaDenakuAfterParticlePenalty = 4000
     static let multiClauseNumberTailCharacters: Set<Character> = [
         "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "〇", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "百", "千", "万", "億", "兆", "何", "数",
     ]

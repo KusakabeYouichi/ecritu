@@ -6716,6 +6716,11 @@ extension KanaKanjiConverter {
                             cost += Self.multiClauseEnBunWithoutNumberPenalty
                         }
                     }
+                    // 助詞の直後の かなの でなく(定数コメント参照。4049)
+                    if node.isKanaIdentity, node.isCurated, node.reading == "でなく",
+                        prevNode.isKanaIdentity, Self.multiClauseCaseParticleSurfacesID.contains(prevNode.surfaceID) {
+                        cost += Self.multiClauseKanaDenakuAfterParticlePenalty
+                    }
                     // 語の直後の 何でしょう/何だろう(定数コメント参照。4043)
                     if node.reading.hasPrefix("なん"), Self.multiClauseNandeshouKanjiForms.contains(node.surface),
                         !prevNode.surface.unicodeScalars.allSatisfy({ (0x3041...0x309F).contains($0.value) }) {

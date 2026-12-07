@@ -35711,6 +35711,22 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(list.prefix(4)), ["の件", "退けん", "除けん", "のけん"], "\(list.prefix(8))")
     }
 
+    // でなくなる は 出なくなる を先に。助詞の後ろ(水が/声が)も 出なくなる、名詞の後ろ(学生/子供)は でなくなる(ユーザ指定 4049)
+    func testDenakunaruPrefersDeru4049() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("でなくなる", "出なくなる"), ("でなくなった", "出なくなった"),
+            ("みずがでなくなる", "水が出なくなる"), ("こえがでなくなる", "声が出なくなる"), ("おとがでなくなる", "音が出なくなる"),
+            ("あせがでなくなった", "汗が出なくなった"),
+            ("がくせいでなくなる", "学生でなくなる"), ("こどもでなくなる", "子供でなくなる"), ("ゆきでなくなる", "雪でなくなる"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+        XCTAssertTrue(leadingCandidates3879("でなくなる").contains("でなくなる"))
+    }
+
     // 4011(ユーザ報告: 2+つも が 2ツモ): 数字の直後の つ+助詞 は、助詞をかなのまま残す。調べる途中で見つけた崩れ
     // (2+つもない が つ藻ない、2+つには が つ二は、2+つのもの が つ野茂の、2+つもり が つ森)も同じ。
     // つ+動詞(つ持って/つ買うか)と ほかの助数詞(回には/人乗り)は今までどおり
