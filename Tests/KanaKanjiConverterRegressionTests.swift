@@ -35902,6 +35902,7 @@ extension KanaKanjiConverterRegressionTests {
             let top = leadingCandidates3879(reading).first ?? ""
             XCTAssertTrue(top.hasPrefix(expected), "\(reading): \(top)")
         }
+        XCTAssertEqual(leadingCandidates3879("ますか").first, "ますか")
     }
 
     // 4011(ユーザ報告: 2+つも が 2ツモ): 数字の直後の つ+助詞 は、助詞をかなのまま残す。調べる途中で見つけた崩れ
