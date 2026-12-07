@@ -340,8 +340,12 @@ extension KanaKanjiConverter {
         set.formUnion(consonantStemRuNnaiContractionSuffixes)
         set.formUnion(vowelStemKansaiHenSuffixes)
         set.formUnion(vowelStemKansaiLongHenSuffixes)
+        // 一段の る→ん(食べん/見ん)も同じ。稀な 干る/簸る/乾る(ひる)の 干ん/簸ん が 〜品(ひん)の読みに割り込み、
+        // おかいどくひん が おかいどく干ん、わからひん が わから干ん だった(4050、ユーザ報告)
+        set.formUnion(vowelStemRuNContractionSuffixes)
         return set
     }()
+    static let vowelStemRuNContractionSuffixes: Set<String> = ["ん", "んかった", "んかったら", "んで"]
     // 一段の語幹 1 かなの 〜へん/〜ひん は伸ばした形(見いひん/寝えへん/出えへん。3727)。語幹 1 かなのときだけ作る
     static let vowelStemKansaiLongHenSuffixes: Set<String> = ["いひん", "いひんかった", "えへん", "えへんかった"]
     // 一段の関西の打ち消し 〜へん/〜ひん(食べへん/できへん。3726)。語幹 1 かなの動詞(得る/寝る/出る)には組まない:
@@ -437,7 +441,9 @@ extension KanaKanjiConverter {
         let isKansaiNegativeContraction = Self.kansaiNegativeContractionSuffixes.contains(rule.readingSuffix)
         // 一段の命令形+引用 って(見ろって/食べろって)も、この読みで稀な動詞(word_cost 9500 以上: 干る 9957/簸る 9897/乾る 9957。
         // 着る 9378/似る 9261 は常用)には組まない。ひろって が 干ろって/簸ろって/乾ろって で 拾って より前だった(3771、ユーザ報告)
-        let isVowelStemImperativeQuote = rule.readingSuffix == "ろって" && rule.baseReadingSuffix == "る"
+        // 一段の る→ん(干ん/簸ん)も同じ 9500 の基準(干る 9957/簸る 9897 は収穫底値 10000 を下回り、関西の縮約の門を通っていた。4050)
+        let isVowelStemImperativeQuote = (rule.readingSuffix == "ろって" || Self.vowelStemRuNContractionSuffixes.contains(rule.readingSuffix))
+            && rule.baseReadingSuffix == "る"
         let baseWordCostsForKansaiGate = isKansaiNegativeContraction || isVowelStemImperativeQuote ? store.wordCosts(for: baseReading) : [:]
         var baseCandidates = candidatesForReading(
             baseReading,

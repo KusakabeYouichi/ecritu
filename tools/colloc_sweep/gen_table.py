@@ -166,7 +166,9 @@ def main():
                     if not prefixes:
                         skipped.append((key + "(手)", "活用型を扱えない: " + ctype))
                         continue
-                    heads = [head_of(verb, ctype)]
+                    # 組に kana があれば、かなの表記の頭を先に優先にする(音楽をかける。4050)
+                    # 漢字の形(音楽を掛けて)を 2 番めに置くのは連文節の後段(kanaFirstCollocationSecondForms)
+                    heads = [head_of(vr if g.get("kana") else verb, ctype)]
                     bonus = g.get("bonus", DEFAULT_NOUN_BONUS)
                     # 助詞なし(particles に "")は 名詞の表記の直後の動詞の頭への加点だけ(靴下履いて/時間計って。3779)
                     if p == "":

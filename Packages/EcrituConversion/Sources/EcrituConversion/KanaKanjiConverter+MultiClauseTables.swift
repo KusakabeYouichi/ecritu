@@ -14,6 +14,8 @@ extension KanaKanjiConverter {
     //     既定コストで補完。かな素通りは強く減点。
     // 呼び出し側でフラグ(isMultiClauseConversionEnabled)により on/off する。
     static let multiClauseMinReadingCount = 4
+    // 直前に LM のラテン文字の語(iPad/Mac)があるときの下限(iPad+ばんと→版と。4049)
+    static let multiClauseMinReadingCountAfterLatinContextWord = 2
     static let multiClauseMaxReadingCount = 40      // これを超える長文は連文節DPを回さない(計算量抑制)
     static let multiClauseMaxSegmentReadingCount = 12
     static let multiClauseSupplementMaxLen = 8
@@ -997,6 +999,12 @@ extension KanaKanjiConverter {
         "夏\t暑": 2500,
         "気候\t暑": 2500,
         "生育期\t暑": 2500,
+        // 天候・季節・場所の語+暑(きょうはあつい/へやがあつすぎる。あつい は 熱い を先にしたので天候の文脈を守る。4051、ユーザ指定)
+        "今日\t暑": 2500, "昨日\t暑": 2500, "明日\t暑": 2500, "毎日\t暑": 2500, "今年\t暑": 2500, "最近\t暑": 2500,
+        "部屋\t暑": 2500, "外\t暑": 2500, "室内\t暑": 2500, "車内\t暑": 2500, "真夏\t暑": 2500, "天気\t暑": 2500, "日差し\t暑": 2500,
+        // 飲み物・湯の語+熱(おちゃがあつい が お茶が厚い だった。LM は 厚い 6243 < 熱い 6467。4051、ユーザ指定)
+        "お茶\t熱": 2500, "茶\t熱": 2500, "コーヒー\t熱": 2500, "紅茶\t熱": 2500, "お湯\t熱": 2500, "湯\t熱": 2500,
+        "スープ\t熱": 2500, "風呂\t熱": 2500, "お風呂\t熱": 2500, "鍋\t熱": 2500, "味噌汁\t熱": 2500,
         // 列や並びの語+先頭(こうほのせんとう→候補の戦闘。マニュアル検査 2890)。の→戦闘 4074 < の→先頭 4404
         "候補\t先頭": 2500, "行\t先頭": 2500, "文\t先頭": 2500, "リスト\t先頭": 2500, "配列\t先頭": 2500,
         "文字列\t先頭": 2500, "単語\t先頭": 2500, "列\t先頭": 2500, "語\t先頭": 2500,
@@ -4668,6 +4676,37 @@ extension KanaKanjiConverter {
     // 名詞+なんでしょう(好きなんでしょう、元気なんだろう)の なん なので高くする。これは何でしょう のように助詞の後ろは対象外
     static let multiClauseNandeshouKanjiForms: Set<String> = ["何でしょう", "何ですか", "何だろう"]
     static let multiClauseNandeshouKanjiAfterWordPenalty = 3000
+    // かなの でなく(misc。名詞+でなく=学生でなくなる)は、助詞の直後(水が/声が+でなくなる)では 出なく(出る の否定)の読みが本筋。
+    // 1 語の でなく(床 1500)+なる が 活用の 出なくなる に勝っていた(4049、ユーザ報告)
+    static let multiClauseKanaDenakuAfterParticlePenalty = 4000
+    // 連語表で かな を先にする組(references/colloc_sweep/manual.json の kana)は、漢字の形が対抗として外れ候補から消える。
+    // 先頭が 名詞+(助詞)+かなの頭 のとき、同じ形の漢字の頭の候補を 2 番めに置く(音楽をかけて→音楽を掛けて。4050、ユーザ指定)
+    static let kanaFirstCollocationSecondForms: [(nouns: [String], particles: [String], kanaHead: String, kanjiHead: String)] = [
+        (["音楽", "曲", "CD", "レコード"], ["を", ""], "かけ", "掛け"),
+    ]
+    static func kanaFirstCollocationSecondFormPlaced(_ candidates: [String]) -> [String] {
+        guard let top = candidates.first else {
+            return candidates
+        }
+        var placed = candidates
+        for entry in kanaFirstCollocationSecondForms {
+            for noun in entry.nouns {
+                for particle in entry.particles {
+                    let kanaPhrase = noun + particle + entry.kanaHead
+                    guard placed == candidates, let range = top.range(of: kanaPhrase) else { continue }
+                    let second = top.replacingCharacters(in: range, with: noun + particle + entry.kanjiHead)
+                    placed = [top, second] + candidates.dropFirst().filter { $0 != second }
+                }
+            }
+        }
+        // 欠ける を 掛ける/書ける/描ける/賭ける の後ろにしたので、連文節の変種の枠(4)から 欠け の形が落ちる
+        // (もかけてるね に も欠けてるね が無かった)。候補に 掛け の形があり 欠け が無ければ、その 欠け の形を末尾に足す(4050、ユーザ指定)
+        if !placed.contains(where: { $0.contains("欠け") }),
+            let hang = placed.first(where: { $0.contains("掛け") }), let range = hang.range(of: "掛け") {
+            placed.append(hang.replacingCharacters(in: range, with: "欠け"))
+        }
+        return placed
+    }
     static let multiClauseNumberTailCharacters: Set<Character> = [
         "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "〇", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "百", "千", "万", "億", "兆", "何", "数",
     ]
@@ -4933,6 +4972,10 @@ extension KanaKanjiConverter {
         // 御願い は LM に無く(お願い 6411)、単独の おねがいします は お願いします が先頭なのに、助詞の後ろ(でおねがいします)では
         // 活用の 御願いします が 2500 差で先頭だった(4048、ユーザ報告)。活用した形にも掛かる
         "おねがい": ["御願い": 3000],
+        // あつい の活用(あつすぎる/あつく/あつかった)は 熱 を 厚 より先に(LM は 厚い 6243 < 熱い 6467)。篤/敦 は 〜すぎる 等で
+        // 使わない(敦い は辞書の古い形容詞)。あつすぎることもないだろう が 厚すぎる…/篤すぎる…/敦すぎる… だった(4051、ユーザ指定)
+        "あつい": ["厚": 300, "篤": 3000, "敦": 3000], "あつく": ["厚": 300, "篤": 3000, "敦": 3000],
+        "あつす": ["厚": 300, "篤": 3000, "敦": 3000], "あつか": ["厚": 300, "篤": 3000, "敦": 3000],
         // 青土(あおに=顔料の土。稀)。あおになってる が 青土+なってる(8290)で 青+に+なってる(9120)に勝っていた(4010、ユーザ報告)。
         // あおになる/あおになった は 青に〜 で正しく、縮約の なってる だけ崩れていた。同じ語の 青丹(8700)は元から届かないので触らない
         "あおに": ["青土": 2500],
