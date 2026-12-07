@@ -35695,6 +35695,14 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(multi.first, "でお願いします", "\(multi.prefix(6))")
     }
 
+    // なの は なので/なのに/なのですか の断片として打つことが多いので かな を先頭に(ユーザ指定 4048)
+    func testNanoKanaFirst4048() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let list = leadingCandidates3879("なの")
+        XCTAssertEqual(Array(list.prefix(4)), ["なの", "菜の", "ナノ", "名の"], "\(list.prefix(8))")
+    }
+
     // 4011(ユーザ報告: 2+つも が 2ツモ): 数字の直後の つ+助詞 は、助詞をかなのまま残す。調べる途中で見つけた崩れ
     // (2+つもない が つ藻ない、2+つには が つ二は、2+つのもの が つ野茂の、2+つもり が つ森)も同じ。
     // つ+動詞(つ持って/つ買うか)と ほかの助数詞(回には/人乗り)は今までどおり
