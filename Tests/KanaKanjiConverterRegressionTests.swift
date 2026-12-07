@@ -20741,7 +20741,7 @@ extension KanaKanjiConverterRegressionTests {
             for (reading, expected) in [
                 ("じゅだくご", "受諾後"), ("じゅだくごに", "受諾後に"), ("しゅうりょうご", "終了後"), ("かくにんご", "確認後"),
                 ("こうしんされた", "更新された"), ("こうしんした", "更新した"), ("をこうしんした", "を更新した"),
-                ("こうしんです", "香信です"), ("にほんご", "日本語"), ("えいごをこうしんした", "英語を更新した")
+                ("こうしんです", "更新です"), ("にほんご", "日本語"), ("えいごをこうしんした", "英語を更新した")
             ] {
                 // 候補バーの先頭 = 連文節の最良、無ければ単文節の先頭
                 let best = converter.multiClauseCandidates(for: reading, systemCandidateMode: mode).first
@@ -28424,7 +28424,11 @@ extension KanaKanjiConverterRegressionTests {
     func testRegression3570CompoundOverUnattestedPair() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
-        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        // 連文節が空なら単文節の先頭(候補バーの先頭)。宣材 の床が無くなり、読み全体は単文節の 中性洗剤 に任せる(supplyOnly)
+        func multi(_ r: String) -> [String] {
+            let list = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            return list.isEmpty ? converter.candidates(for: r, limit: 3, systemCandidateMode: .surface) : list
+        }
         XCTAssertEqual(multi("ちゅうせいせんざい").first, "中性洗剤", "\(multi("ちゅうせいせんざい"))")
         XCTAssertEqual(multi("ちゅうせいせんざいで").first, "中性洗剤で", "\(multi("ちゅうせいせんざいで"))")
     }
@@ -36281,5 +36285,22 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(top("ばんとは", after: "Qzxvqk"), top("ばんとは", after: nil))
         XCTAssertEqual(KanaKanjiConverter.latinContextWord(in: "これは iPad"), "iPad")
         XCTAssertNil(KanaKanjiConverter.latinContextWord(in: "iPad。"))
+    }
+
+    // 語を補うためだけの登録(supplyOnly の 香信/宣材)は連文節で優遇しない。単文節の候補には残る
+    func testSupplyOnlyVocabularyGetsNoMultiClauseFloor() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func top(_ reading: String) -> String? {
+            converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first
+        }
+        XCTAssertEqual(top("けいやくのこうしん"), "契約の更新")
+        XCTAssertNotEqual(top("あたらしいせんざい"), "新しい宣材")
+        XCTAssertTrue(converter.candidates(for: "こうしん", limit: 30, systemCandidateMode: .surface).contains("香信"))
+        XCTAssertTrue(converter.candidates(for: "せんざい", limit: 30, systemCandidateMode: .surface).contains("宣材"))
+        // 優遇のための登録(印なし)はそのまま
+        XCTAssertEqual(top("かれがきた"), "彼が来た")
+        // 香茹 は印なし(印を付けると こうこをたべた が 考古を食べた になるので床を残す)
+        XCTAssertEqual(top("こうこをたべた"), "香茹を食べた")
     }
 }

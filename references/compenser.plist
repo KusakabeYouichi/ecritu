@@ -331,7 +331,7 @@
 	        <dict><key>phrase</key><string>担仔麺</string><key>shortcut</key><string>たーみー</string></dict>
 	        <dict><key>phrase</key><string>醇良</string><key>shortcut</key><string>じゅんりょう</string></dict>
 	        <dict><key>phrase</key><string>香菜</string><key>shortcut</key><string>しゃんつぁい</string></dict>
-	        <dict><key>phrase</key><string>香信</string><key>shortcut</key><string>こうしん</string></dict>
+	        <dict><key>phrase</key><string>香信</string><key>shortcut</key><string>こうしん</string><key>supplyOnly</key><true/></dict>
 	        <dict><key>phrase</key><string>香茹</string><key>shortcut</key><string>こうこ</string></dict>
 	        <dict><key>phrase</key><string>玉荷包</string><key>shortcut</key><string>ぎょっかほう</string></dict>
 	        <dict><key>phrase</key><string>雲白肉</string><key>shortcut</key><string>うんぱいろう</string></dict>
