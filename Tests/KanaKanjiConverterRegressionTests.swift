@@ -35873,10 +35873,15 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(leadingCandidates3879("とうこう").first, "登校")
     }
 
-    // かくてい の族はユーザ指定の並び(4053)
+    // やりとりとかしてない は やり取り+とか+してない(4053、ユーザ指定)。かくてい の族はユーザ指定の並び
     func testYaritoriTokaAndKakutei4053() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("やりとりとかしてない", "やり取りとかしてない"), ("やりとりした", "やり取りした"), ("めーるのやりとり", "メールのやり取り")] {
+            let list = leadingCandidates3879(reading)
+            if ProcessInfo.processInfo.environment["PROBE4053"] != nil { print("PROBE4053 \(reading): \(list.prefix(6))") }
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
         for (reading, expected) in [
             ("かくてい", ["確定", "画定", "各停", "各邸", "劃定", "殻底", "角觝", "角抵", "かくてい"]),
             ("かくていして", ["確定して", "画定して", "劃定して", "角觝して", "角抵して", "かくていして"]),
