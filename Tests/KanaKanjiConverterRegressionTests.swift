@@ -36267,4 +36267,19 @@ extension KanaKanjiConverterRegressionTests {
         let afterDigit = converter.multiClauseCandidates(for: "えんぶん", systemCandidateMode: .surface, precedingCharacter: "0")
         XCTAssertEqual(afterDigit.first, "円分", "1000+えんぶん: \(afterDigit.prefix(6))")
     }
+
+    // 確定したラテン文字の語の直後は、その語を連文節の文頭の文脈にする(Mac→版 の bigram。ユーザ報告 2026-12-06)。
+    // 文脈が無ければ今までどおり(ばんでは/バントは)。LM に無い語は文脈にしない
+    func testLatinContextWordFeedsSentenceStartBigram() throws {
+        try prepareRealLMDictionary()
+        func top(_ reading: String, after text: String?) -> String? {
+            converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface, precedingCharacter: text?.last, precedingText: text).first
+        }
+        XCTAssertEqual(top("ばんでは", after: "Mac"), "版では")
+        XCTAssertEqual(top("ばんとは", after: "iPad"), "版とは")
+        XCTAssertNotEqual(top("ばんとは", after: nil), "版とは")
+        XCTAssertEqual(top("ばんとは", after: "Qzxvqk"), top("ばんとは", after: nil))
+        XCTAssertEqual(KanaKanjiConverter.latinContextWord(in: "これは iPad"), "iPad")
+        XCTAssertNil(KanaKanjiConverter.latinContextWord(in: "iPad。"))
+    }
 }

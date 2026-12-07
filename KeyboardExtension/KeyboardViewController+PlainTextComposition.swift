@@ -85,6 +85,16 @@ extension KeyboardViewController {
         )
     }
 
+    // 未確定の直前にある確定済みのラテン文字の語(Mac 確定→ばんでは の Mac)。連文節の文頭の文脈に使う。main で呼ぶ
+    func precedingLatinContextWordBeforeComposition(composingRawText: String) -> String? {
+        PlainTextComposition.precedingText(
+            context: textDocumentProxy.documentContextBeforeInput,
+            composingText: composingRawText,
+            prefixTail: composingContextPrefixTail,
+            composingIsInDocument: usesPlainTextComposition
+        ).flatMap { KanaKanjiConverter.latinContextWord(in: String($0)) }
+    }
+
     // 変換の対象になる区間(カーソルが未確定の中にあれば、その左側だけ)
     var effectiveComposingRawText: String {
         guard usesPlainTextComposition, let offset = plainCompositionCursorOffset else {
@@ -279,18 +289,31 @@ enum PlainTextComposition {
         prefixTail: String,
         composingIsInDocument: Bool
     ) -> Character? {
+        precedingText(
+            context: context, composingText: composingText, prefixTail: prefixTail, composingIsInDocument: composingIsInDocument
+        )?.last
+    }
+
+    // 未確定の直前にある確定済みの文字列(precedingCharacter と同じ判定で、1 字でなく手前全部)。
+    // 変換は末尾のラテン文字の語(Mac 確定→ばんでは の Mac)を文脈に使う
+    static func precedingText(
+        context: String?,
+        composingText: String,
+        prefixTail: String,
+        composingIsInDocument: Bool
+    ) -> Substring? {
         guard let context, !context.isEmpty else {
             return nil
         }
         guard !composingText.isEmpty, context.hasSuffix(composingText) else {
-            return context.last
+            return context[...]
         }
         let before = context.dropLast(composingText.count)
         if composingIsInDocument {
-            return before.last
+            return before
         }
         let contextIsPrefixPlusComposing = prefixTail.isEmpty ? before.isEmpty : before.hasSuffix(prefixTail)
-        return contextIsPrefixPlusComposing ? before.last : context.last
+        return contextIsPrefixPlusComposing ? before : context[...]
     }
 
     static func isMountainView(rawValue: String) -> Bool {

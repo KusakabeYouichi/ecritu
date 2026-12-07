@@ -120,4 +120,21 @@ extension PlainTextCompositionTests {
         XCTAssertNil(preceding("", "つも", tail: "", inDocument: true))
         XCTAssertEqual(preceding("abc", "", tail: "", inDocument: false), "c")
     }
+
+    // 未確定の直前の文字列(precedingCharacter と同じ判定で手前全部)と、その末尾のラテン文字の語。
+    // 変換は語(Mac)を連文節の文頭の文脈に使う(Mac 確定→ばんでは が 版では に。ユーザ報告 2026-12-06)
+    func testPrecedingTextAndLatinContextWord() {
+        func word(_ context: String?, _ composing: String, tail: String, inDocument: Bool) -> String? {
+            PlainTextComposition.precedingText(
+                context: context, composingText: composing, prefixTail: tail, composingIsInDocument: inDocument
+            ).flatMap { KanaKanjiConverter.latinContextWord(in: String($0)) }
+        }
+        XCTAssertEqual(word("これは iPad", "ばんとは", tail: "これは iPad", inDocument: false), "iPad")
+        XCTAssertEqual(word("Macばんでは", "ばんでは", tail: "Mac", inDocument: true), "Mac")
+        XCTAssertEqual(word("Macばんでは", "ばんでは", tail: "Mac", inDocument: false), "Mac")
+        XCTAssertNil(word("Mac。", "ばん", tail: "Mac。", inDocument: false))
+        XCTAssertNil(word("まっく", "ばん", tail: "まっく", inDocument: false))
+        XCTAssertNil(word("iPhone15", "ばん", tail: "iPhone15", inDocument: false))
+        XCTAssertNil(word(nil, "ばん", tail: "", inDocument: false))
+    }
 }
