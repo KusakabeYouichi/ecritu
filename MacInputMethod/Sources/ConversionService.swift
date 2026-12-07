@@ -171,62 +171,24 @@ final class ConversionService: ConversionProviding {
     static let learningScoresKey = "kanaKanjiLearningScores"
     static let learnedVocabularyKey = "kanaKanjiLearnedVocabulary"
 
-    /// 追加語彙と、出荷時の追加語彙を書き写した記録のキー(iOS の SettingsKeys と同じ名前)
-    static let ajoutVocabularyKey = "ÉcrituAjoutVocab"
+    /// 追加語彙と、出荷時の追加語彙を書き写した記録のキー(iOS の SettingsKeys と同じ名前。共通の手順の表から引く)
+    static let ajoutVocabularyKey = SeededVocabularyMigration.initialAjoutVocabularyKeys.vocabulary
     static let initialAjoutResourceName = "InitialAjoutVocabMigration"
-    static let initialAjoutAppliedSeedKey = "kanaKanjiInitialUserDictionaryAppliedSeed"
-    static let initialAjoutAppliedSignatureKey = "kanaKanjiInitialUserDictionaryAppliedSignature"
+    static let initialAjoutAppliedSeedKey = SeededVocabularyMigration.initialAjoutVocabularyKeys.appliedSeed
+    static let initialAjoutAppliedSignatureKey = SeededVocabularyMigration.initialAjoutVocabularyKeys.appliedSignature
 
     /// 出荷時の追加語彙(references/sacoche.plist から作る InitialAjoutVocabMigration.json)を、保存した追加語彙へ書き写す。
-    /// iOS のアプリが初めて起動したときに行なう migrateInitialAjoutVocabularyIfNeeded と同じ手順:
-    /// 中身が前回書き写したときと同じなら何もしない。前回書き写した語のうち今の同梱に無いものは消し(撤回が届くように)、
-    /// 同梱の語を足す。保存してある語の並びを先にする。
+    /// 手順(中身が前回と同じなら何もしない・前回書き写して今は同梱に無い語だけ消す・保存してある語を先にする)は
+    /// iPhone 版と共通の SeededVocabularyMigration にある。ここはつなぎだけ(入力メソッドの起動時に Mac の共有設定で呼ぶ)。
     /// 書き写した語は追加語彙なので、送り仮名などの設定より優先される(おこなう→行なう。ユーザ報告 2026-12-06)。
-    /// Mac 版には追加語彙を手で足す画面がまだ無いので、iOS の初回だけの既知の撤回リストは要らない
+    /// Mac 版には追加語彙を手で足す画面がまだ無いので、iOS の初回だけの既知の撤回リストは要らない(初回の基準は空)
     static func seedInitialAjoutVocabulary(into defaults: UserDefaults, bundled: [String: [String]]) {
-        guard !bundled.isEmpty,
-            let signatureData = try? JSONSerialization.data(withJSONObject: bundled, options: [.sortedKeys]) else {
-            return
-        }
-        var hash: UInt64 = 0xcbf29ce484222325
-        for byte in signatureData {
-            hash ^= UInt64(byte)
-            hash = hash &* 0x100000001b3
-        }
-        let signature = String(format: "%016llx", hash)
-        let hasAppliedSeed = defaults.object(forKey: initialAjoutAppliedSeedKey) != nil
-        guard defaults.string(forKey: initialAjoutAppliedSignatureKey) != signature || !hasAppliedSeed else {
-            return
-        }
-
-        func decoded(_ key: String) -> [String: [String]] {
-            guard let data = defaults.data(forKey: key),
-                let value = try? JSONDecoder().decode([String: [String]].self, from: data) else {
-                return [:]
-            }
-            return value
-        }
-        var current = decoded(ajoutVocabularyKey)
-        for (reading, candidates) in decoded(initialAjoutAppliedSeedKey) {
-            let retracted = Set(candidates).subtracting(bundled[reading] ?? [])
-            guard !retracted.isEmpty else { continue }
-            let kept = (current[reading] ?? []).filter { !retracted.contains($0) }
-            current[reading] = kept.isEmpty ? nil : kept
-        }
-        var merged = bundled
-        for (reading, candidates) in current {
-            var seen = Set<String>()
-            let combined = (candidates + (bundled[reading] ?? [])).filter { seen.insert($0).inserted }
-            merged[reading] = combined.isEmpty ? nil : combined
-        }
-
-        if let encoded = try? JSONEncoder().encode(merged) {
-            defaults.set(encoded, forKey: ajoutVocabularyKey)
-        }
-        if let encodedSeed = try? JSONEncoder().encode(bundled) {
-            defaults.set(encodedSeed, forKey: initialAjoutAppliedSeedKey)
-        }
-        defaults.set(signature, forKey: initialAjoutAppliedSignatureKey)
+        SeededVocabularyMigration.run(
+            defaults: defaults,
+            bundled: bundled,
+            keys: SeededVocabularyMigration.initialAjoutVocabularyKeys,
+            firstRunRemovalBaseline: { _ in [:] }
+        )
     }
 
     /// この束に同梱した出荷時の追加語彙
