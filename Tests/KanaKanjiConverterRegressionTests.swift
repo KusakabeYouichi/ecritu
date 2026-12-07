@@ -36329,6 +36329,11 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(top("ばんとは", after: "iPad"), "版とは")
         XCTAssertNotEqual(top("ばんとは", after: nil), "版とは")
         XCTAssertEqual(top("ばんとは", after: "Qzxvqk"), top("ばんとは", after: nil))
+        // 3 かなの読みでも効く(iPad 確定→ばんと が iPadバント だった。4049、ユーザ報告)
+        XCTAssertEqual(top("ばんと", after: "iPad"), "版と")
+        XCTAssertEqual(top("ばんで", after: "Mac"), "版で")
+        // 文脈が無い短い読みは今までどおり連文節を返さない
+        XCTAssertNil(top("ばんと", after: nil))
         XCTAssertEqual(KanaKanjiConverter.latinContextWord(in: "これは iPad"), "iPad")
         XCTAssertNil(KanaKanjiConverter.latinContextWord(in: "iPad。"))
     }

@@ -502,7 +502,12 @@ extension KanaKanjiConverter {
         let n = chars.count
         // 長さの判定は O(n²) の前処理より先に(長いかなを未変換のまま打ち続けると、打鍵ごとに
         // 捨てる文字列を数十万本作っていた。セキュリティー検査 2026-10-25)
-        guard n >= (minReadingCountOverride ?? Self.multiClauseMinReadingCount),
+        // 直前に LM のラテン文字の語があるときは、短い読み(ばんと=3 かな)でも連文節でその語との bigram を効かせる
+        // (iPad 確定→ばんと が iPadバント だった。4049、ユーザ報告)。ほかの場面の長さの下限は変えない
+        let contextWordKnown = contextWord.map { store.wordLMUnigramCosts(for: [$0])[$0] != nil } ?? false
+        let minReadingCount = minReadingCountOverride
+            ?? (contextWordKnown ? Self.multiClauseMinReadingCountAfterLatinContextWord : Self.multiClauseMinReadingCount)
+        guard n >= minReadingCount,
             n <= Self.multiClauseMaxReadingCount else {
             return []
         }

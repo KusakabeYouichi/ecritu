@@ -14,6 +14,8 @@ extension KanaKanjiConverter {
     //     既定コストで補完。かな素通りは強く減点。
     // 呼び出し側でフラグ(isMultiClauseConversionEnabled)により on/off する。
     static let multiClauseMinReadingCount = 4
+    // 直前に LM のラテン文字の語(iPad/Mac)があるときの下限(iPad+ばんと→版と。4049)
+    static let multiClauseMinReadingCountAfterLatinContextWord = 2
     static let multiClauseMaxReadingCount = 40      // これを超える長文は連文節DPを回さない(計算量抑制)
     static let multiClauseMaxSegmentReadingCount = 12
     static let multiClauseSupplementMaxLen = 8
