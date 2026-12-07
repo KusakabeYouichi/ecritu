@@ -263,7 +263,37 @@ extension KanaKanjiConverter {
         systemCandidateMode: KanaKanjiCandidateSourceMode,
         minReadingCountOverride: Int? = nil,
         precedingCharacter: Character? = nil,
-        precedingText: String? = nil
+        precedingText: String? = nil,
+        composingText: String? = nil
+    ) -> [String] {
+        let candidates = multiClauseCandidatesBeforeLiteralKatakanaFilter(
+            for: reading,
+            systemCandidateMode: systemCandidateMode,
+            minReadingCountOverride: minReadingCountOverride,
+            precedingCharacter: precedingCharacter,
+            precedingText: precedingText,
+            composingText: composingText
+        )
+        // カタカナで打った部分が残っていない候補(後段の アイス→Ice の差し替え)は出さない(4056)。後段の並べ替えの後で外す
+        guard let composingText else {
+            return candidates
+        }
+        let runs = Self.literalKatakanaRuns(composingText: composingText, reading: reading)
+        guard !runs.isEmpty else {
+            return candidates
+        }
+        let source = Array(composingText)
+        let literals = runs.filter { $0.upperBound <= source.count }.map { String(source[$0]) }
+        return candidates.filter { candidate in literals.allSatisfy { candidate.contains($0) } }
+    }
+
+    private func multiClauseCandidatesBeforeLiteralKatakanaFilter(
+        for reading: String,
+        systemCandidateMode: KanaKanjiCandidateSourceMode,
+        minReadingCountOverride: Int?,
+        precedingCharacter: Character?,
+        precedingText: String?,
+        composingText: String?
     ) -> [String] {
         // 1 字の読みの単独の並びを決めた読み(singleKanaOrder、3999)では連文節を返さない。候補欄は連文節の最良を先頭に置くので、
         // き が LM の 樹 で始まった(実機 4003、単文節は 気/紀/木/記/樹 の指定どおりだった。ユーザ報告 4005)
@@ -271,12 +301,20 @@ extension KanaKanjiConverter {
             KanaKanjiSeedDictionary.singleKanaOrder[KanaTextNormalizer.normalizedReading(reading)] != nil {
             return []
         }
+        // 未確定にカタカナで打った部分(composingText のカタカナ)は、カタカナのまま 1 語として扱う(定数コメント参照。4056)
+        let literalKatakanaRuns = composingText.map { Self.literalKatakanaRuns(composingText: $0, reading: reading) } ?? []
+        if let composingText, literalKatakanaRuns.count == 1, literalKatakanaRuns[0].count == KanaTextNormalizer.normalizedReading(reading).count {
+            // 未確定がすべてカタカナなら、打ったとおりのカタカナが答え
+            return [composingText]
+        }
         var candidates = multiClauseCandidatesBeforeKanjiRewrite(
             for: reading,
             systemCandidateMode: systemCandidateMode,
             minReadingCountOverride: minReadingCountOverride,
             precedingCharacter: precedingCharacter,
-            contextWord: precedingText.flatMap(Self.latinContextWord(in:))
+            contextWord: precedingText.flatMap(Self.latinContextWord(in:)),
+            literalKatakanaRuns: literalKatakanaRuns,
+            composingText: composingText
         )
         // かなを先にする連語(音楽をかけて)の 2 番めに漢字の形(音楽を掛けて)を置く(定数コメント参照。4050)
         candidates = Self.kanaFirstCollocationSecondFormPlaced(candidates)
@@ -490,7 +528,9 @@ extension KanaKanjiConverter {
         systemCandidateMode: KanaKanjiCandidateSourceMode,
         minReadingCountOverride: Int?,
         precedingCharacter: Character?,
-        contextWord: String? = nil
+        contextWord: String? = nil,
+        literalKatakanaRuns: [Range<Int>] = [],
+        composingText: String? = nil
     ) -> [String] {
         let digitPrefixed = precedingCharacter.map(Self.isCounterBoostDigit) ?? false
         guard store.hasWordLMMetadata else {
@@ -508,7 +548,27 @@ extension KanaKanjiConverter {
         // (iPad 確定→ばんと が iPadバント だった。4049、ユーザ報告)。ほかの場面の長さの下限は変えない
         let contextWordKnown = contextWord.map { store.wordLMUnigramCosts(for: [$0])[$0] != nil } ?? false
         let minReadingCount = minReadingCountOverride
-            ?? (contextWordKnown ? Self.multiClauseMinReadingCountAfterLatinContextWord : Self.multiClauseMinReadingCount)
+            ?? (contextWordKnown || !literalKatakanaRuns.isEmpty
+                ? Self.multiClauseMinReadingCountAfterLatinContextWord : Self.multiClauseMinReadingCount)
+        // カタカナの区間の表記(打ったとおり)。区間の始まりの位置 → (終わり, 表記)
+        let literalKatakanaSurfaceByStart: [Int: (end: Int, surface: String)] = {
+            guard let composingText, !literalKatakanaRuns.isEmpty else { return [:] }
+            let source = Array(composingText)
+            var result: [Int: (end: Int, surface: String)] = [:]
+            for run in literalKatakanaRuns where run.upperBound <= source.count {
+                result[run.lowerBound] = (run.upperBound, String(source[run]))
+            }
+            return result
+        }()
+        // 位置 i がカタカナの区間の中にあれば、その区間
+        let literalKatakanaRunAt: [Range<Int>?] = {
+            var at = [Range<Int>?](repeating: nil, count: n + 1)
+            for run in literalKatakanaRuns where run.upperBound <= n {
+                for i in run { at[i] = run }
+            }
+            return at
+        }()
+        var literalKatakanaNodeKeys = Set<String>()
         guard n >= minReadingCount,
             n <= Self.multiClauseMaxReadingCount else {
             return []
@@ -630,9 +690,35 @@ extension KanaKanjiConverter {
         var nodesStartingAt: [[Int]] = Array(repeating: [], count: n)
 
         for start in 0..<n {
+            // カタカナの区間は、打ったとおりの表記の 1 語だけを立てる(4056)
+            if let literal = literalKatakanaSurfaceByStart[start] {
+                let index = nodes.count
+                nodes.append(MultiClauseNode(
+                    start: start,
+                    end: literal.end,
+                    surface: literal.surface,
+                    reading: Self.spanString(chars, start..<literal.end),
+                    isDictWord: true,
+                    isCurated: true,
+                    isInflectionDerived: false,
+                    wordCost: nil,
+                    isDictionaryFormPredicate: false,
+                    spanKey: spanKeyByStart[start][literal.end]
+                ))
+                nodesEndingAt[literal.end].append(index)
+                nodesStartingAt[start].append(index)
+                let key = spanKeyByStart[start][literal.end] + "-" + literal.surface
+                literalKatakanaNodeKeys.insert(key)
+                supplementalKatakanaExemptNodeKeys.insert(key)
+            }
             let maxLen = min(Self.multiClauseMaxSegmentReadingCount, n - start)
             for len in 1...maxLen {
                 let end = start + len
+                // カタカナの区間の中や境目をまたぐ区間には何も立てない(カタカナとひらがなの切り替わりは語の切れ目)
+                if !literalKatakanaRuns.isEmpty,
+                    literalKatakanaRunAt[start] != nil || (start + 1..<end).contains(where: { literalKatakanaRunAt[$0] != nil }) {
+                    continue
+                }
                 let segmentReading = Self.spanString(chars, start..<end)
                 let suppressed = suppressedByReading[segmentReading]
 
@@ -2226,6 +2312,9 @@ extension KanaKanjiConverter {
             // 必ず最良になっていた(ユーザ報告)。読み全体なら 1 ノードが最良になり「単文節に任せる」で空を返す
             for len in curatedLongReadingLengths where start + len <= n {
                 let end = start + len
+                if !literalKatakanaRuns.isEmpty, (start..<end).contains(where: { literalKatakanaRunAt[$0] != nil }) {
+                    continue
+                }
                 let segmentReading = Self.spanString(chars, start..<end)
                 let suppressed = suppressedByReading[segmentReading]
                 var seen = Set<String>()
@@ -6717,6 +6806,11 @@ extension KanaKanjiConverter {
                             prevNode.surface == "円" || prevNode.surface == "縁" {
                             cost += Self.multiClauseEnBunWithoutNumberPenalty
                         }
+                    }
+                    // カタカナで打った語の直後の い で始まる語(ヤバい/エモい の い)は かな のまま(定数コメント参照。4056)
+                    if !literalKatakanaNodeKeys.isEmpty, literalKatakanaNodeKeys.contains(prevNode.key),
+                        node.reading.hasPrefix("い"), !node.isKanaIdentity {
+                        cost += Self.multiClauseNonKanaAfterLiteralKatakanaIPenalty
                     }
                     // 時間の長さ+で+つく は 着く(定数コメント参照。4055)
                     if node.surface.hasPrefix("着"), node.reading.hasPrefix("つ"), prevNode.surface == "で", prevNode.isKanaIdentity,
