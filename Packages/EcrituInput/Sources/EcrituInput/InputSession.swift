@@ -213,8 +213,11 @@ public final class InputSession {
     }
 
     /// カーソルが動いた可能性があるとき。直前の文字列と連なりを捨てる。未確定には触れない
-    public func contextLost() {
-        precedingText = ""
+    /// restoring: 入力欄から読み直したカーソルの手前の文字列(読めないときは nil で空にする)。
+    /// Mac は入力ソースを切り替えるたびに入力メソッドを止めて起こすので、捨てたままだと Mac と打って切り替えた直後の
+    /// ばんでは が Mac を文脈にできなかった(ユーザ報告)
+    public func contextLost(restoring documentText: String? = nil) {
+        precedingText = documentText.map { String($0.suffix(Self.precedingTextLength)) } ?? ""
         recentLearned = nil
         if case .latinRun = state {
             state = .empty

@@ -78,8 +78,9 @@ final class EcrituInputController: IMKInputController {
         }
     }
 
+    /// 入力ソースの切り替え(⌘Space など)のたびに止めて起こされるので、直前の文字列は入力欄から読み直す
     override func activateServer(_ sender: Any!) {
-        session.contextLost()
+        session.contextLost(restoring: (sender as? IMKTextInput).flatMap(Self.textBeforeCursor(in:)))
         SymbolPaletteController.shared.noteActive(self)
     }
 
@@ -90,6 +91,16 @@ final class EcrituInputController: IMKInputController {
 
     override func commitComposition(_ sender: Any!) {
         commitAndClose(sender)
+    }
+
+    /// カーソルの手前の文字列(InputSession.precedingTextLength まで)。選択があるときと、読めない入力欄では nil
+    static func textBeforeCursor(in client: IMKTextInput) -> String? {
+        let selection = client.selectedRange()
+        guard selection.location != NSNotFound, selection.length == 0, selection.location > 0 else {
+            return nil
+        }
+        let length = min(selection.location, InputSession.precedingTextLength)
+        return client.attributedSubstring(from: NSRange(location: selection.location - length, length: length))?.string
     }
 
     // MARK: - 入力メニュー

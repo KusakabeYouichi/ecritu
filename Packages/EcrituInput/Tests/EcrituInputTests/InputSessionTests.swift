@@ -629,6 +629,17 @@ final class InputSessionTests: XCTestCase {
         XCTAssertEqual(session.type("ko").markedString, "子")
     }
 
+    // 入力欄から読み直した文字列があれば、それを直前の文字列にする(長さは precedingTextLength まで)
+    func testS54bContextLostRestoresDocumentText() {
+        session.contextLost(restoring: "これは 3")
+        XCTAssertNotEqual(session.type("ko").markedString, "子")
+        XCTAssertTrue(fake.calls.contains(FakeConversion.Call(reading: "こ", precedingText: "これは 3")))
+        session.press(.escape)
+        session.contextLost(restoring: String(repeating: "x", count: 20) + "3")
+        session.type("ko")
+        XCTAssertTrue(fake.calls.contains(FakeConversion.Call(reading: "こ", precedingText: String(repeating: "x", count: 15) + "3")))
+    }
+
     func testS55LongReadingCommitsHeadMatchingWhole() {
         fake.additionalRule = { reading in
             guard !reading.isEmpty, reading.allSatisfy({ $0 == "あ" }) else { return nil }
