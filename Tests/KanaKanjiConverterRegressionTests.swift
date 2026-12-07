@@ -15616,6 +15616,60 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertFalse(list.contains("瘠せる") || list.contains("瘦せる"), "list=\(list)")
     }
 
+    // みそ: 味噲(噲 はカイと読む別字)が 味噌 の隣に並び見分けられなかった(ユーザ報告 4042)。樊噲 は残す
+    func testMisoLookalikeMisprintSuppressed4042() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let list = converter.candidates(for: "みそ", limit: 8, systemCandidateMode: .surface)
+        XCTAssertEqual(list.first, "味噌", "list=\(list)")
+        XCTAssertFalse(list.contains("味噲"), "list=\(list)")
+        XCTAssertTrue(converter.candidates(for: "はんかい", limit: 8, systemCandidateMode: .surface).contains("樊噲"))
+    }
+
+    // なんでしょう/なんでしょうか/なんですか が かな 1 候補だけで 何でしょう 等が無かった(ユーザ報告 4043)。
+    // かなの1ノード(curated)と同じ範囲に漢字の形が無かったため。名詞+なんでしょう は従来どおり
+    func testNandeshouOffersKanjiForm4043() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, kanji) in [
+            ("なんでしょう", "何でしょう"), ("なんでしょうか", "何でしょうか"), ("なんですか", "何ですか"),
+            ("なんだろうか", "何だろうか"), ("これはなんでしょう", "これは何でしょう"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            if ProcessInfo.processInfo.environment["PROBE4043"] != nil { print("PROBE4043 \(reading): \(list.prefix(8))") }
+            XCTAssertTrue(list.prefix(4).contains(kanji), "\(reading): \(list.prefix(8))")
+        }
+        XCTAssertEqual(leadingCandidates3879("すきなんでしょう").first, "好きなんでしょう")
+        XCTAssertEqual(leadingCandidates3879("たいへんなんです").first, "大変なんです")
+        XCTAssertEqual(leadingCandidates3879("げんきなんだろうか").first, "元気なんだろうか")
+        XCTAssertEqual(leadingCandidates3879("おいそがしいかたなのでしょう").first, "お忙しい方なのでしょう")
+    }
+
+    // これはなんですか が かなの これはなんですか だった(なんですか の seed は読み全体だけに効く。4044、ユーザ報告)
+    func testKorehaNandesuka4044() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(leadingCandidates3879("これはなんですか").first, "これは何ですか")
+        XCTAssertEqual(Array(leadingCandidates3879("なんですか").prefix(2)), ["なんですか", "何ですか"])
+        XCTAssertEqual(leadingCandidates3879("たいへんなんですか").first, "大変なんですか")
+        XCTAssertEqual(leadingCandidates3879("なんでしたら").first, "なんでしたら")
+    }
+
+    // きふしてた/きふしてたぞ の先頭が 帰府 だった(貴腐 優先の減点が 寄付/寄附/記譜 の活用形にだけ掛かっていた。4044、ユーザ報告)。
+    // 活用はどの形も 3772 の判定(寄附/寄付/記譜/帰府)の順で 寄附 が先頭(ユーザ指定。seed の無い形は きふする の seed にそろえる)
+    func testKifuSuruFormsOrder4044() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for reading in ["きふして", "きふしてた", "きふしてたぞ", "きふしました", "きふしたい"] {
+            let list = leadingCandidates3879(reading)
+            if ProcessInfo.processInfo.environment["PROBE4044"] != nil { print("PROBE4044 \(reading): \(list.prefix(8))") }
+            XCTAssertEqual(list.prefix(2).map { String($0.prefix(2)) }, ["寄附", "寄付"], "\(reading): \(list.prefix(8))")
+        }
+        let shi = leadingCandidates3879("きふし")
+        if ProcessInfo.processInfo.environment["PROBE4044"] != nil { print("PROBE4044 きふし: \(shi.prefix(10))") }
+        XCTAssertTrue(shi.prefix(8).contains("記譜し"), "\(shi.prefix(10))")
+    }
+
     // れきしつ→礫質(vin.plist)。礫質土壌 は従来どおり(2731)
     func testRekishitsuFromVin() throws {
         try prepareRealLMDictionary()
@@ -36189,6 +36243,33 @@ extension KanaKanjiConverterRegressionTests {
             let b = list.firstIndex(of: sushiOld) ?? .max
             XCTAssertTrue(a < b && a != .max, "\(reading): \(list.prefix(8))")
         }
+    }
+
+    // 4041(ユーザ報告): えんぶんおおい が 円分多い/縁分多い で 塩分 が出なかった。数の後ろの 千円分/1000+えんぶん は 円分 のまま
+    func testEnbunOoiAndIsshoniIkimasenka4041() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        if let probe = ProcessInfo.processInfo.environment["PROBE4041"] {
+            for reading in probe.split(separator: ",").map(String.init) {
+                print("PROBE4041 \(reading): \(leadingCandidates3879(reading).prefix(8))")
+            }
+            print("PROBE4041 0+えんぶん multi=\(converter.multiClauseCandidates(for: "えんぶん", systemCandidateMode: .surface, precedingCharacter: "0").prefix(6)) single=\(converter.candidates(for: "えんぶん", limit: 8, systemCandidateMode: .surface))")
+        }
+        for (reading, expected) in [
+            ("えんぶん", "塩分"), ("えんぶんおおい", "塩分多い"), ("えんぶんひかえめ", "塩分控えめ"),
+            ("えんぶんがおおい", "塩分が多い"), ("せんえんぶん", "千円分"),
+            // 行き/生き/活き の活用派生が同点で、表の順で 生きませんか が先頭だった
+            ("いっしょにいきませんか", "一緒に行きませんか"), ("いっしょにいきましょう", "一緒に行きましょう"),
+            ("がっこうにいきます", "学校に行きます"), ("いきませんか", "行きませんか"),
+            // 生き が自然な組は 生き(ユーザ指定)
+            ("ながくいきました", "長く生きました"), ("ともにいきましょう", "ともに生きましょう"),
+            ("ながくいきたい", "長く生きたい"), ("ともにいきる", "ともに生きる"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+        let afterDigit = converter.multiClauseCandidates(for: "えんぶん", systemCandidateMode: .surface, precedingCharacter: "0")
+        XCTAssertEqual(afterDigit.first, "円分", "1000+えんぶん: \(afterDigit.prefix(6))")
     }
 
     // 確定したラテン文字の語の直後は、その語を連文節の文頭の文脈にする(Mac→版 の bigram。ユーザ報告 2026-12-06)。

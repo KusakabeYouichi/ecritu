@@ -695,6 +695,7 @@
 	<dict><key>phrase</key><string>弊舘</string><key>shortcut</key><string>へいかん</string></dict>
 	<dict><key>phrase</key><string>瘠せる</string><key>shortcut</key><string>やせる</string></dict>	<!-- 痩せる の異体字(瘠)。字形が似て選び間違える(ユーザ指定 2731) -->
 	<dict><key>phrase</key><string>摸型</string><key>shortcut</key><string>もけい</string></dict>	<!-- 模型 に似る(摸 は 模 と手偏/木偏違いの別字) -->
+	<dict><key>phrase</key><string>味噲</string><key>shortcut</key><string>みそ</string></dict>	<!-- 辞書の誤エントリー(味噌 の 噌 を形の似た 噲 にした誤字。噲 はカイと読む別字で、味噲 という語は無い。樊噲 で使うので字単位でなく語で抑制。ユーザ報告 4042) -->
 	<dict><key>phrase</key><string>麴</string><key>shortcut</key><string>きく</string></dict>	<!-- 標準字体の 麹(きく) が辞書に無く、字単位の抑制(対応表)が効かないので語で抑制する(3343) -->
 	<dict><key>phrase</key><string>あわせ吞む</string><key>shortcut</key><string>あわせのむ</string></dict>	<!-- 標準字体の あわせ呑む が辞書に無く、字単位の抑制(対応表)が効かないので語で抑制する(3343) -->
 	<dict><key>phrase</key><string>フスマ麴</string><key>shortcut</key><string>ふすまこうじ</string></dict>	<!-- 標準字体の フスマ麹 が辞書に無く、字単位の抑制(対応表)が効かないので語で抑制する(3343) -->

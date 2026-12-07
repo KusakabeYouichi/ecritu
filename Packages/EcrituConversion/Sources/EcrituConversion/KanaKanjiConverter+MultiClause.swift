@@ -338,8 +338,15 @@ extension KanaKanjiConverter {
         // 読み全体が補助語彙(vin 等)の一語で、単文節の先頭もその語なら、連文節でも先頭に(learningBOX 検査 3658)。
         // めるろー が メル+ろー の メルろー、ゆめのか が 夢のか、ぐりゅなーゔぇるとりーなー が 具リュなー… だった。
         // 単文節の先頭は補助語彙の昇格判定(同読みに LM 実在の一般語があれば昇格しない)を通っている
-        if let top = candidates.first {
-            let normalized = KanaTextNormalizer.normalizedReading(reading)
+        // 確定済みの数字の直後で先頭が助数詞で始まる(1000+えんぶん=円分)ときは替えない(塩分 が vin にあり 1000塩分 だった。4041、ユーザ報告)
+        let normalizedForSupplemental = KanaTextNormalizer.normalizedReading(reading)
+        let digitCounterLed = (precedingCharacter.map(Self.isCounterBoostDigit) ?? false) && candidates.first.map { top in
+            (1...normalizedForSupplemental.count).contains { length in
+                Self.digitBoostCounterSurfaces(for: String(normalizedForSupplemental.prefix(length)))?.contains { top.hasPrefix($0) } ?? false
+            }
+        } ?? false
+        if let top = candidates.first, !digitCounterLed {
+            let normalized = normalizedForSupplemental
             let wholeWords = store.loadSupplementalSystemDictionary().candidates(for: normalized)
             if !wholeWords.isEmpty, !wholeWords.contains(top) {
                 // 単文節の先頭から続く補助語彙の語をまとめて先頭へ(Erzeugerabfüllung の次に エアツォイガーアプフュルング)
@@ -6698,6 +6705,16 @@ extension KanaKanjiConverter {
                             !(prevNode.surface.last.map { Self.multiClauseNumberTailCharacters.contains($0) } ?? false) {
                             cost += Self.multiClauseDaiCounterWithoutNumberPenalty
                         }
+                        // 数の無い文頭の 円/縁+分(定数コメント参照。4041)
+                        if node.surface == "分", node.reading == "ぶん", prevNode.start == 0, !digitPrefixed,
+                            prevNode.surface == "円" || prevNode.surface == "縁" {
+                            cost += Self.multiClauseEnBunWithoutNumberPenalty
+                        }
+                    }
+                    // 語の直後の 何でしょう/何だろう(定数コメント参照。4043)
+                    if node.reading.hasPrefix("なん"), Self.multiClauseNandeshouKanjiForms.contains(node.surface),
+                        !prevNode.surface.unicodeScalars.allSatisfy({ (0x3041...0x309F).contains($0.value) }) {
+                        cost += Self.multiClauseNandeshouKanjiAfterWordPenalty
                     }
                     // 数字の直後の 大+名詞(定数コメント参照。3809)
                     // 数字の直後の 助数詞+以内/以上…(定数コメント参照。3809)

@@ -161,6 +161,8 @@
 	<dict><key>phrase</key><string>気がある</string><key>shortcut</key><string>きがある</string><key>pos</key><string>五段</string></dict>
 	<dict><key>phrase</key><string>気が利く</string><key>shortcut</key><string>きがきく</string><key>pos</key><string>五段</string></dict>
 	<dict><key>phrase</key><string>勇気づける</string><key>shortcut</key><string>ゆうきづける</string><key>pos</key><string>一段</string></dict>	<!-- Sudachi/LM とも未収録で 有機+付ける に割れていた(ユーザ報告 3636) -->
+	<dict><key>phrase</key><string>長く生きる</string><key>shortcut</key><string>ながくいきる</string><key>pos</key><string>一段</string></dict>	<!-- 長く/ともに+生きる: 行く は登録語彙で活用形が安く、ながくいきました/ともにいきましょう が 長く行きました/ともに行きましょう だった。ともに は と+も+に に割れて組の加点が届かない(4041、ユーザ指定) -->
+	<dict><key>phrase</key><string>ともに生きる</string><key>shortcut</key><string>ともにいきる</string><key>pos</key><string>一段</string></dict>
 	<dict><key>phrase</key><string>気の利く</string><key>shortcut</key><string>きのきく</string><key>pos</key><string>五段</string></dict>
 	<dict><key>phrase</key><string>かっこ悪い</string><key>shortcut</key><string>かっこわるい</string><key>pos</key><string>形容詞</string></dict>	<!-- かっこ悪い: 辞書に無く 括弧悪い/確固悪い/恰好悪い の合成だった。先頭 かっこ悪い、次に かな(ユーザ指定 3726)。合成は suppr、恰好悪い/格好悪い は かっこうわるい で出す -->
 	<dict><key>phrase</key><string>度の強い</string><key>shortcut</key><string>どのつよい</string><key>pos</key><string>形容詞</string></dict>	<!-- 度の強い(眼鏡・酒): どの+強い が 度+の+強い に 261 差で勝ち、どのつよいめがね が どの強い目がね だった(ユーザ報告 3726)。どの は名詞の前にしか来ないが、どの新しい機能 のような 形容詞+名詞 もあるので一般の規則にせず登録 -->
@@ -1089,6 +1091,10 @@
 	<dict><key>phrase</key><string>なんでしょう</string><key>shortcut</key><string>なんでしょう</string></dict>
 	<dict><key>phrase</key><string>なんです</string><key>shortcut</key><string>なんです</string></dict>
 	<dict><key>phrase</key><string>なんだろう</string><key>shortcut</key><string>なんだろう</string></dict>
+	<!-- 上の かな 3 語は 1 ノードで、同じ範囲に漢字が無いと なんでしょう/なんでしょうか/なんだろうか の候補が かな 1 つだけになった(何でしょう が出ない。ユーザ報告 4043)。漢字の形も同じ範囲に置く。何です は です の活用(何でしたら)まで作り なんでしたら/なんでしたっけ を崩すので登録せず、なんですか は seed -->
+	<dict><key>phrase</key><string>何でしょう</string><key>shortcut</key><string>なんでしょう</string></dict>
+	<dict><key>phrase</key><string>何だろう</string><key>shortcut</key><string>なんだろう</string></dict>
+	<dict><key>phrase</key><string>何ですか</string><key>shortcut</key><string>なんですか</string></dict>	<!-- これはなんですか が これはなんですか(かなの なんです+か)だった。何です と違い活用しないので なんでしたら を崩さない(4044、ユーザ報告) -->
 	<dict><key>phrase</key><string>ところが</string><key>shortcut</key><string>ところが</string></dict>	<!-- 接続詞 ところが(かな正書)。Sudachi/LM は ところ+が に割れて1ノードが無く、連文節は と+転がそう(意向形)や が→相(相転移 由来のバイアス)に負けていた(ユーザ報告 2757) -->
 	<dict><key>phrase</key><string>炊ける</string><key>shortcut</key><string>たける</string><key>pos</key><string>一段</string></dict>	<!-- ごはんがたける→ご飯が健 対策。人名 健(seed)が連文節で1ノード勝ちするため curated 供給(2618) -->
 	<dict><key>phrase</key><string>十割</string><key>shortcut</key><string>じゅうわり</string></dict>	<!-- 十割そば。辞書読みは とわり のみで、連文節が 中(じゅう)+割り を作る(2618) -->
