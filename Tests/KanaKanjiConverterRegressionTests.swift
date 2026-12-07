@@ -35903,6 +35903,14 @@ extension KanaKanjiConverterRegressionTests {
             XCTAssertTrue(top.hasPrefix(expected), "\(reading): \(top)")
         }
         XCTAssertEqual(leadingCandidates3879("ますか").first, "ますか")
+        // びるどしてます は ビル+度してます にしない(度する を抑制。4054、ユーザ報告)
+        for reading in ["びるどしてます", "びるどしています", "びるどした"] {
+            let list = leadingCandidates3879(reading)
+            if ProcessInfo.processInfo.environment["PROBE4054"] != nil { print("PROBE4054 \(reading): \(list.prefix(6))") }
+            XCTAssertFalse(list.prefix(3).contains { $0.contains("度し") }, "\(reading): \(list.prefix(6))")
+            XCTAssertTrue(list.first?.hasPrefix("ビルド") == true || list.first?.hasPrefix("Build") == true, "\(reading): \(list.prefix(6))")
+        }
+        XCTAssertTrue(leadingCandidates3879("どしがたい").contains("度し難い"))
     }
 
     // 4011(ユーザ報告: 2+つも が 2ツモ): 数字の直後の つ+助詞 は、助詞をかなのまま残す。調べる途中で見つけた崩れ
