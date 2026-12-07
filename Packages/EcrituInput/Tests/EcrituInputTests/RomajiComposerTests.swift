@@ -247,6 +247,32 @@ final class RomajiComposerTests: XCTestCase {
         XCTAssertEqual(removed.typedText, "ゃku")
     }
 
+    // 大文字で始めた連なり: 読めない字があればラテン文字。小文字の後の大文字から新しい連なり
+    func testR35RunStartedWithUppercase() {
+        XCTAssertFalse(compose("KIMONO").runIsLatin)
+        XCTAssertTrue(compose("Apple").runIsLatin)
+        XCTAssertFalse(compose("IIJ").runIsLatin)
+        XCTAssertFalse(compose("apple").runIsLatin, "連なりが無ければラテン文字の扱いにしない")
+
+        var pendingLeft = compose("IIJ")
+        pendingLeft.resolveRunPendingAsLatin()
+        XCTAssertTrue(pendingLeft.runIsLatin)
+        XCTAssertEqual(pendingLeft.typedText, "IIJ")
+
+        let afterKana = compose("kanjiApple")
+        XCTAssertEqual(afterKana.textBeforeRun, "かんじ")
+        XCTAssertTrue(afterKana.runIsLatin)
+
+        let twoRuns = compose("KIMONOwoAKAI")
+        XCTAssertEqual(twoRuns.textBeforeRun, "キモノを")
+        XCTAssertTrue(compose("Mac").runWouldBeLatin(after: "B"))
+        XCTAssertFalse(compose("KIMONOwo").runWouldBeLatin(after: "A"))
+
+        var deleted = compose("KIMOQ")
+        deleted.deleteBackward()
+        XCTAssertFalse(deleted.runIsLatin)
+    }
+
     func testR28DiscardPendingDropsOnlyPending() {
         var composer = compose("kanz")
         composer.discardPending()

@@ -9,12 +9,6 @@ public final class InputSession {
     /// 変えるのは handle(.switchTo…) だけ
     public private(set) var mode: Mode = .japanese
 
-    /// 日本語入力のまま Shift+字 で始めたラテン文字の連なり(Space まで続く)の途中か
-    public var isInLatinRun: Bool {
-        if case .latinRun = state { return true }
-        return false
-    }
-
     /// 入力中の表記の上書き(無し / 打ったとおりのかな(Escape) / ひらがな / カタカナ / 打ったとおりのラテン文字(⌃;))
     private enum DisplayOverride { case none, typed, hiragana, katakana, latin }
 
@@ -29,8 +23,6 @@ public final class InputSession {
         case empty
         case composing
         case selecting(Selection)
-        /// ラテン文字の直接入力の連なり。打った字数を数える
-        case latinRun(count: Int)
     }
 
     /// 自動確定: text がこの文字数を超えたら判定する。要る変換が求まっていなければ打鍵では待たず、
@@ -225,9 +217,6 @@ public final class InputSession {
     public func contextLost(restoring documentText: String? = nil) {
         precedingText = documentText.map { String($0.suffix(Self.precedingTextLength)) } ?? ""
         recentLearned = nil
-        if case .latinRun = state {
-            state = .empty
-        }
     }
 
     // MARK: - モードと状態ごとのキー
@@ -259,8 +248,6 @@ public final class InputSession {
             return handleComposing(key)
         case .selecting(let selection):
             return handleSelecting(key, selection)
-        case .latinRun(let count):
-            return handleLatinRun(key, count: count)
         }
     }
 
@@ -268,16 +255,12 @@ public final class InputSession {
     private func handleEmpty(_ key: KeyInput, symbolsPassAfterDigit: Bool = true) -> Bool {
         switch key {
         case .character(let character):
-            if character.isLowercaseLatinLetter {
+            // 大文字(Shift)で始めた字も未確定に入れる。ローマ字として読めればカタカナ、読めなければラテン文字(RomajiComposer の連なり)
+            if character.isLowercaseLatinLetter || character.isUppercaseLatinLetter {
                 composer.input(character)
                 state = .composing
                 commitEmittedSymbolIfAny()
                 return true
-            }
-            if character.isUppercaseLatinLetter {
-                state = .latinRun(count: 1)
-                appendPreceding(String(character))
-                return false
             }
             // 『-』は入力中と同じく ー で入力を始める。直前が数字かラテン文字なら - のまま通す(03-1234、COVID-19、e-mail。ユーザ指定 2026-12-01)
             if character == "-", !precedingEndsWithASCIIAlphanumeric {
@@ -322,8 +305,14 @@ public final class InputSession {
                 commitDisplayed()
                 return handleEmpty(key, symbolsPassAfterDigit: false)
             }
-            // 大文字(Shift)はカタカナの音として未確定に足す(ここでは+KIMONO → ここではキモノ)。何も打っていないときの大文字は
-            // ラテン文字のまま(handleEmpty の latinRun。Apple を切り替えなしで打つ。ユーザ指定 2026-12-07)
+            // ラテン文字として見せている連なりの後に新しい連なりを始めるときは、先にそこまでを確定する(MacBook の Mac。
+            // ラテン文字を未確定の途中に残さない)
+            if composer.startsNewRun(with: character), composer.runWouldBeLatin(after: character) {
+                commitDisplayed()
+                return handleEmpty(key, symbolsPassAfterDigit: false)
+            }
+            // 大文字(Shift)で打った字は連なりとして未確定に足す。ローマ字として読めればカタカナ(ここでは+KIMONO → ここではキモノ)、
+            // 読めなければ打ったとおりのラテン文字(ここでは+Apple → ここではApple。ユーザ指定 2026-12-07)
             if character.isLowercaseLatinLetter || character.isUppercaseLatinLetter || character == "-"
                 || (character == "'" && composer.pending == "n")
                 || composer.continuesSymbolSpelling(with: character) {
@@ -337,6 +326,7 @@ public final class InputSession {
                 displayOverride = .none
                 composer.input(character)
                 if !commitEmittedSymbolIfAny() {
+                    commitTextBeforeLatinRun()
                     autoCommitIfLong()
                 }
                 return true
@@ -373,6 +363,15 @@ public final class InputSession {
                 }
                 opensSymbolPaletteInCall = true
                 return true
+            }
+            // ラテン文字の連なり(打ちかけが残っていてラテン文字になるものも)は、確定して空白を入れる
+            var settled = composer
+            settled.flush()
+            settled.resolveRunPendingAsLatin()
+            if settled.runIsLatin, displayOverride == .none || displayOverride == .typed {
+                commitDisplayed()
+                appendPreceding(" ")
+                return false
             }
             startSelection(shrinkByOne: false)
             return true
@@ -469,38 +468,6 @@ public final class InputSession {
         }
     }
 
-    private func handleLatinRun(_ key: KeyInput, count: Int) -> Bool {
-        switch key {
-        case .character(let character):
-            appendPreceding(String(character))
-            state = .latinRun(count: count + 1)
-            return false
-        case .space:
-            appendPreceding(" ")
-            state = .empty
-            return false
-        case .backspace:
-            precedingText = ""
-            state = count > 1 ? .latinRun(count: count - 1) : .empty
-            return false
-        case .enter, .tab, .left, .right, .up, .down, .escape:
-            precedingText = ""
-            state = .empty
-            return false
-        case .toHiragana, .toKatakana, .toLatin:
-            state = .empty
-            return false
-        // 切り替えではカーソルが動かないので、直前の文字列は残す
-        case .switchToJapanese:
-            state = .empty
-            return true
-        case .switchToLatin:
-            state = .empty
-            mode = .latin
-            return true
-        }
-    }
-
     // MARK: - 選択
 
     /// 入力中から選択中へ。shrinkByOne なら対象を text 全体 − 1 文字(1 文字なら全体)にする
@@ -564,10 +531,9 @@ public final class InputSession {
         switch state {
         case .composing, .selecting:
             composer.flush()
+            settleRunForCommit()
             commit(displayedText())
             resetComposition()
-        case .latinRun:
-            state = .empty
         case .empty:
             break
         }
@@ -576,6 +542,7 @@ public final class InputSession {
     /// 入力中の表示中の文字列(に suffix を続けたもの)を確定して空に戻し、カタカナの表示なら確定した後で学習する。
     /// 確定する文字列と学習の中身は、学習(変換の覚え書きを捨てる)より先に取る
     private func commitDisplayed(appending suffix: String = "") {
+        settleRunForCommit()
         let learning = displayedLearning()
         let text = displayedText()
         let learnedEnd = learning.map { committedInCall.count + $0.word.count }
@@ -685,9 +652,14 @@ public final class InputSession {
             }
         }
         switch state {
-        case .empty, .latinRun:
+        case .empty:
             return nil
         case .composing:
+            // ラテン文字の連なり(その前は確定済み)は、打ったとおりに見せる。Escape でも同じ
+            if composer.runIsLatin, composer.textBeforeRun.isEmpty, displayOverride == .none || displayOverride == .typed {
+                add(composer.typedText, .raw)
+                return MarkedText(segments: segments)
+            }
             switch displayOverride {
             case .none:
                 if let known = knownBestInCall, known.reading == composer.text {
@@ -766,7 +738,7 @@ public final class InputSession {
         // 入力を終えたら(削除で空にした・候補で全部確定した、も含む)止めるのをやめた印を捨てる
         switch state {
         case .composing, .selecting: break
-        case .empty, .latinRun: settledLive = nil
+        case .empty: settledLive = nil
         }
         shownHeldTail = false
         let marked = currentMarked(deferrable: true)
@@ -791,6 +763,34 @@ public final class InputSession {
 
     private func fetchCandidates(reading: String, precedingText: String) -> [String] {
         Self.filtered(conversion.candidates(reading: reading, precedingText: precedingText), reading: reading)
+    }
+
+    /// 確定の前: 末尾の n を ん にし、連なりに残った打ちかけを打ったとおりのラテン文字にして(IIJ の J)、
+    /// ラテン文字の連なりより前を確定しておく
+    private func settleRunForCommit() {
+        composer.flush()
+        composer.resolveRunPendingAsLatin()
+        commitTextBeforeLatinRun()
+    }
+
+    /// 連なりがラテン文字になったら、その前の text を確定する(ライヴ変換の 1 位か、上書きしている表記で)。
+    /// ラテン文字は変換の読みに入れないので、未確定には連なりだけを残す
+    private func commitTextBeforeLatinRun() {
+        guard composer.runIsLatin else { return }
+        let before = composer.textBeforeRun
+        guard !before.isEmpty else { return }
+        let shown: String
+        switch displayOverride {
+        case .none:
+            let convertible = !before.unicodeScalars.contains { $0.isASCII }
+            shown = convertible ? bestCandidate(reading: before, precedingText: precedingText) : before
+        case .typed, .latin: shown = before
+        case .hiragana: shown = hiragana(from: before)
+        case .katakana: shown = katakana(from: before)
+        }
+        commit(shown)
+        composer.removePrefix(before.count)
+        lastShownLive = nil
     }
 
     private func bestCandidate(reading: String, precedingText: String) -> String {

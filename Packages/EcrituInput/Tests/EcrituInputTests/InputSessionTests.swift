@@ -284,7 +284,7 @@ final class InputSessionTests: XCTestCase {
     }
 
     func testLeadingHyphenAfterDigitOrLatinPasses() {
-        for prefix in ["03", "COVID", "A1"] {
+        for prefix in ["03", "A1"] {
             let fresh = InputSession(conversion: FakeConversion())
             fresh.type(prefix)
             let result = fresh.handle(.character("-"))
@@ -301,10 +301,11 @@ final class InputSessionTests: XCTestCase {
         XCTAssertFalse(session.handle(.character("-")).handled)
     }
 
-    func testLeadingHyphenAfterLatinRunAndKanaKeyPasses() {
-        session.type("Ab")
-        session.press(.switchToJapanese)
-        XCTAssertFalse(session.handle(.character("-")).handled)
+    // 大文字で始めたラテン文字の連なりの中の『-』は打ったとおり(COVID-19)
+    func testHyphenInLatinRunStaysAsTyped() {
+        session.type("COVID")
+        XCTAssertEqual(session.handle(.character("-")).markedString, "COVID-")
+        XCTAssertEqual(session.handle(.character("1")).committed, "COVID-")
     }
 
     func testLeadingHyphenIsChoonOnceTheCursorMayHaveMoved() {
@@ -397,18 +398,77 @@ final class InputSessionTests: XCTestCase {
         }
     }
 
-    func testS26SpaceEndsLatinRun() {
-        let keys: [KeyInput] = [.character("A"), .character("p"), .character("p"), .space]
-        for key in keys {
-            let result = session.handle(key)
-            XCTAssertFalse(result.handled, "\(key)")
-            XCTAssertEqual(result.committed, "", "\(key)")
-        }
-        XCTAssertEqual(session.type("ka").markedString, "か")
+    // 大文字で始めた連なりは、ローマ字として読めればカタカナ、読めなければラテン文字(ユーザ指定 2026-12-07)。
+    // [I] で イ、[II] で イイ、[IIJ] で イイJ(確定すると IIJ)、[IIJE] で イイジェ
+    func testS26RunStartedWithUppercaseIsKatakanaOrLatin() {
+        XCTAssertEqual(session.type("I").markedString, "イ")
+        XCTAssertEqual(session.type("I").markedString, "イイ")
+        XCTAssertEqual(session.type("J").markedString, "イイJ")
+        XCTAssertEqual(session.type("E").markedString, "イイジェ")
+        session.press(.escape)
+        session.press(.enter)
+
+        session.type("IIJ")
+        XCTAssertEqual(session.press(.enter).committed, "IIJ")
+
+        // 読めなくなったところでラテン文字に変わる(小文字で打った音はひらがな)
+        XCTAssertEqual(session.type("App").markedString, "アっp")
+        XCTAssertEqual(session.type("l").markedString, "Appl")
+        XCTAssertEqual(session.type("e").markedString, "Apple")
+        XCTAssertEqual(session.press(.enter).committed, "Apple")
     }
 
-    // 入力中の大文字(Shift)は確定せず、カタカナの音として未確定に足す。何も打っていないときの大文字はラテン文字(S26・S28)。
-    // ユーザ指定 2026-12-07(前は 漢字 を確定してラテン文字の連なりを始めていた)
+    // ラテン文字の連なりは Space で確定して空白を入れる。カタカナなら変換へ進む
+    func testS28SpaceCommitsLatinRunAndPassesTheSpace() {
+        session.type("Apple")
+        let space = session.handle(.space)
+        XCTAssertFalse(space.handled)
+        XCTAssertEqual(space.committed, "Apple")
+        XCTAssertNil(space.marked)
+        XCTAssertEqual(session.type("ka").markedString, "か")
+        session.press(.enter)
+
+        // 打ちかけが残ってラテン文字になるもの
+        session.type("IIJ")
+        XCTAssertEqual(session.handle(.space).committed, "IIJ")
+
+        session.type("KIMONO")
+        XCTAssertTrue(session.handle(.space).handled)
+    }
+
+    // 入力中に打ち始めた連なりがラテン文字になったら、その前を変換して確定し、連なりだけを未確定に残す
+    func testS29LatinRunWhileComposingCommitsTextBefore() {
+        session.type("kanjiApp")
+        let result = session.type("l")
+        XCTAssertEqual(result.committed, "漢字")
+        XCTAssertEqual(result.markedString, "Appl")
+        session.type("e")
+        XCTAssertEqual(session.press(.enter).committed, "Apple")
+    }
+
+    // 小文字の後の大文字から新しい連なり。前の連なりがラテン文字なら、そこまでを確定する(MacBook)
+    func testS30NewRunAfterLowercaseCommitsLatinRunBefore() {
+        session.type("Mac")
+        let result = session.handle(.character("B"))
+        XCTAssertEqual(result.committed, "Mac")
+        session.type("ook")
+        XCTAssertEqual(session.press(.enter).committed, "Book")
+
+        // 前の連なりがカタカナなら続ける
+        session.type("KIMONOwoAKA")
+        XCTAssertEqual(session.press(.escape).markedString, "キモノをアカ")
+    }
+
+    // 削除キーで読めない字を消すと、カタカナに戻る
+    func testS31BackspaceRestoresKatakana() {
+        session.type("KIMOQ")
+        XCTAssertEqual(session.handle(.escape).markedString, "KIMOQ")
+        session.press(.backspace)
+        session.press(.backspace)
+        XCTAssertEqual(session.press(.escape).markedString, "キモ")
+    }
+
+    // 入力中の大文字(Shift)は確定せず、カタカナの音として未確定に足す(ユーザ指定 2026-12-07)
     func testS27UppercaseWhileComposingAddsKatakana() {
         session.type("kanji")
         let upper = session.handle(.character("A"))
@@ -492,43 +552,6 @@ final class InputSessionTests: XCTestCase {
         session.type("kanji")
         session.press(.space)
         XCTAssertEqual(session.press(.toLatin).markedString, "kanji")
-    }
-
-    func testS28LatinRunPassesSymbolsAndLetters() {
-        session.press(.character("A"))
-        for character in ".ka" {
-            let result = session.handle(.character(character))
-            XCTAssertFalse(result.handled, String(character))
-            XCTAssertEqual(result.committed, "", String(character))
-        }
-    }
-
-    func testS29BackspaceToZeroEndsLatinRun() {
-        session.press(.character("A"))
-        session.press(.backspace)
-        XCTAssertEqual(session.type("ka").markedString, "か")
-    }
-
-    func testS30SwitchToJapaneseEndsLatinRun() {
-        session.type("Ab")
-        XCTAssertTrue(session.handle(.switchToJapanese).handled)
-        XCTAssertEqual(session.type("ka").markedString, "か")
-    }
-
-    // 入力メソッドの側が、連なりの途中かを見てカーソルの手前と突き合わせる(クリックで移った後の abc がラテン文字のままだった)
-    func testS31bIsInLatinRunFollowsTheRun() {
-        XCTAssertFalse(session.isInLatinRun)
-        session.press(.character("A"))
-        XCTAssertTrue(session.isInLatinRun)
-        session.contextLost(restoring: "かな")
-        XCTAssertFalse(session.isInLatinRun)
-        XCTAssertEqual(session.type("abc").markedString, "あbc")
-    }
-
-    func testS31ContextLostEndsLatinRun() {
-        session.press(.character("A"))
-        session.contextLost()
-        XCTAssertEqual(session.type("ka").markedString, "か")
     }
 
     func testS32EnterFlushesTrailingN() {

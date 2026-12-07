@@ -1,7 +1,8 @@
 import Foundation
 
 /// ローマ字をかなに組み立てる。text はかな(規則に当たらなかったラテン文字が混ざり得る)、pending は打ちかけのローマ字(常に末尾。小文字)。
-/// Shift で打った字(大文字)を含む音はカタカナにする(KIMONO → キモノ。未確定にカタカナで打った部分は、変換でもカタカナのまま 1 語になる)
+/// Shift で打った字(大文字)を含む音はカタカナにする(KIMONO → キモノ。未確定にカタカナで打った部分は、変換でもカタカナのまま 1 語になる)。
+/// 大文字で始めた連なりにローマ字として読めない字があれば、連なりを打ったとおりのラテン文字として見せる(Apple)
 struct RomajiComposer {
     private(set) var text = ""
     private(set) var pending = ""
@@ -36,9 +37,71 @@ struct RomajiComposer {
 
     private var emittedSymbol: String?
 
+    // MARK: - 大文字で始めた連なり
+    //
+    // 大文字(Shift)で打ち始めた字から後ろを 1 つの連なりとし、ローマ字として読めればカタカナ(KIMONO → キモノ)、
+    // 読めない字が 1 つでもあれば打ったとおりのラテン文字(Apple)として見せる。小文字の後に打った大文字から新しい連なりになる
+    // (MacBook は Mac と Book)。読めるかどうかが決まらない打ちかけ(IIJ の J)は、確定のときにラテン文字とする(ユーザ指定 2026-12-07)
+
+    /// 今の連なりが始まる chunks の位置。nil = 連なりは無い
+    private var runStart: Int?
+    /// 直前に打った字が大文字か
+    private var lastTypedUppercase = false
+
+    /// この字を打つと、新しい連なりが始まるか
+    func startsNewRun(with typed: Character) -> Bool {
+        typed.isUppercase && typed.isASCII && !lastTypedUppercase
+    }
+
+    /// 今の連なりに読めない字がある(ラテン文字として見せる)
+    var runIsLatin: Bool {
+        guard let runStart else { return false }
+        return chunks[min(runStart, chunks.count)...].contains { chunk in
+            chunk.text.contains { $0.isASCII && $0.isLetter }
+        }
+    }
+
+    /// typed を打つと、今の連なりがラテン文字になるか(打ちかけが読めなくなる Mac + B の c も)
+    func runWouldBeLatin(after typed: Character) -> Bool {
+        guard runStart != nil else { return false }
+        var copy = self
+        copy.feed(typed)
+        return copy.runIsLatin
+    }
+
+    /// 今の連なりより前の text(連なりが無ければ text 全体)
+    var textBeforeRun: String {
+        guard let runStart else { return text }
+        return chunks.prefix(runStart).map(\.text).joined()
+    }
+
+    /// 打ちかけを、連なりの中なら打ったとおりのラテン文字として text に移す(確定の前。末尾の n は先に flush で ん にする)
+    mutating func resolveRunPendingAsLatin() {
+        guard runStart != nil, !pending.isEmpty else { return }
+        for character in displayedPending {
+            append(String(character), typed: String(character))
+        }
+        clearPending()
+    }
+
     /// typed は打った字。大文字(Shift)なら小文字として綴りを引き、できた音をカタカナにする。
     /// 1 つの音の綴り(kya など)のどれかの字が大文字なら、その音をカタカナにする
     mutating func input(_ typed: Character) {
+        guard typed.isLetter && typed.isASCII else {
+            feed(typed)
+            return
+        }
+        let startsRun = startsNewRun(with: typed)
+        lastTypedUppercase = typed.isUppercase
+        let before = chunks.count
+        feed(typed)
+        // 連なりは、この字を含む区切りから。打ちかけの残り(kB の k)が先に区切りになったときは、その後ろから
+        if startsRun {
+            runStart = (before..<chunks.count).first { chunks[$0].typed.contains(where: \.isUppercase) } ?? chunks.count
+        }
+    }
+
+    private mutating func feed(_ typed: Character) {
         let character = Character(typed.lowercased())
         let shifted = typed != character
         let joined = pending + String(character)
@@ -61,7 +124,7 @@ struct RomajiComposer {
         if pending == "n" {
             append(Self.kana("ん", shifted: pendingShifted[0]), typed: displayedPending)
             clearPending()
-            input(typed)
+            feed(typed)
             return
         }
         if pending.count == 1, pending == String(character), Self.isConsonant(character) {
@@ -79,7 +142,7 @@ struct RomajiComposer {
         append(String(pendingTyped[0]), typed: String(pendingTyped[0]))
         clearPending()
         for next in pendingTyped.dropFirst() + [typed] {
-            input(next)
+            feed(next)
         }
     }
 
@@ -96,6 +159,12 @@ struct RomajiComposer {
                 chunks.append((last.text, last.text))
             }
         }
+        if let runStart, pending.isEmpty, chunks.count <= runStart {
+            self.runStart = nil
+        }
+        // 次の字が新しい連なりを始めるかは、残った最後の字で決める
+        let lastTyped = displayedPending.last ?? chunks.last?.typed.last
+        lastTypedUppercase = lastTyped.map { $0.isUppercase && $0.isASCII } ?? false
     }
 
     /// 末尾の n の確定: pending が n ちょうどなら ん にする。ほかの pending は残す
@@ -114,6 +183,9 @@ struct RomajiComposer {
     /// 打ちかけのローマ字を捨てる。text は変えない
     mutating func discardPending() {
         clearPending()
+        if let runStart, chunks.count <= runStart {
+            self.runStart = nil
+        }
     }
 
     private mutating func clearPending() {
@@ -139,6 +211,7 @@ struct RomajiComposer {
             if first.text.count <= remaining {
                 remaining -= first.text.count
                 chunks.removeFirst()
+                runStart = runStart.map { max($0 - 1, 0) }
             } else {
                 let rest = String(first.text.dropFirst(remaining))
                 chunks[0] = (rest, rest)
