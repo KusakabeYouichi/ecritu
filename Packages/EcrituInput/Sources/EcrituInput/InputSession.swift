@@ -315,6 +315,13 @@ public final class InputSession {
             if character.isLowercaseLatinLetter || character.isUppercaseLatinLetter || character == "-"
                 || (character == "'" && composer.pending == "n")
                 || composer.continuesSymbolSpelling(with: character) {
+                // ⌃K・⌃J で変えた表記のまま続けて打ったら、その表記を未確定に残す(kimono ⌃K ga で キモノが。
+                // カタカナの部分は変換でもカタカナのまま 1 語。ユーザ報告 2026-12-07)。Escape の打ったとおりは元々その表記
+                switch displayOverride {
+                case .katakana: composer.transformText(katakana(from:))
+                case .hiragana: composer.transformText(hiragana(from:))
+                case .none, .typed: break
+                }
                 displayOverride = .none
                 composer.input(character)
                 if !commitEmittedSymbolIfAny() {

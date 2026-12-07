@@ -362,10 +362,11 @@ final class InputSessionTests: XCTestCase {
         XCTAssertTrue(again.handled)
     }
 
-    func testS21TypingClearsKatakanaOverride() {
+    // ⌃K の後に続けて打つと、カタカナにした部分はカタカナのまま残る(前はひらがなに戻っていた。ユーザ報告 2026-12-07。S67 も)
+    func testS21TypingAfterKatakanaOverrideKeepsKatakana() {
         session.type("kanji")
         session.press(.toKatakana)
-        XCTAssertEqual(session.handle(.character("a")).markedString, "かんじあ")
+        XCTAssertEqual(session.handle(.character("a")).markedString, "カンジあ")
     }
 
     func testS22BackspaceOnlyClearsOverride() {
@@ -437,6 +438,21 @@ final class InputSessionTests: XCTestCase {
         XCTAssertEqual(session.press(.toHiragana).markedString, "ここ")
         XCTAssertEqual(session.press(.toKatakana).markedString, "ココ")
         XCTAssertEqual(session.press(.enter).committed, "ココ")
+    }
+
+    // ⌃K・⌃J の後に続けて打つと、変えた表記のまま未確定に残す(kimono ⌃K ga で キモノが。ユーザ報告 2026-12-07)
+    func testS67TypingAfterOverrideKeepsTheOverriddenForm() {
+        session.type("kimono")
+        session.press(.toKatakana)
+        session.type("ga")
+        XCTAssertEqual(fake.calls.last?.reading, "キモノが")
+        XCTAssertEqual(session.press(.escape).markedString, "キモノが")
+
+        session.press(.enter)
+        session.type("koKO")
+        session.press(.toHiragana)
+        session.type("no")
+        XCTAssertEqual(fake.calls.last?.reading, "ここの")
     }
 
     // 打ちかけの大文字は大文字で見せる

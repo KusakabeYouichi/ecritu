@@ -107,6 +107,11 @@ struct RomajiComposer {
         shifted ? katakana(from: kana) : kana
     }
 
+    /// text を書き換える(⌃K・⌃J で変えた表記のまま続けて打つとき)。pending は変えない
+    mutating func transformText(_ transform: (String) -> String) {
+        text = transform(text)
+    }
+
     /// text の先頭 count 文字を取り除く(確定した分)
     mutating func removePrefix(_ count: Int) {
         text = String(text.dropFirst(count))
