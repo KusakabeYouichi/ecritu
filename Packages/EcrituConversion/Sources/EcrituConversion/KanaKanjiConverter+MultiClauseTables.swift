@@ -4673,6 +4673,34 @@ extension KanaKanjiConverter {
     // かなの でなく(misc。名詞+でなく=学生でなくなる)は、助詞の直後(水が/声が+でなくなる)では 出なく(出る の否定)の読みが本筋。
     // 1 語の でなく(床 1500)+なる が 活用の 出なくなる に勝っていた(4049、ユーザ報告)
     static let multiClauseKanaDenakuAfterParticlePenalty = 4000
+    // 連語表で かな を先にする組(references/colloc_sweep/manual.json の kana)は、漢字の形が対抗として外れ候補から消える。
+    // 先頭が 名詞+(助詞)+かなの頭 のとき、同じ形の漢字の頭の候補を 2 番めに置く(音楽をかけて→音楽を掛けて。4050、ユーザ指定)
+    static let kanaFirstCollocationSecondForms: [(nouns: [String], particles: [String], kanaHead: String, kanjiHead: String)] = [
+        (["音楽", "曲", "CD", "レコード"], ["を", ""], "かけ", "掛け"),
+    ]
+    static func kanaFirstCollocationSecondFormPlaced(_ candidates: [String]) -> [String] {
+        guard let top = candidates.first else {
+            return candidates
+        }
+        var placed = candidates
+        for entry in kanaFirstCollocationSecondForms {
+            for noun in entry.nouns {
+                for particle in entry.particles {
+                    let kanaPhrase = noun + particle + entry.kanaHead
+                    guard placed == candidates, let range = top.range(of: kanaPhrase) else { continue }
+                    let second = top.replacingCharacters(in: range, with: noun + particle + entry.kanjiHead)
+                    placed = [top, second] + candidates.dropFirst().filter { $0 != second }
+                }
+            }
+        }
+        // 欠ける を 掛ける/書ける/描ける/賭ける の後ろにしたので、連文節の変種の枠(4)から 欠け の形が落ちる
+        // (もかけてるね に も欠けてるね が無かった)。候補に 掛け の形があり 欠け が無ければ、その 欠け の形を末尾に足す(4050、ユーザ指定)
+        if !placed.contains(where: { $0.contains("欠け") }),
+            let hang = placed.first(where: { $0.contains("掛け") }), let range = hang.range(of: "掛け") {
+            placed.append(hang.replacingCharacters(in: range, with: "欠け"))
+        }
+        return placed
+    }
     static let multiClauseNumberTailCharacters: Set<Character> = [
         "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "〇", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "百", "千", "万", "億", "兆", "何", "数",
     ]

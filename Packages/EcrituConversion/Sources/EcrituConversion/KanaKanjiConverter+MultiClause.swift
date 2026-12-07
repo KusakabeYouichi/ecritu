@@ -278,6 +278,8 @@ extension KanaKanjiConverter {
             precedingCharacter: precedingCharacter,
             contextWord: precedingText.flatMap(Self.latinContextWord(in:))
         )
+        // かなを先にする連語(音楽をかけて)の 2 番めに漢字の形(音楽を掛けて)を置く(定数コメント参照。4050)
+        candidates = Self.kanaFirstCollocationSecondFormPlaced(candidates)
         // emoji 候補がオフなら絵文字を含む連文節の候補も出さない(3423)
         if !withStateLock({ emojiCandidatesEnabled }) {
             candidates.removeAll { Self.containsEmoji($0) }

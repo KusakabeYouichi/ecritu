@@ -20559,20 +20559,22 @@ extension KanaKanjiConverterRegressionTests {
             let label = "mode=\(mode.rawValue)"
             // 3091(ユーザ指定): かなは末尾。かけて のかなが 欠けて/賭けて/書けて/描けて より前に出ない
             let base = converter.candidates(for: "かける", limit: 8, systemCandidateMode: mode)
-            XCTAssertEqual(Array(base.prefix(7)), ["欠ける", "掛ける", "書ける", "描ける", "賭ける", "駆ける", "かける"], "\(label) list=\(base)")
+            // 4050(ユーザ指定): 欠ける は 掛ける/書ける より後ろ(かけた の 3461 と同じ並び)
+            XCTAssertEqual(Array(base.prefix(7)), ["掛ける", "書ける", "描ける", "賭ける", "欠ける", "駆ける", "かける"], "\(label) list=\(base)")
             for reading in ["もかけてるね", "かけてるやつもなぞ"] {
                 let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: mode)
-                XCTAssertEqual(multi.first, reading == "もかけてるね" ? "も欠けてるね" : "欠けてるやつも謎", "\(label) multi=\(multi)")
+                // 4050(ユーザ確認): 文脈の無い かけてる は 掛けてる(も掛けてるね/掛けてるやつも謎)
+                XCTAssertEqual(multi.first, reading == "もかけてるね" ? "も掛けてるね" : "掛けてるやつも謎", "\(label) multi=\(multi)")
                 XCTAssertFalse(multi.prefix(4).contains { $0.contains("かけ") }, "\(label) reading=\(reading) multi=\(multi)")
                 XCTAssertFalse(multi.contains { $0.contains("掛ケ") || $0.contains("カケ") }, "\(label) multi=\(multi)")
             }
             let kaketeru = converter.candidates(for: "かけてる", limit: 12, systemCandidateMode: mode)
-            XCTAssertEqual(Array(kaketeru.prefix(7)), ["欠けてる", "掛けてる", "書けてる", "描けてる", "賭けてる", "駆けてる", "かけてる"], "\(label) list=\(kaketeru)")
+            XCTAssertEqual(Array(kaketeru.prefix(7)), ["掛けてる", "書けてる", "描けてる", "賭けてる", "欠けてる", "駆けてる", "かけてる"], "\(label) list=\(kaketeru)")
             XCTAssertFalse(kaketeru.contains("掛ケてる"), label)
             // かけてもいない: て/ても の直後の いる系はかな。居ない/射ない/以内 が変種枠を食って 欠けてもいない が出なかった。
             // かな語幹 かけ は文頭/かな助詞直後で減点(3091)なので、かな版は先頭 4 に入らない
             let kaketemo = converter.multiClauseCandidates(for: "かけてもいない", systemCandidateMode: mode)
-            XCTAssertEqual(kaketemo.first, "欠けてもいない", "\(label) multi=\(kaketemo)")
+            XCTAssertEqual(kaketemo.first, "掛けてもいない", "\(label) multi=\(kaketemo)")   // 4050(ユーザ確認)
             XCTAssertFalse(kaketemo.prefix(4).contains { $0.hasPrefix("かけ") }, "\(label) multi=\(kaketemo)")
             // 目的語つきの かける はかなが正書のまま(を 直後は減点しない)。眼鏡 は 掛 に寄せる(across ボーナス)。橋 は 架(3776 で改め)
             for (reading, expected) in [
@@ -32429,8 +32431,8 @@ extension KanaKanjiConverterRegressionTests {
         for reading in ["りくえすとかけてい", "りくえすとかけていな", "りくえすとかけていまし"] {
             XCTAssertTrue(leadingCandidates3879(reading).first?.hasPrefix("リクエストかけて") ?? false, "\(reading): \(leadingCandidates3879(reading).prefix(3))")
         }
-        // 1 語の読みは連文節が候補を返さず、単文節の並び(欠けていた 先頭)のまま
-        XCTAssertEqual(leadingCandidates3879("かけていた").first, "欠けていた")
+        // 1 語の読みは連文節が候補を返さず、単文節の並び(4050 で 掛けていた 先頭。欠ける は 掛ける/書ける の後ろ)のまま
+        XCTAssertEqual(leadingCandidates3879("かけていた").first, "掛けていた")
     }
 
     // 4031(ユーザ報告): わいんようごゆうせん が ワイン用ご優先。名詞の直後に助詞なしで ご/お の合成ノード(ご優先)は立てにくくする。
@@ -35739,6 +35741,39 @@ extension KanaKanjiConverterRegressionTests {
         let list = leadingCandidates3879("はったまま")
         XCTAssertEqual(Array(list.prefix(2)), ["貼ったまま", "張ったまま"], "\(list.prefix(8))")
         XCTAssertTrue(list.contains("八田まま"), "\(list.prefix(8))")
+    }
+
+    // 欠ける は 掛ける/書ける より後ろ。音楽/曲/CD/レコード+かける は かな が先頭、2 番めは 掛ける(ユーザ指定 4050)
+    func testKakeruOrderAndMusicKana4050() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for reading in ["かけて", "かけてます", "かける"] {
+            let list = leadingCandidates3879(reading)
+            let kake = list.firstIndex { $0.hasPrefix("欠") } ?? .max
+            let kakeHang = list.firstIndex { $0.hasPrefix("掛") } ?? .max
+            let kaku = list.firstIndex { $0.hasPrefix("書") } ?? .max
+            XCTAssertTrue(kakeHang < kake && kaku < kake, "\(reading): \(list.prefix(8))")
+        }
+        for (reading, kana, hang) in [
+            ("おんがくかけてます", "音楽かけてます", "音楽掛けてます"), ("おんがくをかけて", "音楽をかけて", "音楽を掛けて"),
+            ("きょくかけて", "曲かけて", "曲掛けて"), ("きょくをかけてください", "曲をかけてください", "曲を掛けてください"),
+            ("れこーどかけて", "レコードかけて", "レコード掛けて"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            if ProcessInfo.processInfo.environment["PROBE4050"] != nil { print("PROBE4050 \(reading): \(list.prefix(6))") }
+            XCTAssertEqual(Array(list.prefix(2)), [kana, hang], "\(reading): \(list.prefix(6))")
+        }
+        // ほかの相手は今までどおり(電話をかけて/眼鏡をかけて)
+        XCTAssertEqual(leadingCandidates3879("でんわをかけて").first, "電話をかけて")
+        XCTAssertEqual(leadingCandidates3879("めがねをかけて").first, "眼鏡を掛けて")
+        // 欠け の形は候補に残す(ユーザ指定 4050)
+        for reading in ["もかけてるね", "かけてるやつもなぞ", "かけてもいない"] {
+            XCTAssertTrue(leadingCandidates3879(reading).contains { $0.contains("欠け") }, reading)
+        }
+        // 歯/爪/茶碗+が は 欠ける(連語)
+        for (reading, expected) in [("はがかけてる", "歯が欠けてる"), ("つめがかけた", "爪が欠けた"), ("ちゃわんがかけた", "茶碗が欠けた")] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, reading)
+        }
     }
 
     // 4011(ユーザ報告: 2+つも が 2ツモ): 数字の直後の つ+助詞 は、助詞をかなのまま残す。調べる途中で見つけた崩れ
