@@ -35873,6 +35873,20 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(leadingCandidates3879("とうこう").first, "登校")
     }
 
+    // かくてい の族はユーザ指定の並び(4053)
+    func testYaritoriTokaAndKakutei4053() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("かくてい", ["確定", "画定", "各停", "各邸", "劃定", "殻底", "角觝", "角抵", "かくてい"]),
+            ("かくていして", ["確定して", "画定して", "劃定して", "角觝して", "角抵して", "かくていして"]),
+            ("かくていはまだしてません", ["確定はまだしてません", "画定はまだしてません", "劃定はまだしてません", "角觝はまだしてません", "角抵はまだしてません", "かくていはまだしてません"]),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading): \(list.prefix(10))")
+        }
+    }
+
     // 4011(ユーザ報告: 2+つも が 2ツモ): 数字の直後の つ+助詞 は、助詞をかなのまま残す。調べる途中で見つけた崩れ
     // (2+つもない が つ藻ない、2+つには が つ二は、2+つのもの が つ野茂の、2+つもり が つ森)も同じ。
     // つ+動詞(つ持って/つ買うか)と ほかの助数詞(回には/人乗り)は今までどおり
