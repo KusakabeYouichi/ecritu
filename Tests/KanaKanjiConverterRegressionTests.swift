@@ -15668,6 +15668,10 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         let shi = leadingCandidates3879("きふし")
         if ProcessInfo.processInfo.environment["PROBE4044"] != nil { print("PROBE4044 きふし: \(shi.prefix(10))") }
         XCTAssertTrue(shi.prefix(8).contains("記譜し"), "\(shi.prefix(10))")
+        // し の形もサ変の語だけで、〜する の seed の順(4048、ユーザ報告)。貴腐/棋譜/基布/気府 は サ変でないので し を付けない
+        let suruShi = shi.filter { $0.hasSuffix("し") && $0 != "きふし" }
+        XCTAssertEqual(suruShi, ["寄附し", "寄付し", "記譜し", "帰府し"], "\(shi.prefix(10))")
+        XCTAssertTrue(shi.contains("きふし"), "\(shi.prefix(10))")
     }
 
     // れきしつ→礫質(vin.plist)。礫質土壌 は従来どおり(2731)
