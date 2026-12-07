@@ -15655,6 +15655,22 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertEqual(leadingCandidates3879("なんでしたら").first, "なんでしたら")
     }
 
+    // きふしてた/きふしてたぞ の先頭が 帰府 だった(貴腐 優先の減点が 寄付/寄附/記譜 の活用形にだけ掛かっていた。4044、ユーザ報告)。
+    // 先頭と 2 番めは 寄付/寄附(する/した/して/してる/しない は 3772 の seed で 寄附 が先頭)
+    func testKifuSuruFormsOrder4044() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for reading in ["きふして", "きふしてた", "きふしてたぞ", "きふしました", "きふしたい"] {
+            let list = leadingCandidates3879(reading)
+            if ProcessInfo.processInfo.environment["PROBE4044"] != nil { print("PROBE4044 \(reading): \(list.prefix(8))") }
+            XCTAssertTrue(list.first?.hasPrefix("寄付") == true || list.first?.hasPrefix("寄附") == true, "\(reading): \(list.prefix(8))")
+            XCTAssertTrue(list.prefix(3).contains { $0.hasPrefix("寄付") } && list.prefix(3).contains { $0.hasPrefix("寄附") }, "\(reading): \(list.prefix(8))")
+        }
+        let shi = leadingCandidates3879("きふし")
+        if ProcessInfo.processInfo.environment["PROBE4044"] != nil { print("PROBE4044 きふし: \(shi.prefix(10))") }
+        XCTAssertTrue(shi.prefix(8).contains("記譜し"), "\(shi.prefix(10))")
+    }
+
     // れきしつ→礫質(vin.plist)。礫質土壌 は従来どおり(2731)
     func testRekishitsuFromVin() throws {
         try prepareRealLMDictionary()
