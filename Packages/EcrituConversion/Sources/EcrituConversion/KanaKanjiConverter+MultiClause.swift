@@ -4646,6 +4646,12 @@ extension KanaKanjiConverter {
             if surface == "他国", !prevIsBOS, prev.last == "て" {
                 penalty -= Self.multiClauseTakokuAfterTeFormBonus
             }
+            // 漢字の語の直後の しょうが…(しょうがない)で、その語の読み+しょう が辞書の語になるなら下げる(定数コメント参照。4067)
+            if !prevIsBOS, surface.hasPrefix("しょうが"), let prevReading,
+                Self.containsKanjiCandidate(prev),
+                store.wordCosts(for: prevReading + "しょう").contains(where: { $0.value < KanaKanjiConverter.CandidateScore.harvestTierWordCostFloor }) {
+                penalty += Self.multiClauseShougaAfterShouCompoundPenalty
+            }
             // 文頭の 担う(になっています→担っています)も下げる。担う は を の後ろ(役割を担っています)で使い、文頭で打つ
             // になって〜 は ○○になっています の続きがふつう(4058、ユーザ指定)。似る(にあいます→似合います)は文頭でも残す
             if isInflectionDerived || isDictionaryFormPredicate, prevIsBOS, reading.hasPrefix("にな"),
