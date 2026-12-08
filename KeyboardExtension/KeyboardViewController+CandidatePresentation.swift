@@ -264,12 +264,8 @@ extension KeyboardViewController {
                 )
             }
             // 未確定にカタカナで打った部分があれば、それが残っていない単文節の候補(キモノ→着物)は出さない(4056、ユーザ指定)
-            let literalKatakanaRuns = KanaKanjiConverter.literalKatakanaRuns(composingText: composingRawText, reading: reading)
-            if !literalKatakanaRuns.isEmpty {
-                let source = Array(composingRawText)
-                let literals = literalKatakanaRuns.filter { $0.upperBound <= source.count }.map { String(source[$0]) }
-                converterCandidates.removeAll { candidate in !literals.allSatisfy { candidate.contains($0) } }
-            }
+            converterCandidates = KanaKanjiConverter.candidatesKeepingLiteralKatakana(
+                converterCandidates, composingText: composingRawText, reading: reading)
             let singleForTrace = Array(converterCandidates.prefix(8))
             var multiClauseLeadingKana = false
             #if DEBUG
