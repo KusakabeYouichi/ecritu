@@ -47,6 +47,8 @@ public final class KanaKanjiConverter {
     var multiClauseInflectionCache: [String: [String]] = [:]
     // 連文節の作業容器プール(定義コメント参照。案 2、3097)。stateLock 保護
     var multiClauseScratchPool: [MultiClauseScratch] = []
+    // 前の打鍵の経路選びの控え(定義コメント参照。4065)。新しいものが末尾。stateLock 保護。設定・学習が変わると候補のキャッシュと一緒に消える
+    var multiClauseViterbiReuses: [MultiClauseViterbiReuse] = []
     let multiClauseInflectionCacheLimit = 1024
     // 名詞+た の遮断判定(isInflectedTaFormOfKnownVerb)のメモ。DP の遷移ごとに活用エンジンを呼んでいて
     // 連文節の処理時間の約7%を占めていた(2805 プロファイル)。キー "prevReading\tprevSurface"
@@ -1870,6 +1872,7 @@ public final class KanaKanjiConverter {
         multiClauseTaFormsByReading.removeAll(keepingCapacity: true)
         deinflectionSuppressionProbeCache.removeAll(keepingCapacity: true)
         kanaIdentityLeadingCache.removeAll(keepingCapacity: true)
+        multiClauseViterbiReuses.removeAll()
     }
 
     func systemCandidates(

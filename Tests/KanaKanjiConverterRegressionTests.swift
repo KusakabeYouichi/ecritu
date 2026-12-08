@@ -16598,6 +16598,9 @@ extension KanaKanjiConverterRegressionTests {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["PERF_PROFILE"] != nil, "TEST_RUNNER_PERF_PROFILE=1 で実行")
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary()
+        // TEST_RUNNER_MC_REUSE_OFF=1 で前の打鍵の経路選びの使い回し(4065)を止めて測る(比較用)
+        KanaKanjiConverter.multiClauseViterbiReuseEnabled = ProcessInfo.processInfo.environment["MC_REUSE_OFF"] == nil
+        defer { KanaKanjiConverter.multiClauseViterbiReuseEnabled = true }
         // TEST_RUNNER_PERF_READINGS=読み,読み,… で差し替えられる(長い文だけを測るとき)
         let readings = ProcessInfo.processInfo.environment["PERF_READINGS"].map { $0.split(separator: ",").map(String.init) }
             ?? ["としによる", "かねもってて", "たとえていうなら", "おんどをはかる", "すうかこくたいおう", "まともにかけんのか", "さくじょしておきながら", "でないようにした", "かいさつとおって", "せいこうすべく", "きょうはてんきがいいのででかけよう", "あしたのかいぎはじゅうじからです", "ぱそこんのでんげんをいれてください"]
@@ -36860,4 +36863,63 @@ extension KanaKanjiConverterRegressionTests {
             XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
         }
     }
+
+    #if DEBUG
+    /// 4065: 前の打鍵の経路選びの使い回しが、毎回全部計算した結果と一致するか。読みを 4 字めから 1 字ずつ打ち、使い回したときは
+    /// 全部計算し直して点・前の語・経路を比べる。いつもは前文と長い文だけ。TEST_RUNNER_MC_REUSE_VERIFY_ALL=1 で、このファイルにある
+    /// 14 字以上のひらがなの読みと、短めの読みをつないだ 30〜40 字の文を全部(1414 読み・使い回し 25591 回で約 2 時間。4065 で食い違い 0)
+    func testMultiClauseViterbiReuseMatchesFullSolve4065() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        KanaKanjiConverter.multiClauseViterbiReuseVerification = true
+        KanaKanjiConverter.multiClauseViterbiReuseMismatches = []
+        KanaKanjiConverter.multiClauseViterbiReuseHits = 0
+        defer { KanaKanjiConverter.multiClauseViterbiReuseVerification = false }
+        var readings = [
+            "せいとうにせんきょされたこっかいにおけるだいひょうしゃをつうじてこうどうし",
+            "にんげんそうごのかんけいをしはいするすうこうなりそうをふかくじかくするのであって",
+            "じこくのことのみにせんねんしてたこくをむししてはならないのであって",
+            "たこくとたいとうかんけいにたとうとするかっこくのせきむであるとしんずる",
+            "ぜんりょくをあげてこのすうこうなりそうともくてきをたっせいすることをちかう",
+            "へいわをあいするしょこくみんのこうせいとしんぎにしんらいして",
+            "きょうはてんきがいいのででかけようとおもったけどあめがふってきた",
+        ]
+        if ProcessInfo.processInfo.environment["MC_REUSE_VERIFY_ALL"] != nil {
+            let source = try String(contentsOfFile: #filePath, encoding: .utf8)
+            let regex = try NSRegularExpression(pattern: "\"([ぁ-ゖー]{14,40})\"")
+            var seen = Set(readings)
+            for match in regex.matches(in: source, range: NSRange(source.startIndex..., in: source)) {
+                if let range = Range(match.range(at: 1), in: source), seen.insert(String(source[range])).inserted {
+                    readings.append(String(source[range]))
+                }
+            }
+            // 短めの読み(6〜13 字)をつないだ 30〜40 字の文も打つ(長い読みだけでは語の組み合わせが足りない)
+            let shortRegex = try NSRegularExpression(pattern: "\"([ぁ-ゖー]{6,13})\"")
+            var shortReadings: [String] = []
+            var seenShort = Set<String>()
+            for match in shortRegex.matches(in: source, range: NSRange(source.startIndex..., in: source)) {
+                if let range = Range(match.range(at: 1), in: source), seenShort.insert(String(source[range])).inserted {
+                    shortReadings.append(String(source[range]))
+                }
+            }
+            var sentence = ""
+            for piece in shortReadings {
+                if sentence.count + piece.count > 40 {
+                    if sentence.count >= 30 { readings.append(sentence) }
+                    sentence = ""
+                }
+                sentence += piece
+            }
+        }
+        for reading in readings {
+            let chars = Array(reading)
+            for length in 4...chars.count {
+                _ = converter.multiClauseCandidates(for: String(chars.prefix(length)), systemCandidateMode: .surface)
+            }
+        }
+        print("REUSE readings=\(readings.count) hits=\(KanaKanjiConverter.multiClauseViterbiReuseHits) mismatches=\(KanaKanjiConverter.multiClauseViterbiReuseMismatches.count)")
+        XCTAssertGreaterThan(KanaKanjiConverter.multiClauseViterbiReuseHits, 0, "使い回しが一度も起きていない")
+        XCTAssertEqual(KanaKanjiConverter.multiClauseViterbiReuseMismatches, [], "\(KanaKanjiConverter.multiClauseViterbiReuseMismatches.prefix(20))")
+    }
+    #endif
 }

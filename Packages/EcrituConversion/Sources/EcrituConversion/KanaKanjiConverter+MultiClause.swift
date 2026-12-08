@@ -37,6 +37,34 @@ extension KanaKanjiConverter {
         }
     }
 
+    // 前の打鍵の経路選びの結果の控え(4065)。1 字打ち足すたびに読み全体の経路を選び直すと、40 字前後で 1 打鍵 120ms かかっていた。
+    // 経路の点は語の手前側だけで決まり、語より後ろの文字は最大 12 字しか見ない(下調べ 4065)。読みの頭の一致が L 字なら、
+    // L - multiClauseViterbiReuseMargin より手前で終わる語は、語の中身(指紋)がそろっていれば前回の点と前の語をそのまま使える
+    struct MultiClauseViterbiReuse {
+        let contextKey: String
+        let chars: [Character]
+        let globalSignature: String
+        let fingerprints: [String]
+        let nodesEndingAt: [[Int]]
+        let lmKnownWordCrossesBoundary: [Bool]
+        let countryNameStartPositions: Set<Int>
+        let placeNameStartPositions: Set<Int>
+        let best: [Int]
+        let backPointer: [Int]
+    }
+    // 語より後ろを見る規則の最大 12 字+読みの終わりでだけ立つ語の 1 字
+    static let multiClauseViterbiReuseMargin = 13
+    // 控えの数。1 回の打鍵で連文節を別の読み(断片)でも呼ぶので 1 件だと上書きされる
+    static let multiClauseViterbiReuseLimit = 4
+    // 計測・照合用の切り替え(テストだけが変える)
+    nonisolated(unsafe) static var multiClauseViterbiReuseEnabled = true
+    #if DEBUG
+    // 照合: 使い回したときも全部計算し直して点と前の語を比べ、違えば記録して全部計算の結果を使う(テスト用)
+    nonisolated(unsafe) static var multiClauseViterbiReuseVerification = false
+    nonisolated(unsafe) static var multiClauseViterbiReuseMismatches: [String] = []
+    nonisolated(unsafe) static var multiClauseViterbiReuseHits = 0
+    #endif
+
     // 動詞の辞書形の直後の かなの まい への加点(使う所のコメント参照。3851)。3851 では下の DEBUG 専用の囲みの中に置いていて、
     // Release 構成だけビルドが通らなかった(3877 で外へ出した)
     static let multiClauseNegativeConjectureMaiAfterVerbBonus = 3000
@@ -4950,14 +4978,16 @@ extension KanaKanjiConverter {
         func solveViterbi(
             allowedStartNodeIndex: Int?,
             forcedBoundary: Int? = nil,
-            requiredNodeIndices: Set<Int> = []
+            requiredNodeIndices: Set<Int> = [],
+            // 前の打鍵の控えから移した点と前の語(boundary 以下で終わる語の分。4065)。その境界までは計算しない
+            reuseSeed: (best: [Int], backPointer: [Int], boundary: Int)? = nil
         ) -> (best: [Int], backPointer: [Int], bestTotal: Int, bestEndIndex: Int, pathIndices: [Int])? {
-            var best = Array(repeating: infinity, count: nodes.count)
-            var backPointer = Array(repeating: -1, count: nodes.count)
+            var best = reuseSeed?.best ?? Array(repeating: infinity, count: nodes.count)
+            var backPointer = reuseSeed?.backPointer ?? Array(repeating: -1, count: nodes.count)
             let requiredNodes = requiredNodeIndices.map { nodes[$0] }
             var prevCostCeilingByBoundary = [Int?](repeating: nil, count: n + 1)
 
-            for boundary in 1...n {
+            for boundary in ((reuseSeed?.boundary ?? 0) + 1)...n {
                 for idx in nodesEndingAt[boundary] {
                     let node = nodes[idx]
                     if let forcedBoundary, node.start < forcedBoundary, forcedBoundary < node.end {
@@ -7114,7 +7144,128 @@ extension KanaKanjiConverter {
             return (best, backPointer, bestTotal, bestEndIndex, pathIndices)
         }
         Self.multiClausePhaseProbe?("表・前計算")
-        guard let solved = solveViterbi(allowedStartNodeIndex: nil) else {
+        // --- 前の打鍵の経路選びの使い回し(定義コメント参照。4065) ---
+        // 語の指紋: 経路の点を決める語の中身(表記・読み・語の値段・印・語ごとの表の値)と、読み全体から集める一覧に入っているか
+        let reuseMargin = Self.multiClauseViterbiReuseMargin
+        let reuseEligible = Self.multiClauseViterbiReuseEnabled && literalKatakanaRuns.isEmpty && n > reuseMargin
+            && !nodes.contains(where: { $0.end - $0.start > 12 })
+        let reuseContextKey = "\(systemCandidateMode)|\(minReadingCountOverride ?? -1)|\(contextWord ?? "")|\(precedingCharacter.map { String($0) } ?? "")"
+        let reuseGlobalSignature = "\(hasSentenceInitialDeVerb)|\(hasScriptedDictWordFromStart)|\(hasInflectionDerivedWordFromStart)|\(sentenceInitialHaSuruNegation)"
+        let reuseFingerprints: [String] = reuseEligible ? nodes.indices.map { index in
+            let node = nodes[index]
+            let reading = node.reading
+            let scriptedFlags = [
+                readingsWithScriptedDictWord.contains(reading),
+                readingsWithScriptedDictWord.contains(String(reading.dropFirst())),
+                readingsWithScriptedDictWord.contains(String(reading.suffix(3))),
+                readingsWithScriptedDictWord.contains(String(reading.prefix(2))),
+            ].map { $0 ? "1" : "0" }.joined()
+            return [
+                node.key, reading, node.boundHeadSurface ?? "-",
+                "\(node.isDictWord)\(node.isCurated)\(node.isInflectionDerived)\(node.isDictionaryFormPredicate)\(node.isSeedListed)\(node.boundHeadIsSupplementalLoanword)",
+                "\(node.wordCost ?? -1)", "\(node.minWordCost ?? -1)",
+                auxTailByNode[index] ?? "-", kanaOrthodoxDemotedByNode[index] ? "k" : "-", personNameKindByNode[index] ?? "-",
+                preferredInflectedNodeKeys.contains(node.key) ? "p" : "-",
+                "\(seedOrderNounNodeBonuses[node.key] ?? 0)", "\(singleTopLeadNodeBonuses[node.key] ?? 0)",
+                supplementalLoanwordNodeKeys.contains(node.key) ? "s" : "-",
+                objectVerbCollocationNounSurfaces.contains(node.surface) ? "o" : "-",
+                scriptedFlags,
+            ].joined(separator: "\u{1F}")
+        } : []
+        var reuseSeed: (best: [Int], backPointer: [Int], boundary: Int)? = nil
+        if reuseEligible {
+            let candidates = withStateLock { multiClauseViterbiReuses }
+            var bestCandidate: (reuse: MultiClauseViterbiReuse, common: Int)? = nil
+            for reuse in candidates where reuse.contextKey == reuseContextKey && reuse.globalSignature == reuseGlobalSignature {
+                var common = 0
+                let limit = min(reuse.chars.count, n)
+                while common < limit, reuse.chars[common] == chars[common] {
+                    common += 1
+                }
+                if common > (bestCandidate?.common ?? 0) {
+                    bestCandidate = (reuse, common)
+                }
+            }
+            if let (reuse, common) = bestCandidate, common - reuseMargin >= 1 {
+                let boundary = common - reuseMargin
+                var matched = reuse.nodesEndingAt.count > boundary
+                    && Array(reuse.lmKnownWordCrossesBoundary.prefix(boundary + 1)) == Array(lmKnownWordCrossesBoundary.prefix(boundary + 1))
+                    && reuse.countryNameStartPositions.filter({ $0 <= boundary }) == countryNameStartPositions.filter({ $0 <= boundary })
+                    && reuse.placeNameStartPositions.filter({ $0 <= boundary }) == placeNameStartPositions.filter({ $0 <= boundary })
+                var oldByNew = [Int](repeating: -1, count: nodes.count)
+                var newByOld = [Int](repeating: -1, count: reuse.fingerprints.count)
+                if matched {
+                    boundaryLoop: for position in 1...boundary {
+                        let current = nodesEndingAt[position]
+                        let previous = reuse.nodesEndingAt[position]
+                        guard current.count == previous.count else {
+                            matched = false
+                            break boundaryLoop
+                        }
+                        for (newIndex, oldIndex) in zip(current, previous) {
+                            guard reuseFingerprints[newIndex] == reuse.fingerprints[oldIndex] else {
+                                matched = false
+                                break boundaryLoop
+                            }
+                            oldByNew[newIndex] = oldIndex
+                            newByOld[oldIndex] = newIndex
+                        }
+                    }
+                }
+                if matched {
+                    var seededBest = Array(repeating: infinity, count: nodes.count)
+                    var seededBack = Array(repeating: -1, count: nodes.count)
+                    for newIndex in nodes.indices where oldByNew[newIndex] >= 0 {
+                        let oldIndex = oldByNew[newIndex]
+                        seededBest[newIndex] = reuse.best[oldIndex]
+                        let oldBack = reuse.backPointer[oldIndex]
+                        if oldBack >= 0 {
+                            guard newByOld[oldBack] >= 0 else {
+                                matched = false
+                                break
+                            }
+                            seededBack[newIndex] = newByOld[oldBack]
+                        }
+                    }
+                    if matched {
+                        reuseSeed = (seededBest, seededBack, boundary)
+                    }
+                }
+            }
+        }
+        var solvedResult = solveViterbi(allowedStartNodeIndex: nil, reuseSeed: reuseSeed)
+        #if DEBUG
+        if reuseSeed != nil {
+            Self.multiClauseViterbiReuseHits += 1
+            if Self.multiClauseViterbiReuseVerification {
+                let full = solveViterbi(allowedStartNodeIndex: nil)
+                if full?.best != solvedResult?.best || full?.backPointer != solvedResult?.backPointer
+                    || full?.pathIndices != solvedResult?.pathIndices {
+                    let firstDiff = nodes.indices.first { full?.best[$0] != solvedResult?.best[$0] || full?.backPointer[$0] != solvedResult?.backPointer[$0] }
+                    let detail = firstDiff.map { "\(nodes[$0].key) best \(solvedResult?.best[$0] ?? -1)→\(full?.best[$0] ?? -1)" } ?? "path"
+                    Self.multiClauseViterbiReuseMismatches.append("\(normalized) boundary=\(reuseSeed?.boundary ?? 0) \(detail)")
+                    solvedResult = full
+                }
+            }
+        }
+        #endif
+        if reuseEligible, let solvedResult {
+            let entry = MultiClauseViterbiReuse(
+                contextKey: reuseContextKey, chars: chars, globalSignature: reuseGlobalSignature,
+                fingerprints: reuseFingerprints, nodesEndingAt: nodesEndingAt,
+                lmKnownWordCrossesBoundary: lmKnownWordCrossesBoundary,
+                countryNameStartPositions: countryNameStartPositions, placeNameStartPositions: placeNameStartPositions,
+                best: solvedResult.best, backPointer: solvedResult.backPointer
+            )
+            withStateLock {
+                multiClauseViterbiReuses.removeAll { $0.chars == chars && $0.contextKey == reuseContextKey }
+                multiClauseViterbiReuses.append(entry)
+                if multiClauseViterbiReuses.count > Self.multiClauseViterbiReuseLimit {
+                    multiClauseViterbiReuses.removeFirst()
+                }
+            }
+        }
+        guard let solved = solvedResult else {
             return []
         }
         var best = solved.best
