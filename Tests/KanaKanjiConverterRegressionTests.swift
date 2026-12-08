@@ -36713,4 +36713,19 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(multi("きゅうろくしきかんじょうせんとうき").first, "九六式艦上戦闘機", "\(multi("きゅうろくしきかんじょうせんとうき").prefix(3))")
         XCTAssertEqual(multi("れいしきかんじょうせんとうき").first, "零式艦上戦闘機", "\(multi("れいしきかんじょうせんとうき").prefix(3))")
     }
+
+    /// ちゅういがきを が 注意が気を だった(注意書き が LM に無く、連文節が 注意+が+気+を に割れた。misc に登録。ユーザ指定)
+    func testChuuigakiWo4060() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        for (reading, top) in [("ちゅういがきを", "注意書きを"), ("ちゅういがきをよむ", "注意書きを読む"),
+                               ("ちゅういがきがある", "注意書きがある")] {
+            let m = multi(reading)
+            XCTAssertEqual((m.isEmpty ? single(reading) : m).first, top, "\(reading): \(m.prefix(3)) / \(single(reading).prefix(3))")
+        }
+        XCTAssertEqual(single("ちゅういがき").first, "注意書き", "\(single("ちゅういがき").prefix(3))")
+        XCTAssertEqual(multi("ちゅういがひつようです").first, "注意が必要です", "\(multi("ちゅういがひつようです").prefix(3))")
+    }
 }
