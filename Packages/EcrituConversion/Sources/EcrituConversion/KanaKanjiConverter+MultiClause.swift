@@ -8490,7 +8490,11 @@ extension KanaKanjiConverter {
                                               isDictionaryFormPredicate: rhs.isDictionaryFormPredicate)
                 else { continue }
                 let compoundReading = lhs.reading + rhs.reading
-                guard let compound = store.systemCandidates(for: compoundReading, mode: systemCandidateMode).first(where: {
+                // 2 語の読みに seed(人手で決めた並び)があれば、その並びで 1 語を選ぶ。seed の先頭の漢字の語が 2 語の
+                // 並びと同じ表記なら差し替えない(この+例+文+は が 辞書順の先頭 礼文 に差し替わり この礼文は だった。4058)
+                let seedKanji = (Self.multiClauseSeed(compoundReading) ?? []).filter { Self.isAllKanjiSurface($0) }
+                if seedKanji.first == lhs.surface + rhs.surface { continue }
+                guard let compound = (seedKanji + store.systemCandidates(for: compoundReading, mode: systemCandidateMode)).first(where: {
                     $0 != lhs.surface + rhs.surface && Self.isAllKanjiSurface($0)
                         && !(suppressedByReading[compoundReading]?.contains($0) ?? false)
                 }) else { continue }

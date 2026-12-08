@@ -36645,4 +36645,18 @@ extension KanaKanjiConverterRegressionTests {
             XCTAssertTrue([kanji, digits].contains(c.first ?? ""), "\(reading): \(c.prefix(6))")
         }
     }
+    // 4058: れいぶん は 例文 先頭、礼文(地名は れぶん)は最後へ
+    func testReibunIsExampleSentence4058() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let single = converter.candidates(for: "れいぶん", limit: 20, systemCandidateMode: .surface)
+        XCTAssertEqual(single.first, "例文", "\(single)")
+        if let rei = single.firstIndex(of: "礼文") {
+            XCTAssertGreaterThan(rei, 2, "\(single)")
+        }
+        for reading in ["れいぶんをかく", "れいぶんがない", "このれいぶんは"] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            XCTAssertTrue(multi.first?.contains("例文") ?? false, "\(reading): \(multi.prefix(3))")
+        }
+    }
 }
