@@ -21114,7 +21114,7 @@ extension KanaKanjiConverterRegressionTests {
             // 辞書に表層が無く misc.plist に登録した分
             // いちょう は 2963 の話し言葉側の目視で 銀杏 に戻した(下の話し言葉側のテストで固定)
             ("ろうし", "労使"), ("こうち", "耕地"), ("かちゅう", "家中"),
-            ("ちょうだ", "長蛇"), ("たとう", "多糖"), ("でんさん", "電算"),
+            ("ちょうだ", "長蛇"), ("たとう", "立とう"), ("でんさん", "電算"),  // たとう は 立とう(ユーザ指定 4062。コーパスは 多糖)
             // 既存 seed をその場で並べ替えた分
             ("こうしん", "更新"), ("こうこ", "公庫"), ("きない", "機内"), ("しんちょう", "慎重"),
             // 2952: 頻度比 5 倍の帯(~/ecritu_en-attente/corpus-notes/homophone_written_order_review_5x.md)からの抜き取り
@@ -36762,5 +36762,31 @@ extension KanaKanjiConverterRegressionTests {
         }
         XCTAssertEqual(Array(single("せいとう").prefix(2)), ["正当", "政党"], "\(single("せいとう").prefix(4))")
         XCTAssertEqual(Array(single("きょうわ").prefix(2)), ["協和", "共和"], "\(single("きょうわ").prefix(4))")
+    }
+
+    /// 日本国憲法前文: そもそも国勢は/専念してたコクを/対等関係に多糖とする だった。
+    /// こくせい は 国政、たとう は 立とう を文脈によらず先頭に(ユーザ指定)
+    func testConstitutionPreambleKokuseiTakokuTatou4062() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        func shown(_ r: String) -> [String] { let m = multi(r); return m.isEmpty ? single(r) : m }
+        for (reading, top) in [
+            ("そもそもこくせいは", "そもそも国政は"),
+            ("こくせいは", "国政は"),
+            ("こくせい", "国政"),
+            ("じこくのことのみにせんねんしてたこくをむししてはならないのであって", "自国のことのみに専念して他国を無視してはならないのであって"),
+            ("せんねんしてたこくを", "専念して他国を"),
+            ("たこくとたいとうかんけいにたとうとするかっこくのせきむであるとしんずる", "他国と対等関係に立とうとする各国の責務であると信ずる"),
+            ("たとう", "立とう"),
+            ("たとうと", "立とうと"),
+            // 変えないもの
+            ("こくせいちょうさ", "国勢調査"),
+            ("たとうせい", "多党制"),
+            ("こくがある", "コクがある"),
+        ] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
     }
 }
