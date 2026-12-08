@@ -4614,6 +4614,10 @@ extension KanaKanjiConverter {
                 let prevLast = prev.last, prevLast == "て" || prevLast == "で" {
                 penalty += Self.multiClauseMasuAfterTeFormPenalty
             }
+            // て形の直後の 他国(専念して+他国を)。してた+コク に割れて 専念してたコクを だった(日本国憲法前文。4062、ユーザ指定)
+            if surface == "他国", !prevIsBOS, prev.last == "て" {
+                penalty -= Self.multiClauseTakokuAfterTeFormBonus
+            }
             // 文頭の 担う(になっています→担っています)も下げる。担う は を の後ろ(役割を担っています)で使い、文頭で打つ
             // になって〜 は ○○になっています の続きがふつう(4058、ユーザ指定)。似る(にあいます→似合います)は文頭でも残す
             if isInflectionDerived || isDictionaryFormPredicate, prevIsBOS, reading.hasPrefix("にな"),

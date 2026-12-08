@@ -3718,6 +3718,8 @@ extension KanaKanjiConverter {
     static let multiClauseNinauAtSentenceStartPenalty = 3000
     // て/で の直後の 増す/増し(になって増す)の減点。丁寧の ます(かな)に替える幅
     static let multiClauseMasuAfterTeFormPenalty = 4000
+    // て形の直後の 他国 の加点(専念してたコクを→専念して他国を)。てた+コク の経路との差を越える幅
+    static let multiClauseTakokuAfterTeFormBonus = 3000
     // 補助動詞 ておく(2798)。さくじょしておきながら が 削除して置きながら になっていた: 補助動詞は
     // かなが正書だが、b2 の供給は「かなが第1候補のときだけ」のため かな おきながら ノード自体が無く、
     // 置き/擱き/於き しか立たなかった。おく に脱活用できる読みは かなも供給し、て/で 直後の
