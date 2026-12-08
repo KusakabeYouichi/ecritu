@@ -36728,4 +36728,39 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(single("ちゅういがき").first, "注意書き", "\(single("ちゅういがき").prefix(3))")
         XCTAssertEqual(multi("ちゅういがひつようです").first, "注意が必要です", "\(multi("ちゅういがひつようです").prefix(3))")
     }
+
+    /// 日本国憲法前文: これをこうしし が これを合志市、すうこうなりそう が 数個唸りそう だった。
+    /// せいとう は 正当、きょうわ は 協和 を文脈によらず先頭に(ユーザ指定)
+    func testConstitutionPreamble4061() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        func shown(_ r: String) -> [String] { let m = multi(r); return m.isEmpty ? single(r) : m }
+        for (reading, top) in [
+            ("そのけんりょくはこくみんのだいひょうしゃがこれをこうしし", "その権力は国民の代表者がこれを行使し"),
+            ("これをこうしし", "これを行使し"),
+            ("けんりをこうしし", "権利を行使し"),
+            ("すうこうなりそう", "崇高な理想"),
+            ("にんげんそうごのかんけいをしはいするすうこうなりそうをふかくじかくするのであって", "人間相互の関係を支配する崇高な理想を深く自覚するのであって"),
+            ("せいとうにせんきょされたこっかいにおけるだいひょうしゃをつうじてこうどうし", "正当に選挙された国会における代表者を通じて行動し"),
+            ("しょこくみんとのきょうわによるせいかと", "諸国民との協和による成果と"),
+            ("せいとうの", "正当の"),
+            ("きょうわに", "協和に"),
+            ("われらは", "われらは"),
+            ("われらの", "われらの"),
+            ("われらとわれらのしそんのために", "われらとわれらの子孫のために"),
+            ("わがくに", "わが国"),
+            ("わがくにの", "わが国の"),
+            ("わがくにぜんどにわたってじゆうのもたらすけいたくをかくほし", "わが国全土にわたって自由のもたらす恵沢を確保し"),
+            // 変えないもの
+            ("わがしゃ", "我が社"),
+            ("くまもとけんこうしし", "熊本県合志市"),
+            ("きょうわこく", "共和国"),
+        ] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+        XCTAssertEqual(Array(single("せいとう").prefix(2)), ["正当", "政党"], "\(single("せいとう").prefix(4))")
+        XCTAssertEqual(Array(single("きょうわ").prefix(2)), ["協和", "共和"], "\(single("きょうわ").prefix(4))")
+    }
 }
