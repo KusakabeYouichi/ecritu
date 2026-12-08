@@ -4605,6 +4605,12 @@ extension KanaKanjiConverter {
                 let head = surface.first, Self.multiClauseNiSwallowingVerbHeads.contains(head) {
                 penalty += Self.multiClauseNiSwallowingVerbHeadPenalty
             }
+            // 文頭の 担う(になっています→担っています)も下げる。担う は を の後ろ(役割を担っています)で使い、文頭で打つ
+            // になって〜 は ○○になっています の続きがふつう(4058、ユーザ指定)。似る(にあいます→似合います)は文頭でも残す
+            if isInflectionDerived || isDictionaryFormPredicate, prevIsBOS, reading.hasPrefix("にな"),
+                let head = surface.first, head == "担" || head == "荷" {
+                penalty += Self.multiClauseNinauAtSentenceStartPenalty
+            }
             // 受身・可能の られる は動詞の後ろにだけ付き、名詞の直後には来ない。かねとられるのかな が 人名 カ子ト/金戸+られる で、
             // 金+と+られる(とられる)/金+取られる に 111 差で勝っていた(ユーザ報告 3695)。1 字の名詞(見/来/居/寝/出)は
             // 動詞の字でもあるので対象外

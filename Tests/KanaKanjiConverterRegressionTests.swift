@@ -36659,4 +36659,20 @@ extension KanaKanjiConverterRegressionTests {
             XCTAssertTrue(multi.first?.contains("例文") ?? false, "\(reading): \(multi.prefix(3))")
         }
     }
+    // 4059: 文頭の になっています は かな(に+なっています)。担っています は を の後ろだけ
+    func testNinatteImasuAtSentenceStart4059() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        XCTAssertEqual(multi("になっています").first, "になっています", "\(multi("になっています").prefix(3))")
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        for reading in ["になっています", "になってる", "になっていた", "になって", "になった"] {
+            XCTAssertEqual(single(reading).first, reading, "\(single(reading).prefix(3))")
+        }
+        XCTAssertTrue(single("になっています").contains("担っています"), "\(single("になっています"))")
+        XCTAssertEqual(single("になう").first, "担う", "\(single("になう").prefix(3))")
+        XCTAssertEqual(multi("やくわりをになっています").first, "役割を担っています", "\(multi("やくわりをになっています").prefix(3))")
+        XCTAssertEqual(multi("みらいをになう").first, "未来を担う", "\(multi("みらいをになう").prefix(3))")
+        XCTAssertEqual(single("にあいます").first, "似合います", "似合う は残す")
+    }
 }

@@ -3714,6 +3714,8 @@ extension KanaKanjiConverter {
     // 煮 は 煮付ける/煮込む。名詞+煮付けたい は を の省略より に+付けたい が普通(マダムにつけたい→マダム煮付けたい。ユーザ報告 3695)
     static let multiClauseNiSwallowingVerbHeads: Set<Character> = ["似", "担", "荷", "煮"]
     static let multiClauseNiSwallowingVerbHeadPenalty = 2000
+    // 文頭の 担う/荷う(になっています)の減点(4058)。かな になって+います に負ける幅
+    static let multiClauseNinauAtSentenceStartPenalty = 3000
     // 補助動詞 ておく(2798)。さくじょしておきながら が 削除して置きながら になっていた: 補助動詞は
     // かなが正書だが、b2 の供給は「かなが第1候補のときだけ」のため かな おきながら ノード自体が無く、
     // 置き/擱き/於き しか立たなかった。おく に脱活用できる読みは かなも供給し、て/で 直後の
