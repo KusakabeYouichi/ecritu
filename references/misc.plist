@@ -1095,6 +1095,7 @@
 	<dict><key>phrase</key><string>何でしょう</string><key>shortcut</key><string>なんでしょう</string></dict>
 	<dict><key>phrase</key><string>何だろう</string><key>shortcut</key><string>なんだろう</string></dict>
 	<dict><key>phrase</key><string>何ですか</string><key>shortcut</key><string>なんですか</string></dict>	<!-- これはなんですか が これはなんですか(かなの なんです+か)だった。何です と違い活用しないので なんでしたら を崩さない(4044、ユーザ報告) -->
+	<dict><key>phrase</key><string>先輩格</string><key>shortcut</key><string>せんぱいかく</string><key>pos</key><string>名詞</string></dict>	<!-- せんぱいかく が 先輩描く だった(辞書・LM に無い。4063、ユーザ指定) -->
 	<dict><key>phrase</key><string>注意書き</string><key>shortcut</key><string>ちゅういがき</string><key>pos</key><string>名詞</string></dict>	<!-- ちゅういがきを が 注意が気を だった(LM に無く、連文節が 注意+が+気+を に割れた。4060、ユーザ指定) -->
 	<dict><key>phrase</key><string>お買い得品</string><key>shortcut</key><string>おかいどくひん</string><key>pos</key><string>名詞</string></dict>	<!-- おかいどくひん が おかいどく干ん だった(辞書に無い。4050)。お買得品 は送り仮名の設定より先に出すため出荷時の追加語彙(sacoche)へ(4052、ユーザ指定) -->
 	<dict><key>phrase</key><string>ところが</string><key>shortcut</key><string>ところが</string></dict>	<!-- 接続詞 ところが(かな正書)。Sudachi/LM は ところ+が に割れて1ノードが無く、連文節は と+転がそう(意向形)や が→相(相転移 由来のバイアス)に負けていた(ユーザ報告 2757) -->
