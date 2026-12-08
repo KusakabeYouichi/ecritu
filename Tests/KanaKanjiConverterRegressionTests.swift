@@ -31607,6 +31607,51 @@ extension KanaKanjiConverterRegressionTests {
             XCTAssertEqual(multi(reading).first, expected, "\(reading): \(multi(reading).prefix(4))")
         }
     }
+
+    #endif
+
+    /// 4063: せんぱい に 1000杯/千杯 が出ていた(杯 は せんばい。かなの数詞+助数詞 の合成に連濁の判定が無かった)。
+    /// せんぱいかく は 先輩格 を先頭に(ユーザ指定)
+    func testSenpaiIsNotThousandCupsAndSenpaikaku4063() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        for reading in ["せんぱい", "せんぱいかく"] {
+            let all = single(reading) + multi(reading)
+            XCTAssertFalse(all.contains(where: { $0.contains("1000杯") || $0.contains("千杯") }), "\(reading): \(all)")
+        }
+        XCTAssertEqual(single("せんぱい").first, "先輩", "\(single("せんぱい").prefix(4))")
+        let kaku = multi("せんぱいかく")
+        XCTAssertEqual((kaku.isEmpty ? single("せんぱいかく") : kaku).first, "先輩格", "\(kaku.prefix(4)) / \(single("せんぱいかく").prefix(4))")
+        // 正しい連濁は残す
+        for (reading, expected) in [("せんばい", "1000杯"), ("さんばい", "3杯"), ("いっぱい", "1杯"), ("せんぼん", "1000本"), ("さんぼん", "3本"),
+                                    ("せんぷん", "1000分"), ("さんぷん", "3分"), ("せんぱつ", "1000発"), ("ろっぴき", "6匹")] {
+            XCTAssertTrue(single(reading).contains(expected), "\(reading): \(single(reading).prefix(8))")
+        }
+        // きゅうかなづかい の並びと なやつ の かな先頭(ユーザ指定)
+        func shown(_ r: String) -> [String] { let m = multi(r); return m.isEmpty ? single(r) : m }
+        XCTAssertEqual(Array(shown("きゅうかなづかい").prefix(4)), ["旧仮名遣い", "旧かな遣い", "旧仮名づかい", "旧仮名遣"], "\(shown("きゅうかなづかい").prefix(6))")
+        XCTAssertEqual(shown("きゅうかなづかいで").first, "旧仮名遣いで", "\(shown("きゅうかなづかいで").prefix(4))")
+        XCTAssertEqual(shown("なやつ").first, "なやつ", "\(shown("なやつ").prefix(4))")
+        // 合わない連濁は出さない
+        for (reading, wrong) in [("さんぽん", "3本"), ("せんぽん", "1000本"), ("よんぼん", "4本")] {
+            XCTAssertFalse(single(reading).contains(wrong), "\(reading): \(single(reading).prefix(8))")
+        }
+    }
+
+    #if DEBUG
+    // 4063: ワイン用語優先がオンだと せいとう の先頭が 製糖 だった。製糖 はワインの語ではないので vin から外す(ユーザ指定)
+    func testWineTermPriorityDoesNotLiftSeitou4063() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        converter.setWineTermPriorityEnabled(true)
+        defer { converter.setWineTermPriorityEnabled(false) }
+        let single = converter.candidates(for: "せいとう", limit: 20, systemCandidateMode: .surface)
+        XCTAssertEqual(single.first, "正当", "\(single.prefix(4))")
+        let multi = converter.multiClauseCandidates(for: "せいとうに", systemCandidateMode: .surface)
+        XCTAssertEqual(multi.first, "正当に", "\(multi.prefix(4))")
+    }
     #endif
 
     // 3873: 絵文字面の絵文字を画像ファイルから描く(EmojiTileStore)。アプリ本体が作った画像がそろい、目録が今の条件と合うときだけ
