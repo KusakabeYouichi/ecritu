@@ -1688,7 +1688,10 @@ extension KanaKanjiConverter {
             let ordered = seedList.map { $0 + tail }
             return ordered + candidates.filter { !ordered.contains($0) }
         }
+        // 助詞越しの表で減点した組(外相+ない。4066、ユーザ指定)の語は、そろえる先にしない
+        let predicate = String(tail.dropFirst(particle.count))
         let singles = self.candidates(for: lead, limit: 12, systemCandidateMode: systemCandidateMode)
+            .filter { predicate.isEmpty || (Self.acrossParticleCollocationBonus(prevPrev: $0, surface: predicate) ?? 0) >= 0 }
         guard let singleTop = singles.first, singleTop != firstLead, singleTop != lead,
             singles.contains(firstLead),
             // 両方ともひらがなを含まない 1 語に限る。かなを含むと 聞くか+も(きく+かも の区切り)を キク科も に、

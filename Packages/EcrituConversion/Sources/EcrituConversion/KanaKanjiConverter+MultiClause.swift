@@ -4646,7 +4646,7 @@ extension KanaKanjiConverter {
             if surface == "他国", !prevIsBOS, prev.last == "て" {
                 penalty -= Self.multiClauseTakokuAfterTeFormBonus
             }
-            // 漢字の語の直後の しょうが…(しょうがない)で、その語の読み+しょう が辞書の語になるなら下げる(定数コメント参照。4067)
+            // 漢字の語の直後の しょうが…(しょうがない)で、その語の読み+しょう が辞書の語になるなら下げる(定数コメント参照。4066)
             if !prevIsBOS, surface.hasPrefix("しょうが"), let prevReading,
                 Self.containsKanjiCandidate(prev),
                 store.wordCosts(for: prevReading + "しょう").contains(where: { $0.value < KanaKanjiConverter.CandidateScore.harvestTierWordCostFloor }) {

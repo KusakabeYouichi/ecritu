@@ -24001,7 +24001,8 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(kankiMulti.first, "換気のよくない", "multi=\(kankiMulti.prefix(4))")
         XCTAssertTrue(kankiMulti.prefix(4).contains("換気の良くない"), "multi=\(kankiMulti.prefix(4))")
         let gaishou = converter.candidates(for: "がいしょう", limit: 10, systemCandidateMode: .surface)
-        XCTAssertEqual(Array(gaishou.prefix(8)), ["外相", "外商", "外傷", "街娼", "凱章", "概称", "外照", "外省"], "\(gaishou)")
+        // 4066 で 外傷 を 2 番め・凱章 を末尾に(ユーザ指定)
+        XCTAssertEqual(Array(gaishou.prefix(8)), ["外相", "外傷", "外商", "街娼", "概称", "外照", "外省", "凱章"], "\(gaishou)")
         XCTAssertFalse(gaishou.contains("街しょう"), "\(gaishou)")
         let miyako = converter.candidates(for: "みやこ", limit: 6, systemCandidateMode: .surface)
         XCTAssertEqual(Array(miyako.prefix(4)), ["都", "宮古", "京都", "美耶子"], "\(miyako)")
@@ -36887,7 +36888,6 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
-    /// 日本国憲法前文: そもそも国勢は/専念してたコクを/対等関係に多糖とする だった。
     /// 日本国憲法前文の 44 字・48 字の区切り(連文節の上限を 50 字にして変換できるようになった)で、
     /// 戦争の惨禍/ことのないように/圧迫と偏狭/しようと努める が 参加/内容に/辺境/務める だった(4066、ユーザ指定)
     func testConstitutionPreambleLongSegments4066() throws {
@@ -36916,6 +36916,37 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(single("さんか").prefix(7), ["参加", "酸化", "傘下", "讃歌", "賛歌", "山窩", "産科"])
     }
 
+    /// 4066(ユーザ報告): めもりーもくうように/くうように/じをまちがえてた/きょうのおひるは/そんしょうがない/がいしょうがなく が
+    /// メモリー沐雨用に/空用に/時を間違えてた/京尾昼は/損しょうがない/外相が無く だった
+    func testKuuYouniJiKyouNoOhiruSonshouGaishou4066() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        func shown(_ r: String) -> [String] { let m = multi(r); return m.isEmpty ? single(r) : m }
+        XCTAssertEqual(Array(shown("めもりーもくうように").prefix(2)), ["メモリーも食うように", "メモリーも食う様に"])
+        XCTAssertEqual(shown("くうように").first, "食うように")
+        XCTAssertFalse(shown("くうように").prefix(3).contains("空用に"), "\(shown("くうように"))")
+        for (reading, top) in [
+            ("じをまちがえてた", "字を間違えてた"), ("きょうのおひるは", "今日のお昼は"), ("きょうのおひる", "今日のお昼"),
+            ("そんしょうがない", "損傷がない"), ("がいしょうがない", "外傷がない"), ("ふしょうがない", "負傷がない"),
+            // 変えないもの
+            ("じを", "字を"), ("じかんをまちがえてた", "時間を間違えてた"), ("そんしょうが", "損傷が"), ("しょうがない", "しょうがない"),
+            ("ねむくてしょうがない", "眠くてしょうがない"), ("これいじょうしょうがない", "これ以上しょうがない"),
+            ("ようじがない", "用事がない"), ("がいしょうが", "外相が"), ("たばこをすうように", "煙草を吸うように"),
+        ] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+        XCTAssertEqual(single("がいしょう").prefix(8), ["外相", "外傷", "外商", "街娼", "概称", "外照", "外省", "凱章"])
+        // 外相/街娼 に ない は付かない(ユーザ指定)
+        for reading in ["がいしょうがなく", "がいしょうがなくて", "がいしょうがなくても"] {
+            let list = shown(reading)
+            XCTAssertEqual(Array(list.prefix(2)), ["外傷が" + reading.dropFirst(6), "外商が" + reading.dropFirst(6)], "\(reading): \(list)")
+            XCTAssertFalse(list.contains { $0.hasPrefix("外相") || $0.hasPrefix("街娼") }, "\(reading): \(list)")
+        }
+    }
+
+    /// 日本国憲法前文: そもそも国勢は/専念してたコクを/対等関係に多糖とする だった。
     /// こくせい は 国政、たとう は 立とう を文脈によらず先頭に(ユーザ指定)
     func testConstitutionPreambleKokuseiTakokuTatou4062() throws {
         try prepareRealLMDictionary()
