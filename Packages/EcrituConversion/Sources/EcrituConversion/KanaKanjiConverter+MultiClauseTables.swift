@@ -62,7 +62,7 @@ extension KanaKanjiConverter {
         guard let scalar = character.unicodeScalars.first, character.unicodeScalars.count == 1 else { return false }
         return (0x30A1...0x30FA).contains(scalar.value)
     }
-    static let multiClauseMaxReadingCount = 40      // これを超える長文は連文節DPを回さない(計算量抑制)
+    static let multiClauseMaxReadingCount = 50      // これを超える長文は連文節DPを回さない(計算量抑制)
     static let multiClauseMaxSegmentReadingCount = 12
     static let multiClauseSupplementMaxLen = 8
     // 1文節あたり列挙する変換候補数。Sudachi の語コストは動詞が単漢字名詞より高く付く
