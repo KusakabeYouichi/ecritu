@@ -36946,6 +36946,27 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4067: めもりーもくうよ/めもりーもくうよう が メモリー木紆余/メモリー木羽陽(ユーザ報告)、ひまでしょうがない/きになってしょうがない/
+    /// けしょうがない が 日まで/木になって/かなの け だった(4066 の確認中に見つけた。ユーザ指定)
+    func testMemoryMoKuuYouAndShougaNai4067() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        func shown(_ r: String) -> [String] { let m = multi(r); return m.isEmpty ? single(r) : m }
+        for (reading, top) in [
+            ("めもりーもくうよ", "メモリーも食うよ"), ("めもりーもくうよう", "メモリーも食うよう"), ("めもりーもくうように", "メモリーも食うように"),
+            ("すうように", "吸うように"),
+            ("ひまでしょうがない", "暇でしょうがない"), ("ひまでしかたない", "暇で仕方ない"),
+            ("きになってしょうがない", "気になってしょうがない"), ("きになって", "気になって"), ("きになる", "気になる"),
+            ("けしょうがない", "化粧がない"),
+            // 変えないもの
+            ("くうよてい", "食う予定"), ("ひまで", "日まで"), ("けしょうがのる", "化粧が乗る"), ("しんぱいでしょうがない", "心配でしょうがない"),
+        ] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+    }
+
     /// 日本国憲法前文: そもそも国勢は/専念してたコクを/対等関係に多糖とする だった。
     /// こくせい は 国政、たとう は 立とう を文脈によらず先頭に(ユーザ指定)
     func testConstitutionPreambleKokuseiTakokuTatou4062() throws {
