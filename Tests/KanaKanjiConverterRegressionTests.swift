@@ -16653,6 +16653,55 @@ extension KanaKanjiConverterRegressionTests {
         print("PERF symbol registry count=\(KanaKanjiConverter.MultiClauseSymbols.count)")
         print("PERF incremental bigram queries requested=\(KanaKanjiStore.diagnosticsLMBigramRequested) fetchedFromSQLite=\(KanaKanjiStore.diagnosticsLMBigramFetched)")
     }
+
+    /// 読みの長さごとの 1 打鍵の時間とメモリー(連文節の上限を変える前の見積もり用)。
+    /// TEST_RUNNER_PERF_LENGTH=1 で実行。TEST_RUNNER_PERF_MAX_LEN で打つ長さの上限、
+    /// TEST_RUNNER_PERF_READINGS で読みを差し替える。メモリーは footprint の山の高さ(プロセス全体の最大)を
+    /// 打つ前と後で比べるので、上限ごとに別のプロセスで回す
+    func testPerfConversionByReadingLength() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["PERF_LENGTH"] != nil, "TEST_RUNNER_PERF_LENGTH=1 で実行")
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary()
+        func footprint() -> (now: Double, peak: Double) {
+            var info = task_vm_info_data_t()
+            var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+            _ = withUnsafeMutablePointer(to: &info) { p in
+                p.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) }
+            }
+            return (Double(info.phys_footprint) / 1_048_576, Double(info.ledger_phys_footprint_peak) / 1_048_576)
+        }
+        let env = ProcessInfo.processInfo.environment
+        let maxLen = Int(env["PERF_MAX_LEN"] ?? "") ?? 50
+        let readings = env["PERF_READINGS"].map { $0.split(separator: ",").map(String.init) } ?? [
+            "にほんこくみんはこっかのめいよにかけぜんりょくをあげてこのすうこうなりそうとをたっせいすることをち",
+            "きょうはてんきがいいのでともだちとこうえんへいってそのあとえきまえのきっさてんでこーひーをのみました",
+            "にんげんそうごのかんけいをしはいするすうこうなりそうをふかくじかくするのであってへいわをあいする",
+        ]
+        // 温める(辞書と LM を読み込ませる)。短い読みだけにして、長い読みの山を混ぜない
+        for r in ["きょうは", "てんきがいい", "こうえんへいって"] {
+            _ = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            _ = converter.candidates(for: r, limit: 8, systemCandidateMode: .surface)
+        }
+        let before = footprint()
+        var msByLength: [Int: [Double]] = [:]
+        for _ in 0..<2 { for r in readings {
+            converter.invalidateCandidateCache()
+            let chars = Array(r)
+            for length in 4...min(maxLen, chars.count) {
+                let prefix = String(chars[0..<length])
+                let t = CFAbsoluteTimeGetCurrent()
+                _ = converter.multiClauseCandidates(for: prefix, systemCandidateMode: .surface)
+                _ = converter.candidates(for: prefix, limit: 8, systemCandidateMode: .surface)
+                msByLength[length, default: []].append((CFAbsoluteTimeGetCurrent() - t) * 1000)
+            }
+        } }
+        let after = footprint()
+        for length in msByLength.keys.sorted() where length % 2 == 0 || length > 36 {
+            let v = msByLength[length]!
+            print(String(format: "PERFLEN len=%d ms=%.1f", length, v.reduce(0, +) / Double(v.count)))
+        }
+        print(String(format: "PERFMEM maxLen=%d before now=%.1fMB peak=%.1fMB after now=%.1fMB peak=%.1fMB", maxLen, before.now, before.peak, after.now, after.peak))
+    }
 }
 
 extension KanaKanjiConverterRegressionTests {
