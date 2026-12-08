@@ -36621,4 +36621,28 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(converter.candidates(for: "せんざい", limit: 30, systemCandidateMode: .surface).contains("千歳"))
         XCTAssertTrue(converter.candidates(for: "ちとせ", limit: 30, systemCandidateMode: .surface).contains("千歳"))
     }
+    // 4057: 種類 を助数詞に(25+しゅるい で 種類 先頭、酒類 は消さない。何種類/数種類)
+    func testShuruiCounter4057() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let base = converter.candidates(for: "しゅるい", limit: 20, systemCandidateMode: .surface)
+        let boosted = KanaKanjiConverter.digitContextCounterBoostedCandidates(base, reading: "しゅるい", precedingCharacter: "5",
+                                                                               tailConversion: { self.converter.counterTailConversion($0) })
+        XCTAssertEqual(boosted.first, "種類", "\(boosted.prefix(4))")
+        XCTAssertTrue(boosted.contains("酒類"), "\(boosted)")
+        let nan = converter.candidates(for: "なんしゅるい", limit: 20, systemCandidateMode: .surface)
+        XCTAssertEqual(nan.first, "何種類", "\(nan.prefix(4))")
+        let suu = converter.candidates(for: "すうしゅるい", limit: 20, systemCandidateMode: .surface)
+        XCTAssertEqual(suu.first, "数種類", "\(suu.prefix(4))")
+        let multi = converter.multiClauseCandidates(for: "しゅるいあります", systemCandidateMode: .surface, precedingCharacter: "5")
+        XCTAssertEqual(multi.first, "種類あります", "\(multi.prefix(3))")
+        // かなの数詞から(さんしゅるい→三種類/3種類)
+        for (reading, kanji, digits) in [("いっしゅるい", "一種類", "1種類"), ("にしゅるい", "二種類", "2種類"),
+                                         ("さんしゅるい", "三種類", "3種類"), ("ろくしゅるい", "六種類", "6種類"),
+                                         ("はっしゅるい", "八種類", "8種類"), ("じゅっしゅるい", "十種類", "10種類")] {
+            let c = converter.candidates(for: reading, limit: 20, systemCandidateMode: .surface)
+            XCTAssertTrue(c.contains(kanji) && c.contains(digits), "\(reading): \(c.prefix(6))")
+            XCTAssertTrue([kanji, digits].contains(c.first ?? ""), "\(reading): \(c.prefix(6))")
+        }
+    }
 }
