@@ -36675,4 +36675,14 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(multi("みらいをになう").first, "未来を担う", "\(multi("みらいをになう").prefix(3))")
         XCTAssertEqual(single("にあいます").first, "似合います", "似合う は残す")
     }
+    // 4060: にしなおす は にし直す(西直す でなく)
+    func testNiShinaosu4060() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        XCTAssertEqual(multi("にしなおす").first, "にし直す", "\(multi("にしなおす").prefix(3))")
+        XCTAssertEqual(multi("にしなおして").first, "にし直して", "\(multi("にしなおして").prefix(3))")
+        XCTAssertEqual(multi("ふつうにしなおす").first, "普通にし直す", "\(multi("ふつうにしなおす").prefix(3))")
+        XCTAssertEqual(multi("にしにむかう").first, "西に向かう", "\(multi("にしにむかう").prefix(3))")
+    }
 }
