@@ -36888,6 +36888,34 @@ extension KanaKanjiConverterRegressionTests {
     }
 
     /// 日本国憲法前文: そもそも国勢は/専念してたコクを/対等関係に多糖とする だった。
+    /// 日本国憲法前文の 44 字・48 字の区切り(連文節の上限を 50 字にして変換できるようになった)で、
+    /// 戦争の惨禍/ことのないように/圧迫と偏狭/しようと努める が 参加/内容に/辺境/務める だった(4066、ユーザ指定)
+    func testConstitutionPreambleLongSegments4066() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        func shown(_ r: String) -> [String] { let m = multi(r); return m.isEmpty ? single(r) : m }
+        for (reading, top) in [
+            ("せいふのこういによってふたたびせんそうのさんかがおこることのないようにすることをけついし", "政府の行為によって再び戦争の惨禍が起こることのないようにすることを決意し"),
+            ("あっぱくとへんきょうをちじょうからえいえんにじょきょしようとつとめているこくさいしゃかいにおいて", "圧迫と偏狭を地上から永遠に除去しようと努めている国際社会において"),
+            ("せんそうのさんかが", "戦争の惨禍が"),
+            ("ことのないようにする", "ことのないようにする"),
+            ("あっぱくとへんきょうを", "圧迫と偏狭を"),
+            ("ほうこくしようとつとめた", "報告しようと努めた"),
+            // 変えないもの
+            ("さんかが", "参加が"),
+            ("かいぎにさんかした", "会議に参加した"),
+            ("ないようにする", "内容にする"),
+            ("はなしのないようにする", "話の内容にする"),
+            ("へんきょうを", "辺境を"),
+            ("つとめている", "務めている"),
+        ] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+        XCTAssertEqual(single("さんか").prefix(7), ["参加", "酸化", "傘下", "讃歌", "賛歌", "山窩", "産科"])
+    }
+
     /// こくせい は 国政、たとう は 立とう を文脈によらず先頭に(ユーザ指定)
     func testConstitutionPreambleKokuseiTakokuTatou4062() throws {
         try prepareRealLMDictionary()
