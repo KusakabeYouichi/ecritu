@@ -36809,6 +36809,32 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(single("きょうわ").prefix(2)), ["協和", "共和"], "\(single("きょうわ").prefix(4))")
     }
 
+    /// 日本国憲法前文: 人類不変の原理/高級の平和/構成と審議/先生と隷従 だった。前後の語との組で決める(ユーザ指定)
+    func testConstitutionPreambleCollocations4064() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        func shown(_ r: String) -> [String] { let m = multi(r); return m.isEmpty ? single(r) : m }
+        for (reading, top) in [
+            ("これはじんるいふへんのげんりであり", "これは人類普遍の原理であり"),
+            ("じんるいふへん", "人類普遍"),
+            ("ふへんのげんり", "普遍の原理"),
+            ("こうきゅうのへいわをねんがんし", "恒久の平和を念願し"),
+            ("こうきゅうのへいわ", "恒久の平和"),
+            ("へいわをあいするしょこくみんのこうせいとしんぎにしんらいして", "平和を愛する諸国民の公正と信義に信頼して"),
+            ("こうせいとしんぎ", "公正と信義"),
+            ("せんせいとれいじゅう", "専制と隷従"),
+            // 変えないもの
+            ("せんせいと", "先生と"),
+            ("こうきゅうの", "高級の"),
+            ("ふへん", "普遍"),
+            ("こうせい", "構成"),
+        ] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+    }
+
     /// 日本国憲法前文: そもそも国勢は/専念してたコクを/対等関係に多糖とする だった。
     /// こくせい は 国政、たとう は 立とう を文脈によらず先頭に(ユーザ指定)
     func testConstitutionPreambleKokuseiTakokuTatou4062() throws {
