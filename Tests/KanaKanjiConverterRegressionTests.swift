@@ -36685,4 +36685,12 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(multi("ふつうにしなおす").first, "普通にし直す", "\(multi("ふつうにしなおす").prefix(3))")
         XCTAssertEqual(multi("にしにむかう").first, "西に向かう", "\(multi("にしにむかう").prefix(3))")
     }
+    // 4059: て/で の直後の ます は かな(になって増す を出さない)
+    func testMasuAfterTeFormIsPolite4059() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        XCTAssertFalse(multi("になってます").prefix(3).contains("になって増す"), "\(multi("になってます"))")
+        XCTAssertEqual(multi("にんきがます").first, "人気が増す", "\(multi("にんきがます").prefix(3))")
+    }
 }

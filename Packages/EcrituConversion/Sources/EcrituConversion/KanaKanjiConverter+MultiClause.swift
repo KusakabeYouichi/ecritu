@@ -4605,6 +4605,12 @@ extension KanaKanjiConverter {
                 let head = surface.first, Self.multiClauseNiSwallowingVerbHeads.contains(head) {
                 penalty += Self.multiClauseNiSwallowingVerbHeadPenalty
             }
+            // て/で の直後の ます は丁寧の助動詞(になってます/してます)。増す(増す/増し)に替えた になって増す が 2 番めに
+            // 出ていた(4059 の実機確認で見つけた)
+            if reading.hasPrefix("ま"), surface.hasPrefix("増"), !prevIsBOS,
+                let prevLast = prev.last, prevLast == "て" || prevLast == "で" {
+                penalty += Self.multiClauseMasuAfterTeFormPenalty
+            }
             // 文頭の 担う(になっています→担っています)も下げる。担う は を の後ろ(役割を担っています)で使い、文頭で打つ
             // になって〜 は ○○になっています の続きがふつう(4058、ユーザ指定)。似る(にあいます→似合います)は文頭でも残す
             if isInflectionDerived || isDictionaryFormPredicate, prevIsBOS, reading.hasPrefix("にな"),
