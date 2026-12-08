@@ -4926,6 +4926,15 @@ extension KanaKanjiConverter {
         let kanaOrthodoxDemotedByNode: [Bool] = nodes.map {
             !$0.isCurated && Self.isKanaOrthodoxDemotedSurface(surface: $0.surface, reading: $0.reading)
         }
+        // 前の語の表記だけで決まる判定もノードごとに 1 回(遷移ごとに Set/hasSuffix を引いていた。長い読みのプロファイル 4063)
+        let personNameKindByNode: [String?] = nodes.map { personNameKindByNodeKey[$0.key] }
+        let surfaceEndsWithTeOrDeByNode: [Bool] = nodes.map { $0.surface.hasSuffix("て") || $0.surface.hasSuffix("で") }
+        let isCountQuestionSurfaceByNode: [Bool] = nodes.map { Self.multiClauseCountQuestionSurfaces.contains($0.surface) }
+        let isMoVerbLookalikeKatakanaByNode: [Bool] = nodes.map { Self.multiClauseMoVerbLookalikeKatakanaNouns.contains($0.surface) }
+        let isPersonAddressByNode: [Bool] = nodes.map { node in
+            Self.multiClausePersonNounSurfaces.contains(node.surface)
+                || Self.multiClausePersonHonorificSuffixes.contains(where: { node.surface.hasSuffix($0) })
+        }
         #if DEBUG
         // 環境変数の参照は 1 回だけ(遷移ごとに ProcessInfo.environment を引くと辞書を毎回組み直す。2805 プロファイル)
         let traceEdges = Self.multiClauseTraceEdgesEnabled
@@ -5125,6 +5134,12 @@ extension KanaKanjiConverter {
                     lazy var nodeIsKanaNegativeConjectureMai = node.isKanaIdentity && (node.reading == "まい" || node.reading == "まいし")
                     // なんか/なんて で始まるノードか(なんかの判定を前の語ごとに呼ばないため。3849)
                     lazy var nodeStartsWithNankaReading = Self.multiClauseNankaAdverbialReadings.contains(where: { node.reading.hasPrefix($0) })
+                    // 長い読みのプロファイルで遷移ごとに重かった語だけの判定(4063)
+                    let nodePersonNameKind = personNameKindByNode[idx]
+                    lazy var nodeIsGreetingHead = Self.multiClauseGreetingAfterAddressPrefixes.contains(where: { node.surface.hasPrefix($0) })
+                    lazy var nodeTatsuKanji = Self.tatsuVerbLeadingKanji(of: node.surface)
+                    lazy var nodeReadingStartsWithMashi = node.reading.hasPrefix("まし")
+                    lazy var nodeIsKataruForm = node.reading.hasPrefix("かた") && (node.surface.hasPrefix("語") || node.surface.hasPrefix("騙"))
                     // 前の語の点がその位置の最良より大きく離れている組は調べない(定数コメント参照。3849)。
                     // node.start で終わる語は、この語より前の境界で点が決まっている
                     if prevCostCeilingByBoundary[node.start] == nil {
@@ -5256,12 +5271,12 @@ extension KanaKanjiConverter {
                         // 収穫底値の人名が立てるのは 文頭(BOS 分岐で別扱い)/かな(助詞・かな語)/curated の直後と、姓+名 の並びだけ。
                         // 漢字・カタカナの断片(マン/万/満)の直後は分割の産物なので減点。Sudachi はカタカナ語(マン)や
                         // 1 字(満)も人名に持つため「前も人名なら許す」では抜ける — 姓→名 の順序まで見る
-                        if let nodeKind = personNameKindByNodeKey[node.key],
+                        if let nodeKind = nodePersonNameKind,
                             (node.wordCost ?? 0) >= KanaKanjiConverter.CandidateScore.harvestTierWordCostFloor,
                             !prevNode.isKanaIdentity,
                             !prevNode.isCurated,
                             lmKnownWordCrossesBoundary[node.start],
-                            !(personNameKindByNodeKey[prevNode.key] == "姓" && nodeKind == "名") {
+                            !(personNameKindByNode[prevIdx] == "姓" && nodeKind == "名") {
                             cost += Self.multiClauseHarvestedPersonNameAfterFragmentPenalty
                         }
                         // 収穫底値の語(LM にも無い珍しい名前 袈裟尾 等)の直後に、助詞なしで漢字始まりの活用形(来た/起きた)が続くのは
@@ -5592,7 +5607,7 @@ extension KanaKanjiConverter {
                             }
                         }
                         // 述語の直後の人名が末尾の助詞を飲み込む形(しゃべれる+八束=やつ+か。定数コメント参照。3440)
-                        if personNameKindByNodeKey[nodeKeySV] != nil, !node.isCurated,
+                        if nodePersonNameKind != nil, !node.isCurated,
                             node.end - node.start >= 3,
                             let tail = node.reading.last,
                             Self.multiClausePersonNameSwallowedParticleTails.contains(tail),
@@ -5885,7 +5900,7 @@ extension KanaKanjiConverter {
                         // て/で 形の直後の 補助動詞 おく(しておきながら/やっておいて)は漢字 置/擱/於 を減点(定数コメント参照)
                         if !node.isKanaIdentity,
                             let head = node.surface.first,
-                            prevNode.surface.hasSuffix("て") || prevNode.surface.hasSuffix("で"),
+                            surfaceEndsWithTeOrDeByNode[prevIdx],
                             // 辞書形の 置く も、て の直後と ないで の直後は同じ(しないでおく が しないで置く だった。活用派生の 置いて/置き しか
                             // 見ていなかった。3958)。格助詞の で の直後(両手で置く)は本動詞なので広げない
                             ((node.isInflectionDerived
@@ -6251,10 +6266,9 @@ extension KanaKanjiConverter {
                             cost -= Self.multiClauseSuruNounGoSuffixBonus
                         }
                         // 呼びかけ+あいさつ(部長お疲れ様です/先生ご苦労様)は人物の名詞を先に(定数コメント参照。4031)
-                        if Self.multiClauseGreetingAfterAddressPrefixes.contains(where: { node.surface.hasPrefix($0) }),
-                            !prevNode.isKanaIdentity,
-                            Self.multiClausePersonNounSurfaces.contains(prevNode.surface)
-                                || Self.multiClausePersonHonorificSuffixes.contains(where: { prevNode.surface.hasSuffix($0) }) {
+                        if !prevNode.isKanaIdentity,
+                            isPersonAddressByNode[prevIdx],
+                            nodeIsGreetingHead {
                             cost -= Self.multiClauseAddressBeforeGreetingBonus
                         }
                         // 他人 を ひと と読ませる形は、文の途中では 人 の後ろへ(買ってくれた他人 が 2 番めに上がった。4039)
@@ -6264,7 +6278,7 @@ extension KanaKanjiConverter {
                         // 回数を問う語+動詞(何回来たら/何度言ったら)。なんかいきたら が なんか+生きたら だった(何回 は なんか より
                         // 安いのに、後ろの 来たら へのつながりで負けた。4038、ユーザ指定)
                         // 読みが助詞の字で始まる動詞は除く(かおなんかいもみたい が 顔何回揉みたい になった。何回+も+見たい)
-                        if Self.multiClauseCountQuestionSurfaces.contains(prevNode.surface),
+                        if isCountQuestionSurfaceByNode[prevIdx],
                             node.isInflectionDerived, containsKanji(node.surface),
                             let head = node.reading.first, !"もはがをにでとへやの".contains(head) {
                             cost -= Self.multiClauseVerbAfterCountQuestionBonus
@@ -6293,7 +6307,7 @@ extension KanaKanjiConverter {
                         }
                         // より(は/も)+まし は比較の まし/マシ(定数コメント参照。2898)
                         // 直前の切り方(よりは 1 ノード/より+は)に依らず、読み列で より(は/も) を見る
-                        if node.reading.hasPrefix("まし"), node.start >= 2,
+                        if nodeReadingStartsWithMashi, node.start >= 2,
                             Self.multiClauseYoriMashiPrevReadingSuffixes.contains(where: { prefixReadingByStart[node.start].hasSuffix($0) }) {
                             if node.surface.hasPrefix("まし") || node.surface.hasPrefix("マシ") {
                                 cost -= Self.multiClauseYoriMashiBonus
@@ -6465,7 +6479,7 @@ extension KanaKanjiConverter {
                         }
                         // も+動詞 と読めるカタカナ語(モデル=も+出る)の直後の長音の終助詞(よー/ねー/なー)。読みの る で述語扱いの
                         // クランプが効き、もでるよー が モデルよー になっていた(定数コメント参照。3722)
-                        if Self.multiClauseMoVerbLookalikeKatakanaNouns.contains(prevNode.surface),
+                        if isMoVerbLookalikeKatakanaByNode[prevIdx],
                             node.isKanaIdentity, Self.multiClauseLongFinalParticleReadings.contains(node.reading) {
                             cost += Self.multiClauseMoVerbLookalikeBeforeLongFinalPenalty
                         }
@@ -6650,7 +6664,7 @@ extension KanaKanjiConverter {
                         // 時間経過の名詞(時間/月日 等。助詞 が/も/は 任意)直後の たつ 活用は
                         // 経つ が正書。経 以外の たつ 族表層(立/建 等)に減点(あう の人物性
                         // 判定と同型。時間が経ってたら を最良に)(2408)。
-                        if let tatsuKanji = Self.tatsuVerbLeadingKanji(of: node.surface),
+                        if let tatsuKanji = nodeTatsuKanji,
                             tatsuKanji != "経",
                             node.reading.hasPrefix("たっ") || node.reading.hasPrefix("たつ") || node.reading.hasPrefix("たち") {
                             let nounSurface: String?
@@ -6674,7 +6688,7 @@ extension KanaKanjiConverter {
                             }
                         }
                         // 何年/何日 の直後の かたる 族は 何年か+経った に譲る(定数コメント参照。3891)
-                        if node.reading.hasPrefix("かた"), node.surface.hasPrefix("語") || node.surface.hasPrefix("騙"),
+                        if nodeIsKataruForm,
                             prevNode.surface.first == "何", Self.isIndefiniteDurationSurface(prevNode.surface) {
                             cost += Self.multiClauseNarrateAfterIndefiniteDurationPenalty
                         }
