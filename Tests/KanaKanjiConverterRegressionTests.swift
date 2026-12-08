@@ -36693,4 +36693,24 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(multi("になってます").prefix(3).contains("になって増す"), "\(multi("になってます"))")
         XCTAssertEqual(multi("にんきがます").first, "人気が増す", "\(multi("にんきがます").prefix(3))")
     }
+    // 4059: 旧日本軍の機体の型式(九六式/零式/一式…)。よく使う語と読みが同じものは先頭を残す
+    func testAircraftTypeDesignations4059() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        func shown(_ r: String) -> [String] { let s = single(r); return s.isEmpty ? multi(r) : s }
+        for (reading, top) in [("きゅうろくしき", "九六式"), ("きゅうしちしき", "九七式"), ("きゅうななしき", "九七式"),
+                               ("きゅうきゅうしき", "九九式"), ("よんしき", "四式")] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+        for (reading, top, form) in [("れいしき", "礼式", "零式"), ("いっしき", "一色", "一式"), ("にしき", "錦", "二式"),
+                                     ("さんしき", "算式", "三式"), ("ごしき", "五色", "五式")] {
+            let c = single(reading)
+            XCTAssertEqual(c.first, top, "\(reading): \(c.prefix(4))")
+            XCTAssertTrue(c.prefix(4).contains(form), "\(reading): \(c.prefix(4))")
+        }
+        XCTAssertEqual(multi("きゅうろくしきかんじょうせんとうき").first, "九六式艦上戦闘機", "\(multi("きゅうろくしきかんじょうせんとうき").prefix(3))")
+        XCTAssertEqual(multi("れいしきかんじょうせんとうき").first, "零式艦上戦闘機", "\(multi("れいしきかんじょうせんとうき").prefix(3))")
+    }
 }
