@@ -273,6 +273,33 @@ final class RomajiComposerTests: XCTestCase {
         XCTAssertFalse(deleted.runIsLatin)
     }
 
+    // 頭だけ大文字の連なりは、続けて小文字で打った音もカタカナ。全部を大文字で打った連なりの小文字はひらがな(ユーザ指定 2026-12-08)
+    func testR36CapitalizedRunContinuesInKatakana() {
+        assertComposes("Ya", text: "ヤ", pending: "")
+        assertComposes("Yama", text: "ヤマ", pending: "")
+        assertComposes("Yam", text: "ヤ", pending: "m")
+        assertComposes("Yamada", text: "ヤマダ", pending: "")
+        assertComposes("Kitta", text: "キッタ", pending: "")
+        assertComposes("Hontou", text: "ホントウ", pending: "")
+        assertComposes("kanjiYamada", text: "かんじヤマダ", pending: "")
+        assertComposes("YamadaTarou", text: "ヤマダタロウ", pending: "")
+        assertComposes("KIMONOwo", text: "キモノを", pending: "")
+        assertComposes("Ika", text: "イカ", pending: "")
+        XCTAssertEqual(compose("Yam").displayedPending, "m", "打ちかけは打ったとおりの小文字で見せる")
+        XCTAssertEqual(compose("Yamada").typedText, "Yamada")
+
+        var flushed = compose("Nihon")
+        flushed.flush()
+        XCTAssertEqual(flushed.text, "ニホン")
+
+        var deleted = compose("Ya")
+        deleted.deleteBackward()
+        deleted.deleteBackward()
+        deleted.input("k")
+        deleted.input("a")
+        XCTAssertEqual(deleted.text, "か", "連なりを消し切った後の小文字はひらがな")
+    }
+
     func testR28DiscardPendingDropsOnlyPending() {
         var composer = compose("kanz")
         composer.discardPending()

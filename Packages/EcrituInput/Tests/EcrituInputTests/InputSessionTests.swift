@@ -411,8 +411,8 @@ final class InputSessionTests: XCTestCase {
         session.type("IIJ")
         XCTAssertEqual(session.press(.enter).committed, "IIJ")
 
-        // 読めなくなったところでラテン文字に変わる(小文字で打った音はひらがな)
-        XCTAssertEqual(session.type("App").markedString, "アっp")
+        // 読めなくなったところでラテン文字に変わる(頭だけ大文字なので、続けて小文字で打った音もカタカナ)
+        XCTAssertEqual(session.type("App").markedString, "アッp")
         XCTAssertEqual(session.type("l").markedString, "Appl")
         XCTAssertEqual(session.type("e").markedString, "Apple")
         XCTAssertEqual(session.press(.enter).committed, "Apple")

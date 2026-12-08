@@ -1,7 +1,7 @@
 import Foundation
 
 /// ローマ字をかなに組み立てる。text はかな(規則に当たらなかったラテン文字が混ざり得る)、pending は打ちかけのローマ字(常に末尾。小文字)。
-/// Shift で打った字(大文字)を含む音はカタカナにする(KIMONO → キモノ。未確定にカタカナで打った部分は、変換でもカタカナのまま 1 語になる)。
+/// Shift で打った字(大文字)を含む音はカタカナにする(KIMONO → キモノ。頭だけ大文字なら続く小文字の音も: Yamada → ヤマダ。未確定にカタカナで打った部分は、変換でもカタカナのまま 1 語になる)。
 /// 大文字で始めた連なりにローマ字として読めない字があれば、連なりを打ったとおりのラテン文字として見せる(Apple)
 struct RomajiComposer {
     private(set) var text = ""
@@ -69,6 +69,20 @@ struct RomajiComposer {
         return copy.runIsLatin
     }
 
+    /// 今の連なりが頭だけ大文字(Yamada)か。そうなら、続けて小文字で打った音もカタカナにする(Yamada → ヤマダ)。
+    /// 全部を大文字で打った連なり(KIMONOwo)の小文字はひらがなのまま(キモノを)。連なりの最初の 2 字で決める(ユーザ指定 2026-12-08)。
+    /// adding は、これから打つ字(まだ打鍵に入っていない)
+    private func runIsCapitalized(adding typed: Character? = nil) -> Bool {
+        guard let runStart else { return false }
+        var letters = (chunks[min(runStart, chunks.count)...].map(\.typed).joined() + displayedPending)
+            .filter { $0.isASCII && $0.isLetter }
+        if let typed, typed.isASCII, typed.isLetter {
+            letters.append(typed)
+        }
+        let firstTwo = Array(letters.prefix(2))
+        return firstTwo.count == 2 && firstTwo[0].isUppercase && firstTwo[1].isLowercase
+    }
+
     /// 今の連なりより前の text(連なりが無ければ text 全体)
     var textBeforeRun: String {
         guard let runStart else { return text }
@@ -105,7 +119,8 @@ struct RomajiComposer {
         let character = Character(typed.lowercased())
         let shifted = typed != character
         let joined = pending + String(character)
-        let joinedShifted = shifted || pendingShifted.contains(true)
+        let capitalized = runIsCapitalized(adding: typed)
+        let joinedShifted = shifted || pendingShifted.contains(true) || capitalized
         if let symbol = Self.symbolTable[joined] {
             emittedSymbol = symbol
             clearPending()
@@ -122,7 +137,7 @@ struct RomajiComposer {
             return
         }
         if pending == "n" {
-            append(Self.kana("ん", shifted: pendingShifted[0]), typed: displayedPending)
+            append(Self.kana("ん", shifted: pendingShifted[0] || capitalized), typed: displayedPending)
             clearPending()
             feed(typed)
             return
@@ -170,7 +185,7 @@ struct RomajiComposer {
     /// 末尾の n の確定: pending が n ちょうどなら ん にする。ほかの pending は残す
     mutating func flush() {
         if pending == "n" {
-            append(Self.kana("ん", shifted: pendingShifted[0]), typed: displayedPending)
+            append(Self.kana("ん", shifted: pendingShifted[0] || runIsCapitalized()), typed: displayedPending)
             clearPending()
         }
     }
