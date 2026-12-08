@@ -438,6 +438,7 @@ extension KanaKanjiConverter {
                 let ordinalSurfaces = ordinalPrefix.isEmpty ? [] : Self.ordinalPrefixCounterSurfacesByReading[counterReading] ?? []
                 let baseSurfaces = Self.numericCompoundCounterSurfaces(for: counterReading) ?? []
                 for surface in ordinalSurfaces + baseSurfaces.filter({ !ordinalSurfaces.contains($0) }) {
+                    guard Self.isKanaNumeralCounterVoicingAllowed(numberReading: numberReading, counterReading: counterReading, counterSurface: surface) else { continue }
                     let text = "\(ordinalPrefix)\(Self.kanjiNumeralString(value))\(surface)"
                     if seen.insert(text).inserted {
                         results.append(text)
@@ -683,6 +684,7 @@ extension KanaKanjiConverter {
                     continue
                 }
                 for surface in counterSurfaces {
+                    guard Self.isKanaNumeralCounterVoicingAllowed(numberReading: numberReading, counterReading: counterReading, counterSurface: surface) else { continue }
                     emit("\(ordinalPrefix)\(value)\(surface)")
                 }
             }
@@ -1617,6 +1619,36 @@ extension KanaKanjiConverter {
         let fun: [Int: Set<Character>] = [1: ["p"], 2: ["h"], 3: ["p"], 4: ["p"], 5: ["h"], 6: ["p"], 7: ["h"], 8: ["p", "h"], 9: ["h"]]
         return ["杯": honLike, "本": honLike, "匹": honLike, "発": hatsuLike, "泊": hatsuLike, "分": fun]
     }()
+
+    // かなの数詞+助数詞(せんぱい→1000杯)の連濁。数詞の読みの末尾の音で、助数詞の頭が ぱ行/ば行 になれるかを決める。
+    // 1000杯 は せんばい、1000本 は せんぼん、1000分 は せんぷん、1000発 は せんぱつ。せんぱい は 先輩 で、1000杯/千杯 を出さない
+    // (4063、ユーザ指摘)。は行(清音)の読みは数字の後ろの判定と同じく常に通す
+    private static let kanaNumeralCounterVoicingRowsByEnding: [String: [String: Set<Character>]] = {
+        let honLike: [String: Set<Character>] = ["っ": ["p"], "さん": ["b"], "よん": [], "せん": ["b"], "まん": ["b"], "": []]
+        let hatsuLike: [String: Set<Character>] = ["っ": ["p"], "さん": ["p"], "よん": ["p"], "せん": ["p"], "まん": ["p"], "": []]
+        let fun: [String: Set<Character>] = ["っ": ["p"], "さん": ["p"], "よん": ["p"], "せん": ["p"], "まん": ["p"], "": []]
+        return ["杯": honLike, "本": honLike, "匹": honLike, "発": hatsuLike, "泊": hatsuLike, "分": fun]
+    }()
+
+    static func isKanaNumeralCounterVoicingAllowed(numberReading: String, counterReading: String, counterSurface: String) -> Bool {
+        guard let first = counterSurface.first,
+            let rowsByEnding = kanaNumeralCounterVoicingRowsByEnding[String(first)],
+            let head = counterReading.first else {
+            return true
+        }
+        let row: Character
+        switch head {
+        case "ぱ", "ぴ", "ぷ", "ぺ", "ぽ": row = "p"
+        case "ば", "び", "ぶ", "べ", "ぼ": row = "b"
+        default: return true
+        }
+        // 分数・分量の 分(ぶん)は連濁の規則に掛からない(counterSequentialVoicingFiltered と同じ。3806)
+        if first == "分", counterReading.hasPrefix("ぶん") {
+            return true
+        }
+        let ending = ["っ", "さん", "よん", "せん", "まん"].first(where: { numberReading.hasSuffix($0) }) ?? ""
+        return rowsByEnding[ending]?.contains(row) ?? true
+    }
 
     static func counterSequentialVoicingFiltered(_ candidates: [String], reading: String, digit: Character?) -> [String] {
         guard let value = digit?.wholeNumberValue, value != 0, let head = reading.first else {
