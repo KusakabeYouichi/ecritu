@@ -37272,7 +37272,7 @@ extension KanaKanjiConverterRegressionTests {
     }
 
     /// X.7 名詞以外の熟字訓やそれに類するものの抑制(4073、ユーザ指定)。現代的=4 つとも抑制・よく使うものは例外、
-    /// 戦略的=4 つとも抑制・例外なし、保守的=抑制しない。現代的の例外は (1) だけ(美味しい/上手/素敵 を含む (2) は抑制)。抑制語彙(poubelle)の 美味しい などは設定に関わらず抑制
+    /// 戦略的=4 つとも抑制・例外なし、保守的=抑制しない。現代的の例外は (1) だけ(美味しい/上手/素敵 を含む (2) は抑制)。美味しい/美味い/不味い/可愛い は 4081 で抑制語彙の初期投入から外した
     func testCompoundReadingSuppressionX7_4073() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: false)
