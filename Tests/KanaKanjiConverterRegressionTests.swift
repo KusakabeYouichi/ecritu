@@ -16490,6 +16490,13 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         )
     }
 
+    /// きょうじゅうに は 今日中に/きょう中に/京中に の順(凶獣に が先頭だった。4074、ユーザ指定)
+    func testKyoujuuniOrder4074() throws {
+        try prepareRealLMDictionary()
+        XCTAssertEqual(Array(converter.candidates(for: "きょうじゅうに", limit: 6, systemCandidateMode: .surface).prefix(3)),
+                       ["今日中に", "きょう中に", "京中に"])
+    }
+
     // たてに / ときは / うてに(ユーザ報告 2755)。
     //
     // たてに: 辞書エントリが無く全て合成。五段のえ段(命令形・仮定形の語幹)へ接尾機構が
