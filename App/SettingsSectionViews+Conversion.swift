@@ -395,7 +395,8 @@ struct CompoundReadingSettingsSection: View {
     }
 }
 
-// スイッチ・チェックボックスの項目名と例。項目名は本文の大きさで太く、例は小さく薄く(説明文と見分けがつくように。X.7/X.8、4075、ユーザ指定)
+// スイッチ・チェックボックスの項目名と例。項目名はカードの見出し(headline)より一回り小さい太字(ほかのカードの小見出しと同じ
+// subheadline の太字)、例は小さく薄く(説明文と見分けがつくように。X.7/X.8、4075・4076、ユーザ指定)
 struct SettingsSubitemLabel: View {
     let title: String
     let examples: String
@@ -403,7 +404,7 @@ struct SettingsSubitemLabel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(.body.weight(.semibold))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.primary)
             if !examples.isEmpty {
                 Text("(\(examples))")
