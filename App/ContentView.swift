@@ -6,7 +6,7 @@ import UIKit
 
 struct ContentView: View {
     static let sharedDefaults = UserDefaults(suiteName: SettingsKeys.appGroupID)
-    private static let editionUpdatedAtRaw: String = "20261209110450"
+    private static let editionUpdatedAtRaw: String = "20261209163852"
     static let diagnosticsTimestampFormatter: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -410,7 +410,7 @@ struct ContentView: View {
     @AppStorage(SettingsKeys.kanjiRewriteEverydayException, store: Self.sharedDefaults)
     private var kanjiRewriteEverydayException: Bool = false
 
-    // 報告の後に常用漢字に加わった字の組(臆測/肝腎。X.9、3570)
+    // 報告の後に常用漢字に加わった字の組(臆測/肝腎。X.10、3570)
     @AppStorage(SettingsKeys.lateStandardizedRewritePreference, store: Self.sharedDefaults)
     private var lateStandardizedRewritePreferenceRawValue: String = KanjiRewritePreference.strategicDefault.rawValue
 
@@ -420,7 +420,7 @@ struct ContentView: View {
     )
     private var adjectiveMeKanjiCandidatesEnabled = false
 
-    // 形式名詞の 目 に ひらがなの め の候補も出す(X.12 のサブ項目。3790)。組み込みの値(戦略的)はオン
+    // 形式名詞の 目 に ひらがなの め の候補も出す(X.13 のサブ項目。3790)。組み込みの値(戦略的)はオン
     @AppStorage(
         SettingsKeys.formalNounMeKanaCandidatesEnabled,
         store: Self.sharedDefaults
@@ -505,6 +505,24 @@ struct ContentView: View {
 
     @AppStorage(SettingsKeys.scriptVariantSuppressPersonNameVariant, store: Self.sharedDefaults)
     private var scriptVariantSuppressPersonNameVariant = false
+
+    @AppStorage(SettingsKeys.compoundReadingSuppressCompoundReading, store: Self.sharedDefaults)
+    private var compoundReadingSuppressCompoundReading = true
+
+    @AppStorage(SettingsKeys.compoundReadingSuppressPhoneticKanji, store: Self.sharedDefaults)
+    private var compoundReadingSuppressPhoneticKanji = true
+
+    @AppStorage(SettingsKeys.compoundReadingSuppressReduplication, store: Self.sharedDefaults)
+    private var compoundReadingSuppressReduplication = true
+
+    @AppStorage(SettingsKeys.compoundReadingSuppressOther, store: Self.sharedDefaults)
+    private var compoundReadingSuppressOther = true
+
+    @AppStorage(SettingsKeys.compoundReadingKeepCommon, store: Self.sharedDefaults)
+    private var compoundReadingKeepCommon = false
+
+    @AppStorage(SettingsKeys.compoundReadingKeepCommon2, store: Self.sharedDefaults)
+    private var compoundReadingKeepCommon2 = false
 
     @AppStorage(SettingsKeys.kanaSpellingSuppressAdverb, store: Self.sharedDefaults)
     private var kanaSpellingSuppressAdverb = true
@@ -750,6 +768,12 @@ struct ContentView: View {
             String(scriptVariantSuppressConfusable),
             String(scriptVariantSuppressLookalike),
             String(scriptVariantSuppressPersonNameVariant),
+            String(compoundReadingSuppressCompoundReading),
+            String(compoundReadingSuppressPhoneticKanji),
+            String(compoundReadingSuppressReduplication),
+            String(compoundReadingSuppressOther),
+            String(compoundReadingKeepCommon),
+            String(compoundReadingKeepCommon2),
             String(kanaSpellingSuppressAdverb),
             String(kanaSpellingSuppressConjunction),
             String(kanaSpellingSuppressAuxiliary),
@@ -859,12 +883,18 @@ struct ContentView: View {
         bool(SettingsKeys.scriptVariantSuppressConfusable, scriptVariantSuppressConfusable, "紛らわしい別字を抑制")
         bool(SettingsKeys.scriptVariantSuppressLookalike, scriptVariantSuppressLookalike, "見分けにくい字形を抑制")
         bool(SettingsKeys.scriptVariantSuppressPersonNameVariant, scriptVariantSuppressPersonNameVariant, "人名で生きている異体字を抑制")
-        bool(SettingsKeys.kanaSpellingSuppressAdverb, kanaSpellingSuppressAdverb, "かなで書く言葉: 副詞を抑制")
-        bool(SettingsKeys.kanaSpellingSuppressConjunction, kanaSpellingSuppressConjunction, "かなで書く言葉: 接続詞を抑制")
-        bool(SettingsKeys.kanaSpellingSuppressAuxiliary, kanaSpellingSuppressAuxiliary, "かなで書く言葉: 補助の言葉・挨拶を抑制")
-        bool(SettingsKeys.kanaSpellingSuppressFormalNoun, kanaSpellingSuppressFormalNoun, "かなで書く言葉: 形式名詞を抑制")
-        bool(SettingsKeys.kanaSpellingSuppressDemonstrative, kanaSpellingSuppressDemonstrative, "かなで書く言葉: 指示語・代名詞を抑制")
-        bool(SettingsKeys.kanaSpellingSuppressAdverbKanaFirst, kanaSpellingSuppressAdverbKanaFirst, "かなで書く言葉: 副詞(漢字も残す)を抑制")
+        bool(SettingsKeys.compoundReadingSuppressCompoundReading, compoundReadingSuppressCompoundReading, "名詞以外の熟字訓など: 名詞以外の熟字訓を抑制")
+        bool(SettingsKeys.compoundReadingSuppressPhoneticKanji, compoundReadingSuppressPhoneticKanji, "名詞以外の熟字訓など: 当て字を抑制")
+        bool(SettingsKeys.compoundReadingSuppressReduplication, compoundReadingSuppressReduplication, "名詞以外の熟字訓など: 重ね言葉を抑制")
+        bool(SettingsKeys.compoundReadingSuppressOther, compoundReadingSuppressOther, "名詞以外の熟字訓など: その他を抑制")
+        bool(SettingsKeys.compoundReadingKeepCommon, compoundReadingKeepCommon, "名詞以外の熟字訓など: よく使うので例外にする(1)")
+        bool(SettingsKeys.compoundReadingKeepCommon2, compoundReadingKeepCommon2, "名詞以外の熟字訓など: よく使うので例外にする(2)")
+        bool(SettingsKeys.kanaSpellingSuppressAdverb, kanaSpellingSuppressAdverb, "その他かな書きすべき言葉: 漢字の副詞を抑制")
+        bool(SettingsKeys.kanaSpellingSuppressConjunction, kanaSpellingSuppressConjunction, "その他かな書きすべき言葉: 漢字の接続詞を抑制")
+        bool(SettingsKeys.kanaSpellingSuppressAuxiliary, kanaSpellingSuppressAuxiliary, "その他かな書きすべき言葉: 漢字の補助の言葉・挨拶を抑制")
+        bool(SettingsKeys.kanaSpellingSuppressFormalNoun, kanaSpellingSuppressFormalNoun, "その他かな書きすべき言葉: 漢字の形式名詞を抑制")
+        bool(SettingsKeys.kanaSpellingSuppressDemonstrative, kanaSpellingSuppressDemonstrative, "その他かな書きすべき言葉: 漢字の指示語・代名詞を抑制")
+        bool(SettingsKeys.kanaSpellingSuppressAdverbKanaFirst, kanaSpellingSuppressAdverbKanaFirst, "その他かな書きすべき言葉: 漢字の副詞を抑制(漢字でもよく書くもの)")
         str(SettingsKeys.kanjiRewritePreference, kanjiRewritePreferenceRawValue, "常用漢字による書きかえ: beforeOnly(本来の漢字だけ)/afterOnly(常用漢字だけ)/bothBeforeFirst(両方、前を先に)/bothAfterFirst(両方、後を先に)")
         bool(SettingsKeys.kanjiRewriteEverydayException, kanjiRewriteEverydayException, "常用漢字による書きかえ: 日常語(了解・回復・連想 等)は常用漢字を先に")
         str(SettingsKeys.lateStandardizedRewritePreference, lateStandardizedRewritePreferenceRawValue, "常用漢字による書きかえ(後に追加): beforeOnly(本来の漢字だけ)/afterOnly(常用漢字だけ)/bothBeforeFirst(両方、前を先に)/bothAfterFirst(両方、後を先に)")
@@ -1300,6 +1330,16 @@ struct ContentView: View {
         )
         .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.6"))
 
+        CompoundReadingSettingsSection(
+            compoundReading: $compoundReadingSuppressCompoundReading,
+            phoneticKanji: $compoundReadingSuppressPhoneticKanji,
+            reduplication: $compoundReadingSuppressReduplication,
+            other: $compoundReadingSuppressOther,
+            keepCommon: $compoundReadingKeepCommon,
+            keepCommon2: $compoundReadingKeepCommon2
+        )
+        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.7"))
+
         KanaSpellingSettingsSection(
             adverb: $kanaSpellingSuppressAdverb,
             conjunction: $kanaSpellingSuppressConjunction,
@@ -1308,35 +1348,35 @@ struct ContentView: View {
             demonstrative: $kanaSpellingSuppressDemonstrative,
             adverbKanaFirst: $kanaSpellingSuppressAdverbKanaFirst
         )
-        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.7"))
+        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.8"))
     }
 
-    // 変換の後半(X.8〜)。一覧は 1 フレームに 1 塊ずつ作るので、カードの多い変換は 2 つの塊に分ける(3712)
+    // 変換の後半(X.9〜)。一覧は 1 フレームに 1 塊ずつ作るので、カードの多い変換は 2 つの塊に分ける(3712)
     @ViewBuilder
     private var conversionLateSettingsCards: some View {
         KanjiRewriteSettingsSection(rawValue: $kanjiRewritePreferenceRawValue, everydayException: $kanjiRewriteEverydayException)
-            .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.8"))
-
-        LateStandardizedRewriteSettingsSection(rawValue: $lateStandardizedRewritePreferenceRawValue)
             .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.9"))
 
-        KaCounterVariantSettingsSection(rawValue: $kaCounterVariantPreferenceRawValue)
+        LateStandardizedRewriteSettingsSection(rawValue: $lateStandardizedRewritePreferenceRawValue)
             .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.10"))
 
-        InflectionalKanaVariantSettingsSection(rawValue: $inflectionalKanaVariantPreferenceRawValue)
+        KaCounterVariantSettingsSection(rawValue: $kaCounterVariantPreferenceRawValue)
             .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.11"))
 
-        // X.12 は め/目 の 3 つのサブ項目(序数化・形式名詞化・形状名詞化/傾向派生)を 1 枚にまとめたカード(3790、ユーザ指定)。
+        InflectionalKanaVariantSettingsSection(rawValue: $inflectionalKanaVariantPreferenceRawValue)
+            .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.12"))
+
+        // X.13 は め/目 の 3 つのサブ項目(序数化・形式名詞化・形状名詞化/傾向派生)を 1 枚にまとめたカード(3790、ユーザ指定)。
         // 3790 までは 序数化 と 形状名詞化 の 2 枚だった
         MeSuffixCandidateSettingsSection(
             ordinalKanjiPreferred: $ordinalMeKanjiPreferred,
             formalNounKanaEnabled: $formalNounMeKanaCandidatesEnabled,
             adjectiveKanjiEnabled: $adjectiveMeKanjiCandidatesEnabled
         )
-        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.12"))
+        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.13"))
 
         NumeralStyleSettingsSection(selection: rawValueSelection($numeralStylePreferenceRawValue, default: .strategicDefault))
-            .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.13"))
+            .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.14"))
     }
 
     // 候補の追加(C)。エンジンの辞書の外(絵文字の表・連絡先・iOS のユーザ辞書・欧文の語彙)から来る候補(3899 の分類替え)
@@ -1429,6 +1469,7 @@ struct ContentView: View {
             onDeleteAll: removeAllAjoutVocabularyEntries,
             onReimportInitialEntries: reimportInitialAjoutVocabularyEntries
         )
+        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("vocab.ajout"))
 
         LearnedDictionarySettingsSection(
             entries: $learnedDictionaryEntries,
@@ -1439,6 +1480,7 @@ struct ContentView: View {
             onDeleteAll: removeAllLearnedDictionaryEntries,
             onResetLearning: resetKanaKanjiLearning
         )
+        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("vocab.learned"))
 
         SuppressionDictionarySettingsSection(
             entries: $suppressionDictionaryEntries,
@@ -1453,6 +1495,7 @@ struct ContentView: View {
             onUpdateEntry: updateSuppressionDictionaryEntry,
             onDeleteEntry: removeSuppressionDictionaryEntry
         )
+        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("vocab.suppr"))
 
         ShortcutDictionarySettingsSection(
             entries: $shortcutDictionaryEntries,
@@ -1466,6 +1509,7 @@ struct ContentView: View {
             onDeleteEntry: removeShortcutDictionaryEntry,
             onMoveEntries: moveShortcutDictionaryEntries
         )
+        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("vocab.shortcut"))
 
         ReadOnlyDictionarySettingsSection(
             title: "第1語彙",
@@ -1487,6 +1531,7 @@ struct ContentView: View {
                 requestFirstSystemVocabularyEntriesLoadIfNeeded(force: true)
             }
         )
+        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("vocab.first"))
 
         ReadOnlyDictionarySettingsSection(
             title: "第2語彙",
@@ -1508,6 +1553,7 @@ struct ContentView: View {
                 requestSecondSystemVocabularyEntriesLoadIfNeeded(force: true)
             }
         )
+        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("vocab.second"))
     }
 
     @ViewBuilder
@@ -1517,6 +1563,7 @@ struct ContentView: View {
         }
 
         ThirdPartyLicensesSection()
+            .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("info.licenses"))
     }
 
     private var fullAccessStatusCard: some View {
@@ -1531,6 +1578,7 @@ struct ContentView: View {
         ConversionCacheSettingsSection(
             suspendMemorySlimmingEnabled: $suspendMemorySlimmingEnabled
         )
+        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("diag.cache"))
 
         // フルアクセスがオン(確認済み)のときの置き場所。末尾、診断ログの前(3489)
         if isKeyboardCurrentlyEnabled,
@@ -1574,6 +1622,7 @@ struct ContentView: View {
             onCopyDetail: { copyKeyboardDiagnosticsToPasteboard(detail: true) },
             onClear: clearKeyboardDiagnosticsState
         )
+        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("diag.log"))
         #endif
 
         Text("フリック入力に加えて、かな漢字変換・追加単語・抑制単語に対応しています。")

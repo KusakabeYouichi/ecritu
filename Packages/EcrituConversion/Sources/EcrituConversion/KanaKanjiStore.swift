@@ -186,6 +186,9 @@ public final class KanaKanjiStore {
     private var cachedBundledHiddenSuppression: [String: [String]]?
     private var cachedBundledHiddenNounSuppression: [String: [String]]?
     private var cachedSuppressedCandidatesByReadingForDeinflection: [String: Set<String>]?
+    // 設定で決まる抑制(X.7 名詞以外の熟字訓やそれに類するもの の、活用する語。読み→表記。4073)。converter が設定から作って渡す。
+    // キャッシュではないので clearSharedDataCaches では消さない(cacheLock 保護)
+    private var settingDrivenSuppression: [String: [String]] = [:]
     var cachedLearningScores: [String: Int]?
     var cachedLearningScoresByReading: [String: [String: Int]]?
     // 共有設定から最後に読めた生のデータ(キーごと。cacheLock 保護。4037)。キャッシュを捨てても残し、読み取りに失敗したときに使う
@@ -1480,6 +1483,21 @@ public final class KanaKanjiStore {
         return merged
     }
 
+    // 設定で決まる抑制を入れ替える(X.7。4073)。抑制語彙と合わせて効くので、活用形(美味しかった/出来ない)や文の中にも同じに効く。
+    // 変わったときだけ、合成した抑制の集合を作り直させる。戻り値: 変わったか
+    @discardableResult
+    func setSettingDrivenSuppression(_ suppression: [String: [String]]) -> Bool {
+        withCacheLock {
+            guard settingDrivenSuppression != suppression else {
+                return false
+            }
+            settingDrivenSuppression = suppression
+            cachedSuppressedCandidatesByReading = nil
+            cachedSuppressedCandidatesByReadingForDeinflection = nil
+            return true
+        }
+    }
+
     // 活用の逆引き(deinflectionSuppressionProbes)に渡す抑制集合。名詞だけの抑制(一る/味そ 等)を除く。
     // 一る(いちる)を含めると 一(いち)の活用形と見なされて 一 まで消える(3699 で発覚)
     func suppressedCandidatesByReadingForDeinflection() -> [String: Set<String>] {
@@ -1516,6 +1534,10 @@ public final class KanaKanjiStore {
             decodedDictionary[reading, default: []].append(contentsOf: candidates)
         }
         for (reading, candidates) in hiddenNounSuppressionDictionary() {
+            decodedDictionary[reading, default: []].append(contentsOf: candidates)
+        }
+        // 設定で決まる抑制(X.7 の活用する語。4073)
+        for (reading, candidates) in withCacheLock({ settingDrivenSuppression }) {
             decodedDictionary[reading, default: []].append(contentsOf: candidates)
         }
         // 辞書の「の込み」読み(みなもとの=源、たちばなの=橘 …)。ちょうどその読みのときだけ末尾に再供給する(3678)

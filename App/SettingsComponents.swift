@@ -18,7 +18,7 @@ final class SettingsChangeTracker: ObservableObject {
     }
 }
 
-// 項目番号(X.8 等)→ その項目が表示・編集する設定キー(3432。ContentView のカード群と照合済み)
+// 項目番号(X.9 等)→ その項目が表示・編集する設定キー(3432。ContentView のカード群と照合済み)
 enum SettingsCardKeys {
     static let keysByCardID: [String: [String]] = [
         "E.1": [SettingsKeys.directionProfile],
@@ -61,24 +61,27 @@ enum SettingsCardKeys {
         "X.5": [SettingsKeys.mixedScriptCandidateMode],
         "X.6": [SettingsKeys.scriptVariantSuppressKyujitai, SettingsKeys.scriptVariantSuppressItaiji, SettingsKeys.scriptVariantSuppressRyakuji,
                 SettingsKeys.scriptVariantSuppressConfusable, SettingsKeys.scriptVariantSuppressLookalike, SettingsKeys.scriptVariantSuppressPersonNameVariant],
-        "X.7": [SettingsKeys.kanaSpellingSuppressAdverb, SettingsKeys.kanaSpellingSuppressConjunction, SettingsKeys.kanaSpellingSuppressAuxiliary,
+        "X.7": [SettingsKeys.compoundReadingSuppressCompoundReading, SettingsKeys.compoundReadingSuppressPhoneticKanji,
+                SettingsKeys.compoundReadingSuppressReduplication, SettingsKeys.compoundReadingSuppressOther,
+                SettingsKeys.compoundReadingKeepCommon, SettingsKeys.compoundReadingKeepCommon2],
+        "X.8": [SettingsKeys.kanaSpellingSuppressAdverb, SettingsKeys.kanaSpellingSuppressConjunction, SettingsKeys.kanaSpellingSuppressAuxiliary,
                 SettingsKeys.kanaSpellingSuppressFormalNoun, SettingsKeys.kanaSpellingSuppressDemonstrative, SettingsKeys.kanaSpellingSuppressAdverbKanaFirst],
-        "X.8": [SettingsKeys.kanjiRewritePreference, SettingsKeys.kanjiRewriteEverydayException],
-        "X.9": [SettingsKeys.lateStandardizedRewritePreference],
+        "X.9": [SettingsKeys.kanjiRewritePreference, SettingsKeys.kanjiRewriteEverydayException],
+        "X.10": [SettingsKeys.lateStandardizedRewritePreference],
         "R.1": [SettingsKeys.radicalStrokeCountStyle],
         "P.1": [SettingsKeys.padPortraitColumnOrder, SettingsKeys.padLandscapeColumnOrder],
-        "X.10": [SettingsKeys.kaCounterVariantPreference],
-        "X.11": [SettingsKeys.inflectionalKanaVariantPreference],
-        // X.12 は め/目 の 3 つのサブ項目(3790。それまで別の項目だった 形状名詞化 を取り込んだ)
-        "X.12": [SettingsKeys.ordinalMeKanjiPreferred, SettingsKeys.formalNounMeKanaCandidatesEnabled,
+        "X.11": [SettingsKeys.kaCounterVariantPreference],
+        "X.12": [SettingsKeys.inflectionalKanaVariantPreference],
+        // X.13 は め/目 の 3 つのサブ項目(3790。それまで別の項目だった 形状名詞化 を取り込んだ)
+        "X.13": [SettingsKeys.ordinalMeKanjiPreferred, SettingsKeys.formalNounMeKanaCandidatesEnabled,
                  SettingsKeys.adjectiveMeKanjiCandidatesEnabled],
         "C.1": [SettingsKeys.emojiCandidateDisplayEnabled, SettingsKeys.kaomojiCandidateDisplayEnabled],
         "C.2": [SettingsKeys.contactCandidateDisplayMode],
         "C.3": [SettingsKeys.userDictionaryCandidateDisplayMode],
-        "X.13": [SettingsKeys.numeralStylePreference]
+        "X.14": [SettingsKeys.numeralStylePreference]
     ]
 
-    // 見出しの先頭の番号(「X.8 常用漢字による書きかえ」→ X.8)
+    // 見出しの先頭の番号(「X.9 常用漢字による書きかえ」→ X.9)
     // 変更済みの印で比べるキー。T.2 は今の動作のカテゴリーだけを見る。一時的に絵文字・記号へ切り替えて選んだ
     // カテゴリーが、顔文字に戻したあとも隠れて残り、印が消えなかった(3593、ユーザ報告)
     static func keysForModifiedMark(cardID: String, action: KanaPostModifierEmptyTapActionOption) -> [String]? {

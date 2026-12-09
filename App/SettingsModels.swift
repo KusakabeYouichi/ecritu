@@ -179,30 +179,39 @@ enum SettingsKeys {
     static let scriptVariantSuppressConfusable = "scriptVariantSuppressConfusable"
     static let scriptVariantSuppressLookalike = "scriptVariantSuppressLookalike"
     static let scriptVariantSuppressPersonNameVariant = "scriptVariantSuppressPersonNameVariant"
+    // 名詞以外の熟字訓やそれに類するものの抑制(X.7。仲間ごとは CompoundReadingCategory.settingsKey、
+    // よく使うので例外にする(1)(2)は CompoundReadingTable.keepCommonSettingsKeys の添字 0・1 と同じ文字列。4073)
+    static let compoundReadingSuppressCompoundReading = "compoundReadingSuppressCompoundReading"
+    static let compoundReadingSuppressPhoneticKanji = "compoundReadingSuppressPhoneticKanji"
+    static let compoundReadingSuppressReduplication = "compoundReadingSuppressReduplication"
+    static let compoundReadingSuppressOther = "compoundReadingSuppressOther"
+    // (1) = 評価の言葉以外のよく使う語、(2) = 美味しい・上手い・素敵 などの評価の言葉
+    static let compoundReadingKeepCommon = "compoundReadingKeepCommon"
+    static let compoundReadingKeepCommon2 = "compoundReadingKeepCommon2"
     // かなで書く言葉の抑制(仲間ごと。KanaSpellingCategory.settingsKey と同じ文字列。3404)
     static let kanaSpellingSuppressAdverb = "kanaGakiSuppressAdverb"
     static let kanaSpellingSuppressConjunction = "kanaGakiSuppressConjunction"
     static let kanaSpellingSuppressAuxiliary = "kanaGakiSuppressAuxiliary"
     static let kanaSpellingSuppressFormalNoun = "kanaGakiSuppressFormalNoun"
     static let kanaSpellingSuppressDemonstrative = "kanaGakiSuppressDemonstrative"
-    // 副詞(漢字も残す): 初期設定はオフ=かなを先頭にして漢字はその後ろ(3552)
+    // 副詞(漢字でもよく書くもの。旧名 副詞(漢字も残す)): 初期設定はオフ=かなを先頭にして漢字はその後ろ(3552)
     static let kanaSpellingSuppressAdverbKanaFirst = "kanaGakiSuppressAdverbKanaFirst"
     // 保守的初期設定の かなで書く言葉 の値を 3833 の新しい値へ書き換える処理を済ませた印(3839。設定項目ではない)
     static let conservativeKanaSpellingDefaultsMigrated = "conservativeKanaGakiDefaultsMigrated"
     static let radicalStrokeCountStyle = "radicalStrokeCountStyle"
     static let ordinalMeKanjiPreferred = "ordinalMeKanjiPreferred"
     static let kaCounterVariantPreference = "kaCounterVariantPreference"
-    // 数詞+助数詞の表記(X.13。3702)
+    // 数詞+助数詞の表記(X.14。3702)
     static let numeralStylePreference = "numeralStylePreference"
     static let inflectionalKanaVariantPreference = "okuriganaVariantPreference"
     // 同音の漢字による書きかえ(KanjiRewritePreference の rawValue。3422)
     static let kanjiRewritePreference = "kakikaePreference"
-    // 書きかえ(X.8)の例外グループ(了解/了承/回復/連想 など日常語)は設定にかかわらず常用漢字を先に(3644)
+    // 書きかえ(X.9)の例外グループ(了解/了承/回復/連想 など日常語)は設定にかかわらず常用漢字を先に(3644)
     static let kanjiRewriteEverydayException = "kakikaeEverydayException"
-    // 報告の後に常用漢字に加わった字の組(臆測/肝腎。X.9)の書きかえ(KanjiRewritePreference の rawValue。3570)
+    // 報告の後に常用漢字に加わった字の組(臆測/肝腎。X.10)の書きかえ(KanjiRewritePreference の rawValue。3570)
     static let lateStandardizedRewritePreference = "lateStandardizedRewritePreference"
     static let adjectiveMeKanjiCandidatesEnabled = "adjectiveMeKanjiCandidatesEnabled"
-    // 形式名詞の 目(ひどい目に遭う/痛い目を見る)に ひらがなの め の候補も出す(X.12 のサブ項目。3790)
+    // 形式名詞の 目(ひどい目に遭う/痛い目を見る)に ひらがなの め の候補も出す(X.13 のサブ項目。3790)
     static let formalNounMeKanaCandidatesEnabled = "formalNounMeKanaCandidatesEnabled"
     static let suspendMemorySlimmingEnabled = "suspendMemorySlimmingEnabled"
     static let mixedScriptCandidateMode = "mazegakiCandidateMode"

@@ -31,6 +31,9 @@ def main() -> int:
             if header.group(3) == "off":
                 defaults_off.add(header.group(1))
             continue
+        # 行頭がコメントの行(<!--<dict>…)は外した語(ほかの設定へ移した語 など)なので読まない(4073)
+        if line.lstrip().startswith("<!--"):
+            continue
         entry = ENTRY.search(line)
         if entry and groups:
             groups[-1][2].append((entry.group(1), entry.group(2)))
@@ -39,7 +42,7 @@ def main() -> int:
         "import Foundation",
         "",
         "// 生成ファイル。tools/build_kanagaki_table.py が references/kanagaki.plist から作る。手で直さない(3404)",
-        "// かなで書く言葉: 漢字で書けるが、今の文章ではかなで書くことが多い語。コンテナー設定 X.7 で仲間ごとに",
+        "// かなで書く言葉: 漢字で書けるが、今の文章ではかなで書くことが多い語。コンテナー設定 X.8 で仲間ごとに",
         "// 抑制(漢字を出さない)/抑制しない(かなを先頭にして漢字はその後ろ)を選ぶ",
         "public enum KanaSpellingCategory: String, CaseIterable {",
     ]

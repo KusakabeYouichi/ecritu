@@ -107,30 +107,27 @@ final class PressMenuTracker {
     // 行の枠(ウィンドウ座標)と選べない行。書いても再描画を起こさない
     @ObservationIgnored var frames: [String: CGRect] = [:]
     @ObservationIgnored var disabledKeys: Set<String> = []
-    // 行を選べる範囲(ウィンドウ座標)。メニューがスクロールするとき、窓の外へずれた行を選ばないようにする(4070)
-    @ObservationIgnored var hitRect: CGRect?
-    // 最後に指があった位置。スクロールで指の下の行が変わったときに選び直す(4070)
+    // スクロールするメニューは、行の枠でなく位置の計算で指の下の行を決める(行が動き続けるので枠の知らせを待たない。4072)。
+    // これがあるときは frames を見ない
+    @ObservationIgnored var keyResolver: ((CGPoint) -> String?)?
+    // 指が動くたびに呼ぶ(スクロールの速さを決める。4072)
+    @ObservationIgnored var onTrack: ((CGPoint) -> Void)?
+    // 最後に指があった位置。指が止まったまま行が動くとき(スクロール)に、描くたびに指の下の行を引き直す
     @ObservationIgnored private(set) var lastPoint: CGPoint?
 
     func key(at point: CGPoint) -> String? {
-        if let hitRect, !hitRect.contains(point) {
-            return nil
+        if let keyResolver {
+            return keyResolver(point)
         }
         return frames.first { !disabledKeys.contains($0.key) && $0.value.contains(point) }?.key
     }
 
     func track(_ point: CGPoint) {
         lastPoint = point
+        onTrack?(point)
         let key = key(at: point)
         if key != highlightedKey {
             highlightedKey = key
-        }
-    }
-
-    // 指は止まったまま行が動いたとき(スクロール)に、指の下の行を選び直す
-    func retrack() {
-        if let lastPoint {
-            track(lastPoint)
         }
     }
 }
@@ -297,7 +294,10 @@ extension ContentView {
         SettingsKeys.scriptVariantSuppressKyujitai, SettingsKeys.scriptVariantSuppressItaiji,
         SettingsKeys.scriptVariantSuppressRyakuji, SettingsKeys.scriptVariantSuppressConfusable, SettingsKeys.scriptVariantSuppressLookalike,
         SettingsKeys.scriptVariantSuppressPersonNameVariant,
-        SettingsKeys.kanaSpellingSuppressAdverb, SettingsKeys.kanaSpellingSuppressConjunction, SettingsKeys.kanaSpellingSuppressAuxiliary,
+        SettingsKeys.compoundReadingSuppressCompoundReading, SettingsKeys.compoundReadingSuppressPhoneticKanji,
+        SettingsKeys.compoundReadingSuppressReduplication, SettingsKeys.compoundReadingSuppressOther, SettingsKeys.compoundReadingKeepCommon,
+        SettingsKeys.compoundReadingKeepCommon2,
+        SettingsKeys.kanaSpellingSuppressAdverb,SettingsKeys.kanaSpellingSuppressConjunction, SettingsKeys.kanaSpellingSuppressAuxiliary,
         SettingsKeys.kanaSpellingSuppressFormalNoun, SettingsKeys.kanaSpellingSuppressDemonstrative, SettingsKeys.kanaSpellingSuppressAdverbKanaFirst,
         SettingsKeys.emojiCandidateDisplayEnabled, SettingsKeys.radicalStrokeCountStyle,
         SettingsKeys.ordinalMeKanjiPreferred, SettingsKeys.adjectiveMeKanjiCandidatesEnabled, SettingsKeys.formalNounMeKanaCandidatesEnabled,
@@ -385,6 +385,13 @@ extension ContentView {
         SettingsKeys.scriptVariantSuppressConfusable: true,
         SettingsKeys.scriptVariantSuppressLookalike: true,
         SettingsKeys.scriptVariantSuppressPersonNameVariant: false,
+        // 名詞以外の熟字訓など(X.7): 戦略的は 4 つとも抑制、よく使うものも例外にしない((1)(2)ともオフ。ユーザ指定 4073)
+        SettingsKeys.compoundReadingSuppressCompoundReading: true,
+        SettingsKeys.compoundReadingSuppressPhoneticKanji: true,
+        SettingsKeys.compoundReadingSuppressReduplication: true,
+        SettingsKeys.compoundReadingSuppressOther: true,
+        SettingsKeys.compoundReadingKeepCommon: false,
+        SettingsKeys.compoundReadingKeepCommon2: false,
         // かなで書く言葉は 5 つとも抑制(ユーザ指定 3404)
         SettingsKeys.kanaSpellingSuppressAdverb: true,
         SettingsKeys.kanaSpellingSuppressConjunction: true,
@@ -403,7 +410,7 @@ extension ContentView {
         // 同音の漢字による書きかえは 本来の漢字だけ(ユーザ指定 3422)
         SettingsKeys.kanjiRewritePreference: KanjiRewritePreference.strategicDefault.rawValue,
         SettingsKeys.kanjiRewriteEverydayException: false,   // 戦略的=オフ(設定どおり。ユーザ指定 3644)
-        SettingsKeys.lateStandardizedRewritePreference: KanjiRewritePreference.strategicDefault.rawValue,  // X.9 も 本来の漢字だけ(ユーザ指定 3570)
+        SettingsKeys.lateStandardizedRewritePreference: KanjiRewritePreference.strategicDefault.rawValue,  // X.10 も 本来の漢字だけ(ユーザ指定 3570)
         SettingsKeys.suspendMemorySlimmingEnabled: true,
         SettingsKeys.shortcutVocabularyRecentsFirst: true,
         SettingsKeys.kaomojiCandidateDisplayEnabled: true,
@@ -479,6 +486,13 @@ extension ContentView {
         SettingsKeys.scriptVariantSuppressConfusable: true,
         SettingsKeys.scriptVariantSuppressLookalike: true,
         SettingsKeys.scriptVariantSuppressPersonNameVariant: false,
+        // 名詞以外の熟字訓など(X.7): 保守的は 4 つとも抑制しない、よく使うものの例外は(1)(2)ともオン(ユーザ指定 4073)
+        SettingsKeys.compoundReadingSuppressCompoundReading: false,
+        SettingsKeys.compoundReadingSuppressPhoneticKanji: false,
+        SettingsKeys.compoundReadingSuppressReduplication: false,
+        SettingsKeys.compoundReadingSuppressOther: false,
+        SettingsKeys.compoundReadingKeepCommon: true,
+        SettingsKeys.compoundReadingKeepCommon2: true,
         // かなで書く言葉: 形式名詞と指示語・代名詞は抑制せず かな を先頭に(ユーザ指定 3404)
         // 保守的=かなで書く言葉は 6 つともオフ(漢字の候補を残す)。副詞・接続詞・補助用言は 3833 でオフに(ユーザ指定:
         // 所謂・即ち・下さい のような表記に親しんだ年配の人に向ける)。すでに保守的を当てた端末の保存値は変えない
@@ -496,7 +510,7 @@ extension ContentView {
         SettingsKeys.inflectionalKanaVariantPreference: InflectionalKanaVariantPreference.conservative.encoded,  // 保守的=本則を先に許容も出す(標準は本則だけ)
         SettingsKeys.kanjiRewritePreference: KanjiRewritePreference.bothAfterFirst.rawValue,  // 保守的=常用漢字を先に前も出す(ユーザ指定 3422)
         SettingsKeys.kanjiRewriteEverydayException: true,   // 保守的=オン(ユーザ指定 3644)
-        SettingsKeys.lateStandardizedRewritePreference: KanjiRewritePreference.bothAfterFirst.rawValue,  // 保守的=X.8 と同じ(ユーザ指定 3570)
+        SettingsKeys.lateStandardizedRewritePreference: KanjiRewritePreference.bothAfterFirst.rawValue,  // 保守的=X.9 と同じ(ユーザ指定 3570)
         SettingsKeys.adjectiveMeKanjiCandidatesEnabled: true,
         SettingsKeys.formalNounMeKanaCandidatesEnabled: false,   // 保守的=オフ(目 だけ。ユーザ指定 3790)
         SettingsKeys.suspendMemorySlimmingEnabled: true,
@@ -576,7 +590,14 @@ extension ContentView {
         SettingsKeys.scriptVariantSuppressConfusable: true,
         SettingsKeys.scriptVariantSuppressLookalike: true,
         SettingsKeys.scriptVariantSuppressPersonNameVariant: false,
-        // かなで書く言葉(X.7): 現代的はすべて抑制(ひらがな側に寄せる。副詞のかな先頭だけオフ。ユーザ指定 3406)
+        // 名詞以外の熟字訓など(X.7): 現代的は 4 つとも抑制、よく使うものは(1)だけ例外(評価の言葉(2)は抑制。ユーザ指定 4073)
+        SettingsKeys.compoundReadingSuppressCompoundReading: true,
+        SettingsKeys.compoundReadingSuppressPhoneticKanji: true,
+        SettingsKeys.compoundReadingSuppressReduplication: true,
+        SettingsKeys.compoundReadingSuppressOther: true,
+        SettingsKeys.compoundReadingKeepCommon: true,
+        SettingsKeys.compoundReadingKeepCommon2: false,
+        // かなで書く言葉(X.8): 現代的はすべて抑制(ひらがな側に寄せる。副詞のかな先頭だけオフ。ユーザ指定 3406)
         SettingsKeys.kanaSpellingSuppressAdverb: true,
         SettingsKeys.kanaSpellingSuppressConjunction: true,
         SettingsKeys.kanaSpellingSuppressAuxiliary: true,
@@ -591,7 +612,7 @@ extension ContentView {
         SettingsKeys.inflectionalKanaVariantPreference: InflectionalKanaVariantPreference.contemporary.encoded,  // 現代的=語幹の中だけ本則だけ、ほかは本則を先に(ユーザ指定 3737)
         SettingsKeys.kanjiRewritePreference: KanjiRewritePreference.bothBeforeFirst.rawValue,  // 現代的=本来の漢字を先に前も出す(3422、3431 で変更)
         SettingsKeys.kanjiRewriteEverydayException: true,   // 現代的=オン(ユーザ指定 3644)
-        SettingsKeys.lateStandardizedRewritePreference: KanjiRewritePreference.bothBeforeFirst.rawValue,  // 現代的=X.8 と同じ(ユーザ指定 3570)
+        SettingsKeys.lateStandardizedRewritePreference: KanjiRewritePreference.bothBeforeFirst.rawValue,  // 現代的=X.9 と同じ(ユーザ指定 3570)
         SettingsKeys.adjectiveMeKanjiCandidatesEnabled: true,
         SettingsKeys.formalNounMeKanaCandidatesEnabled: true,   // 現代的=オン(め も出す。ユーザ指定 3790)
         SettingsKeys.suspendMemorySlimmingEnabled: true,
@@ -833,9 +854,9 @@ extension ContentView {
 
     // 戦略的初期設定は組み込みの値そのものだが、値を消すだけにせず、全部の値を明示して書く(3928)。
     // 3927 までは消すだけだった。値が無いと、(1) 次にアプリを開いたとき「値が無い端末=この設定より前から使っている人」向けの
-    // 処理(applyKanjiRewriteDefaultForExistingInstallIfNeeded ほか)が X.8 書きかえ・その例外グループ・X.9 に
+    // 処理(applyKanjiRewriteDefaultForExistingInstallIfNeeded ほか)が X.9 書きかえ・その例外グループ・X.10 に
     // 両方(本来の漢字を先に)・オン・両方 を書き、戦略的の値(本来の漢字だけ・オフ・本来の漢字だけ)でなくなる、
-    // (2) キーボードは X.8/X.9 の値を読めないとき 両方(本来の漢字を先に)として動く(KanjiRewritePreference.decode)ので、
+    // (2) キーボードは X.9/X.10 の値を読めないとき 両方(本来の漢字を先に)として動く(KanjiRewritePreference.decode)ので、
     // 当てた直後からアプリの表示と食い違う。ほかの 2 つの初期設定と同じく、値のあるキーの集合にそろえる
     func applyStrategicDefaults() {
         applyPreset(Self.builtInDefaultValues)
@@ -874,7 +895,7 @@ extension ContentView {
     }
 
     // 初めてのインストールで当てる値(3406、3926)。初期設定の値を 1 つ残らず明示して書く。戦略的初期設定も「値を消すだけ」に
-    // しない: 値が無いと、次の起動で「値が無い端末=この設定より前から使っている人」向けの処理(書きかえ・例外グループ・X.9)が
+    // しない: 値が無いと、次の起動で「値が無い端末=この設定より前から使っている人」向けの処理(書きかえ・例外グループ・X.10)が
     // 組み込みの値と違う値を書き、戦略的初期設定の値でなくなる。連絡先の候補だけは、どれを選んでも「使わない」で始める
     // (本人が設定をオンにしたときだけ許可を求める。App Store 審査ガイドライン 5.1.1)
     static func initialChoiceValues(for preset: SettingsBasePreset) -> [String: Any] {
@@ -968,7 +989,7 @@ extension ContentView {
     // 同音の漢字による書きかえ(3422)の値がまだ無い端末(この設定より前から使っている人)に 1 回だけ 両方(本来の漢字を先に)を書く。
     // 組み込みの標準値(戦略的初期設定)は 本来の漢字だけ なので、書かないとアップデートした途端に 回転→廻転 等になる。
     // 初めてインストールした端末は直前の applyInitialPresetIfFreshInstall が 両方(本来の漢字を先に) を書いているので素通り
-    // 数詞の表記(X.13。3702)の値が無い端末は、基準の初期設定ごとの値を書く(戦略的=アラビア数字だけ、保守的=漢数字が先、現代的=アラビア数字が先)
+    // 数詞の表記(X.14。3702)の値が無い端末は、基準の初期設定ごとの値を書く(戦略的=アラビア数字だけ、保守的=漢数字が先、現代的=アラビア数字が先)
     func applyNumeralStyleDefaultForExistingInstallIfNeeded() {
         guard let defaults = Self.sharedDefaults,
             defaults.object(forKey: SettingsKeys.numeralStylePreference) == nil else {
@@ -984,8 +1005,37 @@ extension ContentView {
         SettingsSyncNotification.postSettingsDidChange()
     }
 
-    // 形式名詞の め(X.12 のサブ項目。3790)の値が無い端末は、基準の初期設定ごとの値を書く(保守的=オフ、戦略的・現代的=オン)。
-    // 書かないと、保守的初期設定の端末がアップデートでオン(組み込みの値)になり、触っていないのに X.12 に『変更あり』の印が付く
+    // 名詞以外の熟字訓など(X.7。4073)の値が無い端末(この設定より前から使っている人)は、キーボードが値の無いときに使う値と
+    // 同じ決め方(CompoundReadingInitialSetting: X.8 の[副詞]がオフなら 4 つともオフ・例外は(1)(2)ともオン、それ以外は基準の初期設定ごと)で
+    // 6 つを書く。初めてインストールした端末は初期設定の適用が 6 つとも書いているので素通り
+    func applyCompoundReadingDefaultForExistingInstallIfNeeded() {
+        guard let defaults = Self.sharedDefaults else {
+            return
+        }
+        let categoryKeys = CompoundReadingCategory.allCases.map(\.settingsKey)
+        let keys = categoryKeys + CompoundReadingTable.keepCommonSettingsKeys
+        guard keys.contains(where: { defaults.object(forKey: $0) == nil }) else {
+            return
+        }
+        // X.8 の[副詞]の値が無い端末は組み込みの値(オン)で動いている
+        let adverbSuppressed = (defaults.object(forKey: SettingsKeys.kanaSpellingSuppressAdverb) as? Bool) ?? true
+        let value = CompoundReadingInitialSetting.value(
+            basePresetRawValue: defaults.string(forKey: SettingsKeys.settingsBasePreset),
+            kanaSpellingAdverbSuppressed: adverbSuppressed
+        )
+        // 値のあるキーは書き換えない(キーボードも値の無いキーだけをこの値で読む)
+        for category in CompoundReadingCategory.allCases where defaults.object(forKey: category.settingsKey) == nil {
+            defaults.set(value.categories.contains(category), forKey: category.settingsKey)
+        }
+        // keepCommonSettingsKeys の添字 0 が(1)、1 が(2)
+        for (index, key) in CompoundReadingTable.keepCommonSettingsKeys.enumerated() where defaults.object(forKey: key) == nil {
+            defaults.set(value.keptCommonGroups.contains(index + 1), forKey: key)
+        }
+        SettingsSyncNotification.postSettingsDidChange()
+    }
+
+    // 形式名詞の め(X.13 のサブ項目。3790)の値が無い端末は、基準の初期設定ごとの値を書く(保守的=オフ、戦略的・現代的=オン)。
+    // 書かないと、保守的初期設定の端末がアップデートでオン(組み込みの値)になり、触っていないのに X.13 に『変更あり』の印が付く
     func applyFormalNounMeDefaultForExistingInstallIfNeeded() {
         guard let defaults = Self.sharedDefaults,
             defaults.object(forKey: SettingsKeys.formalNounMeKanaCandidatesEnabled) == nil else {
@@ -1044,7 +1094,7 @@ extension ContentView {
         SettingsSyncNotification.postSettingsDidChange()
     }
 
-    // 報告の後に常用漢字に加わった字の組(X.9。3570)の値がまだ無い端末は 両方(本来の漢字を先に)。
+    // 報告の後に常用漢字に加わった字の組(X.10。3570)の値がまだ無い端末は 両方(本来の漢字を先に)。
     // この設定より前は常に両方を出していたので、組み込みの標準値(本来の漢字だけ)にすると 肝心/憶測 が消える
     func applyLateStandardizedRewriteDefaultForExistingInstallIfNeeded() {
         guard let defaults = Self.sharedDefaults,
@@ -1183,7 +1233,7 @@ extension ContentView {
 }
 
 // ──── 題字(écritu)のメニュー(3699、ユーザ指定) ────
-// 題字に触れた途端に、設定の各項目(L.1〜X.13)へ飛ぶだけのメニューを題字の真下に出す。操作はアイコンのメニューと同じで、
+// 題字に触れた途端に、設定の各項目(L.1〜X.14)へ飛ぶだけのメニューを題字の真下に出す。操作はアイコンのメニューと同じで、
 // 指を項目まで滑らせて離すとその項目へスクロールする。項目の外で離せば何もしない。題字の上で離したとき(ふつうのタップ)は
 // 従来どおり一番上へ戻る(3205)。項目は 41 あるので、1 行の高さは画面に収まるよう縮め、それでも入らない横画面は 2〜3 列にする。
 // 開発ビルド(#if DEBUG。TestFlight の版も Debug 構成でアーカイブしているので含む)では先頭に[学習リセット+変換キャッシュクリア]を置く。
@@ -1215,9 +1265,16 @@ struct SettingsJumpMenuEntry {
     let title: String
     let frameKey: String
     let group: Character
-    // 設定の群の通し番号(L=0, E=1, …)。リセットの項目は -1
+    // 設定の群の通し番号(L=0, E=1, …)。リセットの項目は -1、末尾の語彙などの項目は -2(帯も群の名前も出さない)
     let groupOrdinal: Int
     let isDestructive: Bool
+
+    static let trailingGroupOrdinal = -2
+
+    // 区切り線で分ける区分(リセット / 設定 / 末尾の語彙など)
+    var section: Int {
+        groupOrdinal < 0 ? groupOrdinal : 0
+    }
 }
 
 enum SettingsJumpMenu {
@@ -1257,16 +1314,31 @@ enum SettingsJumpMenu {
         ("E.1", "フリック方向"), ("E.2", "削除キーリピート"), ("E.3", "自動確定(アイドル)"), ("E.4", "句読点入力時の自動確定候補"),
         ("E.5", "未確定の方式"),
         ("X.1", "かな漢字候補モード"), ("X.2", "旧仮名遣い候補"), ("X.3", "仮名の踊り字候補"),
-        ("X.4", "カタカナ強調表記の候補"), ("X.5", "交ぜ書きの候補"), ("X.6", "旧字体・異体字の候補"), ("X.7", "かなで書く言葉の候補"),
-        ("X.8", "常用漢字による書きかえ"), ("X.9", "常用漢字による書きかえ(後に追加)"),
-        ("X.10", "助数詞型suffixe / 数詞類別suffixe – ka"), ("X.11", "送り仮名の許容形 – orthographe"), ("X.12", "suffixe – me (め/目)"),
-        ("X.13", "数詞の表記 – chiffres"),
+        ("X.4", "カタカナ強調表記の候補"), ("X.5", "交ぜ書きの候補"), ("X.6", "旧字体・異体字の候補"), ("X.7", "名詞以外の熟字訓など"),
+        ("X.8", "その他かな書きすべき言葉"),
+        ("X.9", "常用漢字による書きかえ"), ("X.10", "常用漢字による書きかえ(後に追加)"),
+        ("X.11", "助数詞型suffixe / 数詞類別suffixe – ka"), ("X.12", "送り仮名の許容形 – orthographe"), ("X.13", "suffixe – me (め/目)"),
+        ("X.14", "数詞の表記 – chiffres"),
         ("C.1", "emojis & les émoticônes"), ("C.2", "iOSの連絡先の姓、名、会社名"), ("C.3", "iOSのユーザ辞書の単語"),
         ("C.4", "欧文サジェスチョンの言語"),
         ("F.1", "format numérique"), ("F.2", "degré"), ("F.3", "guillemets"), ("F.4", "カレンダー"),
         ("R.1", "部首の画数の数え方"),
         ("P.1", "iPad の列の並び")
     ]
+
+    // 設定の後ろにあるカード(番号なし)。区切り線のあとに並べる(4071、ユーザ指定。後で外すかもしれない)。
+    // 飛び先の目印は ContentView の各カードに付ける。セットアップ手順とフルアクセスは出たり消えたりするので入れない
+    static let trailingItems: [SettingsJumpMenuItem] = {
+        var list: [(String, String)] = [
+            ("vocab.ajout", "追加語彙"), ("vocab.learned", "学習語彙"), ("vocab.suppr", "抑制語彙"),
+            ("vocab.shortcut", "ショートカット語彙"), ("vocab.first", "第1語彙"), ("vocab.second", "第2語彙"),
+            ("info.licenses", "プライバシーポリシーとライセンス"), ("diag.cache", "変換キャッシュ"),
+        ]
+        #if DEBUG
+        list.append(("diag.log", "キーボード診断ログ"))
+        #endif
+        return list.map { SettingsJumpMenuItem(cardID: $0.0, title: $0.1) }
+    }()
 
     // 群の名前(設定の一覧の区分と同じ)
     static let groupNames: [Character: String] = [
@@ -1296,6 +1368,12 @@ enum SettingsJumpMenu {
                 frameKey: frameKey(item.cardID), group: group, groupOrdinal: ordinal, isDestructive: false
             ))
         }
+        for item in trailingItems {
+            list.append(SettingsJumpMenuEntry(
+                target: .item(item), number: nil, title: item.title,
+                frameKey: frameKey(item.cardID), group: "+", groupOrdinal: SettingsJumpMenuEntry.trailingGroupOrdinal, isDestructive: false
+            ))
+        }
         return list
     }()
 
@@ -1319,14 +1397,14 @@ enum SettingsJumpMenu {
     static let scrollingRowHeight: CGFloat = 22
     // 指が窓の端から何行の所にあればスクロールするか(末尾とその 1 つ前。ユーザ指定 4070)
     static let autoScrollEdgeRows: CGFloat = 2
+    // スクロールの速さ(pt/秒): 端の 1 つ手前の行 / 端の行 / 窓の下の外。1 行 22pt なので 約 8 行/秒・16 行/秒・25 行/秒
+    // (4070 は 1 行ずつ 0.15 秒おき=約 147pt/秒で、遅く なめらかでなかった。4072、ユーザ報告)
+    static let autoScrollSpeeds: (nextToEdgeRow: CGFloat, edgeRow: CGFloat, outside: CGFloat) = (180, 360, 540)
 
-    // 区切り線はリセットの項目と設定の項目の境目だけ(設定の群どうしは帯で分ける)
+    // 区切り線はリセットの項目・設定の項目・末尾の語彙などの項目の境目だけ(設定の群どうしは帯で分ける)。
+    // 線は行の上端に重ねて描き、行の間隔は変えない(4071、ユーザ指定)
     static func showsDivider(_ column: [SettingsJumpMenuEntry], before index: Int) -> Bool {
-        index > 0 && (column[index - 1].groupOrdinal < 0) != (column[index].groupOrdinal < 0)
-    }
-
-    static func dividerCount(in column: [SettingsJumpMenuEntry]) -> Int {
-        column.indices.filter { showsDivider(column, before: $0) }.count
+        index > 0 && column[index - 1].section != column[index].section
     }
 
     // 1 列で 1 行 15pt 以上取れればそのまま(上限 26pt)、取れなければ 2 列・3 列にする(横画面)。文字は行の高さ−4pt(9〜13pt)。
@@ -1337,8 +1415,7 @@ enum SettingsJumpMenu {
         for columnCount in 1...3 {
             let perColumn = Int((Double(all.count) / Double(columnCount)).rounded(.up))
             let columns = stride(from: 0, to: all.count, by: perColumn).map { Array(all[$0..<min($0 + perColumn, all.count)]) }
-            let dividers = CGFloat(columns.map(dividerCount(in:)).max() ?? 0)
-            let fitted = floor((availableHeight - dividers - 12) / CGFloat(perColumn))   // 上下の余白 6pt ずつ
+            let fitted = floor((availableHeight - 12) / CGFloat(perColumn))   // 上下の余白 6pt ずつ
             let columnWidth = columnCount == 1
                 ? min(300, availableWidth - 24)
                 : min(250, (availableWidth - 24 - CGFloat(columnCount - 1) * 8) / CGFloat(columnCount))
@@ -1350,8 +1427,7 @@ enum SettingsJumpMenu {
                 return Layout(columns: columns, rowHeight: rowHeight, fontSize: max(9, min(13, rowHeight - 4)), columnWidth: columnWidth)
             }
         }
-        let dividers = CGFloat(dividerCount(in: all))
-        let visibleRows = max(3, Int((availableHeight - dividers - 12) / scrollingRowHeight))
+        let visibleRows = max(3, Int((availableHeight - 12) / scrollingRowHeight))
         return Layout(
             columns: [all], rowHeight: scrollingRowHeight, fontSize: 13, columnWidth: min(300, availableWidth - 24),
             visibleRowCount: visibleRows < all.count ? visibleRows : nil
@@ -1521,7 +1597,7 @@ extension ContentView {
     // 一覧を作り終える前(起動直後)に選ばれたら、残りの塊を一度に作ってから飛ぶ。作るのは次の描画なので、
     // すぐに飛ぶとまだ無いカードへの scrollTo が空振りする。0.05 秒おく(描画で主スレッドが埋まっている間は待たされる)
     // 起動して間もないうちは、飛んでいる間に手前のカードの高さが伸びて(中身が後から入る)、1 つ手前のカードに着くことが
-    // あった(C.1 を選んで X.12、X.13 を選んで C.3。何度か試すと正しく着く。3779、ユーザ報告。高さが伸びる、は推定)。
+    // あった(C.1 を選んで X.13、X.14 を選んで C.3。何度か試すと正しく着く。3779、ユーザ報告。高さが伸びる、は推定)。
     // 着いたあとにもう一度同じ目印へ合わせる。高さが落ち着いていれば 2 回目は動かない(全部のカードを作る VStack なので
     // 位置は正確。LazyVStack のころの「着いたあとに上下へ動く」は起きない)
     func startSettingsJump(_ request: SettingsJumpRequest, proxy: ScrollViewProxy) {
@@ -1705,6 +1781,79 @@ struct LogoMenuOverlayView: View {
     }
 }
 
+// スクロールする一覧(1 列で窓に入りきらないとき)の位置。位置は「基準の位置+速さ×経過時間」で、描くたびに今の時刻から
+// 計算する(1 行ずつ飛ばすと なめらかでなかった。4072、ユーザ報告)。速さが変わるのは指が動いたときだけなので、
+// 再描画を起こすのは速さの変化だけ。指の下の行も同じ式で引くので、表示と選ばれる行がずれない
+@Observable
+final class SettingsJumpMenuScrollModel {
+    // pt/秒。正で先(下の項目)へ
+    private(set) var velocity: CGFloat = 0
+    @ObservationIgnored private var baseOffset: CGFloat = 0
+    @ObservationIgnored private var baseTime: CFTimeInterval = 0
+    // 窓(行を見せる範囲。ウィンドウ座標)と行の高さ、行の数
+    @ObservationIgnored private(set) var window: CGRect = .zero
+    @ObservationIgnored private var rowHeight: CGFloat = SettingsJumpMenu.scrollingRowHeight
+    @ObservationIgnored private var rowCount = 0
+
+    private var maxOffset: CGFloat {
+        max(0, CGFloat(rowCount) * rowHeight - window.height)
+    }
+
+    func configure(window: CGRect, rowHeight: CGFloat, rowCount: Int) {
+        self.window = window
+        self.rowHeight = rowHeight
+        self.rowCount = rowCount
+    }
+
+    func offset(at time: CFTimeInterval = CACurrentMediaTime()) -> CGFloat {
+        min(max(baseOffset + velocity * CGFloat(time - baseTime), 0), maxOffset)
+    }
+
+    var canScrollBackward: Bool { offset() > 0.5 }
+    var canScrollForward: Bool { offset() < maxOffset - 0.5 }
+
+    // 指の下の行の番号(窓の外なら nil。窓の外へずれた行は選ばない)
+    func rowIndex(at point: CGPoint) -> Int? {
+        guard window.contains(point), rowHeight > 0 else {
+            return nil
+        }
+        let index = Int((point.y - window.minY + offset()) / rowHeight)
+        return (0..<rowCount).contains(index) ? index : nil
+    }
+
+    // 指が窓の末尾とその 1 つ前の行にあれば先へ、先頭とその次の行にあれば手前へ送る(ユーザ指定 4070)。端に近いほど速く、
+    // 窓の下へ出ても送り続ける。窓の上は題字なので、1 行ぶんより上へ出たら止める
+    func updateVelocity(for point: CGPoint) {
+        guard window.height > 0 else {
+            return
+        }
+        let edge = rowHeight * SettingsJumpMenu.autoScrollEdgeRows
+        let target: CGFloat
+        if point.y >= window.maxY {
+            target = SettingsJumpMenu.autoScrollSpeeds.outside
+        } else if point.y >= window.maxY - rowHeight {
+            target = SettingsJumpMenu.autoScrollSpeeds.edgeRow
+        } else if point.y >= window.maxY - edge {
+            target = SettingsJumpMenu.autoScrollSpeeds.nextToEdgeRow
+        } else if point.y < window.minY - rowHeight {
+            target = 0
+        } else if point.y <= window.minY + rowHeight {
+            target = -SettingsJumpMenu.autoScrollSpeeds.edgeRow
+        } else if point.y <= window.minY + edge {
+            target = -SettingsJumpMenu.autoScrollSpeeds.nextToEdgeRow
+        } else {
+            target = 0
+        }
+        guard target != velocity else {
+            return
+        }
+        let now = CACurrentMediaTime()
+        baseOffset = offset(at: now)
+        baseTime = now
+        velocity = target
+    }
+}
+
 // タイトルのメニュー(設定の各項目へ飛ぶ)の表示。指の下の行(tracker)を見るのはこの view だけ
 struct SettingsJumpMenuOverlayView: View {
     let tracker: PressMenuTracker
@@ -1712,14 +1861,14 @@ struct SettingsJumpMenuOverlayView: View {
     let titleFrame: CGRect
     let bottomInset: CGFloat
     let modifiedNumbers: Set<String>
-    // スクロールするとき、窓の一番上に見せている行の番号(4070)
-    @State private var firstVisibleRow = 0
-    // 窓の上端・下端(ウィンドウ座標)。自動スクロールの判定に使う
-    @State private var scrollWindow: ClosedRange<CGFloat>?
+    // スクロールするときの位置(4072)
+    @State private var scrollModel = SettingsJumpMenuScrollModel()
 
     var body: some View {
         let highlightedKey = tracker.highlightedKey
         let markColor = ContentView.currentBasePreset.markColor
+        // 速さの変化で描き直す(送り始め・止め)。下の入れ子の中で読むだけだと追われないことがあるので、ここで読む
+        let isAutoScrolling = scrollModel.velocity != 0
         GeometryReader { proxy in
             // overlay は ignoresSafeArea なので proxy の座標はウィンドウ座標(題字のウィンドウ上の枠と同じ)
             let top = max(titleFrame.maxY + 2, 0)
@@ -1731,7 +1880,10 @@ struct SettingsJumpMenuOverlayView: View {
                 Color.black.opacity(0.18)
                 HStack(alignment: .top, spacing: 8) {
                     ForEach(Array(layout.columns.enumerated()), id: \.offset) { _, column in
-                        columnView(column, layout: layout, highlightedKey: highlightedKey, markColor: markColor, top: top, width: proxy.size.width)
+                        columnView(
+                            column, layout: layout, highlightedKey: highlightedKey, markColor: markColor, top: top, width: proxy.size.width,
+                            isAutoScrolling: isAutoScrolling
+                        )
                             .padding(.vertical, 6)
                             .frame(width: layout.columnWidth)
                             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -1746,60 +1898,82 @@ struct SettingsJumpMenuOverlayView: View {
         .allowsHitTesting(false)   // 指は題字の上のジェスチャーが追い続ける
         .onPreferenceChange(LogoMenuFramePreferenceKey.self) { frames in
             tracker.frames.merge(frames) { _, new in new }
-            // スクロールで行が動いたら、止まっている指の下の行を選び直す
-            if scrollWindow != nil {
-                tracker.retrack()
-            }
-        }
-        // 指が窓の末尾とその 1 つ前(先頭側も同じ)にあるあいだ、1 行ずつずらす。指の下の行が変わるたびに見直す
-        .task(id: highlightedKey) {
-            await autoScrollWhileAtEdge()
-        }
-        .onDisappear {
-            tracker.hitRect = nil
         }
     }
 
     @ViewBuilder
     private func columnView(
         _ column: [SettingsJumpMenuEntry], layout: SettingsJumpMenu.Layout, highlightedKey: String?, markColor: Color,
-        top: CGFloat, width: CGFloat
+        top: CGFloat, width: CGFloat, isAutoScrolling: Bool
     ) -> some View {
-        let rows = VStack(spacing: 0) {
-            ForEach(Array(column.enumerated()), id: \.element.frameKey) { index, entry in
-                if SettingsJumpMenu.showsDivider(column, before: index) {
-                    Divider()
+        if let visibleRowCount = layout.visibleRowCount {
+            // 1 列で入りきらない: 窓に入る分だけ見せ、指が窓の端に来たら送る(4070)。位置は描くたびに時刻から計算し、
+            // 送っているあいだだけ画面の書き換えごとに描き直す(4072)
+            let windowHeight = CGFloat(visibleRowCount) * layout.rowHeight
+            let window = CGRect(x: 0, y: top + 6, width: width, height: windowHeight)
+            TimelineView(.animation(paused: !isAutoScrolling)) { _ in
+                // 指が止まったまま行が動くので、指の下の行は描くたびに引き直す
+                let liveKey = tracker.lastPoint.flatMap { tracker.key(at: $0) }
+                rowsView(column, layout: layout, highlightedKey: liveKey, markColor: markColor, reportsFrame: false)
+                    .offset(y: -scrollModel.offset())
+                    .frame(height: windowHeight, alignment: .top)
+                    .clipped()
+                    // 上下にまだ行があることを示す
+                    .overlay(alignment: .top) { scrollHint("chevron.compact.up", shown: scrollModel.canScrollBackward) }
+                    .overlay(alignment: .bottom) { scrollHint("chevron.compact.down", shown: scrollModel.canScrollForward) }
+            }
+            .onAppear {
+                configureScrolling(window: window, rowHeight: layout.rowHeight, column: column)
+            }
+            .onChange(of: window) { _, newValue in
+                configureScrolling(window: newValue, rowHeight: layout.rowHeight, column: column)
+            }
+        } else {
+            rowsView(column, layout: layout, highlightedKey: highlightedKey, markColor: markColor, reportsFrame: true)
+                .onAppear {
+                    tracker.keyResolver = nil
+                    tracker.onTrack = nil
                 }
+        }
+    }
+
+    private func rowsView(
+        _ column: [SettingsJumpMenuEntry], layout: SettingsJumpMenu.Layout, highlightedKey: String?, markColor: Color,
+        reportsFrame: Bool
+    ) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Array(column.enumerated()), id: \.element.frameKey) { index, entry in
                 row(
                     entry,
                     isHighlighted: highlightedKey == entry.frameKey,
                     isGroupStart: entry.groupOrdinal >= 0 && SettingsJumpMenu.startsGroup(column, at: index),
                     layout: layout,
-                    markColor: markColor
+                    markColor: markColor,
+                    reportsFrame: reportsFrame
                 )
+                // 区切り線は行の上端に重ねる(行の間隔を変えない。4071)
+                .overlay(alignment: .top) {
+                    if SettingsJumpMenu.showsDivider(column, before: index) {
+                        Divider()
+                    }
+                }
             }
         }
-        if let visibleRowCount = layout.visibleRowCount {
-            let windowHeight = CGFloat(visibleRowCount) * layout.rowHeight + CGFloat(SettingsJumpMenu.dividerCount(in: column))
-            let windowTop = top + 6
-            let maxFirst = column.count - visibleRowCount
-            rows
-                .offset(y: -CGFloat(firstVisibleRow) * layout.rowHeight)
-                .frame(height: windowHeight, alignment: .top)
-                .clipped()
-                // 上下にまだ行があることを示す
-                .overlay(alignment: .top) { scrollHint("chevron.compact.up", shown: firstVisibleRow > 0) }
-                .overlay(alignment: .bottom) { scrollHint("chevron.compact.down", shown: firstVisibleRow < maxFirst) }
-                .onAppear {
-                    tracker.hitRect = CGRect(x: 0, y: windowTop, width: width, height: windowHeight)
-                    scrollWindow = windowTop...(windowTop + windowHeight)
-                }
-        } else {
-            rows
-                .onAppear {
-                    tracker.hitRect = nil
-                    scrollWindow = nil
-                }
+    }
+
+    // スクロールする一覧では、指の下の行を位置の計算で決める(行の枠は知らせない)。tracker の引き方と、指が動いたときの
+    // 速さの決め方をここで差し替える。指を離した瞬間の判定(ContentView の onEnded)もこの引き方を通るので、
+    // 消えるときには外さない(次に出すときに付け直すか外す)
+    private func configureScrolling(window: CGRect, rowHeight: CGFloat, column: [SettingsJumpMenuEntry]) {
+        let model = scrollModel
+        model.configure(window: window, rowHeight: rowHeight, rowCount: column.count)
+        let keys = column.map(\.frameKey)
+        tracker.frames.removeAll()
+        tracker.keyResolver = { point in
+            model.rowIndex(at: point).flatMap { keys.indices.contains($0) ? keys[$0] : nil }
+        }
+        tracker.onTrack = { point in
+            model.updateVelocity(for: point)
         }
     }
 
@@ -1813,27 +1987,6 @@ struct SettingsJumpMenuOverlayView: View {
             .opacity(shown ? 1 : 0)
     }
 
-    private func autoScrollWhileAtEdge() async {
-        let rowHeight = SettingsJumpMenu.scrollingRowHeight
-        let edge = rowHeight * SettingsJumpMenu.autoScrollEdgeRows
-        while !Task.isCancelled {
-            guard let window = scrollWindow, let point = tracker.lastPoint else {
-                return
-            }
-            let rowCount = SettingsJumpMenu.entries.count
-            let visibleRows = Int((window.upperBound - window.lowerBound) / rowHeight)
-            let maxFirst = max(0, rowCount - visibleRows)
-            if point.y >= window.upperBound - edge, firstVisibleRow < maxFirst {
-                firstVisibleRow += 1
-            } else if point.y <= window.lowerBound + edge, point.y >= window.lowerBound - rowHeight, firstVisibleRow > 0 {
-                firstVisibleRow -= 1
-            } else {
-                return
-            }
-            try? await Task.sleep(for: .milliseconds(150))
-        }
-    }
-
     // 1 行: 幅をそろえた番号、見出し、群の最初の行だけ右端に群の名前と番号の頭の文字(アクセントカラー)。
     // 群は 1 つおきにアクセントカラーの淡い帯。指の下の行はアクセントカラーの塗りで、文字は白
     private func row(
@@ -1841,7 +1994,9 @@ struct SettingsJumpMenuOverlayView: View {
         isHighlighted: Bool,
         isGroupStart: Bool,
         layout: SettingsJumpMenu.Layout,
-        markColor: Color
+        markColor: Color,
+        // 行の枠を tracker へ知らせるか。スクロールする一覧は位置の計算で引くので知らせない(描くたびに 50 行ぶん流れる)
+        reportsFrame: Bool
     ) -> some View {
         let bandColor: Color = isHighlighted
             ? Color.accentColor
@@ -1850,7 +2005,7 @@ struct SettingsJumpMenuOverlayView: View {
         let isModified = entry.number.map(modifiedNumbers.contains) ?? false
         return HStack(spacing: 6) {
             if let number = entry.number {
-                // 番号は右寄せで ● のすぐ左に付け、欄の幅は X.13 が収まる分だけ(番号と ● と見出しの間を詰めて、見出しの
+                // 番号は右寄せで ● のすぐ左に付け、欄の幅は X.14 が収まる分だけ(番号と ● と見出しの間を詰めて、見出しの
                 // 末尾が … になるのを減らす。3740、ユーザ指定)。印の無い行も ● の幅を取り、見出しの頭をそろえる
                 HStack(spacing: 1) {
                     Text(number)
@@ -1865,6 +2020,11 @@ struct SettingsJumpMenuOverlayView: View {
                         .accessibilityLabel("初期設定から変更あり")
                 }
                 .padding(.trailing, -3)
+            } else if entry.groupOrdinal == SettingsJumpMenuEntry.trailingGroupOrdinal {
+                // 番号の無い末尾の項目も、見出しの頭を設定の項目にそろえる(4071)
+                Color.clear
+                    .frame(width: layout.fontSize * 2.8 + 1, height: 1)
+                    .padding(.trailing, -3)
             }
             Text(entry.title)
                 .font(.system(size: layout.fontSize, weight: .medium))
@@ -1884,13 +2044,15 @@ struct SettingsJumpMenuOverlayView: View {
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, minHeight: layout.rowHeight, maxHeight: layout.rowHeight, alignment: .leading)
         .background(bandColor)
-        .background(
-            GeometryReader { proxy in
-                Color.clear.preference(
-                    key: LogoMenuFramePreferenceKey.self,
-                    value: [entry.frameKey: proxy.frame(in: .global)]
-                )
+        .background {
+            if reportsFrame {
+                GeometryReader { proxy in
+                    Color.clear.preference(
+                        key: LogoMenuFramePreferenceKey.self,
+                        value: [entry.frameKey: proxy.frame(in: .global)]
+                    )
+                }
             }
-        )
+        }
     }
 }

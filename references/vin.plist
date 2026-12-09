@@ -9468,7 +9468,7 @@
 	<dict><key>phrase</key><string>信州ワインバレー構想</string><key>shortcut</key><string>しんしゅうわいんばれーこうそう</string></dict>
 	<dict><key>phrase</key><string>州名</string><key>shortcut</key><string>しゅうめい</string></dict>	<!-- Sudachiにもある -->
 	<dict><key>phrase</key><string>州名表示</string><key>shortcut</key><string>しゅうめいひょうじ</string><key>pos</key><string>サ変名詞</string></dict>
-	<dict><key>phrase</key><string>州境</string><key>shortcut</key><string>しゅうきょう</string></dict>	<!-- Sudachiにもある -->
+	<!--<dict><key>phrase</key><string>州境</string><key>shortcut</key><string>しゅうきょう</string></dict>	(Sudachiにもある。ワイン用語から外す。ワイン用語優先で 宗教 より先に出ていた。4074、ユーザ指定) -->
 	<dict><key>phrase</key><string>州都</string><key>shortcut</key><string>しゅうと</string></dict>	<!-- Sudachiにもある -->
 	<dict><key>phrase</key><string>欧州連合</string><key>shortcut</key><string>おうしゅうれんごう</string></dict>	<!-- Sudachiにもある -->
 	<dict><key>phrase</key><string>甲州ワイン</string><key>shortcut</key><string>こうしゅうわいん</string></dict>

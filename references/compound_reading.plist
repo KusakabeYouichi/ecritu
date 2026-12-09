@@ -1,0 +1,305 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<array>
+
+	<!-- 名詞以外の熟字訓やそれに類するもの(4073)。漢字 2 字以上をまとめて訓で読む語(美味しい/流石)、音や訓を借りた当て字(素敵/沢山)、
+	     踊り字で書く重ね言葉(態々)など。コンテナーの X.7 で仲間ごとに「抑制」(漢字を出さない)を選ぶ。
+	     抑制しない仲間の語と、[よく使うものを例外にする]がオンのときの common の語には何もしない(辞書の順のまま)。
+	     節の見出しは「■ 仲間の英名 日本語名」の形で、tools/build_compound_reading_table.py が
+	     Packages/EcrituConversion/Sources/EcrituConversionBase/CompoundReadingTable.swift を作る(plist を直したら道具を流してコミット)。設定画面の例は各節の先頭から順に並ぶ。
+	     pos が 動詞/形容詞 の語は活用する語(活用形もまとめて抑制する。抑制語彙と同じ経路)、それ以外は活用しない語(その表記だけを抑制して かな に置き換える)。
+	     <key>common</key><true/> = よく使う語の 1 組め(設定の[よく使うので例外にする(1)])、<key>common</key><integer>2</integer> = 2 組め([よく使うので例外にする(2)]。
+	     美味しい/可愛い/上手い/素敵 のような味・見た目・腕前を評価する日常の言葉。4073、ユーザ指定)。語ごとに付け外ししてよい。
+	     <key>replacesAnywhere</key><true/> = X.8(かなで書く言葉)から移した語。X.8 にあったときと同じく、合成の途中にあっても かな に置き換える。
+	     出どころは references/compound_reading/3890/candidates.tsv(見立ての列で仲間に分けた) -->
+	<!-- ■ compoundReading 名詞以外の熟字訓 -->
+	<dict><key>phrase</key><string>美味しい</string><key>shortcut</key><string>おいしい</string><key>pos</key><string>形容詞</string><key>common</key><integer>2</integer></dict>
+	<dict><key>phrase</key><string>美味い</string><key>shortcut</key><string>うまい</string><key>pos</key><string>形容詞</string><key>common</key><integer>2</integer></dict>
+	<dict><key>phrase</key><string>不味い</string><key>shortcut</key><string>まずい</string><key>pos</key><string>形容詞</string><key>common</key><integer>2</integer></dict>
+	<dict><key>phrase</key><string>五月蝿い</string><key>shortcut</key><string>うるさい</string><key>pos</key><string>形容詞</string><key>common</key><integer>2</integer></dict>
+	<dict><key>phrase</key><string>五月蠅い</string><key>shortcut</key><string>うるさい</string><key>pos</key><string>形容詞</string><key>common</key><integer>2</integer></dict>
+	<dict><key>phrase</key><string>相応しい</string><key>shortcut</key><string>ふさわしい</string><key>pos</key><string>形容詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>如何わしい</string><key>shortcut</key><string>いかがわしい</string><key>pos</key><string>形容詞</string></dict>
+	<dict><key>phrase</key><string>大人しい</string><key>shortcut</key><string>おとなしい</string><key>pos</key><string>形容詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>大人気ない</string><key>shortcut</key><string>おとなげない</string><key>pos</key><string>形容詞</string></dict>
+	<dict><key>phrase</key><string>上手い</string><key>shortcut</key><string>うまい</string><key>pos</key><string>形容詞</string><key>common</key><integer>2</integer></dict>
+	<dict><key>phrase</key><string>下手くそ</string><key>shortcut</key><string>へたくそ</string><key>pos</key><string>形容動詞</string><key>common</key><integer>2</integer></dict>
+	<dict><key>phrase</key><string>下手糞</string><key>shortcut</key><string>へたくそ</string><key>pos</key><string>形容動詞</string></dict>	<!-- 下手くそ の別表記。下手くそ を抑制すると先頭に出たので一緒に抑制する(4073) -->
+	<dict><key>phrase</key><string>悪戯っぽい</string><key>shortcut</key><string>いたずらっぽい</string><key>pos</key><string>形容詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>徒らっぽい</string><key>shortcut</key><string>いたずらっぽい</string><key>pos</key><string>形容詞</string></dict>	<!-- 悪戯っぽい の別表記。悪戯っぽい を抑制すると先頭に出たので一緒に抑制する(4073) -->
+	<dict><key>phrase</key><string>不可ない</string><key>shortcut</key><string>いけない</string><key>pos</key><string>形容詞</string></dict>
+	<dict><key>phrase</key><string>上手</string><key>shortcut</key><string>じょうず</string><key>pos</key><string>形容動詞</string><key>common</key><integer>2</integer></dict>
+	<dict><key>phrase</key><string>下手</string><key>shortcut</key><string>へた</string><key>pos</key><string>形容動詞</string><key>common</key><integer>2</integer></dict>
+	<dict><key>phrase</key><string>真面目</string><key>shortcut</key><string>まじめ</string><key>pos</key><string>形容動詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>生真面目</string><key>shortcut</key><string>きまじめ</string><key>pos</key><string>形容動詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>不真面目</string><key>shortcut</key><string>ふまじめ</string><key>pos</key><string>形容動詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>悪戯</string><key>shortcut</key><string>いたずら</string><key>pos</key><string>形容動詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>幼気</string><key>shortcut</key><string>いたいけ</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>等閑</string><key>shortcut</key><string>なおざり</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>自棄</string><key>shortcut</key><string>やけ</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>出来る</string><key>shortcut</key><string>できる</string><key>pos</key><string>動詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>流行る</string><key>shortcut</key><string>はやる</string><key>pos</key><string>動詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>逸る</string><key>shortcut</key><string>はやる</string><key>pos</key><string>動詞</string><key>common</key><true/></dict>	<!-- 熟字訓ではないが、流行る を抑制すると はやっている の先頭が 逸っている になったので、流行る と同じ組で一緒に抑制する(4074、ユーザ指定) -->
+	<dict><key>phrase</key><string>早る</string><key>shortcut</key><string>はやる</string><key>pos</key><string>動詞</string><key>common</key><true/></dict>	<!-- 逸る の別表記。逸る を抑制すると 早っている が先頭に出たので一緒に(4074) -->
+	<dict><key>phrase</key><string>微笑む</string><key>shortcut</key><string>ほほえむ</string><key>pos</key><string>動詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>微睡む</string><key>shortcut</key><string>まどろむ</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>彷徨う</string><key>shortcut</key><string>さまよう</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>彷徨く</string><key>shortcut</key><string>うろつく</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>躊躇う</string><key>shortcut</key><string>ためらう</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>狼狽える</string><key>shortcut</key><string>うろたえる</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>草臥れる</string><key>shortcut</key><string>くたびれる</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>逆上せる</string><key>shortcut</key><string>のぼせる</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>上せる</string><key>shortcut</key><string>のぼせる</string><key>pos</key><string>動詞</string></dict>	<!-- 逆上せる の別表記。逆上せる を抑制すると先頭に出たので一緒に抑制する(4073) -->
+	<dict><key>phrase</key><string>上気せる</string><key>shortcut</key><string>のぼせる</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>揶揄う</string><key>shortcut</key><string>からかう</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>蔓延る</string><key>shortcut</key><string>はびこる</string><key>pos</key><string>動詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>強請る</string><key>shortcut</key><string>ねだる</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>強請る</string><key>shortcut</key><string>ゆする</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>出会す</string><key>shortcut</key><string>でくわす</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>出喰わす</string><key>shortcut</key><string>でくわす</string><key>pos</key><string>動詞</string></dict>	<!-- 出会す の別表記。出会す を抑制すると先頭に出たので一緒に抑制する(4073) -->
+	<dict><key>phrase</key><string>出交す</string><key>shortcut</key><string>でくわす</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>流離う</string><key>shortcut</key><string>さすらう</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>蹌踉めく</string><key>shortcut</key><string>よろめく</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>蹌踉く</string><key>shortcut</key><string>よろめく</string><key>pos</key><string>動詞</string></dict>	<!-- 蹌踉めく の別表記。蹌踉めく を抑制すると先頭に出たので一緒に抑制する(4073) -->
+	<dict><key>phrase</key><string>蹌踉ける</string><key>shortcut</key><string>よろける</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>揺蕩う</string><key>shortcut</key><string>たゆたう</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>猶予う</string><key>shortcut</key><string>たゆたう</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>首肯く</string><key>shortcut</key><string>うなずく</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>点頭く</string><key>shortcut</key><string>うなずく</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>饒舌る</string><key>shortcut</key><string>しゃべる</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>喋舌る</string><key>shortcut</key><string>しゃべる</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>耳語く</string><key>shortcut</key><string>ささやく</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>私語く</string><key>shortcut</key><string>ささやく</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>冷笑う</string><key>shortcut</key><string>せせらわらう</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>接吻ける</string><key>shortcut</key><string>くちづける</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>時雨れる</string><key>shortcut</key><string>しぐれる</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>黄昏れる</string><key>shortcut</key><string>たそがれる</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>相応う</string><key>shortcut</key><string>ふさう</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>老成る</string><key>shortcut</key><string>ませる</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>早熟る</string><key>shortcut</key><string>ませる</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>草臥る</string><key>shortcut</key><string>くたびる</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>微温む</string><key>shortcut</key><string>ぬるむ</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>周章てる</string><key>shortcut</key><string>あわてる</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>狼狽てる</string><key>shortcut</key><string>あわてる</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>吃驚</string><key>shortcut</key><string>びっくり</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>喫驚</string><key>shortcut</key><string>びっくり</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>流石</string><key>shortcut</key><string>さすが</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>一寸</string><key>shortcut</key><string>ちょっと</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>故意と</string><key>shortcut</key><string>わざと</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>只管</string><key>shortcut</key><string>ひたすら</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>一向</string><key>shortcut</key><string>ひたすら</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>仮令</string><key>shortcut</key><string>たとえ</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>縦令</string><key>shortcut</key><string>たとえ</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>真逆</string><key>shortcut</key><string>まさか</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>幾許</string><key>shortcut</key><string>いくばく</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>幾何</string><key>shortcut</key><string>いくばく</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>如何程</string><key>shortcut</key><string>いかほど</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>悉皆</string><key>shortcut</key><string>すっかり</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>判然</string><key>shortcut</key><string>はっきり</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>確乎</string><key>shortcut</key><string>しっかり</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>茫然</string><key>shortcut</key><string>ぼんやり</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>莞爾</string><key>shortcut</key><string>にっこり</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>悄然</string><key>shortcut</key><string>しょんぼり</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>徐々に</string><key>shortcut</key><string>そろそろ</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>左見右見</string><key>shortcut</key><string>とみこうみ</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>何故</string><key>shortcut</key><string>なぜ</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>如何</string><key>shortcut</key><string>いかが</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>如何</string><key>shortcut</key><string>どう</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>如何に</string><key>shortcut</key><string>いかに</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>如何して</string><key>shortcut</key><string>どうして</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>如何にも</string><key>shortcut</key><string>いかにも</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>如何しても</string><key>shortcut</key><string>どうしても</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>何時も</string><key>shortcut</key><string>いつも</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>何時か</string><key>shortcut</key><string>いつか</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>何時でも</string><key>shortcut</key><string>いつでも</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>所謂</string><key>shortcut</key><string>いわゆる</string><key>pos</key><string>連体詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>如何なる</string><key>shortcut</key><string>いかなる</string><key>pos</key><string>連体詞</string></dict>
+	<dict><key>phrase</key><string>此様な</string><key>shortcut</key><string>こんな</string><key>pos</key><string>連体詞</string></dict>
+	<dict><key>phrase</key><string>其様な</string><key>shortcut</key><string>そんな</string><key>pos</key><string>連体詞</string></dict>
+	<dict><key>phrase</key><string>彼様な</string><key>shortcut</key><string>あんな</string><key>pos</key><string>連体詞</string></dict>
+	<dict><key>phrase</key><string>何様な</string><key>shortcut</key><string>どんな</string><key>pos</key><string>連体詞</string></dict>
+	<dict><key>phrase</key><string>就中</string><key>shortcut</key><string>なかんずく</string><key>pos</key><string>副詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>加之</string><key>shortcut</key><string>しかのみならず</string><key>pos</key><string>接続詞</string></dict>
+	<dict><key>phrase</key><string>不拘</string><key>shortcut</key><string>かかわらず</string><key>pos</key><string>接続詞</string></dict>
+	<dict><key>phrase</key><string>何故なら</string><key>shortcut</key><string>なぜなら</string><key>pos</key><string>接続詞</string></dict>
+	<dict><key>phrase</key><string>嗚呼</string><key>shortcut</key><string>ああ</string><key>pos</key><string>感動詞</string></dict>
+	<dict><key>phrase</key><string>於戯</string><key>shortcut</key><string>ああ</string><key>pos</key><string>感動詞</string></dict>
+	<dict><key>phrase</key><string>如何様</string><key>shortcut</key><string>いかよう</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>可惜</string><key>shortcut</key><string>あたら</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>出来上がる</string><key>shortcut</key><string>できあがる</string><key>pos</key><string>動詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>出来損ない</string><key>shortcut</key><string>できそこない</string><key>pos</key><string>名詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>正面</string><key>shortcut</key><string>まとも</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>真面</string><key>shortcut</key><string>まとも</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>自棄糞</string><key>shortcut</key><string>やけくそ</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>微温い</string><key>shortcut</key><string>ぬるい</string><key>pos</key><string>形容詞</string></dict>
+	<dict><key>phrase</key><string>五月蝿がる</string><key>shortcut</key><string>うるさがる</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>美味しそう</string><key>shortcut</key><string>おいしそう</string><key>pos</key><string>形容動詞</string><key>common</key><integer>2</integer></dict>
+	<dict><key>phrase</key><string>不味そう</string><key>shortcut</key><string>まずそう</string><key>pos</key><string>形容動詞</string><key>common</key><integer>2</integer></dict>
+	<dict><key>phrase</key><string>美味しさ</string><key>shortcut</key><string>おいしさ</string><key>pos</key><string>名詞</string><key>common</key><integer>2</integer></dict>
+
+	<!-- ■ phoneticKanji 当て字 -->
+	<dict><key>phrase</key><string>可愛い</string><key>shortcut</key><string>かわいい</string><key>pos</key><string>形容詞</string><key>common</key><integer>2</integer></dict>
+	<dict><key>phrase</key><string>可愛らしい</string><key>shortcut</key><string>かわいらしい</string><key>pos</key><string>形容詞</string><key>common</key><integer>2</integer></dict>
+	<dict><key>phrase</key><string>可笑しい</string><key>shortcut</key><string>おかしい</string><key>pos</key><string>形容詞</string><key>common</key><integer>2</integer></dict>
+	<dict><key>phrase</key><string>目出度い</string><key>shortcut</key><string>めでたい</string><key>pos</key><string>形容詞</string></dict>
+	<dict><key>phrase</key><string>芽出度い</string><key>shortcut</key><string>めでたい</string><key>pos</key><string>形容詞</string></dict>
+	<dict><key>phrase</key><string>素晴らしい</string><key>shortcut</key><string>すばらしい</string><key>pos</key><string>形容詞</string><key>common</key><integer>2</integer></dict>
+	<dict><key>phrase</key><string>不甲斐ない</string><key>shortcut</key><string>ふがいない</string><key>pos</key><string>形容詞</string></dict>
+	<dict><key>phrase</key><string>腑甲斐ない</string><key>shortcut</key><string>ふがいない</string><key>pos</key><string>形容詞</string></dict>
+	<dict><key>phrase</key><string>太々しい</string><key>shortcut</key><string>ふてぶてしい</string><key>pos</key><string>形容詞</string></dict>
+	<dict><key>phrase</key><string>不貞不貞しい</string><key>shortcut</key><string>ふてぶてしい</string><key>pos</key><string>形容詞</string></dict>
+	<dict><key>phrase</key><string>不逞不逞しい</string><key>shortcut</key><string>ふてぶてしい</string><key>pos</key><string>形容詞</string></dict>	<!-- 不貞不貞しい の別表記。不貞不貞しい を抑制すると先頭に出たので一緒に抑制する(4073) -->
+	<dict><key>phrase</key><string>洒落臭い</string><key>shortcut</key><string>しゃらくさい</string><key>pos</key><string>形容詞</string></dict>
+	<dict><key>phrase</key><string>呆気ない</string><key>shortcut</key><string>あっけない</string><key>pos</key><string>形容詞</string></dict>
+	<dict><key>phrase</key><string>可愛げ</string><key>shortcut</key><string>かわいげ</string><key>pos</key><string>形容動詞</string><key>common</key><integer>2</integer></dict>
+	<dict><key>phrase</key><string>可哀想</string><key>shortcut</key><string>かわいそう</string><key>pos</key><string>形容動詞</string><key>common</key><integer>2</integer></dict>
+	<dict><key>phrase</key><string>可哀相</string><key>shortcut</key><string>かわいそう</string><key>pos</key><string>形容動詞</string><key>common</key><integer>2</integer></dict>
+	<dict><key>phrase</key><string>可愛想</string><key>shortcut</key><string>かわいそう</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>素敵</string><key>shortcut</key><string>すてき</string><key>pos</key><string>形容動詞</string><key>common</key><integer>2</integer></dict>
+	<dict><key>phrase</key><string>素的</string><key>shortcut</key><string>すてき</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>滅茶苦茶</string><key>shortcut</key><string>めちゃくちゃ</string><key>pos</key><string>形容動詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>目茶苦茶</string><key>shortcut</key><string>めちゃくちゃ</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>無茶苦茶</string><key>shortcut</key><string>むちゃくちゃ</string><key>pos</key><string>形容動詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>出鱈目</string><key>shortcut</key><string>でたらめ</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>我武者羅</string><key>shortcut</key><string>がむしゃら</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>呑気</string><key>shortcut</key><string>のんき</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>暢気</string><key>shortcut</key><string>のんき</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>気障</string><key>shortcut</key><string>きざ</string><key>pos</key><string>形容動詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>不束</string><key>shortcut</key><string>ふつつか</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>華奢</string><key>shortcut</key><string>きゃしゃ</string><key>pos</key><string>形容動詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>花車</string><key>shortcut</key><string>きゃしゃ</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>野暮</string><key>shortcut</key><string>やぼ</string><key>pos</key><string>形容動詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>頓珍漢</string><key>shortcut</key><string>とんちんかん</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>珍紛漢紛</string><key>shortcut</key><string>ちんぷんかんぷん</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>仰山</string><key>shortcut</key><string>ぎょうさん</string><key>pos</key><string>形容動詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>沢山</string><key>shortcut</key><string>たくさん</string><key>pos</key><string>形容動詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>派手</string><key>shortcut</key><string>はで</string><key>pos</key><string>形容動詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>無駄</string><key>shortcut</key><string>むだ</string><key>pos</key><string>形容動詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>素頓狂</string><key>shortcut</key><string>すっとんきょう</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>巫山戯る</string><key>shortcut</key><string>ふざける</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>誤魔化す</string><key>shortcut</key><string>ごまかす</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>胡麻化す</string><key>shortcut</key><string>ごまかす</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>仕舞う</string><key>shortcut</key><string>しまう</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>不貞腐れる</string><key>shortcut</key><string>ふてくされる</string><key>pos</key><string>動詞</string></dict>
+	<!--<dict><key>phrase</key><string>洒落る</string><key>shortcut</key><string>しゃれる</string><key>pos</key><string>動詞</string></dict>	(語幹が名詞の 洒落(しゃれ)と同じで、抑制すると 洒落 まで消えるので外す。4073) -->
+	<dict><key>phrase</key><string>可愛がる</string><key>shortcut</key><string>かわいがる</string><key>pos</key><string>動詞</string><key>common</key><integer>2</integer></dict>
+	<dict><key>phrase</key><string>悄気る</string><key>shortcut</key><string>しょげる</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>悄げる</string><key>shortcut</key><string>しょげる</string><key>pos</key><string>動詞</string></dict>	<!-- 悄気る の別表記。悄気る を抑制すると先頭に出たので一緒に抑制する(4073) -->
+	<dict><key>phrase</key><string>生憎</string><key>shortcut</key><string>あいにく</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>兎に角</string><key>shortcut</key><string>とにかく</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>兎も角</string><key>shortcut</key><string>ともかく</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>兎角</string><key>shortcut</key><string>とかく</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>兎や角</string><key>shortcut</key><string>とやかく</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>矢張り</string><key>shortcut</key><string>やはり</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>矢張</string><key>shortcut</key><string>やはり</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>矢っ張り</string><key>shortcut</key><string>やっぱり</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>屹度</string><key>shortcut</key><string>きっと</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>急度</string><key>shortcut</key><string>きっと</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>鳥渡</string><key>shortcut</key><string>ちょっと</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>恰度</string><key>shortcut</key><string>ちょうど</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>可成り</string><key>shortcut</key><string>かなり</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>可也</string><key>shortcut</key><string>かなり</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>可成</string><key>shortcut</key><string>かなり</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>矢鱈</string><key>shortcut</key><string>やたら</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>無闇</string><key>shortcut</key><string>むやみ</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>無暗</string><key>shortcut</key><string>むやみ</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>滅多</string><key>shortcut</key><string>めった</string><key>pos</key><string>副詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>不図</string><key>shortcut</key><string>ふと</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>矢庭に</string><key>shortcut</key><string>やにわに</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>遮二無二</string><key>shortcut</key><string>しゃにむに</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>行成</string><key>shortcut</key><string>いきなり</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>行き成り</string><key>shortcut</key><string>いきなり</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>左様なら</string><key>shortcut</key><string>さようなら</string><key>pos</key><string>感動詞</string></dict>
+	<dict><key>phrase</key><string>然様なら</string><key>shortcut</key><string>さようなら</string><key>pos</key><string>感動詞</string></dict>
+	<dict><key>phrase</key><string>左様</string><key>shortcut</key><string>さよう</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>生憎と</string><key>shortcut</key><string>あいにくと</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>仕方ない</string><key>shortcut</key><string>しかたない</string><key>pos</key><string>形容詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>仕様がない</string><key>shortcut</key><string>しょうがない</string><key>pos</key><string>形容詞</string></dict>
+	<dict><key>phrase</key><string>碌でもない</string><key>shortcut</key><string>ろくでもない</string><key>pos</key><string>形容詞</string></dict>
+	<dict><key>phrase</key><string>陸でもない</string><key>shortcut</key><string>ろくでもない</string><key>pos</key><string>形容詞</string></dict>
+	<dict><key>phrase</key><string>真っ当</string><key>shortcut</key><string>まっとう</string><key>pos</key><string>形容動詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>可笑しな</string><key>shortcut</key><string>おかしな</string><key>pos</key><string>連体詞</string><key>common</key><integer>2</integer></dict>
+	<dict><key>phrase</key><string>可愛さ</string><key>shortcut</key><string>かわいさ</string><key>pos</key><string>名詞</string><key>common</key><integer>2</integer></dict>
+
+	<!-- ■ reduplication 重ね言葉 -->
+	<dict><key>phrase</key><string>態々</string><key>shortcut</key><string>わざわざ</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>却々</string><key>shortcut</key><string>なかなか</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>中々</string><key>shortcut</key><string>なかなか</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>努々</string><key>shortcut</key><string>ゆめゆめ</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>抑々</string><key>shortcut</key><string>そもそも</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>愈々</string><key>shortcut</key><string>いよいよ</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>屡々</string><key>shortcut</key><string>しばしば</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>偶々</string><key>shortcut</key><string>たまたま</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>緩々</string><key>shortcut</key><string>ゆるゆる</string><key>pos</key><string>副詞</string></dict>
+
+	<!-- ■ other その他 -->
+	<!-- 訓の合成の疑い -->
+	<dict><key>phrase</key><string>見窄らしい</string><key>shortcut</key><string>みすぼらしい</string><key>pos</key><string>形容詞</string></dict>
+	<dict><key>phrase</key><string>目紛しい</string><key>shortcut</key><string>めまぐるしい</string><key>pos</key><string>形容詞</string></dict>
+	<dict><key>phrase</key><string>健気</string><key>shortcut</key><string>けなげ</string><key>pos</key><string>形容動詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>自惚れる</string><key>shortcut</key><string>うぬぼれる</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>己惚れる</string><key>shortcut</key><string>うぬぼれる</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>嘲笑う</string><key>shortcut</key><string>あざわらう</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>嘲嗤う</string><key>shortcut</key><string>あざわらう</string><key>pos</key><string>動詞</string></dict>	<!-- 嘲笑う の別表記。嘲笑う を抑制すると先頭に出たので一緒に抑制する(4073) -->
+	<dict><key>phrase</key><string>魂消る</string><key>shortcut</key><string>たまげる</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>身動ぐ</string><key>shortcut</key><string>みじろぐ</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>最早</string><key>shortcut</key><string>もはや</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>一入</string><key>shortcut</key><string>ひとしお</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>大凡</string><key>shortcut</key><string>おおよそ</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>彼是</string><key>shortcut</key><string>かれこれ</string><key>pos</key><string>副詞</string></dict>
+	<dict><key>phrase</key><string>彼此</string><key>shortcut</key><string>かれこれ</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>何卒</string><key>shortcut</key><string>なにとぞ</string><key>pos</key><string>副詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>逆様</string><key>shortcut</key><string>さかさま</string><key>pos</key><string>形容動詞</string></dict>
+	<!-- 1 字の訓 -->
+	<dict><key>phrase</key><string>艶めかしい</string><key>shortcut</key><string>なまめかしい</string><key>pos</key><string>形容詞</string></dict>
+	<dict><key>phrase</key><string>艶かしい</string><key>shortcut</key><string>なまめかしい</string><key>pos</key><string>形容詞</string></dict>	<!-- 艶めかしい の別表記。艶めかしい を抑制すると先頭に出たので一緒に抑制する(4073) -->
+	<dict><key>phrase</key><string>好い加減</string><key>shortcut</key><string>いいかげん</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>燥ぐ</string><key>shortcut</key><string>はしゃぐ</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>燥ゃぐ</string><key>shortcut</key><string>はしゃぐ</string><key>pos</key><string>動詞</string></dict>	<!-- 燥ぐ の別表記。燥ぐ を抑制すると先頭に出たので一緒に抑制する(4073) -->
+	<dict><key>phrase</key><string>愈</string><key>shortcut</key><string>いよいよ</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>態とらしい</string><key>shortcut</key><string>わざとらしい</string><key>pos</key><string>形容詞</string></dict>
+	<!--<dict><key>phrase</key><string>飛んだ</string><key>shortcut</key><string>とんだ</string><key>pos</key><string>連体詞</string></dict>	(飛ぶ の過去形(空を飛んだ)と同じ表記・読みなので外す。4073) -->
+	<dict><key>phrase</key><string>所が</string><key>shortcut</key><string>ところが</string><key>pos</key><string>接続詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>所で</string><key>shortcut</key><string>ところで</string><key>pos</key><string>接続詞</string></dict>
+	<dict><key>phrase</key><string>見っともない</string><key>shortcut</key><string>みっともない</string><key>pos</key><string>形容詞</string></dict>
+	<dict><key>phrase</key><string>飛んでもない</string><key>shortcut</key><string>とんでもない</string><key>pos</key><string>形容詞</string></dict>
+	<dict><key>phrase</key><string>強か</string><key>shortcut</key><string>したたか</string><key>pos</key><string>形容動詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>小煩い</string><key>shortcut</key><string>こうるさい</string><key>pos</key><string>形容詞</string></dict>
+	<!-- 音読みの疑い -->
+	<dict><key>phrase</key><string>図々しい</string><key>shortcut</key><string>ずうずうしい</string><key>pos</key><string>形容詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>図図しい</string><key>shortcut</key><string>ずうずうしい</string><key>pos</key><string>形容詞</string></dict>	<!-- 図々しい の別表記。図々しい を抑制すると先頭に出たので一緒に抑制する(4073) -->
+	<dict><key>phrase</key><string>胡散臭い</string><key>shortcut</key><string>うさんくさい</string><key>pos</key><string>形容詞</string></dict>
+	<dict><key>phrase</key><string>御座なり</string><key>shortcut</key><string>おざなり</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>駄目</string><key>shortcut</key><string>だめ</string><key>pos</key><string>形容動詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>依怙地</string><key>shortcut</key><string>いこじ</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>意固地</string><key>shortcut</key><string>いこじ</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>目論む</string><key>shortcut</key><string>もくろむ</string><key>pos</key><string>動詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>御座る</string><key>shortcut</key><string>ござる</string><key>pos</key><string>動詞</string></dict>
+	<dict><key>phrase</key><string>御座います</string><key>shortcut</key><string>ございます</string><key>pos</key><string>連語</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>到頭</string><key>shortcut</key><string>とうとう</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>途轍もない</string><key>shortcut</key><string>とてつもない</string><key>pos</key><string>形容詞</string></dict>
+	<!-- 音読み(唐音) -->
+	<dict><key>phrase</key><string>剽軽</string><key>shortcut</key><string>ひょうきん</string><key>pos</key><string>形容動詞</string></dict>
+	<!-- 訓+音 -->
+	<dict><key>phrase</key><string>生半可</string><key>shortcut</key><string>なまはんか</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>斯様</string><key>shortcut</key><string>かよう</string><key>pos</key><string>形容動詞</string></dict>
+	<!-- 音読み -->
+	<dict><key>phrase</key><string>折角</string><key>shortcut</key><string>せっかく</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>随分</string><key>shortcut</key><string>ずいぶん</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>所詮</string><key>shortcut</key><string>しょせん</string><key>pos</key><string>副詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>今日は</string><key>shortcut</key><string>こんにちは</string><key>pos</key><string>感動詞</string></dict>
+	<dict><key>phrase</key><string>今晩は</string><key>shortcut</key><string>こんばんは</string><key>pos</key><string>感動詞</string></dict>
+	<dict><key>phrase</key><string>勿体ない</string><key>shortcut</key><string>もったいない</string><key>pos</key><string>形容詞</string></dict>
+	<!-- 1 字の訓の連なり -->
+	<dict><key>phrase</key><string>然し乍ら</string><key>shortcut</key><string>しかしながら</string><key>pos</key><string>接続詞</string></dict>
+	<dict><key>phrase</key><string>去り乍ら</string><key>shortcut</key><string>さりながら</string><key>pos</key><string>接続詞</string></dict>
+	<dict><key>phrase</key><string>其れ故</string><key>shortcut</key><string>それゆえ</string><key>pos</key><string>接続詞</string></dict>
+	<!-- 訓の合成 -->
+	<dict><key>phrase</key><string>有難う</string><key>shortcut</key><string>ありがとう</string><key>pos</key><string>感動詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>有り難う</string><key>shortcut</key><string>ありがとう</string><key>pos</key><string>感動詞</string><key>replacesAnywhere</key><true/></dict>	<!-- X.8(かなで書く言葉)から移した(4073) -->
+	<dict><key>phrase</key><string>捨鉢</string><key>shortcut</key><string>すてばち</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>生温い</string><key>shortcut</key><string>なまぬるい</string><key>pos</key><string>形容詞</string></dict>
+
+</array>
+</plist>

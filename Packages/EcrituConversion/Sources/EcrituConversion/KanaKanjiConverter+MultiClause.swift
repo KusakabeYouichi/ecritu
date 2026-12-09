@@ -444,7 +444,7 @@ extension KanaKanjiConverter {
         candidates = Self.brewingTsukuruOrdered(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates)
         candidates = Self.contextCuedHomophoneOrdered(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates)
         candidates = Self.upperLowerFloorOrdered(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates)
-        // 形式名詞の 目/め(X.12 のサブ項目。3790)。読みの手掛かりの差し替え(酷い目→ひどい目)の後に置き、先頭の 目 の直後に め の形を足す
+        // 形式名詞の 目/め(X.13 のサブ項目。3790)。読みの手掛かりの差し替え(酷い目→ひどい目)の後に置き、先頭の 目 の直後に め の形を足す
         candidates = Self.applyFormalNounMeKana(
             to: candidates, reading: KanaTextNormalizer.normalizedReading(reading),
             enabled: withStateLock { formalNounMeKanaCandidatesEnabled }
@@ -506,7 +506,7 @@ extension KanaKanjiConverter {
             }
             candidates = candidates.filter { !isNounPpanashi($0) } + candidates.filter(isNounPpanashi)
         }
-        // 日付の和語の登録語(二日)は、X.13 の順でアラビア数字の形(2日)と並べる(3793)
+        // 日付の和語の登録語(二日)は、X.14 の順でアラビア数字の形(2日)と並べる(3793)
         candidates = Self.nativeWordDayNumeralStyleOrdered(
             reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates,
             style: withStateLock { numeralStylePreference },
@@ -515,7 +515,7 @@ extension KanaKanjiConverter {
             })
         // 月と日の表記は揃える(五月2日 は出さず、5月2日 か 五月二日。3804、ユーザ指定)
         candidates = Self.monthDayNumeralStyleUnified(candidates, style: withStateLock { numeralStylePreference })
-        // 読みの全体が数詞+助数詞(じゅうねん/ひゃくえん/いちまい)なら、格子が返した 十年 も X.13 の順と有無に揃える(単文節と同じ関数)。
+        // 読みの全体が数詞+助数詞(じゅうねん/ひゃくえん/いちまい)なら、格子が返した 十年 も X.14 の順と有無に揃える(単文節と同じ関数)。
         // 文の中の数詞(じゅうねんまえに…)には広げない(一本気/三人称 を崩さない)。前の文字が数字のとき(2+ひゃくえん)は、
         // アラビア数字の形を足すと 2100円 になるので掛けない
         if !candidates.isEmpty, !(precedingCharacter.map(Self.isCounterBoostDigit) ?? false) {
@@ -531,7 +531,13 @@ extension KanaKanjiConverter {
                 )
             }
         }
-        // X.9 の組(臆測/憶測)はその設定で(3570)
+        // 名詞以外の熟字訓やそれに類するもの(X.7)の、効いている語の漢字を かな に置き換える(4073。KanaKanjiConverter+CompoundReading.swift)
+        if !candidates.isEmpty {
+            candidates = compoundReadingSuppressedSentenceCandidates(
+                candidates, reading: KanaTextNormalizer.normalizedReading(reading)
+            )
+        }
+        // X.10 の組(臆測/憶測)はその設定で(3570)
         let (preference, lateStandardized) = withStateLock { (kanjiRewritePreference, lateStandardizedRewritePreference) }
         guard preference != nil || lateStandardized != nil, !candidates.isEmpty else {
             return candidates
@@ -617,7 +623,7 @@ extension KanaKanjiConverter {
         let learnedDictionary = store.learnedDictionary()
         let hasLearnedKaiNiHomophone = learnedDictionary["かいに"]?.contains(where: { $0 != "買いに" && $0 != "かいに" }) ?? false
         let manualAjoutVocabulary = store.ajoutVocabulary()
-        // 数詞の表記(X.13)。curated の 二つ/2つ の順に使う(3708)
+        // 数詞の表記(X.14)。curated の 二つ/2つ の順に使う(3708)
         let numeralStyleForLattice = withStateLock { numeralStylePreference }
         // 1 区間の上限(12 字)を超える追加語彙の読みの長さ(3505。定義コメント参照)
         let curatedLongReadingLengths = n > Self.multiClauseMaxSegmentReadingCount ? store.curatedLongReadingLengths() : []
@@ -2025,7 +2031,7 @@ extension KanaKanjiConverter {
                     where surface != segmentReading {
                         add(surface, isDictWord: true, isCurated: false, isInflectionDerived: true)
                         suppliedNumeral = true
-                        // 助数詞の無い 第+数 の X.13 の順の形への加点(下の numeric の段と同じ。4038)
+                        // 助数詞の無い 第+数 の X.14 の順の形への加点(下の numeric の段と同じ。4038)
                         if Self.isBareOrdinalNumeral(surface),
                             Self.startsWithArabicDigit(String(surface.dropFirst())) != numeralStyleForLattice.kanjiBeforeArabic {
                             seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0]
@@ -2049,7 +2055,7 @@ extension KanaKanjiConverter {
                     where surface != segmentReading {
                         add(surface, isDictWord: true, isCurated: false, isInflectionDerived: true)
                         suppliedNumeral = true
-                        // 助数詞の無い 第+数(第1/第一)は X.13 の順の形に加点し、辞書の 第一(6700)より前に。単文節の だいいち と
+                        // 助数詞の無い 第+数(第1/第一)は X.14 の順の形に加点し、辞書の 第一(6700)より前に。単文節の だいいち と
                         // 連文節の だいいちこうほ で先頭の表記が入れ替わって振動した(4038、ユーザ指定)
                         if Self.isBareOrdinalNumeral(surface),
                             Self.startsWithArabicDigit(String(surface.dropFirst())) != numeralStyleForLattice.kanjiBeforeArabic {
@@ -2072,7 +2078,7 @@ extension KanaKanjiConverter {
                         let first = numeric.first(where: { $0.hasPrefix("数") }) {
                         seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + first] = Self.multiClauseSuuCounterCompoundBonus
                     }
-                    // curated の数量語(二つ/2つ)が両方あるとき、X.13 の順の表記に加点(定数コメント参照。3708)
+                    // curated の数量語(二つ/2つ)が両方あるとき、X.14 の順の表記に加点(定数コメント参照。3708)
                     let curatedNumeric = Self.curatedNumeralStylePairs(surfaces.filter { $0.isCurated }.map { $0.surface })
                     for surface in curatedNumeric
                     where Self.startsWithArabicDigit(surface) != numeralStyleForLattice.kanjiBeforeArabic {
@@ -3095,6 +3101,9 @@ extension KanaKanjiConverter {
 
         // かなで書く言葉の設定(3404。transitionCost で引く)
         let kanaSpellingSuppressed = withStateLock { kanaSpellingSuppressedCategories }
+        // 名詞以外の熟字訓やそれに類するもの(X.7)の、効いている活用しない語(4073。transitionCost で引く)。
+        // 活用する語は抑制語彙の経路(suppressedByReading)で候補の段階から落ちている
+        let activeCompoundReading = withStateLock { activeCompoundReadingEntries }
 
         // その分(ぶん)の直後の形容動詞(prev→な の実績)と形容詞の終止形(3726)。遷移の加点と、2 語を辞書の 1 語に
         // 差し替える規則(3570。分+楽→文楽)の除外で共有する。動詞は対象外(ぶん殴る を 分+殴る にしない)
@@ -3399,7 +3408,9 @@ extension KanaKanjiConverter {
                             // なのですぐきづく が なのです+具+気づく に割れていた(ユーザ報告 3630)。
                             // 形式名詞(とき/こと/よう)は述語の直後だけ漢字を下げる仲間なので外さない(時は金なり/赤ワイン用 が崩れた)。
                             // 副詞(漢字も残す)も漢字を下げないので外さない
-                            && !Self.isKanaSpellingAlwaysKanaReading(reading)) {
+                            && !Self.isKanaSpellingAlwaysKanaReading(reading)
+                            // X.7(名詞以外の熟字訓 など)で漢字を抑制している読みも同じ(さすが/やはり は X.8 から移した語。4073)
+                            && !activeCompoundReading.kanaFloorExemptReadings.contains(reading)) {
                     base = max(base, wordCost)
                 } else if wordCost == nil,
                     Self.multiClauseRareReadingFloorForcedSurfacesByReadingByID[readingID]?.contains(surface) ?? false {
@@ -4882,6 +4893,13 @@ extension KanaKanjiConverter {
                 }
                 // 副詞(漢字も残す)は漢字を下げず、下の かな側の加点だけで「かなをその漢字のすぐ上に」(単文節の place と同じ。3552)。
                 // 漢字を下げると同音の別語(糖分/須玖/始めて)が繰り上がる
+            }
+            // 名詞以外の熟字訓やそれに類するもの(流石/沢山/矢張り 等。CompoundReadingTable、X.7、4073)のうち X.8 から移した語は、
+            // X.8 にあったときと同じく禁止級の減点で実質落とす(今と同じ動き)。追加語彙・学習語彙(curated)は対象外。
+            // 新しい語(上手/派手/健気)は格子では落とさない。落とすと かな(じょうず/はで)に LM の値段が無く、上図にできた/
+            // 歯で名服 に割れた。区切りは漢字のまま決め、変換の結果で かな に置き換える(compoundReadingSuppressedSentenceCandidates)
+            if !isKanaIdentity, !isCurated, activeCompoundReading.latticeForbiddenSurfacesByReading[reading]?.contains(surface) ?? false {
+                penalty += Self.multiClauseForbiddenPenaltyCost
             }
             // 副詞(漢字も残す)を抑制しないとき、かな識別を同じ読みの漢字(特に 4238)のすぐ上に置く加点(とくに 5744 → 4038)。
             // 文頭(特に気をつけて)にも効かせるため transitionCost の中に置く(3552)
@@ -8394,7 +8412,7 @@ extension KanaKanjiConverter {
                 // 除外され、変種上限4000も超えるため、この読みだけ両方の制限を外す。
                 // 無条件に許すと などという→等という/にほんビール が復活する
                 // 述語+ように(出るようになった)の 様 は、かな先頭のまま 2 番目に出す(3598、ユーザ指定)。形式名詞の 様 は
-                // かなで書く言葉(X.7)で述語直後だと禁止級に下げられ変種から落ちるが、〜様に は書き言葉の正しい表記。
+                // かなで書く言葉(X.8)で述語直後だと禁止級に下げられ変種から落ちるが、〜様に は書き言葉の正しい表記。
                 // よう を全般に KanaLead へ入れると ひつよう/りよう 等の語尾で keepKana が誤発火するので、この区間だけ許す
                 let isYouNiAfterPredicate: Bool = {
                     guard alt.surface == "様", chosen.surface == "よう", pos > 0,

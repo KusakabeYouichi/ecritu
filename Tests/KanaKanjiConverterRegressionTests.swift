@@ -985,10 +985,25 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertEqual(Array(shimede.prefix(3)), ["締めで", "しめで", "〆で"], "list=\(shimede)")
     }
 
+    /// ついて は文脈が無ければ かな。駅に着いて は着いて、問題について は かな(4074、ユーザ指定)
+    func testTsuite4074() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func shown(_ r: String) -> [String] {
+            let m = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            return m.isEmpty ? converter.candidates(for: r, limit: 12, systemCandidateMode: .surface) : m
+        }
+        for (reading, top) in [("ついて", "ついて"), ("えきについて", "駅に着いて"), ("もんだいについて", "問題について")] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+    }
+
     // じょうず: 上図(rank0/wc7388)が 上手 に僅差で勝ち 上図にやると になっていた。
     // seed+連文節ボーナスで LM 実勢どおり 上手 を先頭に(2543)。
     func testRegressionRealLMJouzuPrefersJouzu() throws {
         try prepareRealLMDictionary()
+        // 上手/下手/上手い は 4073 から X.7 の 例外(2) の語(現代的初期設定では抑制)。並びの確認なので 例外(2) をオンにして見る
+        converter.setCompoundReadingSuppression(categories: Set(CompoundReadingCategory.allCases), keptCommonGroups: [1, 2])
 
         let single = converter.candidates(for: "じょうず", limit: 8, systemCandidateMode: .surface)
         XCTAssertEqual(single.first, "上手", "list=\(single)")
@@ -1716,7 +1731,7 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertEqual(multi("ぱんをつくる").first, "パンを作る")
         XCTAssertEqual(multi("ぎゅうにゅうでぷりんをつくる").first, "牛乳でプリンを作る")
         XCTAssertEqual(multi("ちーずけーきをつくる").first, "チーズケーキを作る")
-        // X.8 を 本来の漢字を先に にしたとき、蒸留酒/蒸留所 のような決まった複合語も 蒸溜 に
+        // X.9 を 本来の漢字を先に にしたとき、蒸留酒/蒸留所 のような決まった複合語も 蒸溜 に
         converter.setKanjiRewritePreference(.bothAfterFirst)
         XCTAssertEqual(multi("ぶどうしぼりかすのじょうりゅうしゅ").first, "ぶどう絞りかすの蒸留酒")
         // 以降は実機の設定(両方・本来の漢字を先に)のまま見る
@@ -2107,7 +2122,7 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertEqual(Array(single("かれは").prefix(2)), ["彼は", "かれは"], "\(single("かれは").prefix(4))")
         XCTAssertEqual(multi("あるでしょ").first, "あるでしょ", "\(multi("あるでしょ").prefix(3))")
         XCTAssertEqual(multi("かれはがっこうにいった").first, "彼は学校に行った")
-        // 書きかえの日常語の例外に 理屈/画期的(本来の漢字を先に でも常用漢字を先に)。理窟 は X.9 の組(ユーザ指定)
+        // 書きかえの日常語の例外に 理屈/画期的(本来の漢字を先に でも常用漢字を先に)。理窟 は X.10 の組(ユーザ指定)
         converter.setKanjiRewriteEverydayException(true)
         converter.setKanjiRewritePreference(.bothBeforeFirst)
         converter.setLateStandardizedRewritePreference(.bothBeforeFirst)
@@ -2115,7 +2130,7 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertTrue(single("りくつ").contains("理窟"), "\(single("りくつ").prefix(4))")
         XCTAssertEqual(single("かっきてき").first, "画期的", "\(single("かっきてき").prefix(4))")
         XCTAssertTrue(multi("りくつをこねる").first?.hasPrefix("理屈を") ?? false, "\(multi("りくつをこねる").prefix(3))")
-        // 例外の表に無い X.9 の語(臆測)は設定どおり
+        // 例外の表に無い X.10 の語(臆測)は設定どおり
         XCTAssertEqual(single("おくそく").first, "臆測", "\(single("おくそく").prefix(4))")
     }
 
@@ -3120,7 +3135,7 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertEqual(converter.multiClauseCandidates(for: "こせきのある", systemCandidateMode: .surface).first, "戸籍のある")
     }
 
-    // 数字の後の れつめを も X.12 の め に従う(列 が助数詞の表に無かった。ユーザ報告 3655)
+    // 数字の後の れつめを も X.13 の め に従う(列 が助数詞の表に無かった。ユーザ報告 3655)
     func testRegressionRealLMDigitRetsumeWo() throws {
         try prepareRealLMDictionary()
         converter.setOrdinalMeKanjiPreferred(false)
@@ -3197,7 +3212,7 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary()
 
-        // seed の 一頭 も X.13 の組(1頭/一頭)として設定の順(初期の アラビア数字が先。2026-11-27)。棟/等 は組の後ろ
+        // seed の 一頭 も X.14 の組(1頭/一頭)として設定の順(初期の アラビア数字が先。2026-11-27)。棟/等 は組の後ろ
         XCTAssertEqual(Array(converter.candidates(for: "いっとう", limit: 6, systemCandidateMode: .surface).prefix(4)),
                        ["1頭", "一頭", "一棟", "一等"])
         let boosted = KanaKanjiConverter.digitContextCounterBoostedCandidates([], reading: "とう", precedingCharacter: "3")
@@ -3993,7 +4008,7 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertEqual(kaishime.first, "買い占めよね", "multi=\(kaishime.prefix(4))")
 
         // せんじつはじめて: じつ 読みの 日 助数詞合成(1000日)を作らない
-        // 3633: はじめて は 副詞(漢字も残す)(X.7)で、かな はじめて が漢字 初めて の bigram(文末)を代用するようになり、
+        // 3633: はじめて は 副詞(漢字も残す)(X.8)で、かな はじめて が漢字 初めて の bigram(文末)を代用するようになり、
         // かなが漢字のすぐ上に(はじめての/はじめてあった と同じ並び)
         let senjitsu = converter.multiClauseCandidates(for: "せんじつはじめて", systemCandidateMode: .surface)
         XCTAssertEqual(Array(senjitsu.prefix(2)), ["先日はじめて", "先日初めて"], "multi=\(senjitsu.prefix(4))")
@@ -6116,6 +6131,20 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertEqual(multi.first, "ケイブルの断線", "multi=\(multi)")
     }
 
+    /// いままでもしましたか は 今までもしましたか(今まで燃しましたか だった。燃す/摸す の丁寧の形を下げる。城を模した はそのまま。4074、ユーザ指定)
+    func testImamadeMoShimashitaka4074() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func shown(_ r: String) -> [String] {
+            let m = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            return m.isEmpty ? converter.candidates(for: r, limit: 12, systemCandidateMode: .surface) : m
+        }
+        for (reading, top) in [("いままでもしましたか", "今までもしましたか"), ("なにもしましたか", "何もしましたか"), ("それもしましたか", "それもしましたか"), ("しろをもしたたてもの", "白を模した建物"), ("あめもしとしと", "雨もしとしと")] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+        XCTAssertEqual(Array(converter.candidates(for: "いままでもしましたか", limit: 3, systemCandidateMode: .surface).prefix(2)), ["今までもしましたか", "いままでもしましたか"])
+    }
+
     // 様態そう の長音カジュアル表記「そー」が そう と同格で活用導出されること
     // (おいしそー→美味しそー 等。形容詞は inflection メタデータが要るため実LMで検証)。
     func testRegressionRealLMSooLongVowelVariantDerivesLikeSou() throws {
@@ -6123,6 +6152,8 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
 
         // 実機の抑制状態を再現(オイシイ/オイシい=カタカナ書き抑制)
         try injectSuppression(["おいしい": ["オイシイ", "オイシい"]])
+        // 美味しい は 4073 から X.7 で抑制する語。派生の確認なので X.7 を切って見る
+        converter.setCompoundReadingSuppression(categories: [], keptCommonGroups: [1, 2])
 
         let adjective = converter.candidates(for: "おいしそー", limit: 24, systemCandidateMode: .surface)
         XCTAssertTrue(adjective.contains("美味しそー"), "adjective=\(adjective)")
@@ -10249,10 +10280,25 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertFalse(converter.shouldKeepKanaIdentityLeading(for: "ずかんで"))
     }
 
+    /// のりすとに は のリストに(ノリスとに だった。4074、ユーザ報告)
+    func testNoListNi4074() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func shown(_ r: String) -> [String] {
+            let m = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            return m.isEmpty ? converter.candidates(for: r, limit: 12, systemCandidateMode: .surface) : m
+        }
+        for (reading, top) in [("のりすとに", "のリストに"), ("このりすとに", "このリストに")] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+    }
+
     // うまそう: ユーザ好みで かな うまそう→旨そう→上手そう の順(様態そう。casual は かな)。
     // 2143 で 旨そう 先頭にしたが、かな優先の希望に更新。seed で単文節の並びを固定。
     func testRegressionRealLMUmasouKanaOrder() throws {
         try prepareRealLMDictionary()
+        // 上手/下手/上手い は 4073 から X.7 の 例外(2) の語(現代的初期設定では抑制)。並びの確認なので 例外(2) をオンにして見る
+        converter.setCompoundReadingSuppression(categories: Set(CompoundReadingCategory.allCases), keptCommonGroups: [1, 2])
         let single = converter.candidates(for: "うまそう", limit: 6, systemCandidateMode: .surface)
         XCTAssertEqual(Array(single.prefix(3)), ["うまそう", "旨そう", "上手そう"], "single=\(single)")
         // 馬そう(名詞+そう)は出さない(2143の閾値クランプ維持)
@@ -10297,6 +10343,19 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertTrue(converter.candidates(for: "かこう", limit: 6, systemCandidateMode: .surface).contains("書こう"))
     }
 
+    /// にほんこく は 日本国(日本こく だった。4074、ユーザ報告)
+    func testNihonkoku4074() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func shown(_ r: String) -> [String] {
+            let m = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            return m.isEmpty ? converter.candidates(for: r, limit: 12, systemCandidateMode: .surface) : m
+        }
+        for (reading, top) in [("にほんこく", "日本国"), ("にほんこくけんぽう", "日本国憲法")] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+    }
+
     // 様態そう(買いそう/飼いそう=五段連用+そう)が活用スコア(980)のまま辞書名詞群に沈み
     // 候補に出なかった。読み末尾が様態そう系のとき、そうで終わる漢字活用派生に控えめブースト
     // (220)を与え top 圏へ(名詞は残す)。おいしそう/なりそう(既存の様態)は不変。
@@ -10309,6 +10368,8 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         // 解そう系は出ない(2153)/海藻は上位維持
         XCTAssertFalse(single.contains(where: { ["解そう", "会そう", "介そう"].contains($0) }), "single=\(single)")
         // おいしい は misc のかな識別なので かな派生が先頭(2784 で様態そうの加点をかなにも)。美味しそう は直下
+        // (美味しそう は 4073 から X.7 で抑制する語。並びの確認なので X.7 を切って見る)
+        converter.setCompoundReadingSuppression(categories: [], keptCommonGroups: [1, 2])
         XCTAssertEqual(Array(converter.candidates(for: "おいしそう", limit: 3, systemCandidateMode: .surface).prefix(2)), ["おいしそう", "美味しそう"])
         XCTAssertEqual(converter.candidates(for: "なりそう", limit: 3, systemCandidateMode: .surface).first, "成りそう")
     }
@@ -12779,7 +12840,7 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         let idiom = converter.multiClauseCandidates(for: "いちからやりなおす", systemCandidateMode: .surface)
         XCTAssertTrue(idiom.first?.hasPrefix("一から") == true, "multi=\(idiom)")
         XCTAssertEqual(converter.candidates(for: "いちば", limit: 3, systemCandidateMode: .surface).first, "市場")
-        // 4038(ユーザ指定): 助数詞の無い 第+数 も X.13 の順(テストは設定なし=アラビア数字が先)。だいいちこうほ と先頭をそろえる
+        // 4038(ユーザ指定): 助数詞の無い 第+数 も X.14 の順(テストは設定なし=アラビア数字が先)。だいいちこうほ と先頭をそろえる
         XCTAssertEqual(Array(converter.candidates(for: "だいいち", limit: 3, systemCandidateMode: .surface).prefix(2)), ["第1", "第一"])
     }
 
@@ -15907,10 +15968,25 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertEqual(Array(list.prefix(2)), ["ブルネッロ・ディ・モンタルチーノ", "Brunello di Montalcino"], "list=\(list)")
     }
 
+    /// にあわせて は に合わせて(に併せて だった。4074、ユーザ報告)
+    func testNiAwasete4074() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func shown(_ r: String) -> [String] {
+            let m = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            return m.isEmpty ? converter.candidates(for: r, limit: 12, systemCandidateMode: .surface) : m
+        }
+        for (reading, top) in [("にあわせて", "に合わせて"), ("じかんにあわせて", "時間に合わせて"), ("ちからをあわせて", "力を合わせて")] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+    }
+
     // いい: 好い は いい(かな)より前に出さない(いいかげん→いい加減 が先頭、好い加減 は直下)(2738)
     func testRegressionRealLMYoiKanjiBelowKana() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
+        // 好い加減 は 4073 から X.7 で抑制する語。並びの確認なので X.7 を切って見る
+        converter.setCompoundReadingSuppression(categories: [], keptCommonGroups: [1, 2])
         let kagen = converter.candidates(for: "いいかげん", limit: 4, systemCandidateMode: .surface)
         XCTAssertEqual(Array(kagen.prefix(2)), ["いい加減", "好い加減"], "list=\(kagen)")
         let ii = converter.candidates(for: "いい", limit: 6, systemCandidateMode: .surface)
@@ -16427,6 +16503,13 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
             converter.candidates(for: "よろしくー", limit: 2, systemCandidateMode: .surface).first,
             "よろしくー"
         )
+    }
+
+    /// きょうじゅうに は 今日中に/きょう中に/京中に の順(凶獣に が先頭だった。4074、ユーザ指定)
+    func testKyoujuuniOrder4074() throws {
+        try prepareRealLMDictionary()
+        XCTAssertEqual(Array(converter.candidates(for: "きょうじゅうに", limit: 6, systemCandidateMode: .surface).prefix(3)),
+                       ["今日中に", "きょう中に", "京中に"])
     }
 
     // たてに / ときは / うてに(ユーザ報告 2755)。
@@ -17431,7 +17514,7 @@ extension KanaKanjiConverterRegressionTests {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
         let single = converter.candidates(for: "なのか", limit: 6, systemCandidateMode: .surface)
-        // 3804 から 日付の 2 つの形は X.13 の順(7日、七日)
+        // 3804 から 日付の 2 つの形は X.14 の順(7日、七日)
         XCTAssertEqual(Array(single.prefix(3)), ["なのか", "7日", "七日"], "single=\(single)")
     }
 }
@@ -23355,7 +23438,7 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(multi("おせわになりました").first, "お世話になりました")
         // 人名でない名詞+ください は減点しない(水ください)
         XCTAssertEqual(multi("みずください").first, "水ください", "\(multi("みずください"))")
-        // にんじん: かな→カタカナ→人参→人蔘(ユーザ指定 3632)。人参/人蔘 は書きかえ(X.8)の組
+        // にんじん: かな→カタカナ→人参→人蔘(ユーザ指定 3632)。人参/人蔘 は書きかえ(X.9)の組
         XCTAssertEqual(Array(single("にんじん").prefix(4)), ["にんじん", "ニンジン", "人参", "人蔘"], "\(single("にんじん"))")
         XCTAssertTrue(converter.shouldKeepKanaIdentityLeading(for: "にんじん"))
         XCTAssertEqual(multi("にんじんを").first, "にんじんを", "\(multi("にんじんを"))")
@@ -23409,9 +23492,9 @@ extension KanaKanjiConverterRegressionTests {
             return converter.candidates(for: reading, limit: limit, systemCandidateMode: .surface)
         }
         for (reading, top) in [
-            // 日付は 3793 から X.13(アラビア数字が先)の順: 2日、二日
+            // 日付は 3793 から X.14(アラビア数字が先)の順: 2日、二日
             ("ふつか", "2日"), ("みっか", "3日"), ("よっか", "4日"), ("ようか", "8日"), ("ここのか", "9日"), ("とおか", "10日"),
-            // 月名も 3804 から X.13 の順: 2月、二月
+            // 月名も 3804 から X.14 の順: 2月、二月
             ("はつか", "20日"), ("にがつ", "2月"), ("さんがつ", "3月"), ("しがつ", "4月"), ("しちがつ", "7月"),
             ("はちがつ", "8月"), ("くがつ", "9月"), ("じゅういちがつ", "11月"), ("じゅうにがつ", "12月")
         ] {
@@ -23422,7 +23505,7 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertNotEqual(single("いつか").first, "五日")
         XCTAssertTrue(single("いつか", limit: 40).contains("五日"))
         converter.invalidateCandidateCache()
-        // 3793 から 日付は X.13 の順(四月8日、四月八日)
+        // 3793 から 日付は X.14 の順(四月8日、四月八日)
         // 3805 から 月名+日付の和語 は 1 語として単文節の生成で出る(連文節は空)
         XCTAssertEqual(Array(single("しがつようか").prefix(2)), ["4月8日", "四月八日"])
         converter.invalidateCandidateCache()
@@ -23577,7 +23660,7 @@ extension KanaKanjiConverterRegressionTests {
     }
 
     // 3422: 同音の漢字による書きかえ(廻転⇄回転)の 4 択。単文節・連文節・複合語(醗酵前)と、後から常用漢字に
-    // 加わった字の組(肝腎⇄肝心)は X.8 では動かない(X.9 の設定が nil なので両方。3570)
+    // 加わった字の組(肝腎⇄肝心)は X.9 では動かない(X.10 の設定が nil なので両方。3570)
     func testKanjiRewritePreferenceModes() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary()
@@ -23629,7 +23712,7 @@ extension KanaKanjiConverterRegressionTests {
         list = single("はっこうまえ")
         XCTAssertFalse(list.contains("醗酵前"), "\(list)")
 
-        // 後から常用漢字に加わった字の組は X.8 の設定に関わらず両方(X.9 が nil。3570)
+        // 後から常用漢字に加わった字の組は X.9 の設定に関わらず両方(X.10 が nil。3570)
         converter.setKanjiRewritePreference(.afterOnly)
         list = single("かんじん")
         XCTAssertNotNil(index(list, "肝腎"), "\(list)")
@@ -23695,7 +23778,7 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
-    // 3427: 初期投入の misc の語(交叉点/氷醋酸)も X.8 に従う。実機と同じく misc は初期投入(バンドル)から読み、
+    // 3427: 初期投入の misc の語(交叉点/氷醋酸)も X.9 に従う。実機と同じく misc は初期投入(バンドル)から読み、
     // 手動の追加語彙には入れない(手動の追加語彙は対象外)
     func testKanjiRewriteAppliesToInitialMiscVocabulary() throws {
         try prepareRealLMDictionary()
@@ -24121,12 +24204,28 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(list.prefix(5)), ["1人", "ひとり", "一人", "火取り", "独り"], "\(list)")
     }
 
-    // 3835: X.7 の補助用言をオフにしても 下さい/御座います/御免なさい が出なかった(辞書にも活用の生成にも無い。ユーザ報告)。
+    /// じのいろ は 字の色、地の色(時の色 だった。4074、ユーザ指定)
+    func testJiNoIro4074() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func shown(_ r: String) -> [String] {
+            let m = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            return m.isEmpty ? converter.candidates(for: r, limit: 12, systemCandidateMode: .surface) : m
+        }
+        for (reading, top) in [("じのいろ", "字の色"), ("じのいろをかえる", "字の色を変える")] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+        XCTAssertEqual(Array(shown("じのいろ").prefix(2)), ["字の色", "地の色"])
+    }
+
+    // 3835: X.8 の補助用言をオフにしても 下さい/御座います/御免なさい が出なかった(辞書にも活用の生成にも無い。ユーザ報告)。
     // seed で供給する。オフなら かな の次、オン(初期設定)なら出さない
     func testKanaSpellingAuxiliaryKanjiSuppliedWhenUnsuppressed() throws {
         try prepareRealLMDictionary()
         let pairs = [("ください", "下さい"), ("ございます", "御座います"), ("ごめんなさい", "御免なさい")]
         converter.setKanaSpellingSuppressedCategories([])
+        // 御座います は 4073 から X.7(名詞以外の熟字訓 など)の表へ移った。X.7 も一緒に切る
+        converter.setCompoundReadingSuppression(categories: [], keptCommonGroups: [1, 2])
         for (reading, kanji) in pairs {
             let list = converter.candidates(for: reading, limit: 6, systemCandidateMode: .surface)
             XCTAssertEqual(Array(list.prefix(2)), [reading, kanji], "\(list)")
@@ -24136,6 +24235,7 @@ extension KanaKanjiConverterRegressionTests {
         let mite = converter.multiClauseCandidates(for: "みてください", systemCandidateMode: .surface)
         XCTAssertEqual(mite.first, "見てください", "multi=\(mite.prefix(4))")
         converter.setKanaSpellingSuppressedCategories(Set(KanaSpellingCategory.allCases.filter(\.suppressedByDefault)))
+        converter.setCompoundReadingSuppression(categories: Set(CompoundReadingCategory.allCases), keptCommonGroups: [1, 2])
         for (reading, kanji) in pairs {
             let list = converter.candidates(for: reading, limit: 6, systemCandidateMode: .surface)
             XCTAssertFalse(list.contains(kanji), "\(list)")
@@ -24217,7 +24317,7 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(kaini.first, "回に", "\(kaini)")
     }
 
-    // 3454: あるいは/もしくは で 或いは/若しくは が出る(Sudachi は あるいわ/もしくわ 読みのみ)。X.7 の接続詞に従う
+    // 3454: あるいは/もしくは で 或いは/若しくは が出る(Sudachi は あるいわ/もしくわ 読みのみ)。X.8 の接続詞に従う
     func testAruiwaMoshikuwaSupplied() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
@@ -25143,6 +25243,15 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(KanaSpellingTable.categoryByReadingAndSurface["かならず"]?["必ず"], .adverb, "kanagaki の副詞に 必ず")
     }
 
+    /// 州境 はワイン用語から外した(ワイン用語優先で 宗教 より先に出ていた。4074、ユーザ指定)
+    func testShuukyouNotWineTerm4074() throws {
+        try prepareRealLMDictionary()
+        #if DEBUG
+        converter.setWineTermPriorityEnabled(true)
+        #endif
+        XCTAssertEqual(converter.candidates(for: "しゅうきょう", limit: 4, systemCandidateMode: .surface).first, "宗教")
+    }
+
     // 副詞のかな書きの一括追加(3552): /tmp/t の 97 語は副詞(初期設定は抑制)、漢字でもよく書く 305 語は 副詞(漢字も残す)
     // (初期設定は抑制せず かな先頭)。名詞と同形の語(自然/直接)は入れない。交ぜ書き(一そう/とつ然)は suppr
     func testRegressionRealLMAdverbKanaSpellingBatch() throws {
@@ -25150,7 +25259,9 @@ extension KanaKanjiConverterRegressionTests {
         try loadDeviceAddedVocabulary(includeSuppression: true)
         XCTAssertFalse(KanaSpellingCategory.adverbKanaFirst.suppressedByDefault)
         XCTAssertTrue(KanaSpellingCategory.adverb.suppressedByDefault)
-        XCTAssertEqual(KanaSpellingTable.categoryByReadingAndSurface["かなり"]?["可成"], .adverb)
+        // 可成 は 4073 から X.7(名詞以外の熟字訓 など)の 当て字 へ移った
+        XCTAssertNil(KanaSpellingTable.categoryByReadingAndSurface["かなり"]?["可成"])
+        XCTAssertTrue((CompoundReadingTable.entries[.phoneticKanji] ?? []).contains { $0.surface == "可成" && $0.reading == "かなり" })
         XCTAssertEqual(KanaSpellingTable.categoryByReadingAndSurface["けっして"]?["決して"], .adverbKanaFirst)
         // 特に は漢字で書くことが多いので外した(ユーザ指定 3670)
         XCTAssertNil(KanaSpellingTable.categoryByReadingAndSurface["とくに"]?["特に"])
@@ -25306,7 +25417,7 @@ extension KanaKanjiConverterRegressionTests {
             ("たべもの", ["食べ物", "食べもの"], ["喰べもの", "食べモノ", "たべ物"]),  // 4027 で 食べ物 を先頭に
             ("ごとう", ["後藤", "五島", "語頭", "誤答", "五藤"], ["五灯", "誤倒"]),
             ("ほうしん", ["方針", "放心", "疱疹", "砲身"], ["放神", "捧心"]),
-            // 即ち は かなで書く言葉(X.7)で初期設定は非表示なので、かなが先頭であることだけ見る
+            // 即ち は かなで書く言葉(X.8)で初期設定は非表示なので、かなが先頭であることだけ見る
             ("すなわち", ["すなわち"], ["乃ち", "即チ", "輒ち", "迺ち"]),
             ("はんきょう", ["反響", "反共", "板橋"], ["半凶", "范彊", "范疆"]),
             ("かんちょう", ["官庁", "館長", "干潮", "艦長", "浣腸", "管長"], ["勧懲", "灌腸", "官廰"]),
@@ -27165,7 +27276,7 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(converter.multiClauseCandidates(for: "じかんがたって", systemCandidateMode: .surface).first, "時間が経って")
         // 時間語でなければ 経って にしない。家 は 建つ(3893、ユーザ指定。それまでは 家が立って)
         XCTAssertEqual(converter.multiClauseCandidates(for: "いえがたって", systemCandidateMode: .surface).first, "家が建って")
-        // 恢復→回復 は書きかえ(X.8。恢 は表外字)。本来の漢字を先にする設定でも 回復 を先頭(了解 と同じ例外)
+        // 恢復→回復 は書きかえ(X.9。恢 は表外字)。本来の漢字を先にする設定でも 回復 を先頭(了解 と同じ例外)
         converter.setKanjiRewritePreference(.bothBeforeFirst)
         let kaifuku = converter.candidates(for: "かいふくしました", limit: 8, systemCandidateMode: .surface)
         XCTAssertEqual(kaifuku.first, "回復しました", "\(kaifuku)")
@@ -27346,7 +27457,7 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(single("ごはんと").prefix(3)), ["ご飯と", "御飯と", "午飯と"], "\(single("ごはんと"))")
         XCTAssertEqual(multi("ごはんとみそしる").first, "ご飯と味噌汁")
 
-        // 和語数詞も X.13 の設定(テストの既定は アラビア数字が先)に従う(3702)
+        // 和語数詞も X.14 の設定(テストの既定は アラビア数字が先)に従う(3702)
         for (reading, expected) in [("ひとけた", ["1桁", "一桁"]), ("ふたけた", ["2桁", "二桁"]), ("みけた", ["3桁", "三桁"]),
                                     ("ひとくみ", ["1組", "一組"]), ("いつつぶ", ["5粒", "五粒"])] {
             XCTAssertEqual(Array(single(reading).prefix(2)), expected, reading)
@@ -27392,18 +27503,18 @@ extension KanaKanjiConverterRegressionTests {
             let list = converter.candidates(for: reading, limit: 6, systemCandidateMode: .surface)
             XCTAssertEqual(Array(list.prefix(2)), expected, "\(reading): \(list)")
         }
-        // 辞書にある 一枚 も組として X.13 の順(初期の アラビア数字が先)
+        // 辞書にある 一枚 も組として X.14 の順(初期の アラビア数字が先)
         XCTAssertEqual(Array(converter.candidates(for: "いちまい", limit: 3, systemCandidateMode: .surface).prefix(2)), ["1枚", "一枚"])
         XCTAssertEqual(KanaKanjiConverter.kanjiNumeralString(2026), "二千二十六")
         XCTAssertEqual(KanaKanjiConverter.kanjiNumeralString(10), "十")
     }
 
-    // 3986: X.13 の選択肢は 4 つ並べる区切りのボタンに収まる短さ(アラビア数字が先 は途中で切れていた)。アラビア数字は arabe
+    // 3986: X.14 の選択肢は 4 つ並べる区切りのボタンに収まる短さ(アラビア数字が先 は途中で切れていた)。アラビア数字は arabe
     func testNumeralStyleTitlesAreShort() {
         XCTAssertEqual(NumeralStylePreference.allCases.map(\.title), ["arabe が先", "漢数字が先", "arabe だけ", "漢数字だけ"])
     }
 
-    // 3702: 数詞の表記(X.13)。漢語数詞(にまい)も和語数詞(ひとけた)も序数(だいにかい)も、単文節・連文節とも設定どおりの順と有無
+    // 3702: 数詞の表記(X.14)。漢語数詞(にまい)も和語数詞(ひとけた)も序数(だいにかい)も、単文節・連文節とも設定どおりの順と有無
     func testRegressionNumeralStylePreferenceOrdersAndFilters() throws {
         try prepareRealLMDictionary()
         defer { converter.setNumeralStylePreference(.arabicFirst) }
@@ -27437,7 +27548,7 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(single("いちまい").first, "1枚")
     }
 
-    // X.13 は辞書・seed の語(一枚/三人/一回)にも効く。表は 4 設定ごとの、単文節の先頭からの並び(ユーザ指定、2026-11-27)
+    // X.14 は辞書・seed の語(一枚/三人/一回)にも効く。表は 4 設定ごとの、単文節の先頭からの並び(ユーザ指定、2026-11-27)
     private func assertNumeralStyleSingle(
         _ reading: String, _ expected: [NumeralStylePreference: [String]], absent: [NumeralStylePreference: [String]] = [:],
         file: StaticString = #filePath, line: UInt = #line
@@ -27486,7 +27597,7 @@ extension KanaKanjiConverterRegressionTests {
                                  absent: [.arabicOnly: ["一回"], .kanjiOnly: ["1回"]])
     }
 
-    // 連文節は読みの全体が数詞+助数詞のときだけ、格子が返した 十年/百円/一枚 を X.13 に揃える
+    // 連文節は読みの全体が数詞+助数詞のときだけ、格子が返した 十年/百円/一枚 を X.14 に揃える
     func testNumeralStyleAppliesToWholeReadingMultiClause() throws {
         try prepareRealLMDictionary()
         defer { converter.setNumeralStylePreference(.arabicFirst) }
@@ -27610,8 +27721,8 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(plain.prefix(2)), ["1枚", "一枚"], "\(plain)")
     }
 
-    // 連文節の ふつかめ は、め/目 の組(2日め/二日め)を足しても X.12 に反して め の形を足したり 2日目、二日目、2日め と割ったりしない。
-    // 連文節の候補が空(単文節に委ねる)か、日付の 4 つの形が X.12 と X.13 の順に並ぶ
+    // 連文節の ふつかめ は、め/目 の組(2日め/二日め)を足しても X.13 に反して め の形を足したり 2日目、二日目、2日め と割ったりしない。
+    // 連文節の候補が空(単文節に委ねる)か、日付の 4 つの形が X.13 と X.14 の順に並ぶ
     func testNumeralStyleMultiClauseFutsukaMeFollowsOrdinalMePreference() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
@@ -27826,7 +27937,7 @@ extension KanaKanjiConverterRegressionTests {
             let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
             XCTAssertEqual(multi.first, expected, "\(reading): \(multi.prefix(4))")
         }
-        // curated の 二つ/2つ も X.13 の順(3708)。単文節・連文節とも
+        // curated の 二つ/2つ も X.14 の順(3708)。単文節・連文節とも
         defer { converter.setNumeralStylePreference(.arabicFirst) }
         for (style, single, multi) in [(NumeralStylePreference.arabicFirst, ["2つ", "二つ"], "2つ買って"),
                                        (.kanjiFirst, ["二つ", "2つ"], "二つ買って")] {
@@ -28001,7 +28112,7 @@ extension KanaKanjiConverterRegressionTests {
         // 3732: 火+が+強/弱
         XCTAssertEqual(shown("ひがつよすぎた"), "火が強すぎた")
         XCTAssertEqual(shown("ひざしがつよい"), "日差しが強い")
-        // 3734: いぜん はかなを末尾(依然 を X.7 から外す)、いぜんとは は単文節の先頭そろえ(複合助詞)
+        // 3734: いぜん はかなを末尾(依然 を X.8 から外す)、いぜんとは は単文節の先頭そろえ(複合助詞)
         let izen = single("いぜん")
         XCTAssertEqual(Array(izen.prefix(2)), ["以前", "依然"], "\(izen)")
         XCTAssertEqual(Array(multi("いぜんとは").prefix(2)), ["以前とは", "依然とは"])
@@ -28057,7 +28168,7 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(sunda.prefix(2)), ["済んだ", "住んだ"], "\(sunda)")
         XCTAssertLessThan(sunda.firstIndex(of: "スンダ") ?? 99, sunda.firstIndex(of: "すんだ") ?? 0, "\(sunda)")
         XCTAssertEqual(shown("かんたんにすんだ"), "簡単に済んだ")
-        // 3750: 序数の め(X.12 ひらがなが先)を連文節にも、目/め+の+今日
+        // 3750: 序数の め(X.13 ひらがなが先)を連文節にも、目/め+の+今日
         converter.setOrdinalMeKanjiPreferred(false)
         let nichime = converter.multiClauseCandidates(for: "にちめのきょう", systemCandidateMode: .surface, precedingCharacter: "0")
         XCTAssertEqual(Array(nichime.prefix(2)), ["日めの今日", "日目の今日"], "\(nichime)")
@@ -28345,11 +28456,20 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertTrue(multi("なをあげた").contains("名を挙げた"), "\(multi("なをあげた"))")
     }
 
+    /// 店名 五六八(いろは)を追加語彙に(4074、ユーザ指定)
+    func testIrohaShopName4074() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertTrue(converter.candidates(for: "いろは", limit: 12, systemCandidateMode: .surface).contains("五六八"))
+    }
+
     // 3780: Sudachi の品詞が サ変形状詞可能 の語(安心/邪魔/苦労 等)は suru に入らず、する の活用が作られなかった。
     // ユーザが選んだ 55 語を misc に サ変名詞 で登録した(膨大/妥当 のように する で使わない語は除く)
     func testRegression3780SuruVerbKeiyoushiNouns() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
+        // 上手/下手/上手い は 4073 から X.7 の 例外(2) の語(現代的初期設定では抑制)。並びの確認なので 例外(2) をオンにして見る
+        converter.setCompoundReadingSuppression(categories: Set(CompoundReadingCategory.allCases), keptCommonGroups: [1, 2])
         for (reading, expected) in [("あんしんして", "安心して"), ("じゃまされてて", "邪魔されてて"), ("ごぶさたしてます", "ご無沙汰してます"),
                                     ("おしゃれして", "お洒落して"), ("へたすると", "下手すると"), ("さいわいした", "幸いした"),
                                     ("まんぞくしてる", "満足してる"), ("くりあした", "クリアした"), ("せいきんする", "精勤する")] {
@@ -28860,8 +28980,8 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(list.prefix(2)), ["土星の輪", "土星の環"], "\(list)")
     }
 
-    // 3570: 報告の後に常用漢字に加わった字の組(肝腎⇄肝心、臆測⇄憶測。X.9)は X.8 と別の 4 択で選ぶ。
-    // X.8(kanjiRewritePreference)は nil のまま、X.9 だけを設定する(独立性は IsIndependentOfKakikaePreference)
+    // 3570: 報告の後に常用漢字に加わった字の組(肝腎⇄肝心、臆測⇄憶測。X.10)は X.9 と別の 4 択で選ぶ。
+    // X.9(kanjiRewritePreference)は nil のまま、X.10 だけを設定する(独立性は IsIndependentOfKakikaePreference)
     private func lateStandardizedSingle(_ reading: String) -> [String] {
         converter.candidates(for: reading, limit: 20, systemCandidateMode: .surface)
     }
@@ -28918,7 +29038,7 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
-    // X.9 の組の語を含む別の語(肝腎症候群=肝臓と腎臓、研磨材)は 常用漢字だけ でも書きかえない。
+    // X.10 の組の語を含む別の語(肝腎症候群=肝臓と腎臓、研磨材)は 常用漢字だけ でも書きかえない。
     // 書きかえた表記(肝心症候群/研摩材)は辞書に無く、作ると別の意味になる(ユーザー指摘 3570)
     func testLateStandardizedRewriteDoesNotMakeCompoundForms() throws {
         try prepareRealLMDictionary()
@@ -28949,7 +29069,7 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(list.contains { $0.contains("憶測") }, "\(list)")
     }
 
-    // X.8 と X.9 はそれぞれの組にだけ効く
+    // X.9 と X.10 はそれぞれの組にだけ効く
     func testLateStandardizedRewriteIsIndependentOfKanjiRewritePreference() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
@@ -28968,7 +29088,7 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertTrue(okusoku.contains("憶測") && !okusoku.contains("臆測"), "\(okusoku)")
     }
 
-    // X.9 を入れる前(nil)は、X.8 が 常用漢字だけ でも 肝腎/肝心 の両方を出す(この設定より前の動作)
+    // X.10 を入れる前(nil)は、X.9 が 常用漢字だけ でも 肝腎/肝心 の両方を出す(この設定より前の動作)
     func testLateStandardizedRewriteNilKeepsBothForms() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
@@ -28991,20 +29111,20 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(list.firstIndex(of: "広範"), beforeIndex + 1, "\(list)")
     }
 
-    // X.8 が両方・X.9 が 常用漢字だけ のとき、連文節の変種に X.9 の本来の漢字(臆測)を漏らさない。X.8 の組は両方出る
+    // X.9 が両方・X.10 が 常用漢字だけ のとき、連文節の変種に X.10 の本来の漢字(臆測)を漏らさない。X.9 の組は両方出る
     func testLateStandardizedRewriteMultiClauseMixedGroupsHidesExcludedForm() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
         converter.setKanjiRewritePreference(.bothBeforeFirst)
         converter.setLateStandardizedRewritePreference(.afterOnly)
-        // かいてん は格子が 回転 を選ぶので、X.8 の両方(廻転 → 回転)が並ぶ
+        // かいてん は格子が 回転 を選ぶので、X.9 の両方(廻転 → 回転)が並ぶ
         let list = converter.multiClauseCandidates(for: "おくそくでかいてんする", systemCandidateMode: .surface)
         XCTAssertFalse(list.contains { $0.contains("臆測") }, "\(list)")
         XCTAssertTrue(list.contains { $0.contains("憶測") && $0.contains("廻転") }, "\(list)")
         XCTAssertTrue(list.contains { $0.contains("憶測") && $0.contains("回転") }, "\(list)")
     }
 
-    // 表: X.9 の組は 17 組、X.8 の組は 292 組(3632 で 人蔘/人参 を追加)。2 つのグループは語を共有せず、X.9 の語で日常語の例外に入るのは
+    // 表: X.10 の組は 17 組、X.9 の組は 292 組(3632 で 人蔘/人参 を追加)。2 つのグループは語を共有せず、X.10 の語で日常語の例外に入るのは
     // 理屈/理窟 だけ(ユーザ指定 3739)
     func testLateStandardizedTableSeparatesGroups() {
         XCTAssertEqual(KanjiRewriteTable.lateStandardizedPairs.count, 17)
@@ -29070,7 +29190,7 @@ extension KanaKanjiConverterRegressionTests {
         if ProcessInfo.processInfo.environment["AUDIT_NO_DEVICE_VOCAB"] == nil {
             try loadDeviceAddedVocabulary(includeSuppression: true)
         }
-        // AUDIT_KAKIKAE=afterOnly 等で X.8 の設定を変えて検査する(3683)
+        // AUDIT_KAKIKAE=afterOnly 等で X.9 の設定を変えて検査する(3683)
         if let raw = ProcessInfo.processInfo.environment["AUDIT_KAKIKAE"], let preference = KanjiRewritePreference(rawValue: raw) {
             converter.setKanjiRewritePreference(preference)
         }
@@ -29087,7 +29207,7 @@ extension KanaKanjiConverterRegressionTests {
             }
             converter.setInflectionalKanaVariantPreference(InflectionalKanaVariantPreference(modes: modes))
         }
-        // AUDIT_ADJME=1 で X.12 の 目(形状名詞化 め の漢字)をオンにする(実機の adjectiveMeKanjiCandidatesEnabled。3740)
+        // AUDIT_ADJME=1 で X.13 の 目(形状名詞化 め の漢字)をオンにする(実機の adjectiveMeKanjiCandidatesEnabled。3740)
         if ProcessInfo.processInfo.environment["AUDIT_ADJME"] != nil {
             converter.setAdjectiveMeKanjiCandidatesEnabled(true)
         }
@@ -29104,7 +29224,7 @@ extension KanaKanjiConverterRegressionTests {
                 if parts.count == 2 { _ = converter.learn(reading: parts[0], candidate: parts[1]) }
             }
         }
-        // AUDIT_KANAGAKI=adverb,conjunction,… で X.7 かなで書く言葉 の分類を実機と揃える(3688)
+        // AUDIT_KANAGAKI=adverb,conjunction,… で X.8 かなで書く言葉 の分類を実機と揃える(3688)
         if let raw = ProcessInfo.processInfo.environment["AUDIT_KANAGAKI"] {
             converter.setKanaSpellingSuppressedCategories(Set(raw.split(separator: ",").compactMap { KanaSpellingCategory(rawValue: String($0)) }))
         }
@@ -30541,7 +30661,7 @@ extension KanaKanjiConverterRegressionTests {
     }
 
     // 数字の直後の つめにしか の先頭が つ目にしか だった(3789、ユーザ報告)。数字の直後の つ+動詞 の供給(4つ買うか)が
-    // めにしか を 目にしか に変換して つ目にしか を先頭に足していた。X.12 が『め(ひらがな)が先』なら つめにしか を先に
+    // めにしか を 目にしか に変換して つ目にしか を先頭に足していた。X.13 が『め(ひらがな)が先』なら つめにしか を先に
     func testRegressionTsuMeAfterDigit3789() throws {
         let candidates = ["つめにしか", "爪にしか", "詰めにしか"]
         let tail: (String) -> String? = { $0 == "めにしか" ? "目にしか" : nil }
@@ -30561,7 +30681,7 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(kau.first, "つ買うか", "\(kau)")
     }
 
-    // X.12 のサブ項目 形式名詞化(3790、ユーザ指定)。形式名詞の 目(ひどい目に遭う/痛い目を見る)は、オンなら 目 の次に め の形も出し、
+    // X.13 のサブ項目 形式名詞化(3790、ユーザ指定)。形式名詞の 目(ひどい目に遭う/痛い目を見る)は、オンなら 目 の次に め の形も出し、
     // オフなら め の形を出さない。体の 目(そんな目で見る/悲しい目をして)、目つき、めでたい の め は対象外
     func testRegressionFormalNounMeKana3790() throws {
         try prepareRealLMDictionary()
@@ -30663,7 +30783,7 @@ extension KanaKanjiConverterRegressionTests {
     }
 
     // ついたち/ふつか/みっか… から アラビア数字の形(1日/2日/3日)も出す(3793、ユーザ指定。単語は登録せず、和語数詞の処理に日付の読みを足す)。
-    // 並びは X.13(数詞の表記)に従う
+    // 並びは X.14(数詞の表記)に従う
     func testRegressionNativeWordDayArabic3793() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
@@ -30700,7 +30820,7 @@ extension KanaKanjiConverterRegressionTests {
             XCTAssertEqual(shown(reading).first, expected, reading)
         }
         XCTAssertFalse(shown("いつかごいっしょに").contains(where: { $0.contains("5日") }))
-        // 文の中の登録語の日付(二日)は X.13 の順でアラビア数字の形と並ぶ。目/間/前/後 が続く形も
+        // 文の中の登録語の日付(二日)は X.14 の順でアラビア数字の形と並ぶ。目/間/前/後 が続く形も
         for (reading, first, second) in [
             ("ふつかにいく", "2日に行く", "二日に行く"), ("ごがつふつか", "5月2日", "五月二日"), ("みっかにいちど", "3日に一度", "三日に一度"),
             ("ふつかかん", "2日間", "二日間"), ("ふつかかんのりょこう", "2日間の旅行", "二日間の旅行"),
@@ -30720,7 +30840,7 @@ extension KanaKanjiConverterRegressionTests {
         try loadDeviceAddedVocabulary(includeSuppression: true)
         converter.invalidateCandidateCache()
         let list = converter.candidates(for: "いつか", limit: 48, systemCandidateMode: .surface)
-        // 日付の形はかなのすぐ次(X.13 の順)。人名(伊津佳/一香…)はその後ろ
+        // 日付の形はかなのすぐ次(X.14 の順)。人名(伊津佳/一香…)はその後ろ
         XCTAssertEqual(Array(list.prefix(3)), ["いつか", "5日", "五日"], "\(list.prefix(6))")
         converter.setNumeralStylePreference(.kanjiFirst)
         defer { converter.setNumeralStylePreference(.arabicFirst) }
@@ -33155,8 +33275,8 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(shown("だいがくにふぞくしている").first, "大学に附属している")
     }
 
-    // 3854: 智慧/知恵 は 同音の漢字による書きかえ(X.8)の対象から外す(ユーザ指定)。智慧 は 知恵 の意味に加えて仏教の語でも
-    // あり、字を替えただけの組でない。X.8 が 両方(本来の漢字を先に)のとき ちえ の先頭が 智慧 になり、3853 の並びが崩れていた
+    // 3854: 智慧/知恵 は 同音の漢字による書きかえ(X.9)の対象から外す(ユーザ指定)。智慧 は 知恵 の意味に加えて仏教の語でも
+    // あり、字を替えただけの組でない。X.9 が 両方(本来の漢字を先に)のとき ちえ の先頭が 智慧 になり、3853 の並びが崩れていた
     func testChieIsNotAKanjiRewritePair3854() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
@@ -33308,7 +33428,7 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
-    // 3840: だんの は 段の(ワイン用語優先がオンでも。Dãoの が先頭だった)。数字の直後の だんめ は X.12 に従い、
+    // 3840: だんの は 段の(ワイン用語優先がオンでも。Dãoの が先頭だった)。数字の直後の だんめ は X.13 に従い、
     // 『ひらがなが先』なら 段め、『漢字が先』なら 段目(段め が 6 番めだった)。ユーザ指定
     func testDanNoAndOrdinalDanMe3840() throws {
         try prepareRealLMDictionary()
@@ -34900,7 +35020,7 @@ extension KanaKanjiConverterRegressionTests {
     }
 
     // 3967(ユーザ報告・指定): にねんせい が 二年生 にならず(に粘性)、1+ねんせい が 1粘性 だった。年生/回生 を数詞+助数詞の本表に足し、
-    // かなの数詞からも 1年生/一年生(X.13 の順)を作る。文の中の学年も上げる。に+かいせい(規則に改正)は文の中では変えない
+    // かなの数詞からも 1年生/一年生(X.14 の順)を作る。文の中の学年も上げる。に+かいせい(規則に改正)は文の中では変えない
     func testSchoolGradeCounters3967() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
@@ -34994,7 +35114,7 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
-    // 3982(ユーザ報告): X.12 で 序数の め を選んでいて、4+かいめ は 回め が先頭なのに、4+かいめに は 回目に・回目に(同じ形が 2 つ)だった
+    // 3982(ユーザ報告): X.13 で 序数の め を選んでいて、4+かいめ は 回め が先頭なのに、4+かいめに は 回目に・回目に(同じ形が 2 つ)だった
     func testOrdinalMeWithParticleAfterDigit3982() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
@@ -35049,7 +35169,7 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(converter.inflectionBaseHasKanaLeadingSeed("なかない"))
     }
 
-    // 3967(ユーザ報告): 書きかえ(X.8)を両方・本来の漢字を先にすると、まいにちくってる が 毎日蝕ってる だった(毎日+食って の字の並びの
+    // 3967(ユーザ報告): 書きかえ(X.9)を両方・本来の漢字を先にすると、まいにちくってる が 毎日蝕ってる だった(毎日+食って の字の並びの
     // 日食 を 日蝕 にしていた)。文の中の 後→前 は入力の読みに書きかえ後の語の読み(にっしょく)があるときだけ
     func testKanjiRewriteFollowsWordBoundary3967() throws {
         try prepareRealLMDictionary()
@@ -35336,7 +35456,7 @@ extension KanaKanjiConverterRegressionTests {
     }
 
     // 2026-11-30: にほんめのびーる が 日本目のビール、ひとつめのかど が 人爪の角 だった(数のノードの定額 7200 が 日本/人 より高く、
-    // 助数詞→目 に加点が無かった)。数+助数詞+目 の 目 を上げる。並びは X.13 の設定どおり
+    // 助数詞→目 に加点が無かった)。数+助数詞+目 の 目 を上げる。並びは X.14 の設定どおり
     func testOrdinalCounterMeBeforeNoun() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
@@ -35409,7 +35529,7 @@ extension KanaKanjiConverterRegressionTests {
         // 文頭の ほしがりそう(星が理想 だった。形容詞+がる に 様態の そう の形を足した)
         XCTAssertEqual(leadingCandidates3879("ほしがりそう").first, "欲しがりそう")
         XCTAssertEqual(leadingCandidates3879("ほしがりそうな").first, "欲しがりそうな")
-        // 刺身/刺し身 は X.11(送り仮名の許容形)で変わるので イカの だけ見る
+        // 刺身/刺し身 は X.12(送り仮名の許容形)で変わるので イカの だけ見る
         XCTAssertTrue(leadingCandidates3879("いかのさしみ").first?.hasPrefix("イカの") ?? false, "\(leadingCandidates3879("いかのさしみ").prefix(3))")
         XCTAssertEqual(leadingCandidates3879("じしんのない").first, "自信のない")
     }
@@ -35427,7 +35547,7 @@ extension KanaKanjiConverterRegressionTests {
             XCTAssertEqual(leadingCandidates3879(reading).first, expected, "\(reading): \(leadingCandidates3879(reading).prefix(4))")
         }
         XCTAssertEqual(Array(converter.candidates(for: "めの", limit: 4, systemCandidateMode: .surface).prefix(2)), ["めの", "目の"])
-        // 支払済/支払い済 の有無と並びは X.11(送り仮名の許容形)で変わるので、本則の 支払い済み が出ることだけ見る
+        // 支払済/支払い済 の有無と並びは X.12(送り仮名の許容形)で変わるので、本則の 支払い済み が出ることだけ見る
         XCTAssertTrue(converter.candidates(for: "しはらいずみ", limit: 8, systemCandidateMode: .surface).contains("支払い済み"))
     }
 
@@ -35507,7 +35627,17 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(converter.candidates(for: "で", limit: 30, systemCandidateMode: .surface).prefix(2)), ["で", "出"])
         // 把 も助数詞(数字の後の は/ぱ/ば。かなの数詞 いっぱ は 一把)
         XCTAssertTrue(converter.candidates(for: "いっぱ", limit: 20, systemCandidateMode: .surface).contains("一把"))
-        XCTAssertTrue(KanaKanjiConverter.digitContextAdditionalCounterSurfacesByReading["は"]?.contains("把") ?? false)
+        // 数字+は は助詞(1は/2は に 把 を出さない。4074、ユーザ指定)。わ/ぱ/ば は 把
+        XCTAssertFalse(KanaKanjiConverter.digitContextAdditionalCounterSurfacesByReading["は"]?.contains("把") ?? false)
+        XCTAssertTrue(KanaKanjiConverter.digitContextAdditionalCounterSurfacesByReading["ぱ"]?.contains("把") ?? false)
+        for digit: Character in ["1", "2", "3"] {
+            let ha = KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                converter.candidates(for: "は", limit: 12, systemCandidateMode: .surface), reading: "は", precedingCharacter: digit)
+            XCTAssertFalse(ha.contains("把"), "\(digit)+は: \(ha.prefix(5))")
+            let wa = KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                converter.candidates(for: "わ", limit: 12, systemCandidateMode: .surface), reading: "わ", precedingCharacter: digit)
+            XCTAssertTrue(wa.contains("把"), "\(digit)+わ: \(wa.prefix(5))")
+        }
         // 歩 は助数詞(数字の後 2歩、かなの数詞 いっぽ でも 1歩 が出る)
         let ippo = leadingCandidates3879("いっぽ") + converter.candidates(for: "いっぽ", limit: 12, systemCandidateMode: .surface)
         XCTAssertEqual(ippo.first, "一歩")
@@ -35918,7 +36048,7 @@ extension KanaKanjiConverterRegressionTests {
             print("PROBE4052 normalise: \(converter.candidates(for: "おかいどくひん", limit: 8, systemCandidateMode: .normalise).prefix(6))")
         }
         XCTAssertEqual(Array(incremental.prefix(2)), ["お買得品", "お買い得品"], "\(incremental.prefix(6))")
-        // 送り仮名の設定(X.11 現代的: 複合語の前部要素は本則を先に)でも お買得品 が先(出荷時の追加語彙で守る。4052、ユーザ指定)。
+        // 送り仮名の設定(X.12 現代的: 複合語の前部要素は本則を先に)でも お買得品 が先(出荷時の追加語彙で守る。4052、ユーザ指定)。
         // 注意: loadDeviceAddedVocabulary は misc も追加語彙に混ぜるので、misc の お買い得品 も守られ、この確認は実機の入れ替わりを
         // 捕まえられない(実機では misc は追加語彙でない)。補助関数を実機と同じ読み込みにするのは別件
         converter.setInflectionalKanaVariantPreference(.contemporary)
@@ -36022,7 +36152,7 @@ extension KanaKanjiConverterRegressionTests {
             if ProcessInfo.processInfo.environment["PROBE4055"] != nil { print("PROBE4055 \(reading): \(list.prefix(6))") }
             XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
         }
-        XCTAssertTrue(leadingCandidates3879("いちじかんでつく").first?.hasSuffix("時間で着く") ?? false)   // 一時間/1時間 は数詞の表記(X.13)の扱い
+        XCTAssertTrue(leadingCandidates3879("いちじかんでつく").first?.hasSuffix("時間で着く") ?? false)   // 一時間/1時間 は数詞の表記(X.14)の扱い
         // 時間の長さでない語の後は今までどおり(手でつく/気がつく)
         XCTAssertFalse(leadingCandidates3879("きがつきます").first?.contains("着") ?? false)
     }
@@ -36318,7 +36448,7 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
-    // 4017(ユーザ報告): 2+ばんめ に 把んめ(把+んめ)が先頭に出た。2+ばんめに/ばんめは は X.12 が『め が先』でも 番目に、番めに の順だった
+    // 4017(ユーザ報告): 2+ばんめ に 把んめ(把+んめ)が先頭に出た。2+ばんめに/ばんめは は X.13 が『め が先』でも 番目に、番めに の順だった
     func testDigitBanmeOrdinalKanaFirst4017() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
@@ -36334,7 +36464,7 @@ extension KanaKanjiConverterRegressionTests {
         }
         let banme = presented("ばんめ")
         XCTAssertFalse(banme.contains("把んめ"), "\(banme.prefix(6))")
-        // ばんめ 単独の め/目 の順は単文節の X.12 の段が決める(テストの converter は既定の設定)。ここでは 2 つとも出ることだけ
+        // ばんめ 単独の め/目 の順は単文節の X.13 の段が決める(テストの converter は既定の設定)。ここでは 2 つとも出ることだけ
         XCTAssertTrue(banme.prefix(2).contains("番め") && banme.prefix(2).contains("番目"), "\(banme.prefix(6))")
         for (reading, expected) in [("ばんめに", ["番めに", "番目に"]), ("ばんめは", ["番めは", "番目は"])] {
             let list = presented(reading)
@@ -36569,7 +36699,7 @@ extension KanaKanjiConverterRegressionTests {
             ("でんきだい", "電気代"),
             ("ようじが", "用事が"), ("ようじがな", "用事がな"), ("ようじがない", "用事がない"),
             ("ぽとふ", "ポトフ"),
-            // 助数詞の無い 第+数 は X.13 の順(テストは設定なし=アラビア数字が先)。単文節と連文節で先頭の表記をそろえる
+            // 助数詞の無い 第+数 は X.14 の順(テストは設定なし=アラビア数字が先)。単文節と連文節で先頭の表記をそろえる
             ("だいいち", "第1"), ("だいいちこう", "第1項"), ("だいいちこうほ", "第1候補"), ("だいにこうほ", "第2候補"),
             ("だいいちいんしょう", "第一印象"), ("だいいちにんしゃ", "第一人者"),
         ] {
@@ -36857,7 +36987,7 @@ extension KanaKanjiConverterRegressionTests {
             ("かかるげんりにもとづくものである", "かかる原理に基づくものである"),
             ("われらは", "われらは"),
             ("これにはんするいっさいのけんぽう", "これに反する一切の憲法"),
-            ("ほうれいおよびしょうちょくをはいじょする", "法令および詔勅を排除する"),  // 及び は X.7 かなで書く言葉の対象(原文は 及び)
+            ("ほうれいおよびしょうちょくをはいじょする", "法令および詔勅を排除する"),  // 及び は X.8 かなで書く言葉の対象(原文は 及び)
             ("こうきゅうのへいわをねんがんし", "恒久の平和を念願し"),
             ("にんげんそうごのかんけいをしはいするすうこうなりそうをふかくじかくするのであって", "人間相互の関係を支配する崇高な理想を深く自覚するのであって"),
             ("へいわをあいするしょこくみんのこうせいとしんぎにしんらいして", "平和を愛する諸国民の公正と信義に信頼して"),
@@ -37022,6 +37152,148 @@ extension KanaKanjiConverterRegressionTests {
         ] {
             XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
         }
+    }
+
+    /// 手+助詞(てが/てを/ては/ても…)に 手 が出なかった。手 を 読み つ の五段動詞のえ段と見なして落としていた
+    /// (filterConsonantStemEDanStemsForCaseParticle)。経てに/断てに は今までどおり落とす(4074、ユーザ報告)
+    func testTeNounWithParticles4074() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func shown(_ r: String) -> [String] {
+            let m = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            return m.isEmpty ? converter.candidates(for: r, limit: 12, systemCandidateMode: .surface) : m
+        }
+        for (reading, top) in [("てが", "手が"), ("てを", "手を"), ("ては", "手は"), ("ても", "手も"), ("てと", "手と"), ("ての", "手の"),
+                               ("てへ", "手へ"), ("てや", "手や"), ("てに", "手に"), ("てで", "手で"),
+                               ("てをあらう", "手を洗う"), ("てがかかる", "手がかかる"), ("からてをならう", "空手を習う"),
+                               ("そでぐちからてをいれる", "袖口から手を入れる")] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+        // ほかの え段 の 1 字の名詞も合成される(屁/根/毛/絵/背/目)
+        for (reading, word) in [("へが", "屁が"), ("ねが", "根が"), ("けが", "毛が"), ("えが", "絵が"), ("せが", "背が"), ("めが", "目が")] {
+            XCTAssertTrue(converter.candidates(for: reading, limit: 12, systemCandidateMode: .surface).contains(word), reading)
+        }
+        // 五段のえ段+格助詞の誤活用は出さない(2755)
+        XCTAssertFalse(converter.candidates(for: "たてに", limit: 10, systemCandidateMode: .surface).contains("経てに"))
+        XCTAssertFalse(converter.candidates(for: "たてに", limit: 10, systemCandidateMode: .surface).contains("断てに"))
+    }
+
+    /// 形容動詞+な の後ろの ひ は 日(すてきなひだ/しずかなひだ が すてきな非だ/静かな非だ だった。4074、ユーザ指定)
+    func testAdjectivalNaHiIsDay4074() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("きょうはすてきなひだ", "今日はすてきな日だ"), ("しずかなひだ", "静かな日だ"), ("きれいなひだ", "きれいな日だ"),
+                               ("すてきなひ", "すてきな日"), ("おおきなひ", "大きな日"), ("へいわなひび", "平和な日々")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, top, reading)
+        }
+    }
+
+    /// X.7 で 流行る を抑制すると(戦略的初期設定) はやっている の先頭が 逸っている/早っている だった。逸る/早る も 流行る と同じ組で一緒に抑制(4074、ユーザ指定)
+    func testHayaruSuppressedTogetherWithItsHomophones4074() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        converter.setCompoundReadingSuppression(categories: Set(CompoundReadingCategory.allCases), keptCommonGroups: [])
+        for reading in ["はやっている", "はやった", "はやらない", "はやる"] {
+            let list = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            let shown = list.isEmpty ? converter.candidates(for: reading, limit: 8, systemCandidateMode: .surface) : list
+            XCTAssertEqual(shown.first, reading, "戦略的 \(reading): \(shown.prefix(3))")
+        }
+        converter.setCompoundReadingSuppression(categories: Set(CompoundReadingCategory.allCases), keptCommonGroups: [1])
+        let contemporary = converter.multiClauseCandidates(for: "はやっている", systemCandidateMode: .surface)
+        let contemporaryShown = contemporary.isEmpty ? converter.candidates(for: "はやっている", limit: 8, systemCandidateMode: .surface) : contemporary
+        XCTAssertEqual(contemporaryShown.first, "流行っている", "現代的: \(contemporaryShown.prefix(3))")
+    }
+
+    /// X.7 名詞以外の熟字訓やそれに類するものの抑制(4073、ユーザ指定)。現代的=4 つとも抑制・よく使うものは例外、
+    /// 戦略的=4 つとも抑制・例外なし、保守的=抑制しない。現代的の例外は (1) だけ(美味しい/上手/素敵 を含む (2) は抑制)。抑制語彙(poubelle)の 美味しい などは設定に関わらず抑制
+    func testCompoundReadingSuppressionX7_4073() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: false)
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        func shown(_ r: String) -> [String] { let m = multi(r); return m.isEmpty ? single(r) : m }
+        func anyContains(_ r: String, _ s: String) -> Bool { single(r).contains { $0.contains(s) } || multi(r).contains { $0.contains(s) } }
+
+        // 現代的(変換の本体の初期値)。抑制語彙を読まない状態でも、この設定だけで 美味しい/素敵/流石 が出ない
+        for (reading, surface) in [("おいしい", "美味しい"), ("おいしかった", "美味しかった"), ("うさんくさかった", "胡散臭"), ("もったいなかった", "勿体"),
+                                   ("さすが", "流石"), ("やはり", "矢張"), ("たくさん", "沢山"), ("わざわざ", "態々"),
+                                   ("かよう", "斯様"), ("やにわに", "矢庭"), ("ふざける", "巫山戯")] {
+            XCTAssertFalse(anyContains(reading, surface), "現代的 \(reading): \(single(reading).prefix(4)) / \(multi(reading).prefix(3))")
+        }
+        // よく使う語の (1) は例外(今と同じ先頭)。(2)(上手/素晴らしい/素敵)は抑制
+        for (reading, top) in [("まじめなひと", "真面目な人"), ("むだなことだ", "無駄なことだ"),
+                               ("はやっている", "流行っている"), ("しかたない", "仕方ない"),
+                               ("じょうずにできた", "じょうずにできた"), ("すばらしいけしき", "すばらしい景色"), ("すてきなふく", "すてきな服"),
+                               ("ちょうどいい", "ちょうどいい"), ("むりやりやらせる", "無理矢理やらせる")] {
+            XCTAssertEqual(shown(reading).first, top, "現代的 \(reading): \(shown(reading).prefix(3))")
+        }
+        // 文の中: 漢字の語を落としても区切りは変わらない
+        for (reading, top) in [("いわゆるかぜ", "いわゆる風"), ("さすがにむりだ", "さすがに無理だ"),
+                               ("たくさんある", "たくさんある"), ("なぜならそれは", "なぜならそれは"), ("やはりそうだ", "やはりそうだ"),
+                               ("ありがとうございます", "ありがとうございます")] {
+            XCTAssertEqual(shown(reading).first, top, "現代的 \(reading): \(shown(reading).prefix(3))")
+        }
+        // 読みの違う同じ字と、複合語は巻き込まない
+        for (reading, top) in [("しょうめんからみる", "正面から見る"), ("いっこうにかまわない", "一向にかまわない"), ("むだづかいをした", "無駄遣いをした"),
+                               ("はやりのふく", "流行の服"), ("そらをとんだ", "空を飛んだ"), ("しゃれをいう", "洒落をいう")] {
+            XCTAssertEqual(shown(reading).first, top, "現代的 \(reading): \(shown(reading).prefix(3))")
+        }
+
+        // 戦略的: よく使う語も抑制。文は割れずに かな になる
+        converter.setCompoundReadingSuppression(categories: Set(CompoundReadingCategory.allCases), keptCommonGroups: [])
+        for (reading, top) in [("じょうずにできた", "じょうずにできた"), ("へたなえ", "へたな絵"), ("はでなふく", "はでな服"), ("けなげなこ", "けなげな子"),
+                               ("まじめなひと", "まじめな人"), ("すてき", "すてき"), ("すてきなふく", "すてきな服"), ("できがいい", "できがいい"), ("むだづかいをした", "無駄遣いをした")] {
+            XCTAssertEqual(shown(reading).first, top, "戦略的 \(reading): \(shown(reading).prefix(3))")
+        }
+        XCTAssertFalse(anyContains("じょうず", "上手"), "\(single("じょうず").prefix(4))")
+        XCTAssertFalse(anyContains("できない", "出来"), "\(single("できない").prefix(4))")
+
+        // 保守的: 抑制しない。漢字が候補に戻る(移した語も)
+        converter.setCompoundReadingSuppression(categories: [], keptCommonGroups: [1, 2])
+        for (reading, surface) in [("すてき", "素敵"), ("さすが", "流石"), ("たくさん", "沢山"), ("かよう", "斯様"),
+                                   ("ふざける", "巫山戯る")] {
+            XCTAssertTrue(single(reading).contains(surface), "保守的 \(reading): \(single(reading).prefix(6))")
+        }
+
+        // 追加語彙・学習語彙の語は対象外(活用しない語)
+        converter.setCompoundReadingSuppression(categories: Set(CompoundReadingCategory.allCases), keptCommonGroups: [])
+        _ = converter.learn(reading: "すてき", candidate: "素敵")
+        XCTAssertTrue(single("すてき").contains("素敵"), "学習した 素敵: \(single("すてき").prefix(4))")
+    }
+
+    // X.7(名詞以外の熟字訓 など)の前後比較用(4073)。COMPOUND_PROBE_IN の読みの一覧(JSON: words/sentences)を変換して COMPOUND_PROBE_OUT へ書く。
+    // COMPOUND_PROBE_MODE=strategic/conservative で X.7 を切り替え、COMPOUND_PROBE_X8=off で X.8 を切る。指定が無ければ飛ばす
+    func testDiagnosticCompoundReadingProbe() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let input = environment["COMPOUND_PROBE_IN"], let output = environment["COMPOUND_PROBE_OUT"] else {
+            throw XCTSkip("COMPOUND_PROBE_IN / COMPOUND_PROBE_OUT を指定したときだけ動く")
+        }
+        struct Word: Decodable { let surface: String; let reading: String; let pos: String; let forms: [[String]] }
+        struct Inputs: Decodable { let words: [Word]; let sentences: [String] }
+        let inputs = try JSONDecoder().decode(Inputs.self, from: Data(contentsOf: URL(fileURLWithPath: input)))
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: environment["COMPOUND_PROBE_NO_SUPPR"] == nil)
+        if environment["COMPOUND_PROBE_X8"] == "off" {
+            converter.setKanaSpellingSuppressedCategories([])
+        }
+        switch environment["COMPOUND_PROBE_MODE"] {
+        case "strategic": converter.setCompoundReadingSuppression(categories: Set(CompoundReadingCategory.allCases), keptCommonGroups: [])
+        case "conservative": converter.setCompoundReadingSuppression(categories: [], keptCommonGroups: [1, 2])
+        default: break
+        }
+        func single(_ r: String) -> [String] { Array(converter.candidates(for: r, limit: 12, systemCandidateMode: .surface).prefix(12)) }
+        func multi(_ r: String) -> [String] { Array(converter.multiClauseCandidates(for: r, systemCandidateMode: .surface).prefix(6)) }
+        var result: [String: [String: [String]]] = ["single": [:], "multi": [:]]
+        var readings = Set(inputs.sentences)
+        for word in inputs.words {
+            readings.insert(word.reading)
+            for form in word.forms { readings.insert(form[0]) }
+        }
+        for reading in readings {
+            result["single"]?[reading] = single(reading)
+            result["multi"]?[reading] = multi(reading)
+        }
+        try JSONEncoder().encode(result).write(to: URL(fileURLWithPath: output))
     }
 
     /// 数字の直後の と は かな の と を先頭、斗 は 2 番め。後ろが の+酒・米 などなら 斗の… を先頭に(4069、ユーザ指定)

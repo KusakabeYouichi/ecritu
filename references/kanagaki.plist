@@ -3,7 +3,7 @@
 <plist version="1.0">
 <array>
 
-	<!-- かなで書く言葉(3404)。漢字で書けるが、今の文章ではかなで書くことが多い語。コンテナーの X.7 で仲間ごとに「抑制」(漢字を出さない)/
+	<!-- かなで書く言葉(3404)。漢字で書けるが、今の文章ではかなで書くことが多い語。コンテナーの X.8 で仲間ごとに「抑制」(漢字を出さない)/
 	     しない(かなを先頭にして漢字はその後ろ)を選ぶ。節の見出しは「■ 仲間の英名 日本語名」の形で、tools/build_kanagaki_table.py が
 	     Packages/EcrituConversion/Sources/EcrituConversionBase/KanaGakiTable.swift を作る(plist を直したら道具を流してコミット)。設定画面の例は各節の先頭から順に並ぶ -->
 	<!-- ■ adverb 副詞 -->
@@ -17,16 +17,16 @@
 	<dict><key>phrase</key><string>数多</string><key>shortcut</key><string>あまた</string></dict>
 	<dict><key>phrase</key><string>剰え</string><key>shortcut</key><string>あまつさえ</string></dict>
 	<dict><key>phrase</key><string>遍く</string><key>shortcut</key><string>あまねく</string></dict>
-	<dict><key>phrase</key><string>如何</string><key>shortcut</key><string>いかが</string></dict>
-	<dict><key>phrase</key><string>如何に</string><key>shortcut</key><string>いかに</string></dict>
-	<dict><key>phrase</key><string>幾許</string><key>shortcut</key><string>いくばく</string></dict>
+	<!--<dict><key>phrase</key><string>如何</string><key>shortcut</key><string>いかが</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
+	<!--<dict><key>phrase</key><string>如何に</string><key>shortcut</key><string>いかに</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
+	<!--<dict><key>phrase</key><string>幾許</string><key>shortcut</key><string>いくばく</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
 	<dict><key>phrase</key><string>幾ら</string><key>shortcut</key><string>いくら</string></dict>
 	<dict><key>phrase</key><string>些か</string><key>shortcut</key><string>いささか</string></dict>
-	<dict><key>phrase</key><string>愈</string><key>shortcut</key><string>いよいよ</string></dict>
+	<!--<dict><key>phrase</key><string>愈</string><key>shortcut</key><string>いよいよ</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
 	<dict><key>phrase</key><string>況んや</string><key>shortcut</key><string>いわんや</string></dict>
 	<dict><key>phrase</key><string>転た</string><key>shortcut</key><string>うたた</string></dict>
 	<dict><key>phrase</key><string>薄ら</string><key>shortcut</key><string>うっすら</string></dict>
-	<dict><key>phrase</key><string>大凡</string><key>shortcut</key><string>おおよそ</string></dict>
+	<!--<dict><key>phrase</key><string>大凡</string><key>shortcut</key><string>おおよそ</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
 	<dict><key>phrase</key><string>恐らく</string><key>shortcut</key><string>おそらく</string></dict>
 	<dict><key>phrase</key><string>自ずから</string><key>shortcut</key><string>おのずから</string></dict>
 	<dict><key>phrase</key><string>自ずと</string><key>shortcut</key><string>おのずと</string></dict>
@@ -34,10 +34,10 @@
 	<dict><key>phrase</key><string>凡そ</string><key>shortcut</key><string>およそ</string></dict>
 	<dict><key>phrase</key><string>斯くて</string><key>shortcut</key><string>かうて</string></dict>
 	<dict><key>phrase</key><string>嘗て</string><key>shortcut</key><string>かつて</string></dict>
-	<dict><key>phrase</key><string>可成</string><key>shortcut</key><string>かなり</string></dict>
-	<dict><key>phrase</key><string>彼此</string><key>shortcut</key><string>かれこれ</string></dict>
-	<dict><key>phrase</key><string>急度</string><key>shortcut</key><string>きっと</string></dict>
-	<dict><key>phrase</key><string>仰山</string><key>shortcut</key><string>ぎょうさん</string></dict>
+	<!--<dict><key>phrase</key><string>可成</string><key>shortcut</key><string>かなり</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
+	<!--<dict><key>phrase</key><string>彼此</string><key>shortcut</key><string>かれこれ</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
+	<!--<dict><key>phrase</key><string>急度</string><key>shortcut</key><string>きっと</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
+	<!--<dict><key>phrase</key><string>仰山</string><key>shortcut</key><string>ぎょうさん</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
 	<dict><key>phrase</key><string>隈無く</string><key>shortcut</key><string>くまなく</string></dict>
 	<dict><key>phrase</key><string>蓋し</string><key>shortcut</key><string>けだし</string></dict>
 	<dict><key>phrase</key><string>悉く</string><key>shortcut</key><string>ことごとく</string></dict>
@@ -53,10 +53,10 @@
 	<dict><key>phrase</key><string>共に</string><key>shortcut</key><string>ともに</string></dict>	<!-- とともに が と共に だった(learningBOX 検査 3661) -->
 	<dict><key>phrase</key><string>然も</string><key>shortcut</key><string>さも</string></dict>
 	<dict><key>phrase</key><string>強いて</string><key>shortcut</key><string>しいて</string></dict>
-	<dict><key>phrase</key><string>強か</string><key>shortcut</key><string>したたか</string></dict>
+	<!--<dict><key>phrase</key><string>強か</string><key>shortcut</key><string>したたか</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
 	<dict><key>phrase</key><string>確り</string><key>shortcut</key><string>しっかり</string></dict>
 	<dict><key>phrase</key><string>暫し</string><key>shortcut</key><string>しばし</string></dict>
-	<dict><key>phrase</key><string>遮二無二</string><key>shortcut</key><string>しゃにむに</string></dict>
+	<!--<dict><key>phrase</key><string>遮二無二</string><key>shortcut</key><string>しゃにむに</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
 	<dict><key>phrase</key><string>直ぐ</string><key>shortcut</key><string>すぐ</string></dict>
 	<dict><key>phrase</key><string>直様</string><key>shortcut</key><string>すぐさま</string></dict>
 	<dict><key>phrase</key><string>擦った揉んだ</string><key>shortcut</key><string>すったもんだ</string></dict>
@@ -72,8 +72,8 @@
 	<dict><key>phrase</key><string>些とも</string><key>shortcut</key><string>ちっとも</string></dict>
 	<dict><key>phrase</key><string>熟</string><key>shortcut</key><string>つくづく</string></dict>
 	<dict><key>phrase</key><string>夙に</string><key>shortcut</key><string>つとに</string></dict>
-	<dict><key>phrase</key><string>到頭</string><key>shortcut</key><string>とうとう</string></dict>
-	<dict><key>phrase</key><string>兎角</string><key>shortcut</key><string>とかく</string></dict>
+	<!--<dict><key>phrase</key><string>到頭</string><key>shortcut</key><string>とうとう</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
+	<!--<dict><key>phrase</key><string>兎角</string><key>shortcut</key><string>とかく</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
 	<dict><key>phrase</key><string>篤と</string><key>shortcut</key><string>とくと</string></dict>
 	<dict><key>phrase</key><string>頓に</string><key>shortcut</key><string>とみに</string></dict>
 	<dict><key>phrase</key><string>土台</string><key>shortcut</key><string>どだい</string></dict>
@@ -84,10 +84,10 @@
 	<dict><key>phrase</key><string>何ぼ</string><key>shortcut</key><string>なんぼ</string></dict>
 	<dict><key>phrase</key><string>甚だ</string><key>shortcut</key><string>はなはだ</string></dict>
 	<dict><key>phrase</key><string>延いては</string><key>shortcut</key><string>ひいては</string></dict>
-	<dict><key>phrase</key><string>只管</string><key>shortcut</key><string>ひたすら</string></dict>
+	<!--<dict><key>phrase</key><string>只管</string><key>shortcut</key><string>ひたすら</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
 	<dict><key>phrase</key><string>偏に</string><key>shortcut</key><string>ひとえに</string></dict>
 	<dict><key>phrase</key><string>一際</string><key>shortcut</key><string>ひときわ</string></dict>
-	<dict><key>phrase</key><string>一入</string><key>shortcut</key><string>ひとしお</string></dict>
+	<!--<dict><key>phrase</key><string>一入</string><key>shortcut</key><string>ひとしお</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
 	<dict><key>phrase</key><string>一頻り</string><key>shortcut</key><string>ひとしきり</string></dict>
 	<dict><key>phrase</key><string>一先ず</string><key>shortcut</key><string>ひとまず</string></dict>
 	<dict><key>phrase</key><string>又々</string><key>shortcut</key><string>またまた</string></dict>
@@ -103,47 +103,47 @@
 	<dict><key>phrase</key><string>専ら</string><key>shortcut</key><string>もっぱら</string></dict>
 	<dict><key>phrase</key><string>固より</string><key>shortcut</key><string>もとより</string></dict>
 	<dict><key>phrase</key><string>軈て</string><key>shortcut</key><string>やがて</string></dict>
-	<dict><key>phrase</key><string>矢鱈</string><key>shortcut</key><string>やたら</string></dict>
+	<!--<dict><key>phrase</key><string>矢鱈</string><key>shortcut</key><string>やたら</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
 	<dict><key>phrase</key><string>矢鱈滅多ら</string><key>shortcut</key><string>やたらめったら</string></dict>
 	<dict><key>phrase</key><string>漸と</string><key>shortcut</key><string>やっと</string></dict>
 	<dict><key>phrase</key><string>漸う</string><key>shortcut</key><string>ようよう</string></dict>
 	<dict><key>phrase</key><string>縦しんば</string><key>shortcut</key><string>よしんば</string></dict>
 	<dict><key>phrase</key><string>碌に</string><key>shortcut</key><string>ろくに</string></dict>
 	<dict><key>phrase</key><string>態と</string><key>shortcut</key><string>わざと</string></dict>
-	<dict><key>phrase</key><string>所謂</string><key>shortcut</key><string>いわゆる</string></dict>
-	<dict><key>phrase</key><string>所詮</string><key>shortcut</key><string>しょせん</string></dict>
-	<dict><key>phrase</key><string>流石</string><key>shortcut</key><string>さすが</string></dict>
-	<dict><key>phrase</key><string>矢張り</string><key>shortcut</key><string>やはり</string></dict>
-	<dict><key>phrase</key><string>矢張</string><key>shortcut</key><string>やはり</string></dict>
-	<dict><key>phrase</key><string>兎に角</string><key>shortcut</key><string>とにかく</string></dict>
-	<dict><key>phrase</key><string>兎も角</string><key>shortcut</key><string>ともかく</string></dict>
-	<dict><key>phrase</key><string>折角</string><key>shortcut</key><string>せっかく</string></dict>
+	<!--<dict><key>phrase</key><string>所謂</string><key>shortcut</key><string>いわゆる</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
+	<!--<dict><key>phrase</key><string>所詮</string><key>shortcut</key><string>しょせん</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
+	<!--<dict><key>phrase</key><string>流石</string><key>shortcut</key><string>さすが</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
+	<!--<dict><key>phrase</key><string>矢張り</string><key>shortcut</key><string>やはり</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
+	<!--<dict><key>phrase</key><string>矢張</string><key>shortcut</key><string>やはり</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
+	<!--<dict><key>phrase</key><string>兎に角</string><key>shortcut</key><string>とにかく</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
+	<!--<dict><key>phrase</key><string>兎も角</string><key>shortcut</key><string>ともかく</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
+	<!--<dict><key>phrase</key><string>折角</string><key>shortcut</key><string>せっかく</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
 	<dict><key>phrase</key><string>余程</string><key>shortcut</key><string>よほど</string></dict>
 	<dict><key>phrase</key><string>殆ど</string><key>shortcut</key><string>ほとんど</string></dict>
-	<dict><key>phrase</key><string>沢山</string><key>shortcut</key><string>たくさん</string></dict>
-	<dict><key>phrase</key><string>一寸</string><key>shortcut</key><string>ちょっと</string></dict>
+	<!--<dict><key>phrase</key><string>沢山</string><key>shortcut</key><string>たくさん</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
+	<!--<dict><key>phrase</key><string>一寸</string><key>shortcut</key><string>ちょっと</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
 	<dict><key>phrase</key><string>敢えて</string><key>shortcut</key><string>あえて</string></dict>
 	<dict><key>phrase</key><string>予め</string><key>shortcut</key><string>あらかじめ</string></dict>
 	<dict><key>phrase</key><string>概ね</string><key>shortcut</key><string>おおむね</string></dict>
 	<dict><key>phrase</key><string>漸く</string><key>shortcut</key><string>ようやく</string></dict>
 	<dict><key>phrase</key><string>暫く</string><key>shortcut</key><string>しばらく</string></dict>
-	<dict><key>phrase</key><string>態々</string><key>shortcut</key><string>わざわざ</string></dict>
+	<!--<dict><key>phrase</key><string>態々</string><key>shortcut</key><string>わざわざ</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
 	<dict><key>phrase</key><string>益々</string><key>shortcut</key><string>ますます</string></dict>
 	<dict><key>phrase</key><string>尤も</string><key>shortcut</key><string>もっとも</string></dict>
 	<dict><key>phrase</key><string>却って</string><key>shortcut</key><string>かえって</string></dict>
 	<dict><key>phrase</key><string>寧ろ</string><key>shortcut</key><string>むしろ</string></dict>
 	<dict><key>phrase</key><string>恰も</string><key>shortcut</key><string>あたかも</string></dict>
 	<dict><key>phrase</key><string>迚も</string><key>shortcut</key><string>とても</string></dict>
-	<dict><key>phrase</key><string>生憎</string><key>shortcut</key><string>あいにく</string></dict>
+	<!--<dict><key>phrase</key><string>生憎</string><key>shortcut</key><string>あいにく</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
 	<dict><key>phrase</key><string>勿論</string><key>shortcut</key><string>もちろん</string></dict>
-	<dict><key>phrase</key><string>随分</string><key>shortcut</key><string>ずいぶん</string></dict>
-	<dict><key>phrase</key><string>中々</string><key>shortcut</key><string>なかなか</string></dict>
+	<!--<dict><key>phrase</key><string>随分</string><key>shortcut</key><string>ずいぶん</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
+	<!--<dict><key>phrase</key><string>中々</string><key>shortcut</key><string>なかなか</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
 	<dict><key>phrase</key><string>宛ら</string><key>shortcut</key><string>さながら</string></dict>
 	<dict><key>phrase</key><string>頗る</string><key>shortcut</key><string>すこぶる</string></dict>
-	<dict><key>phrase</key><string>屡々</string><key>shortcut</key><string>しばしば</string></dict>
+	<!--<dict><key>phrase</key><string>屡々</string><key>shortcut</key><string>しばしば</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
 	<dict><key>phrase</key><string>尚更</string><key>shortcut</key><string>なおさら</string></dict>	<!-- ユーザ指定 3453 -->
 	<dict><key>phrase</key><string>尚さら</string><key>shortcut</key><string>なおさら</string></dict>
-	<dict><key>phrase</key><string>偶々</string><key>shortcut</key><string>たまたま</string></dict>
+	<!--<dict><key>phrase</key><string>偶々</string><key>shortcut</key><string>たまたま</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
 	<dict><key>phrase</key><string>稍</string><key>shortcut</key><string>やや</string></dict>
 	<dict><key>phrase</key><string>予て</string><key>shortcut</key><string>かねて</string></dict>
 	<dict><key>phrase</key><string>呉々も</string><key>shortcut</key><string>くれぐれも</string></dict>
@@ -154,7 +154,7 @@
 	<dict><key>phrase</key><string>既に</string><key>shortcut</key><string>すでに</string></dict>
 	<dict><key>phrase</key><string>全て</string><key>shortcut</key><string>すべて</string></dict>
 	<dict><key>phrase</key><string>全く</string><key>shortcut</key><string>まったく</string></dict>
-	<dict><key>phrase</key><string>最早</string><key>shortcut</key><string>もはや</string></dict>
+	<!--<dict><key>phrase</key><string>最早</string><key>shortcut</key><string>もはや</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
 	<!-- ■ conjunction 接続詞 -->
 	<dict><key>phrase</key><string>即ち</string><key>shortcut</key><string>すなわち</string></dict>
 	<dict><key>phrase</key><string>但し</string><key>shortcut</key><string>ただし</string></dict>
@@ -171,12 +171,12 @@
 	<dict><key>phrase</key><string>然も</string><key>shortcut</key><string>しかも</string></dict>
 	<dict><key>phrase</key><string>又</string><key>shortcut</key><string>また</string></dict>
 	<dict><key>phrase</key><string>又は</string><key>shortcut</key><string>または</string></dict>
-	<dict><key>phrase</key><string>所が</string><key>shortcut</key><string>ところが</string></dict>
+	<!--<dict><key>phrase</key><string>所が</string><key>shortcut</key><string>ところが</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
 	<!-- ■ auxiliary 補助の言葉・挨拶 -->
 	<dict><key>phrase</key><string>下さい</string><key>shortcut</key><string>ください</string></dict>
-	<dict><key>phrase</key><string>御座います</string><key>shortcut</key><string>ございます</string></dict>
-	<dict><key>phrase</key><string>有難う</string><key>shortcut</key><string>ありがとう</string></dict>
-	<dict><key>phrase</key><string>有り難う</string><key>shortcut</key><string>ありがとう</string></dict>
+	<!--<dict><key>phrase</key><string>御座います</string><key>shortcut</key><string>ございます</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
+	<!--<dict><key>phrase</key><string>有難う</string><key>shortcut</key><string>ありがとう</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
+	<!--<dict><key>phrase</key><string>有り難う</string><key>shortcut</key><string>ありがとう</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
 	<dict><key>phrase</key><string>宜しく</string><key>shortcut</key><string>よろしく</string></dict>
 	<dict><key>phrase</key><string>御免なさい</string><key>shortcut</key><string>ごめんなさい</string></dict>
 	<!-- ■ formalNoun 形式名詞 -->
@@ -212,12 +212,12 @@
 	<dict><key>phrase</key><string>何方</string><key>shortcut</key><string>どちら</string></dict>
 	<dict><key>phrase</key><string>何方</string><key>shortcut</key><string>どなた</string></dict>
 	<dict><key>phrase</key><string>貴方</string><key>shortcut</key><string>あなた</string></dict>
-	<dict><key>phrase</key><string>何故</string><key>shortcut</key><string>なぜ</string></dict>
+	<!--<dict><key>phrase</key><string>何故</string><key>shortcut</key><string>なぜ</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
 	<dict><key>phrase</key><string>何時</string><key>shortcut</key><string>いつ</string></dict>
 	<dict><key>phrase</key><string>此の</string><key>shortcut</key><string>この</string></dict>
 	<dict><key>phrase</key><string>其の</string><key>shortcut</key><string>その</string></dict>
 	<dict><key>phrase</key><string>彼の</string><key>shortcut</key><string>あの</string></dict>
-	<!-- ■ adverbKanaFirst 副詞(漢字も残す) default=off -->
+	<!-- ■ adverbKanaFirst 副詞(漢字でもよく書くもの) default=off -->
 	<!-- 副詞として使うが漢字でも書く語。初期設定は抑制せず、かなを先頭にして漢字はその後ろ(3552)。名詞・形容動詞と同形の語(自然/直接 等)は入れない -->
 	<dict><key>phrase</key><string>一層</string><key>shortcut</key><string>いっそう</string></dict>
 	<dict><key>phrase</key><string>1番</string><key>shortcut</key><string>いちばん</string></dict>

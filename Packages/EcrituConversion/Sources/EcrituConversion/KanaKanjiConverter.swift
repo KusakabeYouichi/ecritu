@@ -86,10 +86,15 @@ public final class KanaKanjiConverter {
     // かなを先頭にして漢字はその後ろに置く(3404)。初期設定は全部抑制
     // 初期設定: 副詞(漢字も残す) 以外を抑制(3552)。実機は設定読み込みで上書きされる
     var kanaSpellingSuppressedCategories: Set<KanaSpellingCategory> = Set(KanaSpellingCategory.allCases.filter(\.suppressedByDefault))
+    // 名詞以外の熟字訓やそれに類するものの抑制(美味しい/流石/素敵/態々 等。CompoundReadingTable、X.7、4073)。
+    // 初期値は現代的初期設定と同じ(4 つの仲間とも抑制、よく使うものは例外)。実機は設定読み込みで上書きされる。
+    // activeCompoundReadingEntries は設定から作った引き方(KanaKanjiConverter+CompoundReading.swift)
+    var compoundReadingSuppressionSetting = CompoundReadingSuppressionSetting.contemporary
+    var activeCompoundReadingEntries = ActiveCompoundReadingEntries(setting: .contemporary)
     // 同音の漢字による書きかえ(臆測⇄憶測。KanjiRewriteTable、3422)。キーボードが設定を読んで入れる。
     // nil(設定を入れる前)は並びに触らない。キーボードは値の無い端末でも 両方(前を先に) を入れる
     var kanjiRewritePreference: KanjiRewritePreference?
-    // 報告の後に常用漢字に加わった字の組(臆測⇄憶測、肝腎⇄肝心。KanjiRewriteTable.lateStandardizedPairs、X.9。3570)。
+    // 報告の後に常用漢字に加わった字の組(臆測⇄憶測、肝腎⇄肝心。KanjiRewriteTable.lateStandardizedPairs、X.10。3570)。
     // kanjiRewritePreference とは別に選ぶ。nil は並びに触らない(テストの既定)
     var lateStandardizedRewritePreference: KanjiRewritePreference?
     // 書きかえの例外グループ(KanjiRewritePreference.everydayAfterFirstPairs)を設定にかかわらず常用漢字先にする(3644)
@@ -104,12 +109,12 @@ public final class KanaKanjiConverter {
     public var ordinalMeKanjiPreferred: Bool = true
     // 助数詞「か」の表記(1か所/数か月)の表示順とオン/オフ(コンテナー設定。2816)
     var kaCounterVariantPreference: KaCounterVariantPreference = .default
-    // 数詞+助数詞の表記(アラビア数字/漢数字の順と有無。コンテナー設定 X.13。3702)。テスト(設定なし)は両方・アラビア数字が先
+    // 数詞+助数詞の表記(アラビア数字/漢数字の順と有無。コンテナー設定 X.14。3702)。テスト(設定なし)は両方・アラビア数字が先
     var numeralStylePreference: NumeralStylePreference = .arabicFirst
     // 送り仮名の許容形(終る/取扱う/届)の扱い(コンテナー設定。2820)
     var inflectionalKanaVariantPreference: InflectionalKanaVariantPreference = .default
     var adjectiveMeKanjiCandidatesEnabled: Bool = false
-    // 形式名詞の 目(ひどい目に遭う/痛い目を見る)に ひらがなの め の候補も出す(コンテナー設定 X.12 のサブ項目。3790)。
+    // 形式名詞の 目(ひどい目に遭う/痛い目を見る)に ひらがなの め の候補も出す(コンテナー設定 X.13 のサブ項目。3790)。
     // true=目 の次に め の形も出す(組み込みの値)。false=め の形は出さない(applyFormalNounMeKana 参照)
     var formalNounMeKanaCandidatesEnabled: Bool = true
     // ワイン用語優先(デバッグ版専用。3805、ユーザ指定)。true のとき WineTermPriority の表の語を、同じ読みの一般語より先にする
@@ -119,6 +124,8 @@ public final class KanaKanjiConverter {
 
     public init(store: KanaKanjiStore) {
         self.store = store
+        // 設定で決まる抑制(X.7 の活用する語)の初期値を store へ渡す(setter は値が変わったときしか動かないので、ここで 1 回。4073)
+        store.setSettingDrivenSuppression(activeCompoundReadingEntries.inflectingSuppression)
     }
 
     // 設定の値を入れ替える。値が変わったときだけ候補のキャッシュを捨てる。以前は下の set〜 17 本がそれぞれ同じ形
@@ -512,11 +519,11 @@ public final class KanaKanjiConverter {
                 finalCandidates.insert(kanji, at: 0)
             }
         }
-        // 数詞+助数詞の 2 つの形(1枚/一枚)は、辞書・seed の語でも X.13 の順と有無に揃える(生成した形は帯の点で並んでいる)。
+        // 数詞+助数詞の 2 つの形(1枚/一枚)は、辞書・seed の語でも X.14 の順と有無に揃える(生成した形は帯の点で並んでいる)。
         // め/目 の組(2日目/2日め)を隣り合わせる次の段より前に置く(後ろに置くと 2日目、二日目、2日め の順に割れる)。
         // 抑制した形を含む組は触らない(足し戻さない)。足して limit を超えたら末尾を落とす。
         // 前段のフィルター(装飾表記・旧字体)が落とした形を足し戻しうるが、数詞+助数詞の形で当たるのは『か』の字(1ヶ所/1カ月)だけで、
-        // それは後ろの X.10 の段が設定どおりに除く(2026-11-27 に確かめた)。
+        // それは後ろの X.11 の段が設定どおりに除く(2026-11-27 に確かめた)。
         // 読みが数字で始まるとき(2いちまい)は掛けない(数字の後ろに 1枚 を足すと 21枚 になる。並びも今までどおり)。
         // このとき …だけ の設定でも、もう一方の形を除くことはしない(変更前と同じ)
         if !numeralStyleArrangement.pairs.isEmpty, !hasDigitPrefix {
@@ -539,7 +546,7 @@ public final class KanaKanjiConverter {
         finalCandidates = Self.applyFormalNounMeKana(
             to: finalCandidates, reading: normalizedReading, enabled: withStateLock { formalNounMeKanaCandidatesEnabled }
         )
-        // 月名・日付の 2 つの形(四月/4月)は、seed の並び(しがつ は 四月 が seed 先頭)より X.13 の順を優先する(3804)
+        // 月名・日付の 2 つの形(四月/4月)は、seed の並び(しがつ は 四月 が seed 先頭)より X.14 の順を優先する(3804)
         if let day = Self.nativeWordDayComposition(for: normalizedReading) {
             let style = withStateLock { numeralStylePreference }
             let kanjiForm = "\(Self.kanjiNumeralString(day.value))\(day.unit)\(day.tail)"
@@ -579,7 +586,7 @@ public final class KanaKanjiConverter {
         markStage("文字")
         #endif
         // 同音の漢字による書きかえの組(聯想/連想)は、両方を出す設定のとき隣り合わせに並べる(間の語を割り込ませない。3644)
-        // X.9 の組(臆測/憶測)はその設定で(3570)
+        // X.10 の組(臆測/憶測)はその設定で(3570)
         let (kanjiRewrite, lateStandardized) = withStateLock { (kanjiRewritePreference, lateStandardizedRewritePreference) }
         if kanjiRewrite != nil || lateStandardized != nil {
             finalCandidates = Self.kanjiRewritePairsAdjacent(
@@ -803,7 +810,7 @@ public final class KanaKanjiConverter {
 
     // ステージ2: 派生候補(活用/ガル形/丁寧接頭辞/序数/数値/名詞接辞/postfix)を登録する。
     // 戻り値は活用派生の集合(ランキング補正で正規活用形を優遇するために使う)。
-    // numeralStyleArrangement には数詞+助数詞の組(1枚/一枚)と、この段で読んだ X.13 の設定を返す
+    // numeralStyleArrangement には数詞+助数詞の組(1枚/一枚)と、この段で読んだ X.14 の設定を返す
     // (整形の段で並べ替えに使う。生成を 2 度走らせず、設定も読み直さない)
     private func collectDerivedCandidates(
         _ context: CandidateGenerationContext,
@@ -903,7 +910,7 @@ public final class KanaKanjiConverter {
         )
         addCandidates(numericUnitFallback, baseScore: CandidateScore.numericUnitFallback, to: &scores)
 
-        // 数詞+助数詞の表記の設定(X.13。3702): アラビア数字/漢数字のどちらを先の帯(400)に置くか、片方だけにするか。
+        // 数詞+助数詞の表記の設定(X.14。3702): アラビア数字/漢数字のどちらを先の帯(400)に置くか、片方だけにするか。
         // 生成は設定に関わらず両方とも走らせ、組(1枚/一枚)を整形の段の並べ替えに渡す(辞書・seed の 一枚/三人 にも設定を効かせる)。
         // 帯に足すのは設定で出す側だけ
         let numeralStyle = withStateLock { numeralStylePreference }
@@ -934,7 +941,7 @@ public final class KanaKanjiConverter {
         let kanjiNumeralCompound = numeralStyle.includesKanji
             ? generatedKanjiNumeralCompound.filter { scores[$0] == nil }
             : []
-        // curated の数量語(misc の 二つ/2つ)が両方あるときは、生成と同じ帯を足して X.13 の順にする(3708)
+        // curated の数量語(misc の 二つ/2つ)が両方あるときは、生成と同じ帯を足して X.14 の順にする(3708)
         let curatedNumeric = Self.curatedNumeralStylePairs(context.userCandidates)
         if !curatedNumeric.isEmpty {
             let generated = Set(arabicNumericCompound + numericCounterCompound + kanjiNumeralCompound)
@@ -944,7 +951,7 @@ public final class KanaKanjiConverter {
         }
         addCandidates(kanjiNumeralCompound, baseScore: kanjiBand, to: &scores)
         // 日付・日数の和語の読み(ふつか。3793): 漢数字の形(二日)は misc の登録語や辞書の語として高い点で入っているので、
-        // 生成したアラビア数字の形(2日)をその点に揃え、X.13 の順の分(帯の差)だけ前後させる
+        // 生成したアラビア数字の形(2日)をその点に揃え、X.14 の順の分(帯の差)だけ前後させる
         if numeralStyle.includesArabic, let day = Self.nativeWordDayComposition(for: reading) {
             let kanjiForm = "\(Self.kanjiNumeralString(day.value))\(day.unit)\(day.tail)"
             let arabicForm = "\(day.value)\(day.unit)\(day.tail)"
@@ -1276,7 +1283,7 @@ public final class KanaKanjiConverter {
     }
 
     // 両方を出す設定で、書きかえの組(好む側→他方)を隣り合わせにする。好む側の直後へ他方を移す(聯想、連想、連奏… の順)。
-    // X.8 の組は preference、X.9 の組(臆測/憶測。3570)は lateStandardized で判定する。nil のグループの組は触らない
+    // X.9 の組は preference、X.10 の組(臆測/憶測。3570)は lateStandardized で判定する。nil のグループの組は触らない
     static func kanjiRewritePairsAdjacent(
         _ candidates: [String],
         preference basePreference: KanjiRewritePreference?,
@@ -1327,7 +1334,7 @@ public final class KanaKanjiConverter {
     // 書きかえ後の語(憶測/回転寿司)は書きかえ前の表記を作って、設定どおりに片方を落とすか、好む側を上に並べる。
     // 書きかえ後の語は普通の語の一部になりやすい(一丁→一丁目)ので、前の表記を作るのは候補が語そのものか、
     // 作った表記が同じ読みの候補に既にあるときだけ。追加語彙・学習語彙の語は対象外
-    // 候補の rest の先頭から始まる書きかえの組。switchable=X.8 の組、lateStandardized=X.9 の組(3570)を探すか
+    // 候補の rest の先頭から始まる書きかえの組。switchable=X.9 の組、lateStandardized=X.10 の組(3570)を探すか
     static func kanjiRewritePair(
         at rest: Substring,
         matchingBefore: Bool,
@@ -1355,14 +1362,14 @@ public final class KanaKanjiConverter {
         _ context: CandidateGenerationContext,
         to scores: inout [String: Int]
     ) {
-        // X.8 の組は kanjiRewritePreference、X.9 の組は lateStandardizedRewritePreference で判定する。nil のグループの組は触らない(3570)
+        // X.9 の組は kanjiRewritePreference、X.10 の組は lateStandardizedRewritePreference で判定する。nil のグループの組は触らない(3570)
         let (switchablePreference, latePreference) = withStateLock { (kanjiRewritePreference, lateStandardizedRewritePreference) }
         guard switchablePreference != nil || latePreference != nil else {
             return
         }
         let everydayException = withStateLock { kanjiRewriteEverydayException }
         // 対象外は利用者が自分で入れた語(追加語彙=ショートカット、学習語彙)だけ。初期投入の misc/compenser
-        // (交叉点/氷酢酸 等の変換対策語)は X.8 に従わせる(ユーザ指定 3427)
+        // (交叉点/氷酢酸 等の変換対策語)は X.9 に従わせる(ユーザ指定 3427)
         let exempt = Set(context.ajoutVocabulary[context.reading] ?? []).union(context.learnedCandidates)
         let original = scores
         func occurrence(in candidate: String, matchingBefore: Bool) -> (before: String, after: String, isLateStandardized: Bool)? {
@@ -1382,7 +1389,7 @@ public final class KanaKanjiConverter {
             let isLateStandardized: Bool
             if let pair = occurrence(in: candidate, matchingBefore: true) {
                 let made = candidate.replacingOccurrences(of: pair.before, with: pair.after)
-                // X.9 の組の字(腎・潰・磨)は今は常用漢字で、その字で書く複合語が多い(肝腎症候群)。
+                // X.10 の組の字(腎・潰・磨)は今は常用漢字で、その字で書く複合語が多い(肝腎症候群)。
                 // 語そのものか、作った表記が同じ読みの候補に既にあるときだけ(3570)
                 guard !pair.isLateStandardized || candidate == pair.before || original[made] != nil else {
                     continue
@@ -1402,7 +1409,7 @@ public final class KanaKanjiConverter {
                 continue
             }
             let top = max(score, original[beforeForm] ?? Int.min, original[afterForm] ?? Int.min)
-            // 日常語の例外(了解/回復)。X.9 の組も例外の表に載る語(理屈/理窟。3739、ユーザ指定)だけ同じに扱う
+            // 日常語の例外(了解/回復)。X.10 の組も例外の表に載る語(理屈/理窟。3739、ユーザ指定)だけ同じに扱う
             guard let effective = isLateStandardized
                 ? latePreference?.demotingEverydayPair(for: candidate, enabled: everydayException)
                 : switchablePreference?.demotingEverydayPair(for: candidate, enabled: everydayException) else {
@@ -1446,6 +1453,8 @@ public final class KanaKanjiConverter {
         func place(_ kana: String, above score: Int) {
             scores[kana] = max(scores[kana] ?? Int.min, score + 1)
         }
+        // 名詞以外の熟字訓やそれに類するもの(X.7)の、効いている活用しない語を先に落とす(4073。表記の長い語から)
+        applyCompoundReadingSuppression(reading: reading, exempt: exempt, to: &scores)
         if let table = KanaSpellingTable.categoryByReadingAndSurface[reading] {
             for (surface, category) in table {
                 guard let score = scores[surface], !exempt.contains(surface) else {
