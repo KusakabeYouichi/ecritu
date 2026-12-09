@@ -310,7 +310,7 @@ struct ScriptVariantSuppressionSettingsSection: View {
     }
 }
 
-// 名詞以外の熟字訓やそれに類するものの抑制(X.7。4073)。例は CompoundReadingTable(references/compound_reading.plist から生成)の
+// 名詞以外の熟字訓など(X.7。4073。見出しは 4074 で短くした)。例は CompoundReadingTable(references/compound_reading.plist から生成)の
 // 各仲間の先頭から、例外の例はよく使う語の先頭から並べる(KanaSpellingSettingsSection と同じ作り)
 struct CompoundReadingSettingsSection: View {
     @Binding var compoundReading: Bool
@@ -347,7 +347,7 @@ struct CompoundReadingSettingsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SettingsCardHeadline("X.7 名詞以外の熟字訓やそれに類するものの抑制")
+            SettingsCardHeadline("X.7 名詞以外の熟字訓など")
 
             // 例の括弧の前で必ず改行する(X.6・X.8 と同じ)
             toggle($compoundReading, .compoundReading)
@@ -404,7 +404,7 @@ struct KanaSpellingSettingsSection: View {
     @Binding var auxiliary: Bool
     @Binding var formalNoun: Bool
     @Binding var demonstrative: Bool
-    // 副詞(漢字も残す): 初期設定オフ(かなを先頭に、漢字も残す。3552)
+    // 副詞(漢字でもよく書くもの。4074 までは 副詞(漢字も残す)): 初期設定オフ(かなを先頭に、漢字も残す。3552)
     @Binding var adverbKanaFirst: Bool
 
     // 例として並べる語の数(超えたら「など」)
@@ -428,7 +428,7 @@ struct KanaSpellingSettingsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SettingsCardHeadline("X.8 その他かなで書くべき言葉の漢字候補の抑制")
+            SettingsCardHeadline("X.8 その他かな書きすべき言葉")
 
             // 例の括弧の前で必ず改行する(X.6 と同じ。ユーザ指定 3001)
             toggle($adverb, .adverb)
@@ -438,7 +438,7 @@ struct KanaSpellingSettingsSection: View {
             toggle($demonstrative, .demonstrative)
             toggle($adverbKanaFirst, .adverbKanaFirst)
 
-            Text("漢字で書けるけれど、今の文章ではかなで書くことが多い言葉です。オンにした仲間は漢字の候補を出さず、かなだけを出します。オフにした仲間も、かなを先頭にして漢字はその後ろに並べます。『恐らく雨』『して下さい』のような続きの中の漢字もかなにします(1字の語は 事件・為替・時計 などを巻き込まないよう、その語だけを打ったときに限ります)。追加語彙に登録した語と、学習した語は対象外です。所謂・流石・沢山 のような名詞以外の熟字訓・当て字などは X.7 で切り替えます。現代的初期設定と戦略的初期設定は 副詞(漢字も残す) だけがオフで、ほかの5つはオンです。保守的初期設定は6つともオフです。")
+            Text("漢字で書けるけれど、今の文章ではかなで書くことが多い言葉です。オンにした仲間は漢字の候補を出さず、かなだけを出します。オフにした仲間も、かなを先頭にして漢字はその後ろに並べます。[漢字の副詞を抑制(漢字でもよく書くもの)]は、一層・決して・丁度 のように漢字でもよく書く副詞で、オフのときはかなを先頭にして漢字も出します。『恐らく雨』『して下さい』のような続きの中の漢字もかなにします(1字の語は 事件・為替・時計 などを巻き込まないよう、その語だけを打ったときに限ります)。追加語彙に登録した語と、学習した語は対象外です。所謂・流石・沢山 のような名詞以外の熟字訓・当て字などは X.7 で切り替えます。現代的初期設定と戦略的初期設定は[漢字の副詞を抑制(漢字でもよく書くもの)]だけがオフで、ほかの5つはオンです。保守的初期設定は6つともオフです。")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
@@ -447,7 +447,11 @@ struct KanaSpellingSettingsSection: View {
 
     private func toggle(_ isOn: Binding<Bool>, _ category: KanaSpellingCategory) -> some View {
         Toggle(isOn: isOn) {
-            Text("\(category.title)を抑制\n(\(Self.examples(for: category)))")
+            // 『漢字の〜を抑制』(語そのものでなく漢字表記を抑制する、と分かるように。4074、ユーザ指定)。副詞(漢字でもよく書くもの)は
+            // [漢字の副詞を抑制(漢字でもよく書くもの)]として、かな書きの多い副詞と括弧で区別する
+            Text(category == .adverbKanaFirst
+                 ? "漢字の副詞を抑制(漢字でもよく書くもの)\n(\(Self.examples(for: category)))"
+                 : "漢字の\(category.title)を抑制\n(\(Self.examples(for: category)))")
         }
         .toggleStyle(.switch)
     }

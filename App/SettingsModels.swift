@@ -194,7 +194,7 @@ enum SettingsKeys {
     static let kanaSpellingSuppressAuxiliary = "kanaGakiSuppressAuxiliary"
     static let kanaSpellingSuppressFormalNoun = "kanaGakiSuppressFormalNoun"
     static let kanaSpellingSuppressDemonstrative = "kanaGakiSuppressDemonstrative"
-    // 副詞(漢字も残す): 初期設定はオフ=かなを先頭にして漢字はその後ろ(3552)
+    // 副詞(漢字でもよく書くもの。旧名 副詞(漢字も残す)): 初期設定はオフ=かなを先頭にして漢字はその後ろ(3552)
     static let kanaSpellingSuppressAdverbKanaFirst = "kanaGakiSuppressAdverbKanaFirst"
     // 保守的初期設定の かなで書く言葉 の値を 3833 の新しい値へ書き換える処理を済ませた印(3839。設定項目ではない)
     static let conservativeKanaSpellingDefaultsMigrated = "conservativeKanaGakiDefaultsMigrated"

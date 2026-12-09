@@ -217,7 +217,7 @@
 	<dict><key>phrase</key><string>此の</string><key>shortcut</key><string>この</string></dict>
 	<dict><key>phrase</key><string>其の</string><key>shortcut</key><string>その</string></dict>
 	<dict><key>phrase</key><string>彼の</string><key>shortcut</key><string>あの</string></dict>
-	<!-- ■ adverbKanaFirst 副詞(漢字も残す) default=off -->
+	<!-- ■ adverbKanaFirst 副詞(漢字でもよく書くもの) default=off -->
 	<!-- 副詞として使うが漢字でも書く語。初期設定は抑制せず、かなを先頭にして漢字はその後ろ(3552)。名詞・形容動詞と同形の語(自然/直接 等)は入れない -->
 	<dict><key>phrase</key><string>一層</string><key>shortcut</key><string>いっそう</string></dict>
 	<dict><key>phrase</key><string>1番</string><key>shortcut</key><string>いちばん</string></dict>

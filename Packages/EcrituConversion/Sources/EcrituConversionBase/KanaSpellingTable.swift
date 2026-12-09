@@ -18,7 +18,7 @@ public enum KanaSpellingCategory: String, CaseIterable {
         case .auxiliary: return "補助の言葉・挨拶"
         case .formalNoun: return "形式名詞"
         case .demonstrative: return "指示語・代名詞"
-        case .adverbKanaFirst: return "副詞(漢字も残す)"
+        case .adverbKanaFirst: return "副詞(漢字でもよく書くもの)"
         }
     }
 

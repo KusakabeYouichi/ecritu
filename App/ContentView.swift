@@ -6,7 +6,7 @@ import UIKit
 
 struct ContentView: View {
     static let sharedDefaults = UserDefaults(suiteName: SettingsKeys.appGroupID)
-    private static let editionUpdatedAtRaw: String = "20261209143323"
+    private static let editionUpdatedAtRaw: String = "20261209163852"
     static let diagnosticsTimestampFormatter: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -889,12 +889,12 @@ struct ContentView: View {
         bool(SettingsKeys.compoundReadingSuppressOther, compoundReadingSuppressOther, "名詞以外の熟字訓など: その他を抑制")
         bool(SettingsKeys.compoundReadingKeepCommon, compoundReadingKeepCommon, "名詞以外の熟字訓など: よく使うので例外にする(1)")
         bool(SettingsKeys.compoundReadingKeepCommon2, compoundReadingKeepCommon2, "名詞以外の熟字訓など: よく使うので例外にする(2)")
-        bool(SettingsKeys.kanaSpellingSuppressAdverb, kanaSpellingSuppressAdverb, "かなで書く言葉: 副詞を抑制")
-        bool(SettingsKeys.kanaSpellingSuppressConjunction, kanaSpellingSuppressConjunction, "かなで書く言葉: 接続詞を抑制")
-        bool(SettingsKeys.kanaSpellingSuppressAuxiliary, kanaSpellingSuppressAuxiliary, "かなで書く言葉: 補助の言葉・挨拶を抑制")
-        bool(SettingsKeys.kanaSpellingSuppressFormalNoun, kanaSpellingSuppressFormalNoun, "かなで書く言葉: 形式名詞を抑制")
-        bool(SettingsKeys.kanaSpellingSuppressDemonstrative, kanaSpellingSuppressDemonstrative, "かなで書く言葉: 指示語・代名詞を抑制")
-        bool(SettingsKeys.kanaSpellingSuppressAdverbKanaFirst, kanaSpellingSuppressAdverbKanaFirst, "かなで書く言葉: 副詞(漢字も残す)を抑制")
+        bool(SettingsKeys.kanaSpellingSuppressAdverb, kanaSpellingSuppressAdverb, "その他かな書きすべき言葉: 漢字の副詞を抑制")
+        bool(SettingsKeys.kanaSpellingSuppressConjunction, kanaSpellingSuppressConjunction, "その他かな書きすべき言葉: 漢字の接続詞を抑制")
+        bool(SettingsKeys.kanaSpellingSuppressAuxiliary, kanaSpellingSuppressAuxiliary, "その他かな書きすべき言葉: 漢字の補助の言葉・挨拶を抑制")
+        bool(SettingsKeys.kanaSpellingSuppressFormalNoun, kanaSpellingSuppressFormalNoun, "その他かな書きすべき言葉: 漢字の形式名詞を抑制")
+        bool(SettingsKeys.kanaSpellingSuppressDemonstrative, kanaSpellingSuppressDemonstrative, "その他かな書きすべき言葉: 漢字の指示語・代名詞を抑制")
+        bool(SettingsKeys.kanaSpellingSuppressAdverbKanaFirst, kanaSpellingSuppressAdverbKanaFirst, "その他かな書きすべき言葉: 漢字の副詞を抑制(漢字でもよく書くもの)")
         str(SettingsKeys.kanjiRewritePreference, kanjiRewritePreferenceRawValue, "常用漢字による書きかえ: beforeOnly(本来の漢字だけ)/afterOnly(常用漢字だけ)/bothBeforeFirst(両方、前を先に)/bothAfterFirst(両方、後を先に)")
         bool(SettingsKeys.kanjiRewriteEverydayException, kanjiRewriteEverydayException, "常用漢字による書きかえ: 日常語(了解・回復・連想 等)は常用漢字を先に")
         str(SettingsKeys.lateStandardizedRewritePreference, lateStandardizedRewritePreferenceRawValue, "常用漢字による書きかえ(後に追加): beforeOnly(本来の漢字だけ)/afterOnly(常用漢字だけ)/bothBeforeFirst(両方、前を先に)/bothAfterFirst(両方、後を先に)")
