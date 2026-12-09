@@ -36967,6 +36967,16 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// よしお の並び(4069、ユーザ指定)
+    func testYoshioNameOrder4069() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let expected = ["義男", "義夫", "良夫", "義雄", "良雄", "芳雄", "芳夫", "良男", "吉雄", "吉男", "吉夫", "芳男", "善雄", "善夫", "善男",
+                        "佳男", "佳夫", "佳雄", "芳生", "義生", "良生", "好雄", "嘉雄"]
+        let list = converter.candidates(for: "よしお", limit: 30, systemCandidateMode: .surface)
+        XCTAssertEqual(Array(list.prefix(expected.count)), expected, "よしお: \(list)")
+    }
+
     /// ひまで: 実機で 暇で/蓖麻で/隙で/閑で/妃茉で/日真で の後ろに 日まで/火まで があった。ひま の 蓖麻/妃茉/日真 は後ろへ(4068、ユーザ指定)
     func testHimadeHiMadeAndRareHimaDemoted4068() throws {
         try prepareRealLMDictionary()
