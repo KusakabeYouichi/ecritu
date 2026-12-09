@@ -222,9 +222,9 @@
 	<dict><key>phrase</key><string>いただける</string><key>shortcut</key><string>いただける</string></dict>	<!-- Sudachiにもある -->
 	<dict><key>phrase</key><string>いただけます</string><key>shortcut</key><string>いただけます</string></dict>
 	<dict><key>phrase</key><string>いただければ</string><key>shortcut</key><string>いただければ</string></dict>
-	<dict><key>phrase</key><string>売ってしまって</string><key>shortcut</key><string>うってしまって</string></dict>	<!-- 全長も直接供給: 語幹curated順だけでは実機の学習(打って系2280)に負け 売ってしまって が6番に沈むため、2400で確実に先頭化 -->
-	<dict><key>phrase</key><string>売ってしまった</string><key>shortcut</key><string>うってしまった</string></dict>
-	<dict><key>phrase</key><string>売ってしまう</string><key>shortcut</key><string>うってしまう</string></dict>
+	<!--<dict><key>phrase</key><string>売ってしまって</string><key>shortcut</key><string>うってしまって</string></dict>	(4081 で外す。重なる活用形は 打つ を優先(ユーザ指定)。売る は目的語の組の表で) -->
+	<!--<dict><key>phrase</key><string>売ってしまった</string><key>shortcut</key><string>うってしまった</string></dict>	(4081 で外す。重なる活用形は 打つ を優先(ユーザ指定)。売る は目的語の組の表で) -->
+	<!--<dict><key>phrase</key><string>売ってしまう</string><key>shortcut</key><string>うってしまう</string></dict>	(4081 で外す。重なる活用形は 打つ を優先(ユーザ指定)。売る は目的語の組の表で) -->
 	<dict><key>phrase</key><string>いらした</string><key>shortcut</key><string>いらした</string></dict>	<!-- いらっしゃる の縮まった形(いらした/いらして/いらしてた)。辞書に無く、にいらした が 新楽した だった(4080、ユーザ報告) -->
 	<dict><key>phrase</key><string>いらして</string><key>shortcut</key><string>いらして</string></dict>
 	<dict><key>phrase</key><string>いらしてた</string><key>shortcut</key><string>いらしてた</string></dict>
@@ -1033,8 +1033,8 @@
 	<dict><key>phrase</key><string>連れて</string><key>shortcut</key><string>つれて</string></dict>	<!-- つれる は word_costs で 釣れる(8201)が最安で 連れる(8837)が2位。つれてくる 等の複合で基底順が波及するため 連れて をcurated供給 -->
 	<dict><key>phrase</key><string>貼って</string><key>shortcut</key><string>はって</string></dict>	<!-- はって は基底列挙で はう(這う/匍う/匐う)が はる(貼る/張る)より先に並び、はってある が 這ってある 等になる(てある は他動詞専用で 這う に付かない)。貼って/張って をcurated供給 -->
 	<dict><key>phrase</key><string>張って</string><key>shortcut</key><string>はって</string></dict>
-	<dict><key>phrase</key><string>売って</string><key>shortcut</key><string>うって</string></dict>	<!-- うって は word_costs が ウッテ/打っ手/討手 のみで、活用派生は うつ 系(打つ/撃つ/討つ/伐つ…)が先に並び 売って(うる系)が10番前後に沈む。頻度上位の 打って/売って をcuratedで供給(かな先頭の解消も兼ねる) -->
-	<dict><key>phrase</key><string>打って</string><key>shortcut</key><string>うって</string></dict>
+	<dict><key>phrase</key><string>打って</string><key>shortcut</key><string>うって</string></dict>	<!-- うって は word_costs が ウッテ/打っ手/討手 のみで、活用派生は うつ 系(打つ/撃つ/討つ/伐つ…)が先に並び 売って(うる系)が10番前後に沈む。頻度上位の 打って/売って をcuratedで供給(かな先頭の解消も兼ねる)。4081 から 打って を先に(重なる活用形は 打つ を優先。ユーザ指定) -->
+	<dict><key>phrase</key><string>売って</string><key>shortcut</key><string>うって</string></dict>
 	<dict><key>phrase</key><string>来た</string><key>shortcut</key><string>きた</string></dict>	<!-- 来た は くる の活用形につき辞書に単独収穫されず(きた の辞書は 北/喜田 等のみ)、活用派生7200では 北(5217)やレア人名1ノードに負ける。超高頻度につきcuratedで供給(きゅうにきたよ→急に来たよ 等) -->
 	<dict><key>phrase</key><string>好き</string><key>shortcut</key><string>すき</string></dict>	<!-- すき は word_costs で スキ/隙(3903)が 好き(5215)より安く、すきだった 等の合成語幹で 隙だった/スキだった が先頭に来る。頻度圧倒の 好き をcuratedで先頭化。同型: だいじ(大寺3719<大事4031)、きれい(奇麗3864が最安。1位かな/2位綺麗) -->	<!-- Sudachiにもある -->
 	<dict><key>phrase</key><string>大事</string><key>shortcut</key><string>だいじ</string></dict>	<!-- Sudachiにもある -->

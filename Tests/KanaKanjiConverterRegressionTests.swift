@@ -37210,6 +37210,21 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// うった/うって/うってる など 打つ と 売る が重なる活用形は 打つ を先に(4081、ユーザ指定)。本を売った/切り身を売ってる は目的語の組の表で 売る
+    func testUttaPrefersUtsu4081() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func shown(_ r: String) -> [String] {
+            let m = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            return m.isEmpty ? converter.candidates(for: r, limit: 12, systemCandidateMode: .surface) : m
+        }
+        for (reading, top) in [("うった", "打った"), ("うって", "打って"), ("うってる", "打ってる"), ("うってた", "打ってた"), ("うったら", "打ったら"),
+                               ("うってしまった", "打ってしまった"), ("ほんをうった", "本を売った"), ("きりみをうってる", "切り身を売ってる"),
+                               ("いえをうった", "家を売った"), ("けんかをうる", "喧嘩を売る"), ("ぼーるをうった", "ボールを打った"), ("くぎをうって", "釘を打って")] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()
