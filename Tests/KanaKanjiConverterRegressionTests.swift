@@ -37098,6 +37098,14 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// こうすう の並び(4070、ユーザ指定)
+    func testKousuuOrder4070() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let list = converter.candidates(for: "こうすう", limit: 12, systemCandidateMode: .surface)
+        XCTAssertEqual(Array(list.prefix(6)), ["工数", "口数", "項数", "恒数", "孔数", "高崇"], "こうすう: \(list)")
+    }
+
     /// よしお の並び(4069、ユーザ指定)
     func testYoshioNameOrder4069() throws {
         try prepareRealLMDictionary()
