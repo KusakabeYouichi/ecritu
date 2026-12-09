@@ -92,6 +92,8 @@ extension KanaKanjiConverter {
         "せだい": ["世代"],
         // 段階(2段階認証)。表に無く、にだんかい が に+段階/団塊 だった(ユーザ報告 3755)
         "だんかい": ["段階"],
+        // 種類(25種類/何種類/数種類)。数字の直後に しゅるい で 酒類 が先頭にならないよう助数詞として扱う(ユーザ指定 4057)
+        "しゅるい": ["種類"],
         "じ": ["次"],
         "かげつ": ["か月", "カ月", "ヶ月", "ヵ月", "箇月"],
         "かこく": ["か国", "カ国", "ヶ国", "ヵ国", "箇国", "ケ国"],
@@ -154,38 +156,39 @@ extension KanaKanjiConverter {
         // 片(1片=いっぺん/2片=にへん/3片=さんぺん/6片=ろっぺん)も 本/匹 と同じ音便系列
         // 学年の 年生/回生 も(にねんせい が に粘性、いっかいせい が 一家以西 だった。ユーザ報告 3967)
         // 歩(いっぽ/にほ/ごほ。ユーザ指定 3999: いっぽ で 一歩 だけでなく 1歩 も)。さんぽ は 散歩 とぶつかるので入れない
-        "いっ": ["ぽん", "ぴき", "ぺん", "ぱく", "かいせい", "ぽ", "ぱ"],
+        // 種類(いっしゅるい/にしゅるい/さんしゅるい/ろくしゅるい/はっしゅるい・はちしゅるい/じゅっしゅるい。ユーザ指定 4057)
+        "いっ": ["ぽん", "ぴき", "ぺん", "ぱく", "かいせい", "ぽ", "ぱ", "しゅるい"],
         // 把(いちわ/にわ/さんぱ・さんわ/よんぱ・よんわ/ごは・ごわ/ろっぱ/ななぱ・ななわ/しちは・しちわ/はっぱ/きゅうぱ・きゅうわ/じっぱ。
         // ユーザが貼った読みの表 3999)。わ は 羽/話 も出る。じゅう+わ は じゅう に許可リストが無い(足すと他の助数詞を全部止める)ので入れない
         "いち": ["ねんせい", "わ"],
-        "きゅう": ["ほん", "ひき", "へん", "はく", "ねんせい", "かいせい", "ほ", "ぱ", "わ"],
-        "ご": ["ほん", "ひき", "へん", "はく", "ねんせい", "かいせい", "ほ", "は", "わ"],
-        "さん": ["ぼん", "びき", "ぺん", "ぱく", "ねんせい", "かいせい", "ぱ", "わ"],
+        "きゅう": ["ほん", "ひき", "へん", "はく", "ねんせい", "かいせい", "ほ", "ぱ", "わ", "しゅるい"],
+        "ご": ["ほん", "ひき", "へん", "はく", "ねんせい", "かいせい", "ほ", "は", "わ", "しゅるい"],
+        "さん": ["ぼん", "びき", "ぺん", "ぱく", "ねんせい", "かいせい", "ぱ", "わ", "しゅるい"],
         "しち": ["にん", "はく", "ねんせい", "かいせい", "は", "わ"],
-        "じっ": ["ぽん", "ぴき", "ぺん", "ぱく", "ぽ", "ぱ"],
-        "じゅっ": ["ぽん", "ぴき", "ぺん", "ぱく", "ぽ", "ぱ"],
-        "に": ["ほん", "ひき", "へん", "はく", "ねんせい", "かいせい", "ほ", "わ"],
-        "なな": ["ほん", "ひき", "へん", "はく", "ねんせい", "かいせい", "ほ", "ぱ", "わ"],
-        "はち": ["ねんせい"],
+        "じっ": ["ぽん", "ぴき", "ぺん", "ぱく", "ぽ", "ぱ", "しゅるい"],
+        "じゅっ": ["ぽん", "ぴき", "ぺん", "ぱく", "ぽ", "ぱ", "しゅるい"],
+        "に": ["ほん", "ひき", "へん", "はく", "ねんせい", "かいせい", "ほ", "わ", "しゅるい"],
+        "なな": ["ほん", "ひき", "へん", "はく", "ねんせい", "かいせい", "ほ", "ぱ", "わ", "しゅるい"],
+        "はち": ["ねんせい", "しゅるい"],
         "よ": ["ねんせい"],
-        "ろく": ["ねんせい"],
+        "ろく": ["ねんせい", "しゅるい"],
         // 数詞に付く助数詞は大抵「何」にも付く(ユーザ指摘 2597)。もん を足して 何問 を生成する
         // (辞書に 何N があるのは 何階/何月/何度 だけで、それ以外は生成しないと出ない)
         "なん": [
             "こ", "かい", "かげつ", "かこく", "かしょ", "けん", "ごう", "ごうしゃ", "しゅうかん", "じかん", "にち", "だい", "にん", "ねん", "ねんせい", "かいせい",
-            "はい", "ばい", "はつ", "ぱつ", "びょう", "ぷん", "ぼん", "びき", "まい", "しんとう", "ぺん", "もん", "だんかい",
+            "はい", "ばい", "はつ", "ぱつ", "びょう", "ぷん", "ぼん", "びき", "まい", "しんとう", "ぺん", "もん", "だんかい", "しゅるい",
             // 機械洗い出しぶん(数字文脈限定の表に入れた助数詞。何N はここで有効化する)。
             // だ(駄)は外す: なんだか→何駄か/すうだ→数駄 のように断定の だ を乗っ取る(ユーザ指定 3288)
             // か(課)も外す: なんかきた が 何課来た になり 何か を乗っ取る(ユーザ指定 3919)
             "あた", "いんかん", "かいき", "かいり", "かうら", "かかん", "かく", "かごう", "かさね", "かじ", "かじょう", "かそう", "かそん", "かた", "かちょう", "かにち", "かねん", "かぶ", "かよ", "かり", "かん", "かんめ", "がい", "がうら", "がさね", "がた", "がっ", "がつ", "がん", "きゃく", "きょく", "きれ", "きろぐらむ", "きん", "ぎょう", "ぎれ", "くみ", "ぐ", "ぐみ", "けた", "げた", "げっ", "げつ", "げん", "こうじ", "こうにち", "こうねん", "こく", "こま", "ごく", "さお", "さら", "ざお", "ざら", "しな", "しめ", "しゃ", "しゃく", "しゅ", "しゅう", "しゅうき", "しゅうねん", "しょう", "しょく", "しりんぐ", "じつかん", "じめ", "じゃく", "じゅう", "じょう", "じん", "すじ", "すん", "ずん", "せ", "せつ", "せん", "そうばい", "ぞく", "たい", "たく", "たて", "たば", "たび", "たま", "たん", "だて", "だま", "だん", "ちゃく", "ちょう", "ちょうぶ", "ちょうめ", "つい", "つか", "つがい", "つき", "つぼ", "づき", "てい", "てん", "とう", "とおり", "とん", "ど", "どおり", "なのびょう", "にちかん", "ねんかん", "ねんじ", "はり", "はん", "ばしん", "ばり", "ばりき", "ぱく", "ぱり", "ぱん", "ひょう", "ひろ", "びょうかん", "ぴょう", "ふくろ", "ふり", "ふんかん", "ぶ", "ぶくろ", "ぶり", "ぶん", "ぷり", "ぷんかん", "へいべい", "ぺーじ", "ほ", "ぽ", "ま", "まき", "まわり", "むね", "めい", "めん", "めーとる", "もう", "もく", "もんめ", "よう", "より", "り", "りょう", "りん", "れん", "ろり", "わけ", "わり"
         ],
-        "はっ": ["ぽん", "ぴき", "ぺん", "ぱく", "かいせい", "ぽ", "ぱ"],
-        "よん": ["ほん", "ひき", "へん", "はく", "かいせい", "ほ", "ぱ", "わ"],
+        "はっ": ["ぽん", "ぴき", "ぺん", "ぱく", "かいせい", "ぽ", "ぱ", "しゅるい"],
+        "よん": ["ほん", "ひき", "へん", "はく", "かいせい", "ほ", "ぱ", "わ", "しゅるい"],
         "ろっ": ["ぽん", "ぴき", "ぺん", "ぱく", "かいせい", "ぽ", "ぱ"],
         // 数 も 何 と同じく、もん(問)と機械洗い出しの助数詞を許す(3274: すうもん→数問 がそもそも作られていなかった)
         "すう": [
             "こ", "かい", "かげつ", "かこく", "かしょ", "けん", "しゅうかん", "じかん", "じつ", "だい", "にん", "ねん",
-            "はい", "ばい", "はつ", "ぱつ", "はく", "びょう", "ふん", "ひき", "ほん", "まい", "もん", "ごう", "しんとう", "だんかい",
+            "はい", "ばい", "はつ", "ぱつ", "はく", "びょう", "ふん", "ひき", "ほん", "まい", "もん", "ごう", "しんとう", "だんかい", "しゅるい",
             "あた", "いんかん", "か", "かいき", "かいり", "かうら", "かかん", "かく", "かごう", "かさね", "かじ", "かじょう", "かそう", "かそん", "かた", "かちょう", "かにち", "かねん", "かぶ", "かよ", "かり", "かん", "かんめ", "がい", "がうら", "がさね", "がた", "がっ", "がつ", "がん", "きゃく", "きょく", "きれ", "きろぐらむ", "きん", "ぎょう", "ぎれ", "くみ", "ぐ", "ぐみ", "けた", "げた", "げっ", "げつ", "げん", "こうじ", "こうにち", "こうねん", "こく", "こま", "ごく", "さお", "さら", "ざお", "ざら", "しな", "しめ", "しゃ", "しゃく", "しゅ", "しゅう", "しゅうき", "しゅうねん", "しょう", "しょく", "しりんぐ", "じつかん", "じめ", "じゃく", "じゅう", "じょう", "じん", "すじ", "すん", "ずん", "せ", "せつ", "せん", "そうばい", "ぞく", "たい", "たく", "たて", "たば", "たび", "たま", "たん", "だて", "だま", "だん", "ちゃく", "ちょう", "ちょうぶ", "ちょうめ", "つい", "つか", "つがい", "つき", "つぼ", "づき", "てい", "てん", "とう", "とおり", "とん", "ど", "どおり", "なのびょう", "にちかん", "ねんかん", "ねんじ", "はり", "はん", "ばしん", "ばり", "ばりき", "ぱく", "ぱり", "ぱん", "ひょう", "ひろ", "びょうかん", "ぴょう", "ふくろ", "ふり", "ふんかん", "ぶ", "ぶくろ", "ぶり", "ぶん", "ぷり", "ぷんかん", "へいべい", "ぺーじ", "ほ", "ぽ", "ま", "まき", "まわり", "むね", "めい", "めん", "めーとる", "もう", "もく", "もんめ", "よう", "より", "り", "りょう", "りん", "れん", "ろり", "わけ", "わり"
         ]
     ]
@@ -435,6 +438,7 @@ extension KanaKanjiConverter {
                 let ordinalSurfaces = ordinalPrefix.isEmpty ? [] : Self.ordinalPrefixCounterSurfacesByReading[counterReading] ?? []
                 let baseSurfaces = Self.numericCompoundCounterSurfaces(for: counterReading) ?? []
                 for surface in ordinalSurfaces + baseSurfaces.filter({ !ordinalSurfaces.contains($0) }) {
+                    guard Self.isKanaNumeralCounterVoicingAllowed(numberReading: numberReading, counterReading: counterReading, counterSurface: surface) else { continue }
                     let text = "\(ordinalPrefix)\(Self.kanjiNumeralString(value))\(surface)"
                     if seen.insert(text).inserted {
                         results.append(text)
@@ -680,6 +684,7 @@ extension KanaKanjiConverter {
                     continue
                 }
                 for surface in counterSurfaces {
+                    guard Self.isKanaNumeralCounterVoicingAllowed(numberReading: numberReading, counterReading: counterReading, counterSurface: surface) else { continue }
                     emit("\(ordinalPrefix)\(value)\(surface)")
                 }
             }
@@ -1286,10 +1291,13 @@ extension KanaKanjiConverter {
         // 語が常用か(語 LM の値段が低いか)。読み全体の本来の語より 助数詞+かな の合成を前に出さない判定に使う(3807)
         isCommonWord: ((String) -> Bool)? = nil
     ) -> [String] {
-        let boosted = digitContextCounterBoostedCandidatesBody(
+        var boosted = digitContextCounterBoostedCandidatesBody(
             candidates, reading: reading, precedingCharacter: precedingCharacter, suppressedCandidates: suppressedCandidates,
             ordinalMeKanaFirst: ordinalMeKanaFirst, tailConversion: tailConversion, isCommonWord: isCommonWord
         )
+        if let precedingCharacter, isCounterBoostDigit(precedingCharacter) {
+            boosted = digitContextToCounterOrdered(boosted, reading: reading, suppressedCandidates: suppressedCandidates)
+        }
         // X.12 が『ひらがなが先』のとき、数字の直後の 助数詞+目+かな(4+かいめに の 回目に)も め の形を先に(3982、ユーザ報告)。
         // 読みが め で終わる形(回目/回め)は単文節の段で並んでいるので、め を含みそれで終わらない読みだけ
         guard ordinalMeKanaFirst, let precedingCharacter, isCounterBoostDigit(precedingCharacter),
@@ -1297,6 +1305,33 @@ extension KanaKanjiConverter {
             return boosted
         }
         return applyOrdinalMeKanaFirst(to: boosted, digitPrefixed: true)
+    }
+
+    // 数字の直後の と(4069、ユーザ指定)。2と3と4を が 2斗3斗4を になっていたので、と だけなら かな の と を先頭、斗 を 2 番めに。
+    // 斗 は酒などの液体や米を量る単位なので、後ろに の+液体・米 の語が続くとき(2+とのさけ/2+とのこめ)だけ 斗の… を先頭に作る
+    static let digitContextToCounterLiquidOrRiceReadings: [String] = [
+        // 短い読み(す=酢/もち/あわ)は すうじ/もちろん/あわせ の頭と紛れるので入れない
+        "さけ", "こめ", "みず", "あぶら", "しょうゆ", "みりん", "むぎ", "まめ", "みそ",
+    ]
+    static func digitContextToCounterOrdered(_ candidates: [String], reading: String, suppressedCandidates: Set<String>) -> [String] {
+        if reading == "と" {
+            var list = candidates.filter { $0 != "と" && $0 != "斗" }
+            if candidates.contains("斗") || !suppressedCandidates.contains("斗") {
+                list.insert("斗", at: 0)
+            }
+            list.insert("と", at: 0)
+            return list
+        }
+        guard reading.hasPrefix("との"),
+            digitContextToCounterLiquidOrRiceReadings.contains(where: { reading.dropFirst(2).hasPrefix($0) }),
+            let kanaHead = candidates.first(where: { $0.hasPrefix("との") }) else {
+            return candidates
+        }
+        let counterForm = "斗" + kanaHead.dropFirst()
+        guard !suppressedCandidates.contains(counterForm) else {
+            return candidates
+        }
+        return [counterForm] + candidates.filter { $0 != counterForm }
     }
 
     private static func digitContextCounterBoostedCandidatesBody(
@@ -1614,6 +1649,36 @@ extension KanaKanjiConverter {
         let fun: [Int: Set<Character>] = [1: ["p"], 2: ["h"], 3: ["p"], 4: ["p"], 5: ["h"], 6: ["p"], 7: ["h"], 8: ["p", "h"], 9: ["h"]]
         return ["杯": honLike, "本": honLike, "匹": honLike, "発": hatsuLike, "泊": hatsuLike, "分": fun]
     }()
+
+    // かなの数詞+助数詞(せんぱい→1000杯)の連濁。数詞の読みの末尾の音で、助数詞の頭が ぱ行/ば行 になれるかを決める。
+    // 1000杯 は せんばい、1000本 は せんぼん、1000分 は せんぷん、1000発 は せんぱつ。せんぱい は 先輩 で、1000杯/千杯 を出さない
+    // (4063、ユーザ指摘)。は行(清音)の読みは数字の後ろの判定と同じく常に通す
+    private static let kanaNumeralCounterVoicingRowsByEnding: [String: [String: Set<Character>]] = {
+        let honLike: [String: Set<Character>] = ["っ": ["p"], "さん": ["b"], "よん": [], "せん": ["b"], "まん": ["b"], "": []]
+        let hatsuLike: [String: Set<Character>] = ["っ": ["p"], "さん": ["p"], "よん": ["p"], "せん": ["p"], "まん": ["p"], "": []]
+        let fun: [String: Set<Character>] = ["っ": ["p"], "さん": ["p"], "よん": ["p"], "せん": ["p"], "まん": ["p"], "": []]
+        return ["杯": honLike, "本": honLike, "匹": honLike, "発": hatsuLike, "泊": hatsuLike, "分": fun]
+    }()
+
+    static func isKanaNumeralCounterVoicingAllowed(numberReading: String, counterReading: String, counterSurface: String) -> Bool {
+        guard let first = counterSurface.first,
+            let rowsByEnding = kanaNumeralCounterVoicingRowsByEnding[String(first)],
+            let head = counterReading.first else {
+            return true
+        }
+        let row: Character
+        switch head {
+        case "ぱ", "ぴ", "ぷ", "ぺ", "ぽ": row = "p"
+        case "ば", "び", "ぶ", "べ", "ぼ": row = "b"
+        default: return true
+        }
+        // 分数・分量の 分(ぶん)は連濁の規則に掛からない(counterSequentialVoicingFiltered と同じ。3806)
+        if first == "分", counterReading.hasPrefix("ぶん") {
+            return true
+        }
+        let ending = ["っ", "さん", "よん", "せん", "まん"].first(where: { numberReading.hasSuffix($0) }) ?? ""
+        return rowsByEnding[ending]?.contains(row) ?? true
+    }
 
     static func counterSequentialVoicingFiltered(_ candidates: [String], reading: String, digit: Character?) -> [String] {
         guard let value = digit?.wholeNumberValue, value != 0, let head = reading.first else {

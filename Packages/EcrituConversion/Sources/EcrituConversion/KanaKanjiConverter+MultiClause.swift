@@ -37,6 +37,34 @@ extension KanaKanjiConverter {
         }
     }
 
+    // 前の打鍵の経路選びの結果の控え(4065)。1 字打ち足すたびに読み全体の経路を選び直すと、40 字前後で 1 打鍵 120ms かかっていた。
+    // 経路の点は語の手前側だけで決まり、語より後ろの文字は最大 12 字しか見ない(下調べ 4065)。読みの頭の一致が L 字なら、
+    // L - multiClauseViterbiReuseMargin より手前で終わる語は、語の中身(指紋)がそろっていれば前回の点と前の語をそのまま使える
+    struct MultiClauseViterbiReuse {
+        let contextKey: String
+        let chars: [Character]
+        let globalSignature: String
+        let fingerprints: [String]
+        let nodesEndingAt: [[Int]]
+        let lmKnownWordCrossesBoundary: [Bool]
+        let countryNameStartPositions: Set<Int>
+        let placeNameStartPositions: Set<Int>
+        let best: [Int]
+        let backPointer: [Int]
+    }
+    // 語より後ろを見る規則の最大 12 字+読みの終わりでだけ立つ語の 1 字
+    static let multiClauseViterbiReuseMargin = 13
+    // 控えの数。1 回の打鍵で連文節を別の読み(断片)でも呼ぶので 1 件だと上書きされる
+    static let multiClauseViterbiReuseLimit = 4
+    // 計測・照合用の切り替え(テストだけが変える)
+    nonisolated(unsafe) static var multiClauseViterbiReuseEnabled = true
+    #if DEBUG
+    // 照合: 使い回したときも全部計算し直して点と前の語を比べ、違えば記録して全部計算の結果を使う(テスト用)
+    nonisolated(unsafe) static var multiClauseViterbiReuseVerification = false
+    nonisolated(unsafe) static var multiClauseViterbiReuseMismatches: [String] = []
+    nonisolated(unsafe) static var multiClauseViterbiReuseHits = 0
+    #endif
+
     // 動詞の辞書形の直後の かなの まい への加点(使う所のコメント参照。3851)。3851 では下の DEBUG 専用の囲みの中に置いていて、
     // Release 構成だけビルドが通らなかった(3877 で外へ出した)
     static let multiClauseNegativeConjectureMaiAfterVerbBonus = 3000
@@ -2204,8 +2232,11 @@ extension KanaKanjiConverter {
                 // 同じ span に 〜市 の辞書語(甲州市/広州市)があるときは立てない: 派生 OOV 定額(7200)が
                 // 収穫コストの市名(甲州市 7489)を常に下回り、山梨県甲州市→山梨県講習し になる
                 // (2884、抜き取り検査)。位置し/有し/瓶詰めし の span に市名は無いので無傷
+                // ただし直前が を なら目的語+動詞なので市名があっても立てる(これをこうしし が これを合志市 だった。4061、ユーザ指定)
+                let followsObjectParticle = start > 0 && chars[start - 1] == "を"
                 if len >= 3, segmentReading.hasSuffix("し"),
-                    !surfaces.contains(where: { $0.isDictWord && !$0.isInflectionDerived && $0.surface.hasSuffix("市") }) {
+                    followsObjectParticle
+                        || !surfaces.contains(where: { $0.isDictWord && !$0.isInflectionDerived && $0.surface.hasSuffix("市") }) {
                     let nounReading = Self.spanString(chars, start..<(end - 1))
                     let dictionaryFormReading = nounReading + "する"
                     // 辞書形 〜する が misc/追加語彙で明示登録されているか(有する/瓶詰めする)。
@@ -4605,6 +4636,28 @@ extension KanaKanjiConverter {
                 let head = surface.first, Self.multiClauseNiSwallowingVerbHeads.contains(head) {
                 penalty += Self.multiClauseNiSwallowingVerbHeadPenalty
             }
+            // て/で の直後の ます は丁寧の助動詞(になってます/してます)。増す(増す/増し)に替えた になって増す が 2 番めに
+            // 出ていた(4059 の実機確認で見つけた)
+            if reading.hasPrefix("ま"), surface.hasPrefix("増"), !prevIsBOS,
+                let prevLast = prev.last, prevLast == "て" || prevLast == "で" {
+                penalty += Self.multiClauseMasuAfterTeFormPenalty
+            }
+            // て形の直後の 他国(専念して+他国を)。してた+コク に割れて 専念してたコクを だった(日本国憲法前文。4062、ユーザ指定)
+            if surface == "他国", !prevIsBOS, prev.last == "て" {
+                penalty -= Self.multiClauseTakokuAfterTeFormBonus
+            }
+            // 漢字の語の直後の しょうが…(しょうがない)で、その語の読み+しょう が辞書の語になるなら下げる(定数コメント参照。4066)
+            if !prevIsBOS, surface.hasPrefix("しょうが"), let prevReading,
+                Self.containsKanjiCandidate(prev),
+                store.wordCosts(for: prevReading + "しょう").contains(where: { $0.value < KanaKanjiConverter.CandidateScore.harvestTierWordCostFloor }) {
+                penalty += Self.multiClauseShougaAfterShouCompoundPenalty
+            }
+            // 文頭の 担う(になっています→担っています)も下げる。担う は を の後ろ(役割を担っています)で使い、文頭で打つ
+            // になって〜 は ○○になっています の続きがふつう(4058、ユーザ指定)。似る(にあいます→似合います)は文頭でも残す
+            if isInflectionDerived || isDictionaryFormPredicate, prevIsBOS, reading.hasPrefix("にな"),
+                let head = surface.first, head == "担" || head == "荷" {
+                penalty += Self.multiClauseNinauAtSentenceStartPenalty
+            }
             // 受身・可能の られる は動詞の後ろにだけ付き、名詞の直後には来ない。かねとられるのかな が 人名 カ子ト/金戸+られる で、
             // 金+と+られる(とられる)/金+取られる に 111 差で勝っていた(ユーザ報告 3695)。1 字の名詞(見/来/居/寝/出)は
             // 動詞の字でもあるので対象外
@@ -4907,6 +4960,15 @@ extension KanaKanjiConverter {
         let kanaOrthodoxDemotedByNode: [Bool] = nodes.map {
             !$0.isCurated && Self.isKanaOrthodoxDemotedSurface(surface: $0.surface, reading: $0.reading)
         }
+        // 前の語の表記だけで決まる判定もノードごとに 1 回(遷移ごとに Set/hasSuffix を引いていた。長い読みのプロファイル 4063)
+        let personNameKindByNode: [String?] = nodes.map { personNameKindByNodeKey[$0.key] }
+        let surfaceEndsWithTeOrDeByNode: [Bool] = nodes.map { $0.surface.hasSuffix("て") || $0.surface.hasSuffix("で") }
+        let isCountQuestionSurfaceByNode: [Bool] = nodes.map { Self.multiClauseCountQuestionSurfaces.contains($0.surface) }
+        let isMoVerbLookalikeKatakanaByNode: [Bool] = nodes.map { Self.multiClauseMoVerbLookalikeKatakanaNouns.contains($0.surface) }
+        let isPersonAddressByNode: [Bool] = nodes.map { node in
+            Self.multiClausePersonNounSurfaces.contains(node.surface)
+                || Self.multiClausePersonHonorificSuffixes.contains(where: { node.surface.hasSuffix($0) })
+        }
         #if DEBUG
         // 環境変数の参照は 1 回だけ(遷移ごとに ProcessInfo.environment を引くと辞書を毎回組み直す。2805 プロファイル)
         let traceEdges = Self.multiClauseTraceEdgesEnabled
@@ -4922,14 +4984,16 @@ extension KanaKanjiConverter {
         func solveViterbi(
             allowedStartNodeIndex: Int?,
             forcedBoundary: Int? = nil,
-            requiredNodeIndices: Set<Int> = []
+            requiredNodeIndices: Set<Int> = [],
+            // 前の打鍵の控えから移した点と前の語(boundary 以下で終わる語の分。4065)。その境界までは計算しない
+            reuseSeed: (best: [Int], backPointer: [Int], boundary: Int)? = nil
         ) -> (best: [Int], backPointer: [Int], bestTotal: Int, bestEndIndex: Int, pathIndices: [Int])? {
-            var best = Array(repeating: infinity, count: nodes.count)
-            var backPointer = Array(repeating: -1, count: nodes.count)
+            var best = reuseSeed?.best ?? Array(repeating: infinity, count: nodes.count)
+            var backPointer = reuseSeed?.backPointer ?? Array(repeating: -1, count: nodes.count)
             let requiredNodes = requiredNodeIndices.map { nodes[$0] }
             var prevCostCeilingByBoundary = [Int?](repeating: nil, count: n + 1)
 
-            for boundary in 1...n {
+            for boundary in ((reuseSeed?.boundary ?? 0) + 1)...n {
                 for idx in nodesEndingAt[boundary] {
                     let node = nodes[idx]
                     if let forcedBoundary, node.start < forcedBoundary, forcedBoundary < node.end {
@@ -5106,6 +5170,12 @@ extension KanaKanjiConverter {
                     lazy var nodeIsKanaNegativeConjectureMai = node.isKanaIdentity && (node.reading == "まい" || node.reading == "まいし")
                     // なんか/なんて で始まるノードか(なんかの判定を前の語ごとに呼ばないため。3849)
                     lazy var nodeStartsWithNankaReading = Self.multiClauseNankaAdverbialReadings.contains(where: { node.reading.hasPrefix($0) })
+                    // 長い読みのプロファイルで遷移ごとに重かった語だけの判定(4063)
+                    let nodePersonNameKind = personNameKindByNode[idx]
+                    lazy var nodeIsGreetingHead = Self.multiClauseGreetingAfterAddressPrefixes.contains(where: { node.surface.hasPrefix($0) })
+                    lazy var nodeTatsuKanji = Self.tatsuVerbLeadingKanji(of: node.surface)
+                    lazy var nodeReadingStartsWithMashi = node.reading.hasPrefix("まし")
+                    lazy var nodeIsKataruForm = node.reading.hasPrefix("かた") && (node.surface.hasPrefix("語") || node.surface.hasPrefix("騙"))
                     // 前の語の点がその位置の最良より大きく離れている組は調べない(定数コメント参照。3849)。
                     // node.start で終わる語は、この語より前の境界で点が決まっている
                     if prevCostCeilingByBoundary[node.start] == nil {
@@ -5237,12 +5307,12 @@ extension KanaKanjiConverter {
                         // 収穫底値の人名が立てるのは 文頭(BOS 分岐で別扱い)/かな(助詞・かな語)/curated の直後と、姓+名 の並びだけ。
                         // 漢字・カタカナの断片(マン/万/満)の直後は分割の産物なので減点。Sudachi はカタカナ語(マン)や
                         // 1 字(満)も人名に持つため「前も人名なら許す」では抜ける — 姓→名 の順序まで見る
-                        if let nodeKind = personNameKindByNodeKey[node.key],
+                        if let nodeKind = nodePersonNameKind,
                             (node.wordCost ?? 0) >= KanaKanjiConverter.CandidateScore.harvestTierWordCostFloor,
                             !prevNode.isKanaIdentity,
                             !prevNode.isCurated,
                             lmKnownWordCrossesBoundary[node.start],
-                            !(personNameKindByNodeKey[prevNode.key] == "姓" && nodeKind == "名") {
+                            !(personNameKindByNode[prevIdx] == "姓" && nodeKind == "名") {
                             cost += Self.multiClauseHarvestedPersonNameAfterFragmentPenalty
                         }
                         // 収穫底値の語(LM にも無い珍しい名前 袈裟尾 等)の直後に、助詞なしで漢字始まりの活用形(来た/起きた)が続くのは
@@ -5573,7 +5643,7 @@ extension KanaKanjiConverter {
                             }
                         }
                         // 述語の直後の人名が末尾の助詞を飲み込む形(しゃべれる+八束=やつ+か。定数コメント参照。3440)
-                        if personNameKindByNodeKey[nodeKeySV] != nil, !node.isCurated,
+                        if nodePersonNameKind != nil, !node.isCurated,
                             node.end - node.start >= 3,
                             let tail = node.reading.last,
                             Self.multiClausePersonNameSwallowedParticleTails.contains(tail),
@@ -5866,7 +5936,7 @@ extension KanaKanjiConverter {
                         // て/で 形の直後の 補助動詞 おく(しておきながら/やっておいて)は漢字 置/擱/於 を減点(定数コメント参照)
                         if !node.isKanaIdentity,
                             let head = node.surface.first,
-                            prevNode.surface.hasSuffix("て") || prevNode.surface.hasSuffix("で"),
+                            surfaceEndsWithTeOrDeByNode[prevIdx],
                             // 辞書形の 置く も、て の直後と ないで の直後は同じ(しないでおく が しないで置く だった。活用派生の 置いて/置き しか
                             // 見ていなかった。3958)。格助詞の で の直後(両手で置く)は本動詞なので広げない
                             ((node.isInflectionDerived
@@ -6232,10 +6302,9 @@ extension KanaKanjiConverter {
                             cost -= Self.multiClauseSuruNounGoSuffixBonus
                         }
                         // 呼びかけ+あいさつ(部長お疲れ様です/先生ご苦労様)は人物の名詞を先に(定数コメント参照。4031)
-                        if Self.multiClauseGreetingAfterAddressPrefixes.contains(where: { node.surface.hasPrefix($0) }),
-                            !prevNode.isKanaIdentity,
-                            Self.multiClausePersonNounSurfaces.contains(prevNode.surface)
-                                || Self.multiClausePersonHonorificSuffixes.contains(where: { prevNode.surface.hasSuffix($0) }) {
+                        if !prevNode.isKanaIdentity,
+                            isPersonAddressByNode[prevIdx],
+                            nodeIsGreetingHead {
                             cost -= Self.multiClauseAddressBeforeGreetingBonus
                         }
                         // 他人 を ひと と読ませる形は、文の途中では 人 の後ろへ(買ってくれた他人 が 2 番めに上がった。4039)
@@ -6245,7 +6314,7 @@ extension KanaKanjiConverter {
                         // 回数を問う語+動詞(何回来たら/何度言ったら)。なんかいきたら が なんか+生きたら だった(何回 は なんか より
                         // 安いのに、後ろの 来たら へのつながりで負けた。4038、ユーザ指定)
                         // 読みが助詞の字で始まる動詞は除く(かおなんかいもみたい が 顔何回揉みたい になった。何回+も+見たい)
-                        if Self.multiClauseCountQuestionSurfaces.contains(prevNode.surface),
+                        if isCountQuestionSurfaceByNode[prevIdx],
                             node.isInflectionDerived, containsKanji(node.surface),
                             let head = node.reading.first, !"もはがをにでとへやの".contains(head) {
                             cost -= Self.multiClauseVerbAfterCountQuestionBonus
@@ -6274,7 +6343,7 @@ extension KanaKanjiConverter {
                         }
                         // より(は/も)+まし は比較の まし/マシ(定数コメント参照。2898)
                         // 直前の切り方(よりは 1 ノード/より+は)に依らず、読み列で より(は/も) を見る
-                        if node.reading.hasPrefix("まし"), node.start >= 2,
+                        if nodeReadingStartsWithMashi, node.start >= 2,
                             Self.multiClauseYoriMashiPrevReadingSuffixes.contains(where: { prefixReadingByStart[node.start].hasSuffix($0) }) {
                             if node.surface.hasPrefix("まし") || node.surface.hasPrefix("マシ") {
                                 cost -= Self.multiClauseYoriMashiBonus
@@ -6446,7 +6515,7 @@ extension KanaKanjiConverter {
                         }
                         // も+動詞 と読めるカタカナ語(モデル=も+出る)の直後の長音の終助詞(よー/ねー/なー)。読みの る で述語扱いの
                         // クランプが効き、もでるよー が モデルよー になっていた(定数コメント参照。3722)
-                        if Self.multiClauseMoVerbLookalikeKatakanaNouns.contains(prevNode.surface),
+                        if isMoVerbLookalikeKatakanaByNode[prevIdx],
                             node.isKanaIdentity, Self.multiClauseLongFinalParticleReadings.contains(node.reading) {
                             cost += Self.multiClauseMoVerbLookalikeBeforeLongFinalPenalty
                         }
@@ -6631,7 +6700,7 @@ extension KanaKanjiConverter {
                         // 時間経過の名詞(時間/月日 等。助詞 が/も/は 任意)直後の たつ 活用は
                         // 経つ が正書。経 以外の たつ 族表層(立/建 等)に減点(あう の人物性
                         // 判定と同型。時間が経ってたら を最良に)(2408)。
-                        if let tatsuKanji = Self.tatsuVerbLeadingKanji(of: node.surface),
+                        if let tatsuKanji = nodeTatsuKanji,
                             tatsuKanji != "経",
                             node.reading.hasPrefix("たっ") || node.reading.hasPrefix("たつ") || node.reading.hasPrefix("たち") {
                             let nounSurface: String?
@@ -6655,7 +6724,7 @@ extension KanaKanjiConverter {
                             }
                         }
                         // 何年/何日 の直後の かたる 族は 何年か+経った に譲る(定数コメント参照。3891)
-                        if node.reading.hasPrefix("かた"), node.surface.hasPrefix("語") || node.surface.hasPrefix("騙"),
+                        if nodeIsKataruForm,
                             prevNode.surface.first == "何", Self.isIndefiniteDurationSurface(prevNode.surface) {
                             cost += Self.multiClauseNarrateAfterIndefiniteDurationPenalty
                         }
@@ -7081,7 +7150,128 @@ extension KanaKanjiConverter {
             return (best, backPointer, bestTotal, bestEndIndex, pathIndices)
         }
         Self.multiClausePhaseProbe?("表・前計算")
-        guard let solved = solveViterbi(allowedStartNodeIndex: nil) else {
+        // --- 前の打鍵の経路選びの使い回し(定義コメント参照。4065) ---
+        // 語の指紋: 経路の点を決める語の中身(表記・読み・語の値段・印・語ごとの表の値)と、読み全体から集める一覧に入っているか
+        let reuseMargin = Self.multiClauseViterbiReuseMargin
+        let reuseEligible = Self.multiClauseViterbiReuseEnabled && literalKatakanaRuns.isEmpty && n > reuseMargin
+            && !nodes.contains(where: { $0.end - $0.start > 12 })
+        let reuseContextKey = "\(systemCandidateMode)|\(minReadingCountOverride ?? -1)|\(contextWord ?? "")|\(precedingCharacter.map { String($0) } ?? "")"
+        let reuseGlobalSignature = "\(hasSentenceInitialDeVerb)|\(hasScriptedDictWordFromStart)|\(hasInflectionDerivedWordFromStart)|\(sentenceInitialHaSuruNegation)"
+        let reuseFingerprints: [String] = reuseEligible ? nodes.indices.map { index in
+            let node = nodes[index]
+            let reading = node.reading
+            let scriptedFlags = [
+                readingsWithScriptedDictWord.contains(reading),
+                readingsWithScriptedDictWord.contains(String(reading.dropFirst())),
+                readingsWithScriptedDictWord.contains(String(reading.suffix(3))),
+                readingsWithScriptedDictWord.contains(String(reading.prefix(2))),
+            ].map { $0 ? "1" : "0" }.joined()
+            return [
+                node.key, reading, node.boundHeadSurface ?? "-",
+                "\(node.isDictWord)\(node.isCurated)\(node.isInflectionDerived)\(node.isDictionaryFormPredicate)\(node.isSeedListed)\(node.boundHeadIsSupplementalLoanword)",
+                "\(node.wordCost ?? -1)", "\(node.minWordCost ?? -1)",
+                auxTailByNode[index] ?? "-", kanaOrthodoxDemotedByNode[index] ? "k" : "-", personNameKindByNode[index] ?? "-",
+                preferredInflectedNodeKeys.contains(node.key) ? "p" : "-",
+                "\(seedOrderNounNodeBonuses[node.key] ?? 0)", "\(singleTopLeadNodeBonuses[node.key] ?? 0)",
+                supplementalLoanwordNodeKeys.contains(node.key) ? "s" : "-",
+                objectVerbCollocationNounSurfaces.contains(node.surface) ? "o" : "-",
+                scriptedFlags,
+            ].joined(separator: "\u{1F}")
+        } : []
+        var reuseSeed: (best: [Int], backPointer: [Int], boundary: Int)? = nil
+        if reuseEligible {
+            let candidates = withStateLock { multiClauseViterbiReuses }
+            var bestCandidate: (reuse: MultiClauseViterbiReuse, common: Int)? = nil
+            for reuse in candidates where reuse.contextKey == reuseContextKey && reuse.globalSignature == reuseGlobalSignature {
+                var common = 0
+                let limit = min(reuse.chars.count, n)
+                while common < limit, reuse.chars[common] == chars[common] {
+                    common += 1
+                }
+                if common > (bestCandidate?.common ?? 0) {
+                    bestCandidate = (reuse, common)
+                }
+            }
+            if let (reuse, common) = bestCandidate, common - reuseMargin >= 1 {
+                let boundary = common - reuseMargin
+                var matched = reuse.nodesEndingAt.count > boundary
+                    && Array(reuse.lmKnownWordCrossesBoundary.prefix(boundary + 1)) == Array(lmKnownWordCrossesBoundary.prefix(boundary + 1))
+                    && reuse.countryNameStartPositions.filter({ $0 <= boundary }) == countryNameStartPositions.filter({ $0 <= boundary })
+                    && reuse.placeNameStartPositions.filter({ $0 <= boundary }) == placeNameStartPositions.filter({ $0 <= boundary })
+                var oldByNew = [Int](repeating: -1, count: nodes.count)
+                var newByOld = [Int](repeating: -1, count: reuse.fingerprints.count)
+                if matched {
+                    boundaryLoop: for position in 1...boundary {
+                        let current = nodesEndingAt[position]
+                        let previous = reuse.nodesEndingAt[position]
+                        guard current.count == previous.count else {
+                            matched = false
+                            break boundaryLoop
+                        }
+                        for (newIndex, oldIndex) in zip(current, previous) {
+                            guard reuseFingerprints[newIndex] == reuse.fingerprints[oldIndex] else {
+                                matched = false
+                                break boundaryLoop
+                            }
+                            oldByNew[newIndex] = oldIndex
+                            newByOld[oldIndex] = newIndex
+                        }
+                    }
+                }
+                if matched {
+                    var seededBest = Array(repeating: infinity, count: nodes.count)
+                    var seededBack = Array(repeating: -1, count: nodes.count)
+                    for newIndex in nodes.indices where oldByNew[newIndex] >= 0 {
+                        let oldIndex = oldByNew[newIndex]
+                        seededBest[newIndex] = reuse.best[oldIndex]
+                        let oldBack = reuse.backPointer[oldIndex]
+                        if oldBack >= 0 {
+                            guard newByOld[oldBack] >= 0 else {
+                                matched = false
+                                break
+                            }
+                            seededBack[newIndex] = newByOld[oldBack]
+                        }
+                    }
+                    if matched {
+                        reuseSeed = (seededBest, seededBack, boundary)
+                    }
+                }
+            }
+        }
+        var solvedResult = solveViterbi(allowedStartNodeIndex: nil, reuseSeed: reuseSeed)
+        #if DEBUG
+        if reuseSeed != nil {
+            Self.multiClauseViterbiReuseHits += 1
+            if Self.multiClauseViterbiReuseVerification {
+                let full = solveViterbi(allowedStartNodeIndex: nil)
+                if full?.best != solvedResult?.best || full?.backPointer != solvedResult?.backPointer
+                    || full?.pathIndices != solvedResult?.pathIndices {
+                    let firstDiff = nodes.indices.first { full?.best[$0] != solvedResult?.best[$0] || full?.backPointer[$0] != solvedResult?.backPointer[$0] }
+                    let detail = firstDiff.map { "\(nodes[$0].key) best \(solvedResult?.best[$0] ?? -1)→\(full?.best[$0] ?? -1)" } ?? "path"
+                    Self.multiClauseViterbiReuseMismatches.append("\(normalized) boundary=\(reuseSeed?.boundary ?? 0) \(detail)")
+                    solvedResult = full
+                }
+            }
+        }
+        #endif
+        if reuseEligible, let solvedResult {
+            let entry = MultiClauseViterbiReuse(
+                contextKey: reuseContextKey, chars: chars, globalSignature: reuseGlobalSignature,
+                fingerprints: reuseFingerprints, nodesEndingAt: nodesEndingAt,
+                lmKnownWordCrossesBoundary: lmKnownWordCrossesBoundary,
+                countryNameStartPositions: countryNameStartPositions, placeNameStartPositions: placeNameStartPositions,
+                best: solvedResult.best, backPointer: solvedResult.backPointer
+            )
+            withStateLock {
+                multiClauseViterbiReuses.removeAll { $0.chars == chars && $0.contextKey == reuseContextKey }
+                multiClauseViterbiReuses.append(entry)
+                if multiClauseViterbiReuses.count > Self.multiClauseViterbiReuseLimit {
+                    multiClauseViterbiReuses.removeFirst()
+                }
+            }
+        }
+        guard let solved = solvedResult else {
             return []
         }
         var best = solved.best
@@ -8490,7 +8680,11 @@ extension KanaKanjiConverter {
                                               isDictionaryFormPredicate: rhs.isDictionaryFormPredicate)
                 else { continue }
                 let compoundReading = lhs.reading + rhs.reading
-                guard let compound = store.systemCandidates(for: compoundReading, mode: systemCandidateMode).first(where: {
+                // 2 語の読みに seed(人手で決めた並び)があれば、その並びで 1 語を選ぶ。seed の先頭の漢字の語が 2 語の
+                // 並びと同じ表記なら差し替えない(この+例+文+は が 辞書順の先頭 礼文 に差し替わり この礼文は だった。4058)
+                let seedKanji = (Self.multiClauseSeed(compoundReading) ?? []).filter { Self.isAllKanjiSurface($0) }
+                if seedKanji.first == lhs.surface + rhs.surface { continue }
+                guard let compound = (seedKanji + store.systemCandidates(for: compoundReading, mode: systemCandidateMode)).first(where: {
                     $0 != lhs.surface + rhs.surface && Self.isAllKanjiSurface($0)
                         && !(suppressedByReading[compoundReading]?.contains($0) ?? false)
                 }) else { continue }

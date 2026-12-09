@@ -11011,7 +11011,8 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         converter.invalidateCandidateCache()
         XCTAssertFalse(converter.candidates(for: "10とかなら", limit: 8, systemCandidateMode: .surface).contains("斗かなら"))
         converter.invalidateCandidateCache()
-        XCTAssertEqual(converter.candidates(for: "10と", limit: 8, systemCandidateMode: .surface).first, "斗")
+        // 4069 から と だけなら かな の と が先頭、斗 は 2 番め(2と3と4を が 2斗3斗4を だった。ユーザ指定)
+        XCTAssertEqual(Array(converter.candidates(for: "10と", limit: 8, systemCandidateMode: .surface).prefix(2)), ["と", "斗"])
     }
 
     // 3603(ユーザ判定 案A): いか→イカ を学習しても、文の中では 以下(よく使う同音語)と LM で競う(単文節の経路は変えていない)
@@ -16598,6 +16599,9 @@ extension KanaKanjiConverterRegressionTests {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["PERF_PROFILE"] != nil, "TEST_RUNNER_PERF_PROFILE=1 で実行")
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary()
+        // TEST_RUNNER_MC_REUSE_OFF=1 で前の打鍵の経路選びの使い回し(4065)を止めて測る(比較用)
+        KanaKanjiConverter.multiClauseViterbiReuseEnabled = ProcessInfo.processInfo.environment["MC_REUSE_OFF"] == nil
+        defer { KanaKanjiConverter.multiClauseViterbiReuseEnabled = true }
         // TEST_RUNNER_PERF_READINGS=読み,読み,… で差し替えられる(長い文だけを測るとき)
         let readings = ProcessInfo.processInfo.environment["PERF_READINGS"].map { $0.split(separator: ",").map(String.init) }
             ?? ["としによる", "かねもってて", "たとえていうなら", "おんどをはかる", "すうかこくたいおう", "まともにかけんのか", "さくじょしておきながら", "でないようにした", "かいさつとおって", "せいこうすべく", "きょうはてんきがいいのででかけよう", "あしたのかいぎはじゅうじからです", "ぱそこんのでんげんをいれてください"]
@@ -16649,6 +16653,55 @@ extension KanaKanjiConverterRegressionTests {
         print(String(format: "PERF incremental cpu per keystroke=%.1fms", Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - incrementalCPUStart) / 1_000_000 / Double(incrementalCount)))
         print("PERF symbol registry count=\(KanaKanjiConverter.MultiClauseSymbols.count)")
         print("PERF incremental bigram queries requested=\(KanaKanjiStore.diagnosticsLMBigramRequested) fetchedFromSQLite=\(KanaKanjiStore.diagnosticsLMBigramFetched)")
+    }
+
+    /// 読みの長さごとの 1 打鍵の時間とメモリー(連文節の上限を変える前の見積もり用)。
+    /// TEST_RUNNER_PERF_LENGTH=1 で実行。TEST_RUNNER_PERF_MAX_LEN で打つ長さの上限、
+    /// TEST_RUNNER_PERF_READINGS で読みを差し替える。メモリーは footprint の山の高さ(プロセス全体の最大)を
+    /// 打つ前と後で比べるので、上限ごとに別のプロセスで回す
+    func testPerfConversionByReadingLength() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["PERF_LENGTH"] != nil, "TEST_RUNNER_PERF_LENGTH=1 で実行")
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary()
+        func footprint() -> (now: Double, peak: Double) {
+            var info = task_vm_info_data_t()
+            var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+            _ = withUnsafeMutablePointer(to: &info) { p in
+                p.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) }
+            }
+            return (Double(info.phys_footprint) / 1_048_576, Double(info.ledger_phys_footprint_peak) / 1_048_576)
+        }
+        let env = ProcessInfo.processInfo.environment
+        let maxLen = Int(env["PERF_MAX_LEN"] ?? "") ?? 50
+        let readings = env["PERF_READINGS"].map { $0.split(separator: ",").map(String.init) } ?? [
+            "にほんこくみんはこっかのめいよにかけぜんりょくをあげてこのすうこうなりそうとをたっせいすることをち",
+            "きょうはてんきがいいのでともだちとこうえんへいってそのあとえきまえのきっさてんでこーひーをのみました",
+            "にんげんそうごのかんけいをしはいするすうこうなりそうをふかくじかくするのであってへいわをあいする",
+        ]
+        // 温める(辞書と LM を読み込ませる)。短い読みだけにして、長い読みの山を混ぜない
+        for r in ["きょうは", "てんきがいい", "こうえんへいって"] {
+            _ = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            _ = converter.candidates(for: r, limit: 8, systemCandidateMode: .surface)
+        }
+        let before = footprint()
+        var msByLength: [Int: [Double]] = [:]
+        for _ in 0..<2 { for r in readings {
+            converter.invalidateCandidateCache()
+            let chars = Array(r)
+            for length in 4...min(maxLen, chars.count) {
+                let prefix = String(chars[0..<length])
+                let t = CFAbsoluteTimeGetCurrent()
+                _ = converter.multiClauseCandidates(for: prefix, systemCandidateMode: .surface)
+                _ = converter.candidates(for: prefix, limit: 8, systemCandidateMode: .surface)
+                msByLength[length, default: []].append((CFAbsoluteTimeGetCurrent() - t) * 1000)
+            }
+        } }
+        let after = footprint()
+        for length in msByLength.keys.sorted() where length % 2 == 0 || length > 36 {
+            let v = msByLength[length]!
+            print(String(format: "PERFLEN len=%d ms=%.1f", length, v.reduce(0, +) / Double(v.count)))
+        }
+        print(String(format: "PERFMEM maxLen=%d before now=%.1fMB peak=%.1fMB after now=%.1fMB peak=%.1fMB", maxLen, before.now, before.peak, after.now, after.peak))
     }
 }
 
@@ -21114,7 +21167,7 @@ extension KanaKanjiConverterRegressionTests {
             // 辞書に表層が無く misc.plist に登録した分
             // いちょう は 2963 の話し言葉側の目視で 銀杏 に戻した(下の話し言葉側のテストで固定)
             ("ろうし", "労使"), ("こうち", "耕地"), ("かちゅう", "家中"),
-            ("ちょうだ", "長蛇"), ("たとう", "多糖"), ("でんさん", "電算"),
+            ("ちょうだ", "長蛇"), ("たとう", "立とう"), ("でんさん", "電算"),  // たとう は 立とう(ユーザ指定 4062。コーパスは 多糖)
             // 既存 seed をその場で並べ替えた分
             ("こうしん", "更新"), ("こうこ", "公庫"), ("きない", "機内"), ("しんちょう", "慎重"),
             // 2952: 頻度比 5 倍の帯(~/ecritu_en-attente/corpus-notes/homophone_written_order_review_5x.md)からの抜き取り
@@ -23949,7 +24002,8 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(kankiMulti.first, "換気のよくない", "multi=\(kankiMulti.prefix(4))")
         XCTAssertTrue(kankiMulti.prefix(4).contains("換気の良くない"), "multi=\(kankiMulti.prefix(4))")
         let gaishou = converter.candidates(for: "がいしょう", limit: 10, systemCandidateMode: .surface)
-        XCTAssertEqual(Array(gaishou.prefix(8)), ["外相", "外商", "外傷", "街娼", "凱章", "概称", "外照", "外省"], "\(gaishou)")
+        // 4066 で 外傷 を 2 番め・凱章 を末尾に(ユーザ指定)
+        XCTAssertEqual(Array(gaishou.prefix(8)), ["外相", "外傷", "外商", "街娼", "概称", "外照", "外省", "凱章"], "\(gaishou)")
         XCTAssertFalse(gaishou.contains("街しょう"), "\(gaishou)")
         let miyako = converter.candidates(for: "みやこ", limit: 6, systemCandidateMode: .surface)
         XCTAssertEqual(Array(miyako.prefix(4)), ["都", "宮古", "京都", "美耶子"], "\(miyako)")
@@ -31607,6 +31661,51 @@ extension KanaKanjiConverterRegressionTests {
             XCTAssertEqual(multi(reading).first, expected, "\(reading): \(multi(reading).prefix(4))")
         }
     }
+
+    #endif
+
+    /// 4063: せんぱい に 1000杯/千杯 が出ていた(杯 は せんばい。かなの数詞+助数詞 の合成に連濁の判定が無かった)。
+    /// せんぱいかく は 先輩格 を先頭に(ユーザ指定)
+    func testSenpaiIsNotThousandCupsAndSenpaikaku4063() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        for reading in ["せんぱい", "せんぱいかく"] {
+            let all = single(reading) + multi(reading)
+            XCTAssertFalse(all.contains(where: { $0.contains("1000杯") || $0.contains("千杯") }), "\(reading): \(all)")
+        }
+        XCTAssertEqual(single("せんぱい").first, "先輩", "\(single("せんぱい").prefix(4))")
+        let kaku = multi("せんぱいかく")
+        XCTAssertEqual((kaku.isEmpty ? single("せんぱいかく") : kaku).first, "先輩格", "\(kaku.prefix(4)) / \(single("せんぱいかく").prefix(4))")
+        // 正しい連濁は残す
+        for (reading, expected) in [("せんばい", "1000杯"), ("さんばい", "3杯"), ("いっぱい", "1杯"), ("せんぼん", "1000本"), ("さんぼん", "3本"),
+                                    ("せんぷん", "1000分"), ("さんぷん", "3分"), ("せんぱつ", "1000発"), ("ろっぴき", "6匹")] {
+            XCTAssertTrue(single(reading).contains(expected), "\(reading): \(single(reading).prefix(8))")
+        }
+        // きゅうかなづかい の並びと なやつ の かな先頭(ユーザ指定)
+        func shown(_ r: String) -> [String] { let m = multi(r); return m.isEmpty ? single(r) : m }
+        XCTAssertEqual(Array(shown("きゅうかなづかい").prefix(4)), ["旧仮名遣い", "旧かな遣い", "旧仮名づかい", "旧仮名遣"], "\(shown("きゅうかなづかい").prefix(6))")
+        XCTAssertEqual(shown("きゅうかなづかいで").first, "旧仮名遣いで", "\(shown("きゅうかなづかいで").prefix(4))")
+        XCTAssertEqual(shown("なやつ").first, "なやつ", "\(shown("なやつ").prefix(4))")
+        // 合わない連濁は出さない
+        for (reading, wrong) in [("さんぽん", "3本"), ("せんぽん", "1000本"), ("よんぼん", "4本")] {
+            XCTAssertFalse(single(reading).contains(wrong), "\(reading): \(single(reading).prefix(8))")
+        }
+    }
+
+    #if DEBUG
+    // 4063: ワイン用語優先がオンだと せいとう の先頭が 製糖 だった。製糖 はワインの語ではないので vin から外す(ユーザ指定)
+    func testWineTermPriorityDoesNotLiftSeitou4063() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        converter.setWineTermPriorityEnabled(true)
+        defer { converter.setWineTermPriorityEnabled(false) }
+        let single = converter.candidates(for: "せいとう", limit: 20, systemCandidateMode: .surface)
+        XCTAssertEqual(single.first, "正当", "\(single.prefix(4))")
+        let multi = converter.multiClauseCandidates(for: "せいとうに", systemCandidateMode: .surface)
+        XCTAssertEqual(multi.first, "正当に", "\(multi.prefix(4))")
+    }
     #endif
 
     // 3873: 絵文字面の絵文字を画像ファイルから描く(EmojiTileStore)。アプリ本体が作った画像がそろい、目録が今の条件と合うときだけ
@@ -36621,4 +36720,461 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(converter.candidates(for: "せんざい", limit: 30, systemCandidateMode: .surface).contains("千歳"))
         XCTAssertTrue(converter.candidates(for: "ちとせ", limit: 30, systemCandidateMode: .surface).contains("千歳"))
     }
+    // 4057: 種類 を助数詞に(25+しゅるい で 種類 先頭、酒類 は消さない。何種類/数種類)
+    func testShuruiCounter4057() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let base = converter.candidates(for: "しゅるい", limit: 20, systemCandidateMode: .surface)
+        let boosted = KanaKanjiConverter.digitContextCounterBoostedCandidates(base, reading: "しゅるい", precedingCharacter: "5",
+                                                                               tailConversion: { self.converter.counterTailConversion($0) })
+        XCTAssertEqual(boosted.first, "種類", "\(boosted.prefix(4))")
+        XCTAssertTrue(boosted.contains("酒類"), "\(boosted)")
+        let nan = converter.candidates(for: "なんしゅるい", limit: 20, systemCandidateMode: .surface)
+        XCTAssertEqual(nan.first, "何種類", "\(nan.prefix(4))")
+        let suu = converter.candidates(for: "すうしゅるい", limit: 20, systemCandidateMode: .surface)
+        XCTAssertEqual(suu.first, "数種類", "\(suu.prefix(4))")
+        let multi = converter.multiClauseCandidates(for: "しゅるいあります", systemCandidateMode: .surface, precedingCharacter: "5")
+        XCTAssertEqual(multi.first, "種類あります", "\(multi.prefix(3))")
+        // かなの数詞から(さんしゅるい→三種類/3種類)
+        for (reading, kanji, digits) in [("いっしゅるい", "一種類", "1種類"), ("にしゅるい", "二種類", "2種類"),
+                                         ("さんしゅるい", "三種類", "3種類"), ("ろくしゅるい", "六種類", "6種類"),
+                                         ("はっしゅるい", "八種類", "8種類"), ("じゅっしゅるい", "十種類", "10種類")] {
+            let c = converter.candidates(for: reading, limit: 20, systemCandidateMode: .surface)
+            XCTAssertTrue(c.contains(kanji) && c.contains(digits), "\(reading): \(c.prefix(6))")
+            XCTAssertTrue([kanji, digits].contains(c.first ?? ""), "\(reading): \(c.prefix(6))")
+        }
+    }
+    // 4058: れいぶん は 例文 先頭、礼文(地名は れぶん)は最後へ
+    func testReibunIsExampleSentence4058() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let single = converter.candidates(for: "れいぶん", limit: 20, systemCandidateMode: .surface)
+        XCTAssertEqual(single.first, "例文", "\(single)")
+        if let rei = single.firstIndex(of: "礼文") {
+            XCTAssertGreaterThan(rei, 2, "\(single)")
+        }
+        for reading in ["れいぶんをかく", "れいぶんがない", "このれいぶんは"] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            XCTAssertTrue(multi.first?.contains("例文") ?? false, "\(reading): \(multi.prefix(3))")
+        }
+    }
+    // 4059: 文頭の になっています は かな(に+なっています)。担っています は を の後ろだけ
+    func testNinatteImasuAtSentenceStart4059() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        XCTAssertEqual(multi("になっています").first, "になっています", "\(multi("になっています").prefix(3))")
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        for reading in ["になっています", "になってる", "になっていた", "になって", "になった"] {
+            XCTAssertEqual(single(reading).first, reading, "\(single(reading).prefix(3))")
+        }
+        XCTAssertTrue(single("になっています").contains("担っています"), "\(single("になっています"))")
+        XCTAssertEqual(single("になう").first, "担う", "\(single("になう").prefix(3))")
+        XCTAssertEqual(multi("やくわりをになっています").first, "役割を担っています", "\(multi("やくわりをになっています").prefix(3))")
+        XCTAssertEqual(multi("みらいをになう").first, "未来を担う", "\(multi("みらいをになう").prefix(3))")
+        XCTAssertEqual(single("にあいます").first, "似合います", "似合う は残す")
+    }
+    // 4060: にしなおす は にし直す(西直す でなく)
+    func testNiShinaosu4060() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        XCTAssertEqual(multi("にしなおす").first, "にし直す", "\(multi("にしなおす").prefix(3))")
+        XCTAssertEqual(multi("にしなおして").first, "にし直して", "\(multi("にしなおして").prefix(3))")
+        XCTAssertEqual(multi("ふつうにしなおす").first, "普通にし直す", "\(multi("ふつうにしなおす").prefix(3))")
+        XCTAssertEqual(multi("にしにむかう").first, "西に向かう", "\(multi("にしにむかう").prefix(3))")
+    }
+    // 4059: て/で の直後の ます は かな(になって増す を出さない)
+    func testMasuAfterTeFormIsPolite4059() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        XCTAssertFalse(multi("になってます").prefix(3).contains("になって増す"), "\(multi("になってます"))")
+        XCTAssertEqual(multi("にんきがます").first, "人気が増す", "\(multi("にんきがます").prefix(3))")
+    }
+    // 4059: 旧日本軍の機体の型式(九六式/零式/一式…)。よく使う語と読みが同じものは先頭を残す
+    func testAircraftTypeDesignations4059() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        func shown(_ r: String) -> [String] { let s = single(r); return s.isEmpty ? multi(r) : s }
+        for (reading, top) in [("きゅうろくしき", "九六式"), ("きゅうしちしき", "九七式"), ("きゅうななしき", "九七式"),
+                               ("きゅうきゅうしき", "九九式"), ("よんしき", "四式")] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+        for (reading, top, form) in [("れいしき", "礼式", "零式"), ("いっしき", "一色", "一式"), ("にしき", "錦", "二式"),
+                                     ("さんしき", "算式", "三式"), ("ごしき", "五色", "五式")] {
+            let c = single(reading)
+            XCTAssertEqual(c.first, top, "\(reading): \(c.prefix(4))")
+            XCTAssertTrue(c.prefix(4).contains(form), "\(reading): \(c.prefix(4))")
+        }
+        XCTAssertEqual(multi("きゅうろくしきかんじょうせんとうき").first, "九六式艦上戦闘機", "\(multi("きゅうろくしきかんじょうせんとうき").prefix(3))")
+        XCTAssertEqual(multi("れいしきかんじょうせんとうき").first, "零式艦上戦闘機", "\(multi("れいしきかんじょうせんとうき").prefix(3))")
+    }
+
+    /// ちゅういがきを が 注意が気を だった(注意書き が LM に無く、連文節が 注意+が+気+を に割れた。misc に登録。ユーザ指定)
+    func testChuuigakiWo4060() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        for (reading, top) in [("ちゅういがきを", "注意書きを"), ("ちゅういがきをよむ", "注意書きを読む"),
+                               ("ちゅういがきがある", "注意書きがある")] {
+            let m = multi(reading)
+            XCTAssertEqual((m.isEmpty ? single(reading) : m).first, top, "\(reading): \(m.prefix(3)) / \(single(reading).prefix(3))")
+        }
+        XCTAssertEqual(single("ちゅういがき").first, "注意書き", "\(single("ちゅういがき").prefix(3))")
+        XCTAssertEqual(multi("ちゅういがひつようです").first, "注意が必要です", "\(multi("ちゅういがひつようです").prefix(3))")
+    }
+
+    /// 日本国憲法前文: これをこうしし が これを合志市、すうこうなりそう が 数個唸りそう だった。
+    /// せいとう は 正当、きょうわ は 協和 を文脈によらず先頭に(ユーザ指定)
+    func testConstitutionPreamble4061() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        func shown(_ r: String) -> [String] { let m = multi(r); return m.isEmpty ? single(r) : m }
+        for (reading, top) in [
+            ("そのけんりょくはこくみんのだいひょうしゃがこれをこうしし", "その権力は国民の代表者がこれを行使し"),
+            ("これをこうしし", "これを行使し"),
+            ("けんりをこうしし", "権利を行使し"),
+            ("すうこうなりそう", "崇高な理想"),
+            ("にんげんそうごのかんけいをしはいするすうこうなりそうをふかくじかくするのであって", "人間相互の関係を支配する崇高な理想を深く自覚するのであって"),
+            ("せいとうにせんきょされたこっかいにおけるだいひょうしゃをつうじてこうどうし", "正当に選挙された国会における代表者を通じて行動し"),
+            ("しょこくみんとのきょうわによるせいかと", "諸国民との協和による成果と"),
+            ("せいとうの", "正当の"),
+            ("きょうわに", "協和に"),
+            ("われらは", "われらは"),
+            ("われらの", "われらの"),
+            ("われらとわれらのしそんのために", "われらとわれらの子孫のために"),
+            ("わがくに", "わが国"),
+            ("わがくにの", "わが国の"),
+            ("わがくにぜんどにわたってじゆうのもたらすけいたくをかくほし", "わが国全土にわたって自由のもたらす恵沢を確保し"),
+            // 変えないもの
+            ("わがしゃ", "我が社"),
+            ("くまもとけんこうしし", "熊本県合志市"),
+            ("きょうわこく", "共和国"),
+        ] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+        XCTAssertEqual(Array(single("せいとう").prefix(2)), ["正当", "政党"], "\(single("せいとう").prefix(4))")
+        XCTAssertEqual(Array(single("きょうわ").prefix(2)), ["協和", "共和"], "\(single("きょうわ").prefix(4))")
+    }
+
+    /// 日本国憲法前文: 人類不変の原理/高級の平和/構成と審議/先生と隷従 だった。前後の語との組で決める(ユーザ指定)
+    func testConstitutionPreambleCollocations4064() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        func shown(_ r: String) -> [String] { let m = multi(r); return m.isEmpty ? single(r) : m }
+        for (reading, top) in [
+            ("これはじんるいふへんのげんりであり", "これは人類普遍の原理であり"),
+            ("じんるいふへん", "人類普遍"),
+            ("ふへんのげんり", "普遍の原理"),
+            ("こうきゅうのへいわをねんがんし", "恒久の平和を念願し"),
+            ("こうきゅうのへいわ", "恒久の平和"),
+            ("へいわをあいするしょこくみんのこうせいとしんぎにしんらいして", "平和を愛する諸国民の公正と信義に信頼して"),
+            ("こうせいとしんぎ", "公正と信義"),
+            ("せんせいとれいじゅう", "専制と隷従"),
+            // 変えないもの
+            ("せんせいと", "先生と"),
+            ("こうきゅうの", "高級の"),
+            ("ふへん", "普遍"),
+            ("こうせい", "構成"),
+        ] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+    }
+
+    /// 日本国憲法前文の 44 字・48 字の区切り(連文節の上限を 50 字にして変換できるようになった)で、
+    /// 戦争の惨禍/ことのないように/圧迫と偏狭/しようと努める が 参加/内容に/辺境/務める だった(4066、ユーザ指定)
+    func testConstitutionPreambleLongSegments4066() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        func shown(_ r: String) -> [String] { let m = multi(r); return m.isEmpty ? single(r) : m }
+        for (reading, top) in [
+            ("せいふのこういによってふたたびせんそうのさんかがおこることのないようにすることをけついし", "政府の行為によって再び戦争の惨禍が起こることのないようにすることを決意し"),
+            ("あっぱくとへんきょうをちじょうからえいえんにじょきょしようとつとめているこくさいしゃかいにおいて", "圧迫と偏狭を地上から永遠に除去しようと努めている国際社会において"),
+            ("せんそうのさんかが", "戦争の惨禍が"),
+            ("ことのないようにする", "ことのないようにする"),
+            ("あっぱくとへんきょうを", "圧迫と偏狭を"),
+            ("ほうこくしようとつとめた", "報告しようと努めた"),
+            // 変えないもの
+            ("さんかが", "参加が"),
+            ("かいぎにさんかした", "会議に参加した"),
+            ("ないようにする", "内容にする"),
+            ("はなしのないようにする", "話の内容にする"),
+            ("へんきょうを", "辺境を"),
+            ("つとめている", "務めている"),
+        ] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+        XCTAssertEqual(single("さんか").prefix(7), ["参加", "酸化", "傘下", "讃歌", "賛歌", "山窩", "産科"])
+    }
+
+    /// 4066(ユーザ報告): めもりーもくうように/くうように/じをまちがえてた/きょうのおひるは/そんしょうがない/がいしょうがなく が
+    /// メモリー沐雨用に/空用に/時を間違えてた/京尾昼は/損しょうがない/外相が無く だった
+    func testKuuYouniJiKyouNoOhiruSonshouGaishou4066() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        func shown(_ r: String) -> [String] { let m = multi(r); return m.isEmpty ? single(r) : m }
+        XCTAssertEqual(Array(shown("めもりーもくうように").prefix(2)), ["メモリーも食うように", "メモリーも食う様に"])
+        XCTAssertEqual(shown("くうように").first, "食うように")
+        XCTAssertFalse(shown("くうように").prefix(3).contains("空用に"), "\(shown("くうように"))")
+        for (reading, top) in [
+            ("じをまちがえてた", "字を間違えてた"), ("きょうのおひるは", "今日のお昼は"), ("きょうのおひる", "今日のお昼"),
+            ("そんしょうがない", "損傷がない"), ("がいしょうがない", "外傷がない"), ("ふしょうがない", "負傷がない"),
+            // 変えないもの
+            ("じを", "字を"), ("じかんをまちがえてた", "時間を間違えてた"), ("そんしょうが", "損傷が"), ("しょうがない", "しょうがない"),
+            ("ねむくてしょうがない", "眠くてしょうがない"), ("これいじょうしょうがない", "これ以上しょうがない"),
+            ("ようじがない", "用事がない"), ("がいしょうが", "外相が"), ("たばこをすうように", "煙草を吸うように"),
+        ] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+        XCTAssertEqual(single("がいしょう").prefix(8), ["外相", "外傷", "外商", "街娼", "概称", "外照", "外省", "凱章"])
+        // 外相/街娼 に ない は付かない(ユーザ指定)
+        for reading in ["がいしょうがなく", "がいしょうがなくて", "がいしょうがなくても"] {
+            let list = shown(reading)
+            XCTAssertEqual(Array(list.prefix(2)), ["外傷が" + reading.dropFirst(6), "外商が" + reading.dropFirst(6)], "\(reading): \(list)")
+            XCTAssertFalse(list.contains { $0.hasPrefix("外相") || $0.hasPrefix("街娼") }, "\(reading): \(list)")
+        }
+    }
+
+    /// 4067: めもりーもくうよ/めもりーもくうよう が メモリー木紆余/メモリー木羽陽(ユーザ報告)、ひまでしょうがない/きになってしょうがない/
+    /// けしょうがない が 日まで/木になって/かなの け だった(4066 の確認中に見つけた。ユーザ指定)
+    func testMemoryMoKuuYouAndShougaNai4067() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        func shown(_ r: String) -> [String] { let m = multi(r); return m.isEmpty ? single(r) : m }
+        for (reading, top) in [
+            ("めもりーもくうよ", "メモリーも食うよ"), ("めもりーもくうよう", "メモリーも食うよう"), ("めもりーもくうように", "メモリーも食うように"),
+            ("すうように", "吸うように"),
+            ("ひまでしょうがない", "暇でしょうがない"), ("ひまでしかたない", "暇で仕方ない"),
+            ("きになってしょうがない", "気になってしょうがない"), ("きになって", "気になって"), ("きになる", "気になる"),
+            ("けしょうがない", "化粧がない"),
+            // 変えないもの
+            ("くうよてい", "食う予定"), ("ひまで", "日まで"), ("けしょうがのる", "化粧が乗る"), ("しんぱいでしょうがない", "心配でしょうがない"),
+        ] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+    }
+
+    /// 数字の直後の と は かな の と を先頭、斗 は 2 番め。後ろが の+酒・米 などなら 斗の… を先頭に(4069、ユーザ指定)
+    func testDigitToKanaBeforeToCounterExceptLiquidOrRice4069() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func afterDigit(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            let single = converter.candidates(for: reading, limit: 20, systemCandidateMode: .surface)
+            return KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                multi + single.filter { !multi.contains($0) }, reading: reading, precedingCharacter: "2",
+                tailConversion: { self.converter.counterTailConversion($0) })
+        }
+        XCTAssertEqual(Array(afterDigit("と").prefix(2)), ["と", "斗"], "\(afterDigit("と").prefix(4))")
+        XCTAssertEqual(Array(converter.candidates(for: "2と", limit: 8, systemCandidateMode: .surface).prefix(2)), ["と", "斗"])
+        for (reading, top) in [("とのさけ", "斗の酒"), ("とのこめ", "斗の米"), ("とのみず", "斗の水"), ("とのしょうゆ", "斗の醤油")] {
+            XCTAssertEqual(afterDigit(reading).first, top, "\(reading): \(afterDigit(reading).prefix(4))")
+        }
+        // 変えないもの
+        for (reading, top) in [("ほん", "本"), ("とかなら", "とかなら")] {
+            XCTAssertEqual(afterDigit(reading).first, top, "\(reading): \(afterDigit(reading).prefix(4))")
+        }
+    }
+
+    /// どうし+の+活用形、活用の種類+どうし は 動詞(同士の連用形/五段同士 だった。4069、ユーザ指定)
+    func testDoushiVerbWithConjugationTerms4069() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func multi(_ r: String) -> [String] {
+            let m = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            return m.isEmpty ? converter.candidates(for: r, limit: 12, systemCandidateMode: .surface) : m
+        }
+        for (reading, top) in [
+            ("どうしのれんようけい", "動詞の連用形"), ("どうしのしゅうしけい", "動詞の終止形"), ("どうしのいぜんけい", "動詞の已然形"),
+            ("どうしのみぜんけい", "動詞の未然形"), ("どうしのかつよう", "動詞の活用"), ("どうしのごかん", "動詞の語幹"),
+            ("ごだんどうし", "五段動詞"), ("さへんどうし", "サ変動詞"), ("かへんどうし", "カ変動詞"),
+            ("かみいちだんどうし", "上一段動詞"), ("しもいちだんどうし", "下一段動詞"),
+            // 変えないもの
+            ("ともだちどうし", "友達同士"), ("どうしのあつまり", "同士の集まり"),
+        ] {
+            XCTAssertEqual(multi(reading).first, top, "\(reading): \(multi(reading).prefix(4))")
+        }
+        XCTAssertEqual(converter.candidates(for: "どうし", limit: 3, systemCandidateMode: .surface).first, "同士")
+    }
+
+    /// 全力をあげて はかな書き。ほかの 挙げて はそのまま(4069、ユーザ指定)
+    func testZenryokuWoAgeteKana4069() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        for (reading, top) in [
+            ("ぜんりょくをあげて", "全力をあげて"), ("ぜんりょくをあげてとりくみます", "全力をあげて取り組みます"),
+            ("ぜんりょくをあげる", "全力をあげる"),
+            // 変えないもの
+            ("てをあげて", "手を挙げて"), ("れいをあげて", "例を挙げて"), ("こえをあげて", "声を上げて"),
+        ] {
+            XCTAssertEqual(multi(reading).first, top, "\(reading): \(multi(reading).prefix(4))")
+        }
+    }
+
+    /// 日本の作家の名前(personnalités.plist。片岡義男 が変換できなかった。4069、ユーザ指定)
+    func testJapaneseWriterNames4069() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func shown(_ r: String) -> [String] {
+            let m = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            return m.isEmpty ? converter.candidates(for: r, limit: 12, systemCandidateMode: .surface) : m
+        }
+        for (reading, top) in [
+            ("かたおかよしお", "片岡義男"), ("なつめそうせき", "夏目漱石"), ("のさかあきゆき", "野坂昭如"),
+            ("むしゃこうじさねあつ", "武者小路実篤"), ("むしゃのこうじさねあつ", "武者小路実篤"), ("ひぐちいちよう", "樋口一葉"),
+            ("かたおかよしおのしょうせつ", "片岡義男の小説"),
+        ] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(4))")
+        }
+    }
+
+    /// よしお の並び(4069、ユーザ指定)
+    func testYoshioNameOrder4069() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let expected = ["義男", "義夫", "良夫", "義雄", "良雄", "芳雄", "芳夫", "良男", "吉雄", "吉男", "吉夫", "芳男", "善雄", "善夫", "善男",
+                        "佳男", "佳夫", "佳雄", "芳生", "義生", "良生", "好雄", "嘉雄"]
+        let list = converter.candidates(for: "よしお", limit: 30, systemCandidateMode: .surface)
+        XCTAssertEqual(Array(list.prefix(expected.count)), expected, "よしお: \(list)")
+    }
+
+    /// ひまで: 実機で 暇で/蓖麻で/隙で/閑で/妃茉で/日真で の後ろに 日まで/火まで があった。ひま の 蓖麻/妃茉/日真 は後ろへ(4068、ユーザ指定)
+    func testHimadeHiMadeAndRareHimaDemoted4068() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        let himade = single("ひまで")
+        XCTAssertEqual(Array(himade.prefix(3)), ["日まで", "暇で", "火まで"], "ひまで: \(himade.prefix(8))")
+        let hima = single("ひま")
+        XCTAssertEqual(Array(hima.prefix(4)), ["暇", "ひま", "隙", "閑"], "ひま: \(hima.prefix(8))")
+        for rare in ["蓖麻", "妃茉", "日真"] {
+            XCTAssertGreaterThanOrEqual(hima.firstIndex(of: rare) ?? 99, 4, "ひま: \(hima.prefix(8))")
+            XCTAssertGreaterThanOrEqual(himade.firstIndex(of: rare + "で") ?? 99, 6, "ひまで: \(himade.prefix(8))")
+        }
+        // 文の中でも ひま の まれな語は出さない
+        for (reading, top) in [("ひまがある", "暇がある"), ("ひまなひとが", "暇な人が"), ("ひまでしょうがない", "暇でしょうがない")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, top, reading)
+        }
+    }
+
+    /// ひとしく: 後ろが なる/ない/する/分ける/割る など量に関わる語なら形容詞の 等しく、それ以外の語が続けば副詞でかなの ひとしく。
+    /// 後ろが無ければ 等しく(4068、ユーザ指定)
+    func testHitoshikuAdverbKanaVersusAdjective4068() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        func shown(_ r: String) -> [String] { let m = multi(r); return m.isEmpty ? single(r) : m }
+        for (reading, top) in [
+            ("ひとしく", "等しく"),
+            ("ひとしくわける", "等しく分ける"), ("さんにんでひとしくわける", "3人で等しく分ける"),
+            ("ながさはひとしくなる", "長さは等しくなる"), ("ひとしくない", "等しくない"), ("ひとしくする", "等しくする"),
+            ("ぜんいんがひとしくさんせいした", "全員がひとしく賛成した"),
+            ("こくみんのひとしくのぞむところだ", "国民のひとしく望むところだ"),
+            ("ひとしくきょういくをうけるけんり", "ひとしく教育を受ける権利"),
+            ("ぜんせかいのこくみんがひとしくきょうふとけつぼうからまぬかれ", "全世界の国民がひとしく恐怖と欠乏から免れ"),
+        ] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+    }
+
+    /// 日本国憲法前文: そもそも国勢は/専念してたコクを/対等関係に多糖とする だった。
+    /// こくせい は 国政、たとう は 立とう を文脈によらず先頭に(ユーザ指定)
+    func testConstitutionPreambleKokuseiTakokuTatou4062() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        func shown(_ r: String) -> [String] { let m = multi(r); return m.isEmpty ? single(r) : m }
+        for (reading, top) in [
+            ("そもそもこくせいは", "そもそも国政は"),
+            ("こくせいは", "国政は"),
+            ("こくせい", "国政"),
+            ("じこくのことのみにせんねんしてたこくをむししてはならないのであって", "自国のことのみに専念して他国を無視してはならないのであって"),
+            ("せんねんしてたこくを", "専念して他国を"),
+            ("たこくとたいとうかんけいにたとうとするかっこくのせきむであるとしんずる", "他国と対等関係に立とうとする各国の責務であると信ずる"),
+            ("たとう", "立とう"),
+            ("たとうと", "立とうと"),
+            // 変えないもの
+            ("こくせいちょうさ", "国勢調査"),
+            ("たとうせい", "多党制"),
+            ("こくがある", "コクがある"),
+        ] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+    }
+
+    #if DEBUG
+    /// 4065: 前の打鍵の経路選びの使い回しが、毎回全部計算した結果と一致するか。読みを 4 字めから 1 字ずつ打ち、使い回したときは
+    /// 全部計算し直して点・前の語・経路を比べる。いつもは前文と長い文だけ。TEST_RUNNER_MC_REUSE_VERIFY_ALL=1 で、このファイルにある
+    /// 14 字以上のひらがなの読みと、短めの読みをつないだ 30〜40 字の文を全部(1414 読み・使い回し 25591 回で約 2 時間。4065 で食い違い 0)
+    func testMultiClauseViterbiReuseMatchesFullSolve4065() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        KanaKanjiConverter.multiClauseViterbiReuseVerification = true
+        KanaKanjiConverter.multiClauseViterbiReuseMismatches = []
+        KanaKanjiConverter.multiClauseViterbiReuseHits = 0
+        defer { KanaKanjiConverter.multiClauseViterbiReuseVerification = false }
+        var readings = [
+            "せいとうにせんきょされたこっかいにおけるだいひょうしゃをつうじてこうどうし",
+            "にんげんそうごのかんけいをしはいするすうこうなりそうをふかくじかくするのであって",
+            "じこくのことのみにせんねんしてたこくをむししてはならないのであって",
+            "たこくとたいとうかんけいにたとうとするかっこくのせきむであるとしんずる",
+            "ぜんりょくをあげてこのすうこうなりそうともくてきをたっせいすることをちかう",
+            "へいわをあいするしょこくみんのこうせいとしんぎにしんらいして",
+            "きょうはてんきがいいのででかけようとおもったけどあめがふってきた",
+        ]
+        if ProcessInfo.processInfo.environment["MC_REUSE_VERIFY_ALL"] != nil {
+            let source = try String(contentsOfFile: #filePath, encoding: .utf8)
+            let regex = try NSRegularExpression(pattern: "\"([ぁ-ゖー]{14,40})\"")
+            var seen = Set(readings)
+            for match in regex.matches(in: source, range: NSRange(source.startIndex..., in: source)) {
+                if let range = Range(match.range(at: 1), in: source), seen.insert(String(source[range])).inserted {
+                    readings.append(String(source[range]))
+                }
+            }
+            // 短めの読み(6〜13 字)をつないだ 30〜40 字の文も打つ(長い読みだけでは語の組み合わせが足りない)
+            let shortRegex = try NSRegularExpression(pattern: "\"([ぁ-ゖー]{6,13})\"")
+            var shortReadings: [String] = []
+            var seenShort = Set<String>()
+            for match in shortRegex.matches(in: source, range: NSRange(source.startIndex..., in: source)) {
+                if let range = Range(match.range(at: 1), in: source), seenShort.insert(String(source[range])).inserted {
+                    shortReadings.append(String(source[range]))
+                }
+            }
+            var sentence = ""
+            for piece in shortReadings {
+                if sentence.count + piece.count > 40 {
+                    if sentence.count >= 30 { readings.append(sentence) }
+                    sentence = ""
+                }
+                sentence += piece
+            }
+        }
+        for reading in readings {
+            let chars = Array(reading)
+            for length in 4...chars.count {
+                _ = converter.multiClauseCandidates(for: String(chars.prefix(length)), systemCandidateMode: .surface)
+            }
+        }
+        print("REUSE readings=\(readings.count) hits=\(KanaKanjiConverter.multiClauseViterbiReuseHits) mismatches=\(KanaKanjiConverter.multiClauseViterbiReuseMismatches.count)")
+        XCTAssertGreaterThan(KanaKanjiConverter.multiClauseViterbiReuseHits, 0, "使い回しが一度も起きていない")
+        XCTAssertEqual(KanaKanjiConverter.multiClauseViterbiReuseMismatches, [], "\(KanaKanjiConverter.multiClauseViterbiReuseMismatches.prefix(20))")
+    }
+    #endif
 }

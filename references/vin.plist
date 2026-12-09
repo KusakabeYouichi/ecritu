@@ -10094,7 +10094,7 @@
 	<dict><key>phrase</key><string>静止</string><key>shortcut</key><string>せいし</string><key>pos</key><string>サ変名詞</string></dict>	<!-- 3位/24候補 -->
 	<dict><key>phrase</key><string>西端</string><key>shortcut</key><string>せいたん</string></dict>	<!-- 3位/8候補 -->
 	<dict><key>phrase</key><string>静置</string><key>shortcut</key><string>せいち</string><key>pos</key><string>サ変名詞</string></dict>	<!-- 4位/19候補 -->
-	<dict><key>phrase</key><string>製糖</string><key>shortcut</key><string>せいとう</string></dict>	<!-- 16位/24候補 -->
+<!--	<dict><key>phrase</key><string>製糖</string><key>shortcut</key><string>せいとう</string></dict>-->	<!-- 16位/24候補。ワインの語ではなく、ワイン用語優先で せいとう の先頭が 製糖 になるので外す(ユーザ指定 4063) -->
 	<dict><key>phrase</key><string>政令</string><key>shortcut</key><string>せいれい</string></dict>	<!-- 10位/17候補 -->
 	<dict><key>phrase</key><string>赤道</string><key>shortcut</key><string>せきどう</string></dict>	<!-- 3位/6候補 -->
 	<dict><key>phrase</key><string>船舶</string><key>shortcut</key><string>せんぱく</string></dict>	<!-- 3位/5候補 -->

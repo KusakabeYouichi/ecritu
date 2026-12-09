@@ -47,6 +47,8 @@ public final class KanaKanjiConverter {
     var multiClauseInflectionCache: [String: [String]] = [:]
     // 連文節の作業容器プール(定義コメント参照。案 2、3097)。stateLock 保護
     var multiClauseScratchPool: [MultiClauseScratch] = []
+    // 前の打鍵の経路選びの控え(定義コメント参照。4065)。新しいものが末尾。stateLock 保護。設定・学習が変わると候補のキャッシュと一緒に消える
+    var multiClauseViterbiReuses: [MultiClauseViterbiReuse] = []
     let multiClauseInflectionCacheLimit = 1024
     // 名詞+た の遮断判定(isInflectedTaFormOfKnownVerb)のメモ。DP の遷移ごとに活用エンジンを呼んでいて
     // 連文節の処理時間の約7%を占めていた(2805 プロファイル)。キー "prevReading\tprevSurface"
@@ -604,6 +606,8 @@ public final class KanaKanjiConverter {
         finalCandidates = Self.leadingSurfaceOrdered(reading: normalizedReading, candidates: finalCandidates)
         // て形の後ろの ほしい はかなが先(してほしい。連文節の側と揃える。3859)
         finalCandidates = Self.teHoshiiKanaFirstOrdered(finalCandidates)
+        // になっ〜 は かな(に+なる)が先(になっています。4059)
+        finalCandidates = Self.niNatteKanaFirstOrdered(reading: normalizedReading, candidates: finalCandidates)
         // 候補の後ろのほうに足す語(旧国名・州・藩の名前。references/provinces-fiefs.plist。3860、3861)。読み全体が表の読みのときだけ 3 番めに足す。
         // 1 語として登録すると ほかの文を奪う(高梁藩 → 高橋班長 が 高梁藩長)ので、読み全体が合うときだけ候補に出す(辞書にほかの語が無い読みでは連文節の側で先頭になる。3862)
         finalCandidates = TrailingCandidateTable.inserted(reading: normalizedReading, candidates: finalCandidates)
@@ -1868,6 +1872,7 @@ public final class KanaKanjiConverter {
         multiClauseTaFormsByReading.removeAll(keepingCapacity: true)
         deinflectionSuppressionProbeCache.removeAll(keepingCapacity: true)
         kanaIdentityLeadingCache.removeAll(keepingCapacity: true)
+        multiClauseViterbiReuses.removeAll()
     }
 
     func systemCandidates(

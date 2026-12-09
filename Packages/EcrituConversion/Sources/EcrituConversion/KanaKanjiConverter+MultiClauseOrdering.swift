@@ -965,6 +965,19 @@ extension KanaKanjiConverter {
         ("さんま" + particle, ["秋刀魚", "サンマ", "さんま", "三間", "三摩"].map { $0 + particle })
     }
 
+    // になっ〜(になっています/になってる/になっていた)は に+なる の かな を先頭に。担う の活用(担っています)は を の後ろで
+    // 使う語で、単語だけ打つ になっ〜 は ○○になっています の続きがふつう(4059、ユーザ指定)。になう/にない/になわ は
+    // 担う にしか無い形なので触らない。かなが候補に無ければそのまま
+    static func niNatteKanaFirstOrdered(reading: String, candidates: [String]) -> [String] {
+        guard reading.hasPrefix("になっ"), let index = candidates.firstIndex(of: reading), index > 0 else {
+            return candidates
+        }
+        var result = candidates
+        result.remove(at: index)
+        result.insert(reading, at: 0)
+        return result
+    }
+
     // て形の後ろの ほしい は補助の用法でかなが先(してほしかった/教えてほしいです/やめてほしくない。して欲しかった が先頭だった。
     // 3859、ユーザ指定)。それが欲しかった/水が欲しい のように動詞に付かない 欲しい は漢字のまま。活用したかなの ほしかった は
     // ラティスに語が無く(ほしい だけ)、全部かなの最良(してほしい)は捨てられて 欲しい への差し替えが先頭になるので、
@@ -1675,7 +1688,10 @@ extension KanaKanjiConverter {
             let ordered = seedList.map { $0 + tail }
             return ordered + candidates.filter { !ordered.contains($0) }
         }
+        // 助詞越しの表で減点した組(外相+ない。4066、ユーザ指定)の語は、そろえる先にしない
+        let predicate = String(tail.dropFirst(particle.count))
         let singles = self.candidates(for: lead, limit: 12, systemCandidateMode: systemCandidateMode)
+            .filter { predicate.isEmpty || (Self.acrossParticleCollocationBonus(prevPrev: $0, surface: predicate) ?? 0) >= 0 }
         guard let singleTop = singles.first, singleTop != firstLead, singleTop != lead,
             singles.contains(firstLead),
             // 両方ともひらがなを含まない 1 語に限る。かなを含むと 聞くか+も(きく+かも の区切り)を キク科も に、
