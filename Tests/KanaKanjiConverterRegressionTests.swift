@@ -10328,6 +10328,19 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertTrue(converter.candidates(for: "かこう", limit: 6, systemCandidateMode: .surface).contains("書こう"))
     }
 
+    /// にほんこく は 日本国(日本こく だった。4074、ユーザ報告)
+    func testNihonkoku4074() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func shown(_ r: String) -> [String] {
+            let m = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            return m.isEmpty ? converter.candidates(for: r, limit: 12, systemCandidateMode: .surface) : m
+        }
+        for (reading, top) in [("にほんこく", "日本国"), ("にほんこくけんぽう", "日本国憲法")] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+    }
+
     // 様態そう(買いそう/飼いそう=五段連用+そう)が活用スコア(980)のまま辞書名詞群に沈み
     // 候補に出なかった。読み末尾が様態そう系のとき、そうで終わる漢字活用派生に控えめブースト
     // (220)を与え top 圏へ(名詞は残す)。おいしそう/なりそう(既存の様態)は不変。
