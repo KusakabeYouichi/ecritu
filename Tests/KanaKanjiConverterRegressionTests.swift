@@ -35626,7 +35626,17 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(converter.candidates(for: "で", limit: 30, systemCandidateMode: .surface).prefix(2)), ["で", "出"])
         // 把 も助数詞(数字の後の は/ぱ/ば。かなの数詞 いっぱ は 一把)
         XCTAssertTrue(converter.candidates(for: "いっぱ", limit: 20, systemCandidateMode: .surface).contains("一把"))
-        XCTAssertTrue(KanaKanjiConverter.digitContextAdditionalCounterSurfacesByReading["は"]?.contains("把") ?? false)
+        // 数字+は は助詞(1は/2は に 把 を出さない。4074、ユーザ指定)。わ/ぱ/ば は 把
+        XCTAssertFalse(KanaKanjiConverter.digitContextAdditionalCounterSurfacesByReading["は"]?.contains("把") ?? false)
+        XCTAssertTrue(KanaKanjiConverter.digitContextAdditionalCounterSurfacesByReading["ぱ"]?.contains("把") ?? false)
+        for digit: Character in ["1", "2", "3"] {
+            let ha = KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                converter.candidates(for: "は", limit: 12, systemCandidateMode: .surface), reading: "は", precedingCharacter: digit)
+            XCTAssertFalse(ha.contains("把"), "\(digit)+は: \(ha.prefix(5))")
+            let wa = KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                converter.candidates(for: "わ", limit: 12, systemCandidateMode: .surface), reading: "わ", precedingCharacter: digit)
+            XCTAssertTrue(wa.contains("把"), "\(digit)+わ: \(wa.prefix(5))")
+        }
         // 歩 は助数詞(数字の後 2歩、かなの数詞 いっぽ でも 1歩 が出る)
         let ippo = leadingCandidates3879("いっぽ") + converter.candidates(for: "いっぽ", limit: 12, systemCandidateMode: .surface)
         XCTAssertEqual(ippo.first, "一歩")
