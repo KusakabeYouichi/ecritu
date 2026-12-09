@@ -37178,6 +37178,24 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(converter.candidates(for: "たてに", limit: 10, systemCandidateMode: .surface).contains("断てに"))
     }
 
+    /// てがいたい は 手が痛い、いままでもしてきた は 今までもしてきた、こっかのほうのもとで は 国家の法のもとで、
+    /// いまかうなら は 今買うなら(4079、ユーザ指定)。国の方が/城を模して作った/空手を習う は そのまま
+    func testUserReports4079Batch() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("てがいたい", "手が痛い"), ("てがつめたい", "手が冷たい"), ("からてをならう", "空手を習う"),
+                               ("いままでもしてきた", "今までもしてきた"), ("いままでもしてた", "今までもしてた"),
+                               ("しろをもしてつくった", "白を模して作った"),
+                               ("こっかのほうのもとで", "国家の法のもとで"), ("ほうのもとのびょうどう", "法のもとの平等"), ("くにのほうがおおきい", "国の方が大きい"),
+                               ("いまかうなら", "今買うなら"), ("いまかうな", "今買うな"), ("いまかう", "今買う")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, top, reading)
+        }
+        // 数字の後の しょく は 色 を先に(4色)、食 も出す
+        let shoku = KanaKanjiConverter.digitContextCounterBoostedCandidates(
+            converter.candidates(for: "しょく", limit: 12, systemCandidateMode: .surface), reading: "しょく", precedingCharacter: "4")
+        XCTAssertEqual(Array(shoku.prefix(2)), ["色", "食"], "\(shoku.prefix(5))")
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()
