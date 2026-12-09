@@ -37253,6 +37253,18 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// ゆえに/ゆえが に 言えに/言えが(言う を ゆう と読んだ命令形+助詞の非文)が出ていた。言え(ゆえ)を suppr へ。いえ の読みの 言え は残る(4084、ユーザ報告)
+    func testYueNotIe4084() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        converter.setKanaSpellingSuppressedCategories([])
+        for reading in ["ゆえに", "ゆえが", "ゆえを"] {
+            XCTAssertFalse(converter.candidates(for: reading, limit: 20, systemCandidateMode: .surface).contains { $0.hasPrefix("言え") }, reading)
+        }
+        XCTAssertTrue(converter.candidates(for: "いえば", limit: 8, systemCandidateMode: .surface).contains("言えば"))
+        XCTAssertEqual(converter.multiClauseCandidates(for: "なんとでもいえ", systemCandidateMode: .surface).first, "何とでも言え")
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()
