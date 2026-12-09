@@ -1,7 +1,7 @@
 import EcrituConversion
 import SwiftUI
 
-// 設定画面の中身(X.1〜X.13)。見出し・選択肢・説明は iPhone のアプリ(App/SettingsSectionViews+Conversion.swift の
+// 設定画面の中身(X.1〜X.14)。見出し・選択肢・説明は iPhone のアプリ(App/SettingsSectionViews+Conversion.swift の
 // 各カード)と同じ文。数字と日本語の間の空白だけ詰めた。変えるとすぐ ConversionSettingsModel が ConversionService へ渡す
 
 struct ConversionSettingsView: View {
@@ -30,6 +30,7 @@ struct ConversionSettingsView: View {
                 footnote: "『まん延(蔓延)』『作ひん(作品)』のような、漢字の一部をかなに開いた交ぜ書き表記の扱いです。抑制=候補に出さない(3つの初期設定とも)、リスト後方=候補の末尾に回す、同列に使う=通常の順位。『子ども』など定着した表記は対象外です。"
             )
             scriptVariantSuppressionSection
+            compoundReadingSection
             kanaSpellingSection
             kanjiRewriteSection
             lateStandardizedRewriteSection
@@ -165,7 +166,7 @@ struct ConversionSettingsView: View {
         }
     }
 
-    // MARK: - X.6・X.7
+    // MARK: - X.6・X.7・X.8
 
     private var scriptVariantSuppressionSection: some View {
         Section {
@@ -183,38 +184,85 @@ struct ConversionSettingsView: View {
         .toggleStyle(.switch)
     }
 
-    /// X.7 の例として並べる語の数(超えたら「など」。iOS の KanaSpellingSettingsSection.exampleLimit と同じ)
-    private static let kanaSpellingExampleLimit = 12
+    /// X.7・X.8 の例として並べる語の数(超えたら「など」。iOS の KanaSpellingSettingsSection.exampleLimit と同じ)
+    private static let exampleLimit = 12
 
-    /// 仲間ごとの例(KanaSpellingTable の各仲間の先頭から、同じ表記を除いて並べる。iOS と同じ作り方)
-    private static let kanaSpellingExamples: [KanaSpellingCategory: String] = Dictionary(
-        uniqueKeysWithValues: KanaSpellingCategory.allCases.map { category in
-            var seen = Set<String>()
-            let surfaces = (KanaSpellingTable.entries[category] ?? []).map(\.surface).filter { seen.insert($0).inserted }
-            let shown = surfaces.prefix(kanaSpellingExampleLimit).joined(separator: "、")
-            return (category, surfaces.count > kanaSpellingExampleLimit ? shown + " など" : shown)
+    /// 表記を、同じものを除いて先頭から exampleLimit 個まで並べる(iOS と同じ作り方)
+    private static func examples(_ surfaces: [String]) -> String {
+        var seen = Set<String>()
+        let unique = surfaces.filter { seen.insert($0).inserted }
+        let shown = unique.prefix(exampleLimit).joined(separator: "、")
+        return unique.count > exampleLimit ? shown + " など" : shown
+    }
+
+    /// X.7 の仲間ごとの例(CompoundReadingTable の各仲間の先頭から)
+    private static let compoundReadingExamples: [CompoundReadingCategory: String] = Dictionary(
+        uniqueKeysWithValues: CompoundReadingCategory.allCases.map { category in
+            (category, examples((CompoundReadingTable.entries[category] ?? []).map(\.surface)))
         }
     )
+
+    /// X.7 の例外の組ごとの例(仲間の順に、よく使う語の組 1・2 の語を拾う。iOS と同じ)
+    private static let compoundReadingCommonExamples: [Int: String] = Dictionary(
+        uniqueKeysWithValues: [1, 2].map { group in
+            (group, examples(CompoundReadingCategory.allCases.flatMap { category in
+                (CompoundReadingTable.entries[category] ?? []).filter { $0.commonGroup == group }.map(\.surface)
+            }))
+        }
+    )
+
+    /// X.8 の仲間ごとの例(KanaSpellingTable の各仲間の先頭から)
+    private static let kanaSpellingExamples: [KanaSpellingCategory: String] = Dictionary(
+        uniqueKeysWithValues: KanaSpellingCategory.allCases.map { category in
+            (category, examples((KanaSpellingTable.entries[category] ?? []).map(\.surface)))
+        }
+    )
+
+    private var compoundReadingSection: some View {
+        Section {
+            ForEach(CompoundReadingCategory.allCases, id: \.self) { category in
+                Toggle(
+                    "\(category.title)を抑制\n(\(Self.compoundReadingExamples[category] ?? ""))",
+                    isOn: membership(\.suppressedCompoundReadings, category)
+                )
+                .toggleStyle(.switch)
+            }
+            ForEach([1, 2], id: \.self) { group in
+                Toggle(
+                    "よく使うので例外にする(\(group))\n(\(Self.compoundReadingCommonExamples[group] ?? ""))",
+                    isOn: membership(\.keptCommonCompoundReadingGroups, group)
+                )
+                .toggleStyle(.checkbox)
+            }
+        } header: {
+            SettingsSectionHeader(title: "X.7 名詞以外の熟字訓など")
+        } footer: {
+            Footnote("漢字2字以上をまとめて訓で読む語(名詞以外の熟字訓)、当て字、踊り字で書く重ね言葉などです。オンにした仲間は漢字の候補を出さず、かなを出します。活用する語(美味しい・躊躇う など)は活用形もまとめて抑制し、追加語彙に登録してあっても抑制します。活用しない語は、追加語彙に登録した語と学習した語は対象外です。オフにした仲間には何もしません(辞書の順のまま)。[よく使うので例外にする(1)][よく使うので例外にする(2)]をオンにすると、それぞれ括弧の中の語のようによく使うものは、仲間をオンにしていても抑制しません。(2)は 美味しい・上手い・素敵 のような評価の言葉で、(1)はそれ以外のよく使う語です。[抑制語彙]に入っている語は、ここの設定に関わらず抑制します。現代的初期設定は4つともオンで例外は(1)だけオン、戦略的初期設定は4つともオンで例外は2つともオフ、保守的初期設定は4つともオフで例外は2つともオンです。")
+        }
+    }
 
     private var kanaSpellingSection: some View {
         Section {
             ForEach(KanaSpellingCategory.allCases, id: \.self) { category in
+                // 『漢字の〜を抑制』(語そのものでなく漢字表記を抑制する、と分かるように。iOS 4074 と同じ)
                 Toggle(
-                    "\(category.title)を抑制\n(\(Self.kanaSpellingExamples[category] ?? ""))",
+                    category == .adverbKanaFirst
+                        ? "漢字の副詞を抑制(漢字でもよく書くもの)\n(\(Self.kanaSpellingExamples[category] ?? ""))"
+                        : "漢字の\(category.title)を抑制\n(\(Self.kanaSpellingExamples[category] ?? ""))",
                     isOn: membership(\.suppressedKanaSpellings, category)
                 )
             }
         } header: {
-            SettingsSectionHeader(title: "X.7 かなで書く言葉の候補")
+            SettingsSectionHeader(title: "X.8 その他かな書きすべき言葉")
         } footer: {
-            Footnote("漢字で書けるけれど、今の文章ではかなで書くことが多い言葉です。オンにした仲間は漢字の候補を出さず、かなだけを出します。オフにした仲間も、かなを先頭にして漢字はその後ろに並べます。『所謂風邪』『して下さい』のような続きの中の漢字もかなにします(1字の語は 事件・為替・時計 などを巻き込まないよう、その語だけを打ったときに限ります)。追加語彙に登録した語と、学習した語は対象外です。現代的初期設定と戦略的初期設定は 副詞(漢字も残す) だけがオフで、ほかの5つはオンです。保守的初期設定では形式名詞と指示語・代名詞もオフです。")
+            Footnote("漢字で書けるけれど、今の文章ではかなで書くことが多い言葉です。オンにした仲間は漢字の候補を出さず、かなだけを出します。オフにした仲間も、かなを先頭にして漢字はその後ろに並べます。[漢字の副詞を抑制(漢字でもよく書くもの)]は、一層・決して・丁度 のように漢字でもよく書く副詞で、オフのときはかなを先頭にして漢字も出します。『恐らく雨』『して下さい』のような続きの中の漢字もかなにします(1字の語は 事件・為替・時計 などを巻き込まないよう、その語だけを打ったときに限ります)。追加語彙に登録した語と、学習した語は対象外です。所謂・流石・沢山 のような名詞以外の熟字訓・当て字などは X.7 で切り替えます。現代的初期設定と戦略的初期設定は[漢字の副詞を抑制(漢字でもよく書くもの)]だけがオフで、ほかの5つはオンです。保守的初期設定は6つともオフです。")
         }
         .toggleStyle(.switch)
     }
 
-    // MARK: - X.8・X.9
+    // MARK: - X.9・X.10
 
-    /// X.8 の例に並べる書きかえ前の語(iOS の KanjiRewriteSettingsSection.exampleBefores と同じ)。表に無い語は落とす
+    /// X.9 の例に並べる書きかえ前の語(iOS の KanjiRewriteSettingsSection.exampleBefores と同じ)。表に無い語は落とす
     private static let kanjiRewriteExampleBefores = [
         "醗酵", "廻転", "衣裳", "暗誦", "編輯", "叡智", "蒸溜", "交叉", "奇蹟", "註釈", "根柢", "洗滌", "刺戟", "綜合", "抒情",
         "障碍", "稀少", "史蹟", "防禦", "颱風", "煽情", "弘報", "熔接", "蒐集", "古稀", "下剋上", "掩護", "恩誼", "遺蹟",
@@ -236,16 +284,16 @@ struct ConversionSettingsView: View {
     private var kanjiRewriteSection: some View {
         Section {
             KanjiRewriteOptionList(selection: $model.settings.kanjiRewrite, subtitle: Self.kanjiRewriteSubtitle(for:))
-            Footnote("表外字を同じ音の常用漢字に置き換えた書き方(1956年 国語審議会報告『同音の漢字による書きかえ』の\(KanjiRewriteTable.switchablePairs.count)語)の扱いを選びます。『醗酵前』『蒸溜所』のような、その語を含む語にも効きます。1字単位の書きかえ(廻→回、智→知 など)は人名・地名を巻き込むので対象外です。報告にある 智慧→知恵 も対象外です(智慧 は仏教の語でもあり、字を替えただけの組ではないため)。報告の後に常用漢字に加わった字の組(臆測⇄憶測、肝腎⇄肝心、研磨⇄研摩 など)は X.9 で選びます。追加語彙に登録した語と、学習した語は対象外です。現代的初期設定は[両方(本来の漢字を先に)]、戦略的初期設定は[本来の漢字だけ]、保守的初期設定は[両方(常用漢字を先に)]です。")
+            Footnote("表外字を同じ音の常用漢字に置き換えた書き方(1956年 国語審議会報告『同音の漢字による書きかえ』の\(KanjiRewriteTable.switchablePairs.count)語)の扱いを選びます。『醗酵前』『蒸溜所』のような、その語を含む語にも効きます。1字単位の書きかえ(廻→回、智→知 など)は人名・地名を巻き込むので対象外です。報告にある 智慧→知恵 も対象外です(智慧 は仏教の語でもあり、字を替えただけの組ではないため)。報告の後に常用漢字に加わった字の組(臆測⇄憶測、肝腎⇄肝心、研磨⇄研摩 など)は X.10 で選びます。追加語彙に登録した語と、学習した語は対象外です。現代的初期設定は[両方(本来の漢字を先に)]、戦略的初期設定は[本来の漢字だけ]、保守的初期設定は[両方(常用漢字を先に)]です。")
             Toggle("日常語は常用漢字を先に(例外)", isOn: $model.settings.kanjiRewriteEverydayException)
                 .toggleStyle(.switch)
             Footnote("了解・了承・回復・連想・制御 のように、日常では常用漢字側ばかりを使う語(\(KanjiRewritePreference.everydayAfterFirstPairs.sorted().joined(separator: "・")))は、上の設定が『本来の漢字だけ』や『本来の漢字を先に』でも、常用漢字を先に出し、本来の漢字は後ろに出します。オフにすると、これらの語も上の設定どおりになります。現代的初期設定と保守的初期設定はオン、戦略的初期設定はオフです。")
         } header: {
-            SettingsSectionHeader(title: "X.8 常用漢字による書きかえ")
+            SettingsSectionHeader(title: "X.9 常用漢字による書きかえ")
         }
     }
 
-    /// X.9 の例に並べる書きかえ前の語(iOS の LateStandardizedRewriteSettingsSection.exampleBefores と同じ)。表に無い語は落とす
+    /// X.10 の例に並べる書きかえ前の語(iOS の LateStandardizedRewriteSettingsSection.exampleBefores と同じ)。表に無い語は落とす
     private static let lateStandardizedExampleBefores = ["臆測", "肝腎", "研磨"].filter { before in
         KanjiRewriteTable.lateStandardizedPairs.contains { $0.before == before }
     }
@@ -269,13 +317,13 @@ struct ConversionSettingsView: View {
         Section {
             KanjiRewriteOptionList(selection: $model.settings.lateStandardizedRewrite, subtitle: Self.lateStandardizedSubtitle(for:))
         } header: {
-            SettingsSectionHeader(title: "X.9 常用漢字による書きかえ(後に追加)")
+            SettingsSectionHeader(title: "X.10 常用漢字による書きかえ(後に追加)")
         } footer: {
             Footnote("1956年の報告『同音の漢字による書きかえ』の語のうち、報告の後に本来の漢字が常用漢字表に加わった組(甚・磨・妄は1981年、闇・臆・潰・毀・窟・腎・汎は2010年。\(KanjiRewriteTable.lateStandardizedPairs.count)組)の扱いを選びます。臆測⇄憶測、肝腎⇄肝心、研磨⇄研摩 のような組です。今はどちらの字も常用漢字なので、その字を含む別の語(肝腎症候群、研磨材 など)は書きかえません。追加語彙に登録した語と、学習した語は対象外です。現代的初期設定は[両方(本来の漢字を先に)]、戦略的初期設定は[本来の漢字だけ]、保守的初期設定は[両方(常用漢字を先に)]です。")
         }
     }
 
-    // MARK: - X.10・X.11
+    // MARK: - X.11・X.12
 
     private var kaCounterVariantSection: some View {
         Section {
@@ -283,7 +331,7 @@ struct ConversionSettingsView: View {
                 kaCounterVariantRow(variant, index: index)
             }
         } header: {
-            SettingsSectionHeader(title: "X.10 助数詞型suffixe / 数詞類別suffixe – ka", subtitle: "un endroit, deux endroits, …")
+            SettingsSectionHeader(title: "X.11 助数詞型suffixe / 数詞類別suffixe – ka", subtitle: "un endroit, deux endroits, …")
         } footer: {
             Footnote("数を数える言い方の『か』(1か所、数か月、何か国 など)を、どの表記で、どの順に出すかを決めます。行の右の上下のボタンで順序が変わり、スイッチを切った表記は候補に出しません。現代的初期設定と保守的初期設定は か・箇・ヶ・カ を出し、戦略的初期設定は か だけを出します。並びの初期値は か → 箇 → ヶ → カ → ヵ → 個 → ケ です。\n\n公用文では『か所・か月』または『箇所・箇月』と書くのが標準で、新聞は『か所・か月』です。ここで決めた順は変換候補の並びの初期状態で、いつも選ぶ表記は学習によってその上に出ます。")
         }
@@ -350,7 +398,7 @@ struct ConversionSettingsView: View {
                 }
             }
         } header: {
-            SettingsSectionHeader(title: "X.11 送り仮名の許容形 – orthographe", subtitle: "送り仮名の付け方(1973年内閣告示)の許容")
+            SettingsSectionHeader(title: "X.12 送り仮名の許容形 – orthographe", subtitle: "送り仮名の付け方(1973年内閣告示)の許容")
         } footer: {
             Footnote("送り仮名には本則のほかに許容された書き方があります(終わる⇄終る、取り扱う⇄取扱う、届け⇄届)。許容形を候補に出すか、出すならどちらを先にするかをグループごとに決めます。現代的初期設定は語幹の中だけ本則だけで、ほかの2つは本則を先に許容形も出します。戦略的初期設定はどのグループも本則だけ、保守的初期設定はどのグループも本則を先に許容形も出します。\n\n慣用で送り仮名を付けない語(受付、取引、割引、申込、日付、番組、入口、締切 など)と、名詞として送らない語(話、光、係、組、次、隣 など)はここでの対象外で、常にそのまま出ます。学習した表記と追加語彙に登録した表記は、この設定に関わらず候補に出ます。出荷時の追加語彙には 行なう がこの例外として登録してあります。")
         }
@@ -363,9 +411,9 @@ struct ConversionSettingsView: View {
         )
     }
 
-    // MARK: - X.12・X.13
+    // MARK: - X.13・X.14
 
-    /// X.12 序数化の2択(iOS: App/SettingsSectionViews+Conversion.swift の OrdinalMePreferenceOption)
+    /// X.13 序数化の2択(iOS: App/SettingsSectionViews+Conversion.swift の OrdinalMePreferenceOption)
     private enum OrdinalMeOrder: Hashable {
         case kanji
         case kana
@@ -403,7 +451,7 @@ struct ConversionSettingsView: View {
                 Footnote("形容詞の語幹に付いて程度や傾向を表す『〜め』(多め/少なめ/固め など)で、漢字の『目』の候補(多目 など)も出します。その場合もひらがなの候補のほうが先です。オフにすると『目』の候補は出しません。現代的初期設定と保守的初期設定はオン、戦略的初期設定はオフです。\n\n1973年の内閣告示第2号『送り仮名の付け方』の【付表の語1(送り仮名を付ける語に関するもの)】の中に、形容詞の語幹に付いて程度や傾向を表す場合の『多め』、『少なめ』という言葉の例があげられ、そこでは『め』とひらがなになっています。")
             }
         } header: {
-            SettingsSectionHeader(title: "X.12 suffixe – me (め/目)", subtitle: "序数化 / 形式名詞化 / 形状名詞化・傾向派生")
+            SettingsSectionHeader(title: "X.13 suffixe – me (め/目)", subtitle: "序数化 / 形式名詞化 / 形状名詞化・傾向派生")
         }
     }
 
@@ -417,15 +465,15 @@ struct ConversionSettingsView: View {
             .pickerStyle(.segmented)
             .labelsHidden()
         } header: {
-            SettingsSectionHeader(title: "X.13 数詞の表記 – chiffres", subtitle: "2枚 / 二枚")
+            SettingsSectionHeader(title: "X.14 数詞の表記 – chiffres", subtitle: "2枚 / 二枚")
         } footer: {
-            Footnote("にまい・ひとけた・だいにかい のように数と助数詞を続けて打ったとき、アラビア数字の表記(2枚・1桁・第2回)と漢数字の表記(二枚・一桁・第二回)をどの順で出すか、片方だけにするかを決めます。漢数字で書く別の語(一杯・一層 など)と紙幣の通称(千円札 など)は、この設定に関わらず出ます。\n\n助数詞の『か』の字(1か所 / 1箇所 / 1ヶ所)は X.10 で選びます。現代的初期設定は アラビア数字が先、戦略的初期設定は アラビア数字だけ、保守的初期設定は 漢数字が先 です。")
+            Footnote("にまい・ひとけた・だいにかい のように数と助数詞を続けて打ったとき、アラビア数字の表記(2枚・1桁・第2回)と漢数字の表記(二枚・一桁・第二回)をどの順で出すか、片方だけにするかを決めます。漢数字で書く別の語(一杯・一層 など)と紙幣の通称(千円札 など)は、この設定に関わらず出ます。\n\n助数詞の『か』の字(1か所 / 1箇所 / 1ヶ所)は X.11 で選びます。現代的初期設定は アラビア数字が先、戦略的初期設定は アラビア数字だけ、保守的初期設定は 漢数字が先 です。")
         }
     }
 
     // MARK: - 部品
 
-    /// 集合に要素が入っているかを切り替えるスイッチ用(X.6・X.7 の小分類、X.10 の表記)
+    /// 集合に要素が入っているかを切り替えるスイッチ用(X.6・X.7・X.8 の小分類と X.7 の例外、X.11 の表記)
     private func membership<Element: Hashable>(
         _ keyPath: WritableKeyPath<ConversionSettings, Set<Element>>,
         _ element: Element
@@ -461,7 +509,7 @@ private struct SettingsSectionHeader: View {
     }
 }
 
-/// X.12 の中の小見出し
+/// X.13 の中の小見出し
 private struct SubsectionTitle: View {
     let text: String
 
@@ -492,7 +540,7 @@ private struct Footnote: View {
     }
 }
 
-/// 書きかえの4択(X.8 と X.9 で共通)。iOS と同じく、選択肢と出る語を全部見せる
+/// 書きかえの4択(X.9 と X.10 で共通)。iOS と同じく、選択肢と出る語を全部見せる
 private struct KanjiRewriteOptionList: View {
     @Binding var selection: KanjiRewritePreference
     let subtitle: (KanjiRewritePreference) -> String

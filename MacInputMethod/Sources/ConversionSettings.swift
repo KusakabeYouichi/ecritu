@@ -1,7 +1,7 @@
 import EcrituConversion
 import Foundation
 
-/// 変換の設定(iPhone のアプリの X.1〜X.13)。エンジンへの入れ方は iOS のキーボードと同じ
+/// 変換の設定(iPhone のアプリの X.1〜X.14)。エンジンへの入れ方は iOS のキーボードと同じ
 /// (KeyboardExtension/KeyboardViewController+Settings.swift の applyConverterFeatureFlagsFromSharedDefaults)。
 /// 保存のキーと値の形も iOS と同じにして、あとで読み書きを共有できるようにする
 struct ConversionSettings: Equatable {
@@ -17,28 +17,32 @@ struct ConversionSettings: Equatable {
     var mixedScriptMode: ScriptVariantCandidateMode
     /// X.6 旧字体・異体字の候補(入っている小分類を抑制する)
     var suppressedScriptVariants: Set<ScriptVariantSuppressionCategory>
-    /// X.7 かなで書く言葉の候補(入っている仲間を抑制する)
+    /// X.7 名詞以外の熟字訓など(入っている仲間を抑制する)
+    var suppressedCompoundReadings: Set<CompoundReadingCategory>
+    /// X.7 の[よく使うので例外にする(1)/(2)](入っている組 1・2 は抑制しない)
+    var keptCommonCompoundReadingGroups: Set<Int>
+    /// X.8 その他かな書きすべき言葉(入っている仲間を抑制する)
     var suppressedKanaSpellings: Set<KanaSpellingCategory>
-    /// X.8 常用漢字による書きかえ
+    /// X.9 常用漢字による書きかえ
     var kanjiRewrite: KanjiRewritePreference
-    /// X.8 の例外(日常語は常用漢字を先に)
+    /// X.9 の例外(日常語は常用漢字を先に)
     var kanjiRewriteEverydayException: Bool
-    /// X.9 常用漢字による書きかえ(後に追加)
+    /// X.10 常用漢字による書きかえ(後に追加)
     var lateStandardizedRewrite: KanjiRewritePreference
-    /// X.10 助数詞の『か』の表記
+    /// X.11 助数詞の『か』の表記
     var kaCounterVariants: KaCounterVariantPreference
-    /// X.11 送り仮名の許容形
+    /// X.12 送り仮名の許容形
     var inflectionalKanaVariants: InflectionalKanaVariantPreference
-    /// X.12 序数化: 目(漢字)が先か
+    /// X.13 序数化: 目(漢字)が先か
     var ordinalMeKanjiPreferred: Bool
-    /// X.12 形式名詞化: 形式名詞の『目』にひらがな『め』の候補も出すか
+    /// X.13 形式名詞化: 形式名詞の『目』にひらがな『め』の候補も出すか
     var formalNounMeKanaEnabled: Bool
-    /// X.12 形状名詞化・傾向派生: 程度の『め』に漢字『目』の候補も出すか
+    /// X.13 形状名詞化・傾向派生: 程度の『め』に漢字『目』の候補も出すか
     var adjectiveMeKanjiEnabled: Bool
-    /// X.13 数詞の表記
+    /// X.14 数詞の表記
     var numeralStyle: NumeralStylePreference
 
-    /// 現代的初期設定の値(iOS: App/ContentView+LogoMenu.swift の contemporaryPresetValues のうち X.1〜X.13)。
+    /// 現代的初期設定の値(iOS: App/ContentView+LogoMenu.swift の contemporaryPresetValues のうち X.1〜X.14)。
     /// 値の無い Mac はこれで動く(この設定画面を作る前の ConversionService が入れていた値と同じ)
     static let contemporary = ConversionSettings(
         candidateSourceMode: .surface,
@@ -47,6 +51,8 @@ struct ConversionSettings: Equatable {
         katakanaEmphasisMode: .suppress,
         mixedScriptMode: .suppress,
         suppressedScriptVariants: [.kyujitai, .itaiji, .ryakuji, .confusable, .lookalike],
+        suppressedCompoundReadings: Set(CompoundReadingCategory.allCases),
+        keptCommonCompoundReadingGroups: [1],
         suppressedKanaSpellings: [.adverb, .conjunction, .auxiliary, .formalNoun, .demonstrative],
         kanjiRewrite: .bothBeforeFirst,
         kanjiRewriteEverydayException: true,
@@ -60,7 +66,7 @@ struct ConversionSettings: Equatable {
     )
 
     /// 保存のキー。iOS の App/SettingsModels.swift の SettingsKeys(拡張側は SharedDefaultsKeys)と同じ文字列。
-    /// X.6・X.7 の小分類のキーはパッケージの settingsKey を使う
+    /// X.6・X.7・X.8 の小分類のキーと X.7 の例外のキーはパッケージのもの(settingsKey、CompoundReadingTable.keepCommonSettingsKeys)を使う
     enum Key {
         static let candidateSourceMode = "kanaKanjiCandidateSourceMode"
         static let historicalKana = "historicalKanaCandidatesEnabled"
@@ -85,6 +91,8 @@ struct ConversionSettings: Equatable {
         katakanaEmphasisMode: ScriptVariantCandidateMode,
         mixedScriptMode: ScriptVariantCandidateMode,
         suppressedScriptVariants: Set<ScriptVariantSuppressionCategory>,
+        suppressedCompoundReadings: Set<CompoundReadingCategory>,
+        keptCommonCompoundReadingGroups: Set<Int>,
         suppressedKanaSpellings: Set<KanaSpellingCategory>,
         kanjiRewrite: KanjiRewritePreference,
         kanjiRewriteEverydayException: Bool,
@@ -102,6 +110,8 @@ struct ConversionSettings: Equatable {
         self.katakanaEmphasisMode = katakanaEmphasisMode
         self.mixedScriptMode = mixedScriptMode
         self.suppressedScriptVariants = suppressedScriptVariants
+        self.suppressedCompoundReadings = suppressedCompoundReadings
+        self.keptCommonCompoundReadingGroups = keptCommonCompoundReadingGroups
         self.suppressedKanaSpellings = suppressedKanaSpellings
         self.kanjiRewrite = kanjiRewrite
         self.kanjiRewriteEverydayException = kanjiRewriteEverydayException
@@ -114,7 +124,7 @@ struct ConversionSettings: Equatable {
         self.numeralStyle = numeralStyle
     }
 
-    /// 保存した値を読む。値の読み方(真偽は Bool として、選択肢は rawValue、X.10・X.11 はパッケージの decode)は iOS と同じ。
+    /// 保存した値を読む。値の読み方(真偽は Bool として、選択肢は rawValue、X.11・X.12 はパッケージの decode)は iOS と同じ。
     /// 値が無い・読めないときは、そのキーだけ現代的初期設定の値にする(iOS のキーボードの代わりの値は戦略的初期設定寄りの
     /// ものがあるが、Mac は現代的初期設定で始める)
     init(defaults: UserDefaults) {
@@ -140,6 +150,17 @@ struct ConversionSettings: Equatable {
         suppressedKanaSpellings = Set(KanaSpellingCategory.allCases.filter { category in
             bool(category.settingsKey, base.suppressedKanaSpellings.contains(category))
         })
+        // X.7 の値が無いときは、iOS のキーボードと同じく X.8 の[副詞]から決める(オフにしていた人は 4 つともオフ・例外は 2 つとも。
+        // 流石/沢山 など X.8 の[副詞]から移した語の漢字を残す)。基準の初期設定は Mac に無いので現代的初期設定として決める
+        let compoundInitial = CompoundReadingInitialSetting.value(
+            basePresetRawValue: nil, kanaSpellingAdverbSuppressed: suppressedKanaSpellings.contains(.adverb)
+        )
+        suppressedCompoundReadings = Set(CompoundReadingCategory.allCases.filter { category in
+            bool(category.settingsKey, compoundInitial.categories.contains(category))
+        })
+        keptCommonCompoundReadingGroups = Set(CompoundReadingTable.keepCommonSettingsKeys.enumerated().compactMap { index, key in
+            bool(key, compoundInitial.keptCommonGroups.contains(index + 1)) ? index + 1 : nil
+        })
         kanjiRewrite = string(Key.kanjiRewrite).flatMap(KanjiRewritePreference.init(rawValue:)) ?? base.kanjiRewrite
         kanjiRewriteEverydayException = bool(Key.kanjiRewriteEverydayException, base.kanjiRewriteEverydayException)
         lateStandardizedRewrite = string(Key.lateStandardizedRewrite).flatMap(KanjiRewritePreference.init(rawValue:))
@@ -153,7 +174,7 @@ struct ConversionSettings: Equatable {
         numeralStyle = string(Key.numeralStyle).flatMap(NumeralStylePreference.init(rawValue:)) ?? base.numeralStyle
     }
 
-    /// iOS のアプリが書くのと同じキー・同じ形で書く(真偽は Bool、選択肢は rawValue、X.10・X.11 は encoded)
+    /// iOS のアプリが書くのと同じキー・同じ形で書く(真偽は Bool、選択肢は rawValue、X.11・X.12 は encoded)
     func save(to defaults: UserDefaults) {
         defaults.set(candidateSourceMode.rawValue, forKey: Key.candidateSourceMode)
         defaults.set(historicalKanaAllowed, forKey: Key.historicalKana)
@@ -162,6 +183,12 @@ struct ConversionSettings: Equatable {
         defaults.set(mixedScriptMode.rawValue, forKey: Key.mixedScript)
         for category in ScriptVariantSuppressionCategory.allCases {
             defaults.set(suppressedScriptVariants.contains(category), forKey: category.settingsKey)
+        }
+        for category in CompoundReadingCategory.allCases {
+            defaults.set(suppressedCompoundReadings.contains(category), forKey: category.settingsKey)
+        }
+        for (index, key) in CompoundReadingTable.keepCommonSettingsKeys.enumerated() {
+            defaults.set(keptCommonCompoundReadingGroups.contains(index + 1), forKey: key)
         }
         for category in KanaSpellingCategory.allCases {
             defaults.set(suppressedKanaSpellings.contains(category), forKey: category.settingsKey)
@@ -185,6 +212,9 @@ struct ConversionSettings: Equatable {
         converter.setMixedScriptCandidateMode(mixedScriptMode)
         converter.setScriptVariantSuppressionCategories(suppressedScriptVariants)
         converter.setKanaSpellingSuppressedCategories(suppressedKanaSpellings)
+        converter.setCompoundReadingSuppression(
+            categories: suppressedCompoundReadings, keptCommonGroups: keptCommonCompoundReadingGroups
+        )
         converter.setKanjiRewritePreference(kanjiRewrite)
         converter.setKanjiRewriteEverydayException(kanjiRewriteEverydayException)
         converter.setLateStandardizedRewritePreference(lateStandardizedRewrite)
@@ -196,7 +226,7 @@ struct ConversionSettings: Equatable {
         converter.setFormalNounMeKanaCandidatesEnabled(formalNounMeKanaEnabled)
     }
 
-    /// X.10 の保存値を読む。読み方はパッケージの decode(iOS と同じ)。表記を1つも読めない値は読めないものとして nil
+    /// X.11 の保存値を読む。読み方はパッケージの decode(iOS と同じ)。表記を1つも読めない値は読めないものとして nil
     /// (decode はそのとき全部オフの並びを返すので、そのまま使うと候補から『か』の表記が全部消える)
     private static func decodedKaCounterVariants(_ encoded: String) -> KaCounterVariantPreference? {
         let recognizesAnyVariant = encoded.split(separator: ",").contains { token in
@@ -208,7 +238,7 @@ struct ConversionSettings: Equatable {
         return recognizesAnyVariant ? KaCounterVariantPreference.decode(encoded) : nil
     }
 
-    /// X.11 の保存値を読む。読み方はパッケージの decode(iOS と同じ)。グループを1つも読めない値は読めないものとして nil
+    /// X.12 の保存値を読む。読み方はパッケージの decode(iOS と同じ)。グループを1つも読めない値は読めないものとして nil
     /// (decode はそのとき戦略的初期設定の値を返す)
     private static func decodedInflectionalKanaVariants(_ encoded: String) -> InflectionalKanaVariantPreference? {
         let recognizesAnyGroup = encoded.split(separator: ",").contains { token in

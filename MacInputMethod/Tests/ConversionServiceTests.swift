@@ -96,7 +96,7 @@ final class ConversionServiceTests: XCTestCase {
     func testOrdinalMeFallbackSurvivesLearning() {
         service.learn(reading: "にかいめ", candidate: "2回目")
         let list = candidates("にかいめ")
-        // め/目 の組は隣り合わせる(X.12。初期設定は め が先)
+        // め/目 の組は隣り合わせる(X.13。初期設定は め が先)
         XCTAssertEqual(Set(list.prefix(2)), ["2回め", "2回目"], "\(list)")
         XCTAssertTrue(list.contains("二階目"), "\(list)")
     }

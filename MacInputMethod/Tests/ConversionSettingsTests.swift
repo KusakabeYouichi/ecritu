@@ -1,7 +1,7 @@
 import EcrituConversion
 import XCTest
 
-/// 変換の設定(X.1〜X.13)の保存・読み込みと、ConversionService での効き方の検査。
+/// 変換の設定(X.1〜X.14)の保存・読み込みと、ConversionService での効き方の検査。
 /// 一時の suite と一時ディレクトリーを使い、利用者の設定・学習を汚さない
 final class ConversionSettingsTests: XCTestCase {
     private var suiteName = ""
@@ -34,7 +34,7 @@ final class ConversionSettingsTests: XCTestCase {
         return service
     }
 
-    /// 13項目のどれも現代的初期設定と違う値(1項目に複数の値があるものは全部変える)
+    /// 14項目のどれも現代的初期設定と違う値(1項目に複数の値があるものは全部変える)
     private static let changedEverywhere = ConversionSettings(
         candidateSourceMode: .lesDeux,
         historicalKanaAllowed: true,
@@ -42,6 +42,8 @@ final class ConversionSettingsTests: XCTestCase {
         katakanaEmphasisMode: .demote,
         mixedScriptMode: .normal,
         suppressedScriptVariants: [.ryakuji, .personNameVariant],
+        suppressedCompoundReadings: [.reduplication],
+        keptCommonCompoundReadingGroups: [2],
         suppressedKanaSpellings: [.formalNoun, .adverbKanaFirst],
         kanjiRewrite: .afterOnly,
         kanjiRewriteEverydayException: false,
@@ -65,6 +67,8 @@ final class ConversionSettingsTests: XCTestCase {
         XCTAssertEqual(loaded.katakanaEmphasisMode, .suppress)
         XCTAssertEqual(loaded.mixedScriptMode, .suppress)
         XCTAssertEqual(loaded.suppressedScriptVariants, [.kyujitai, .itaiji, .ryakuji, .confusable, .lookalike])
+        XCTAssertEqual(loaded.suppressedCompoundReadings, [.compoundReading, .phoneticKanji, .reduplication, .other])
+        XCTAssertEqual(loaded.keptCommonCompoundReadingGroups, [1])
         XCTAssertEqual(loaded.suppressedKanaSpellings, [.adverb, .conjunction, .auxiliary, .formalNoun, .demonstrative])
         XCTAssertEqual(loaded.kanjiRewrite, .bothBeforeFirst)
         XCTAssertTrue(loaded.kanjiRewriteEverydayException)
@@ -81,7 +85,16 @@ final class ConversionSettingsTests: XCTestCase {
         XCTAssertEqual(loaded, .contemporary)
     }
 
-    func testSavedValuesOfAllThirteenItemsAreLoadedBack() {
+    // X.7 の値が無く、X.8 の[副詞]をオフにしていた Mac は、X.7 を 4 つともオフ・例外は 2 つともオンで始める
+    // (流石/沢山 など X.8 の[副詞]から移した語の漢字を残す。iOS のキーボードと同じ決め方)
+    func testCompoundReadingFallsBackToOffWhenKanaSpellingAdverbWasOff() {
+        defaults.set(false, forKey: KanaSpellingCategory.adverb.settingsKey)
+        let loaded = ConversionSettings(defaults: defaults)
+        XCTAssertEqual(loaded.suppressedCompoundReadings, [])
+        XCTAssertEqual(loaded.keptCommonCompoundReadingGroups, [1, 2])
+    }
+
+    func testSavedValuesOfAllFourteenItemsAreLoadedBack() {
         Self.changedEverywhere.save(to: defaults)
         let loaded = ConversionSettings(defaults: defaults)
         XCTAssertEqual(loaded, Self.changedEverywhere)
@@ -191,28 +204,32 @@ final class ConversionSettingsTests: XCTestCase {
                    before: [.lacks("コレ")], after: [.contains("コレ")]),
         EngineCase(item: "X.5", reading: "さくひん", change: { $0.mixedScriptMode = .normal },
                    before: [.lacks("作ひん")], after: [.contains("作ひん")]),
-        EngineCase(item: "X.7", reading: "いわゆる", change: { $0.suppressedKanaSpellings.remove(.adverb) },
+        EngineCase(item: "X.7", reading: "いわゆる", change: { $0.suppressedCompoundReadings.remove(.compoundReading) },
                    before: [.lacks("所謂")], after: [.contains("所謂")]),
-        EngineCase(item: "X.8", reading: "はっこう", change: { $0.kanjiRewrite = .afterOnly },
+        EngineCase(item: "X.7 例外", reading: "すてき", change: { $0.keptCommonCompoundReadingGroups.insert(2) },
+                   before: [.lacks("素敵")], after: [.contains("素敵")]),
+        EngineCase(item: "X.8", reading: "ほとんど", change: { $0.suppressedKanaSpellings.remove(.adverb) },
+                   before: [.lacks("殆ど")], after: [.contains("殆ど")]),
+        EngineCase(item: "X.9", reading: "はっこう", change: { $0.kanjiRewrite = .afterOnly },
                    before: [.first("醗酵")], after: [.first("発酵"), .lacks("醗酵")]),
-        EngineCase(item: "X.8 日常語の例外", reading: "りょうかい", change: { $0.kanjiRewriteEverydayException = false },
+        EngineCase(item: "X.9 日常語の例外", reading: "りょうかい", change: { $0.kanjiRewriteEverydayException = false },
                    before: [.first("了解")], after: [.first("諒解")]),
-        EngineCase(item: "X.9", reading: "おくそく", change: { $0.lateStandardizedRewrite = .afterOnly },
+        EngineCase(item: "X.10", reading: "おくそく", change: { $0.lateStandardizedRewrite = .afterOnly },
                    before: [.first("臆測")], after: [.first("憶測"), .lacks("臆測")]),
         EngineCase(
-            item: "X.10", reading: "すうかげつ",
+            item: "X.11", reading: "すうかげつ",
             change: { $0.kaCounterVariants = KaCounterVariantPreference.decode("katakana,-hiragana,-kanji,-smallKe,-smallKa,-ko,-ke") },
             before: [.first("数か月")], after: [.first("数カ月"), .lacks("数か月")]
         ),
-        EngineCase(item: "X.11", reading: "おわる", change: { $0.inflectionalKanaVariants.modes[.stemInternal] = .permittedFirst },
+        EngineCase(item: "X.12", reading: "おわる", change: { $0.inflectionalKanaVariants.modes[.stemInternal] = .permittedFirst },
                    before: [.first("終わる"), .lacks("終る")], after: [.first("終る")]),
-        EngineCase(item: "X.12 序数化", reading: "さんばんめ", change: { $0.ordinalMeKanjiPreferred = true },
+        EngineCase(item: "X.13 序数化", reading: "さんばんめ", change: { $0.ordinalMeKanjiPreferred = true },
                    before: [.first("三番め")], after: [.first("三番目")]),
-        EngineCase(item: "X.12 形式名詞化", reading: "ひどいめにあう", change: { $0.formalNounMeKanaEnabled = false },
+        EngineCase(item: "X.13 形式名詞化", reading: "ひどいめにあう", change: { $0.formalNounMeKanaEnabled = false },
                    before: [.contains("ひどいめに遭う")], after: [.lacks("ひどいめに遭う"), .contains("ひどい目に遭う")]),
-        EngineCase(item: "X.12 形状名詞化", reading: "すくなめ", change: { $0.adjectiveMeKanjiEnabled = false },
+        EngineCase(item: "X.13 形状名詞化", reading: "すくなめ", change: { $0.adjectiveMeKanjiEnabled = false },
                    before: [.contains("少な目")], after: [.lacks("少な目"), .first("少なめ")]),
-        EngineCase(item: "X.13", reading: "にまい", change: { $0.numeralStyle = .kanjiOnly },
+        EngineCase(item: "X.14", reading: "にまい", change: { $0.numeralStyle = .kanjiOnly },
                    before: [.first("2枚")], after: [.first("二枚"), .lacks("2枚")]),
     ]
 
