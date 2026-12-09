@@ -37225,6 +37225,15 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// ほんのままですが が 本のママですが だった(が を打つと ママ+ですが の組が勝った。4081、ユーザ報告)
+    func testHonNoMamaDesuga4081() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("ほんのまま", "本のまま"), ("ほんのままです", "本のままです"), ("ほんのままですが", "本のままですが"), ("ほんのままですね", "本のままですね")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, top, reading)
+        }
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()
