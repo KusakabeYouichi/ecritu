@@ -36967,6 +36967,25 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// ひまで: 実機で 暇で/蓖麻で/隙で/閑で/妃茉で/日真で の後ろに 日まで/火まで があった。ひま の 蓖麻/妃茉/日真 は後ろへ(4068、ユーザ指定)
+    func testHimadeHiMadeAndRareHimaDemoted4068() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        let himade = single("ひまで")
+        XCTAssertEqual(Array(himade.prefix(3)), ["日まで", "暇で", "火まで"], "ひまで: \(himade.prefix(8))")
+        let hima = single("ひま")
+        XCTAssertEqual(Array(hima.prefix(4)), ["暇", "ひま", "隙", "閑"], "ひま: \(hima.prefix(8))")
+        for rare in ["蓖麻", "妃茉", "日真"] {
+            XCTAssertGreaterThanOrEqual(hima.firstIndex(of: rare) ?? 99, 4, "ひま: \(hima.prefix(8))")
+            XCTAssertGreaterThanOrEqual(himade.firstIndex(of: rare + "で") ?? 99, 6, "ひまで: \(himade.prefix(8))")
+        }
+        // 文の中でも ひま の まれな語は出さない
+        for (reading, top) in [("ひまがある", "暇がある"), ("ひまなひとが", "暇な人が"), ("ひまでしょうがない", "暇でしょうがない")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, top, reading)
+        }
+    }
+
     /// ひとしく: 後ろが なる/ない/する/分ける/割る など量に関わる語なら形容詞の 等しく、それ以外の語が続けば副詞でかなの ひとしく。
     /// 後ろが無ければ 等しく(4068、ユーザ指定)
     func testHitoshikuAdverbKanaVersusAdjective4068() throws {
