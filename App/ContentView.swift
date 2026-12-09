@@ -410,7 +410,7 @@ struct ContentView: View {
     @AppStorage(SettingsKeys.kanjiRewriteEverydayException, store: Self.sharedDefaults)
     private var kanjiRewriteEverydayException: Bool = false
 
-    // 報告の後に常用漢字に加わった字の組(臆測/肝腎。X.9、3570)
+    // 報告の後に常用漢字に加わった字の組(臆測/肝腎。X.10、3570)
     @AppStorage(SettingsKeys.lateStandardizedRewritePreference, store: Self.sharedDefaults)
     private var lateStandardizedRewritePreferenceRawValue: String = KanjiRewritePreference.strategicDefault.rawValue
 
@@ -420,7 +420,7 @@ struct ContentView: View {
     )
     private var adjectiveMeKanjiCandidatesEnabled = false
 
-    // 形式名詞の 目 に ひらがなの め の候補も出す(X.12 のサブ項目。3790)。組み込みの値(戦略的)はオン
+    // 形式名詞の 目 に ひらがなの め の候補も出す(X.13 のサブ項目。3790)。組み込みの値(戦略的)はオン
     @AppStorage(
         SettingsKeys.formalNounMeKanaCandidatesEnabled,
         store: Self.sharedDefaults
@@ -1308,35 +1308,35 @@ struct ContentView: View {
             demonstrative: $kanaSpellingSuppressDemonstrative,
             adverbKanaFirst: $kanaSpellingSuppressAdverbKanaFirst
         )
-        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.7"))
+        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.8"))
     }
 
-    // 変換の後半(X.8〜)。一覧は 1 フレームに 1 塊ずつ作るので、カードの多い変換は 2 つの塊に分ける(3712)
+    // 変換の後半(X.9〜)。一覧は 1 フレームに 1 塊ずつ作るので、カードの多い変換は 2 つの塊に分ける(3712)
     @ViewBuilder
     private var conversionLateSettingsCards: some View {
         KanjiRewriteSettingsSection(rawValue: $kanjiRewritePreferenceRawValue, everydayException: $kanjiRewriteEverydayException)
-            .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.8"))
-
-        LateStandardizedRewriteSettingsSection(rawValue: $lateStandardizedRewritePreferenceRawValue)
             .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.9"))
 
-        KaCounterVariantSettingsSection(rawValue: $kaCounterVariantPreferenceRawValue)
+        LateStandardizedRewriteSettingsSection(rawValue: $lateStandardizedRewritePreferenceRawValue)
             .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.10"))
 
-        InflectionalKanaVariantSettingsSection(rawValue: $inflectionalKanaVariantPreferenceRawValue)
+        KaCounterVariantSettingsSection(rawValue: $kaCounterVariantPreferenceRawValue)
             .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.11"))
 
-        // X.12 は め/目 の 3 つのサブ項目(序数化・形式名詞化・形状名詞化/傾向派生)を 1 枚にまとめたカード(3790、ユーザ指定)。
+        InflectionalKanaVariantSettingsSection(rawValue: $inflectionalKanaVariantPreferenceRawValue)
+            .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.12"))
+
+        // X.13 は め/目 の 3 つのサブ項目(序数化・形式名詞化・形状名詞化/傾向派生)を 1 枚にまとめたカード(3790、ユーザ指定)。
         // 3790 までは 序数化 と 形状名詞化 の 2 枚だった
         MeSuffixCandidateSettingsSection(
             ordinalKanjiPreferred: $ordinalMeKanjiPreferred,
             formalNounKanaEnabled: $formalNounMeKanaCandidatesEnabled,
             adjectiveKanjiEnabled: $adjectiveMeKanjiCandidatesEnabled
         )
-        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.12"))
+        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.13"))
 
         NumeralStyleSettingsSection(selection: rawValueSelection($numeralStylePreferenceRawValue, default: .strategicDefault))
-            .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.13"))
+            .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.14"))
     }
 
     // 候補の追加(C)。エンジンの辞書の外(絵文字の表・連絡先・iOS のユーザ辞書・欧文の語彙)から来る候補(3899 の分類替え)

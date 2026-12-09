@@ -159,7 +159,7 @@ enum OrdinalMePreferenceOption: String, CaseIterable {
     }
 }
 
-// X.12 suffixe – me(め/目)。3 つのサブ項目を 1 枚のカードにまとめる(3790、ユーザ指定。それまでは 序数化 と 形状名詞化 の 2 枚)
+// X.13 suffixe – me(め/目)。3 つのサブ項目を 1 枚のカードにまとめる(3790、ユーザ指定。それまでは 序数化 と 形状名詞化 の 2 枚)
 struct MeSuffixCandidateSettingsSection: View {
     @Binding var ordinalKanjiPreferred: Bool
     @Binding var formalNounKanaEnabled: Bool
@@ -174,7 +174,7 @@ struct MeSuffixCandidateSettingsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SettingsCardTitle(title: "X.12 suffixe – me (め/目)", subtitle: "序数化 / 形式名詞化 / 形状名詞化・傾向派生")
+            SettingsCardTitle(title: "X.13 suffixe – me (め/目)", subtitle: "序数化 / 形式名詞化 / 形状名詞化・傾向派生")
 
             subsectionTitle("序数化 – première、deuxième、troisième、…")
             Picker("順序の『め/目』", selection: ordinalSelection) {
@@ -341,7 +341,7 @@ struct KanaSpellingSettingsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SettingsCardHeadline("X.7 かなで書く言葉の候補")
+            SettingsCardHeadline("X.8 かなで書く言葉の候補")
 
             // 例の括弧の前で必ず改行する(X.6 と同じ。ユーザ指定 3001)
             toggle($adverb, .adverb)
@@ -399,11 +399,11 @@ struct KanjiRewriteSettingsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SettingsCardHeadline("X.8 常用漢字による書きかえ")
+            SettingsCardHeadline("X.9 常用漢字による書きかえ")
 
             KanjiRewriteOptionList(rawValue: $rawValue, subtitle: subtitle(for:))
 
-            Text("表外字を同じ音の常用漢字に置き換えた書き方(1956年 国語審議会報告『同音の漢字による書きかえ』の\(KanjiRewriteTable.switchablePairs.count)語)の扱いを選びます。『醗酵前』『蒸溜所』のような、その語を含む語にも効きます。1字単位の書きかえ(廻→回、智→知 など)は人名・地名を巻き込むので対象外です。報告にある 智慧→知恵 も対象外です(智慧 は仏教の語でもあり、字を替えただけの組ではないため)。報告の後に常用漢字に加わった字の組(臆測⇄憶測、肝腎⇄肝心、研磨⇄研摩 など)は X.9 で選びます。追加語彙に登録した語と、学習した語は対象外です。現代的初期設定は[両方(本来の漢字を先に)]、戦略的初期設定は[本来の漢字だけ]、保守的初期設定は[両方(常用漢字を先に)]です。この設定ができる前から使っている端末は、以前から本来の漢字を先頭にしていた語(醗酵・日蝕・棲息)を変えないよう[両方(本来の漢字を先に)]にしてあります。")
+            Text("表外字を同じ音の常用漢字に置き換えた書き方(1956年 国語審議会報告『同音の漢字による書きかえ』の\(KanjiRewriteTable.switchablePairs.count)語)の扱いを選びます。『醗酵前』『蒸溜所』のような、その語を含む語にも効きます。1字単位の書きかえ(廻→回、智→知 など)は人名・地名を巻き込むので対象外です。報告にある 智慧→知恵 も対象外です(智慧 は仏教の語でもあり、字を替えただけの組ではないため)。報告の後に常用漢字に加わった字の組(臆測⇄憶測、肝腎⇄肝心、研磨⇄研摩 など)は X.10 で選びます。追加語彙に登録した語と、学習した語は対象外です。現代的初期設定は[両方(本来の漢字を先に)]、戦略的初期設定は[本来の漢字だけ]、保守的初期設定は[両方(常用漢字を先に)]です。この設定ができる前から使っている端末は、以前から本来の漢字を先頭にしていた語(醗酵・日蝕・棲息)を変えないよう[両方(本来の漢字を先に)]にしてあります。")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -421,7 +421,7 @@ struct KanjiRewriteSettingsSection: View {
 }
 
 // 報告の後に書きかえ前の字が常用漢字に加わった組(臆測⇄憶測、肝腎⇄肝心。KanjiRewriteTable.lateStandardizedPairs)の書きかえ(3570)。
-// 選択肢は X.8 と同じ 4 択
+// 選択肢は X.9 と同じ 4 択
 struct LateStandardizedRewriteSettingsSection: View {
     @Binding var rawValue: String
 
@@ -450,7 +450,7 @@ struct LateStandardizedRewriteSettingsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SettingsCardHeadline("X.9 常用漢字による書きかえ(後に追加)")
+            SettingsCardHeadline("X.10 常用漢字による書きかえ(後に追加)")
 
             KanjiRewriteOptionList(rawValue: $rawValue, subtitle: subtitle(for:))
 
@@ -463,7 +463,7 @@ struct LateStandardizedRewriteSettingsSection: View {
     }
 }
 
-// 書きかえの 4 択(X.8 と X.9 で共通。3570 で KanjiRewriteSettingsSection から切り出し)。選択肢はラジオボタン式で全部見せる
+// 書きかえの 4 択(X.9 と X.10 で共通。3570 で KanjiRewriteSettingsSection から切り出し)。選択肢はラジオボタン式で全部見せる
 struct KanjiRewriteOptionList: View {
     @Binding var rawValue: String
     let subtitle: (KanjiRewritePreference) -> String
@@ -631,7 +631,7 @@ struct KaCounterVariantSettingsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SettingsCardTitle(title: "X.10 助数詞型suffixe / 数詞類別suffixe – ka", subtitle: "un endroit, deux endroits, …")
+            SettingsCardTitle(title: "X.11 助数詞型suffixe / 数詞類別suffixe – ka", subtitle: "un endroit, deux endroits, …")
 
             VStack(spacing: 8) {
                 ForEach(preference.order) { variant in
@@ -719,7 +719,7 @@ struct InflectionalKanaVariantSettingsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SettingsCardTitle(title: "X.11 送り仮名の許容形 – orthographe", subtitle: "送り仮名の付け方(1973 年内閣告示)の許容")
+            SettingsCardTitle(title: "X.12 送り仮名の許容形 – orthographe", subtitle: "送り仮名の付け方(1973 年内閣告示)の許容")
 
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(InflectionalKanaVariantGroup.allCases) { group in
@@ -760,13 +760,13 @@ struct InflectionalKanaVariantSettingsSection: View {
     }
 }
 
-// 数詞+助数詞の表記(X.13。3702): アラビア数字(2枚)と漢数字(二枚)のどちらを先に出すか、片方だけにするか
+// 数詞+助数詞の表記(X.14。3702): アラビア数字(2枚)と漢数字(二枚)のどちらを先に出すか、片方だけにするか
 struct NumeralStyleSettingsSection: View {
     @Binding var selection: NumeralStylePreference
 
     var body: some View {
         SegmentedSettingsCard(
-            title: "X.13 数詞の表記 – chiffres",
+            title: "X.14 数詞の表記 – chiffres",
             subtitle: "2枚 / 二枚",
             pickerTitle: "数詞の表記",
             selection: $selection,
@@ -775,7 +775,7 @@ struct NumeralStyleSettingsSection: View {
             footnote: """
             にまい・ひとけた・だいにかい のように数と助数詞を続けて打ったとき、アラビア数字の表記(2枚・1桁・第2回)と漢数字の表記(二枚・一桁・第二回)をどの順で出すか、片方だけにするかを決めます。漢数字で書く別の語(一杯・一層 など)と紙幣の通称(千円札 など)は、この設定に関わらず出ます。
 
-            助数詞の『か』の字(1か所 / 1箇所 / 1ヶ所)は X.10 で選びます。arabe はアラビア数字のことです。現代的初期設定は arabe が先、戦略的初期設定は arabe だけ、保守的初期設定は 漢数字が先 です。
+            助数詞の『か』の字(1か所 / 1箇所 / 1ヶ所)は X.11 で選びます。arabe はアラビア数字のことです。現代的初期設定は arabe が先、戦略的初期設定は arabe だけ、保守的初期設定は 漢数字が先 です。
             """
         )
     }

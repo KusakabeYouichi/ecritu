@@ -192,17 +192,17 @@ enum SettingsKeys {
     static let radicalStrokeCountStyle = "radicalStrokeCountStyle"
     static let ordinalMeKanjiPreferred = "ordinalMeKanjiPreferred"
     static let kaCounterVariantPreference = "kaCounterVariantPreference"
-    // 数詞+助数詞の表記(X.13。3702)
+    // 数詞+助数詞の表記(X.14。3702)
     static let numeralStylePreference = "numeralStylePreference"
     static let inflectionalKanaVariantPreference = "okuriganaVariantPreference"
     // 同音の漢字による書きかえ(KanjiRewritePreference の rawValue。3422)
     static let kanjiRewritePreference = "kakikaePreference"
-    // 書きかえ(X.8)の例外グループ(了解/了承/回復/連想 など日常語)は設定にかかわらず常用漢字を先に(3644)
+    // 書きかえ(X.9)の例外グループ(了解/了承/回復/連想 など日常語)は設定にかかわらず常用漢字を先に(3644)
     static let kanjiRewriteEverydayException = "kakikaeEverydayException"
-    // 報告の後に常用漢字に加わった字の組(臆測/肝腎。X.9)の書きかえ(KanjiRewritePreference の rawValue。3570)
+    // 報告の後に常用漢字に加わった字の組(臆測/肝腎。X.10)の書きかえ(KanjiRewritePreference の rawValue。3570)
     static let lateStandardizedRewritePreference = "lateStandardizedRewritePreference"
     static let adjectiveMeKanjiCandidatesEnabled = "adjectiveMeKanjiCandidatesEnabled"
-    // 形式名詞の 目(ひどい目に遭う/痛い目を見る)に ひらがなの め の候補も出す(X.12 のサブ項目。3790)
+    // 形式名詞の 目(ひどい目に遭う/痛い目を見る)に ひらがなの め の候補も出す(X.13 のサブ項目。3790)
     static let formalNounMeKanaCandidatesEnabled = "formalNounMeKanaCandidatesEnabled"
     static let suspendMemorySlimmingEnabled = "suspendMemorySlimmingEnabled"
     static let mixedScriptCandidateMode = "mazegakiCandidateMode"

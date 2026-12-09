@@ -126,7 +126,7 @@ final class SettingsKeyTableConsistencyTests: XCTestCase {
     }
 
     // 戦略的初期設定は、値を消すだけにせず 組み込みの値を全部明示して書く(3928)。値の無いキーが残ると、次の起動で
-    // 「値が無い端末=前から使っている人」向けの処理が 書きかえ(X.8)・例外グループ・X.9 に別の値を書き、戦略的の値でなくなる
+    // 「値が無い端末=前から使っている人」向けの処理が 書きかえ(X.9)・例外グループ・X.10 に別の値を書き、戦略的の値でなくなる
     func testStrategicPresetWritesEveryValueExplicitly() throws {
         let body = try functionBody("func applyStrategicDefaults()")
         XCTAssertTrue(body.contains("applyPreset(Self.builtInDefaultValues)"))

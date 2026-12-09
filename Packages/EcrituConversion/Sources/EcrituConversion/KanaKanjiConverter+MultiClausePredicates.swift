@@ -119,7 +119,7 @@ extension KanaKanjiConverter {
         let surface = prev.surface
         for counterLength in 1...min(3, surface.count - 1) {
             let counter = String(surface.suffix(counterLength))
-            // 日数(2日/二日+目)は日付の和語の仕組み(ふつかめ は単文節に委ね、X.12 の め/目 の 4 つの形を並べる)に任せる
+            // 日数(2日/二日+目)は日付の和語の仕組み(ふつかめ は単文節に委ね、X.13 の め/目 の 4 つの形を並べる)に任せる
             guard counter != "日", multiClauseOrdinalCounterSurfaces.contains(counter) else {
                 continue
             }

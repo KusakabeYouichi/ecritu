@@ -76,7 +76,7 @@ extension KanaKanjiConverter {
         // とう(頭)は短いが かな数詞からも作る(にとう/よんとう/ごとう→二頭/四頭/五頭 が無かった。ユーザ指定 3649)。
         // 数詞複合の帯なので 後藤/山東 等の辞書語の先頭は動かさない。棟/等 は数字文脈の表だけに残す
         "とう": ["頭"],
-        // 列(2列/3列め)。表に無く、連文節の 目→め の並べ替え(X.12)が 列目 を助数詞と見なかった
+        // 列(2列/3列め)。表に無く、連文節の 目→め の並べ替え(X.13)が 列目 を助数詞と見なかった
         // (2+れつめを が 列目を だった。ユーザ報告 3655)
         "れつ": ["列"],
         // 戸(30戸。家の数)。ユーザ指定 3990
@@ -382,7 +382,7 @@ extension KanaKanjiConverter {
     // 漢語数詞+助数詞の漢数字表記(にまい→二枚、だいにかい→第二回、にじゅうさんぼん→二十三本。3694)。
     // 算用(arabicNumericCompoundCandidates)と同じ切り方で、呼び出し側が辞書に無いものだけ漢数字複合の帯に足す
     // (辞書にある 一枚/三本 は辞書の点数のまま。算用の帯に混ぜると点数が重なって 二百個 が 200個 を抜く。
-    // 辞書・seed の語の並びと有無は、整形の段で numeralStyleOrdered が X.13 に揃える)。
+    // 辞書・seed の語の並びと有無は、整形の段で numeralStyleOrdered が X.14 に揃える)。
     // し(4)/く(9)の 1 音の数詞は除く(しけん→四軒 が 試験 の数字文脈ブーストを奪う)
     func kanjiNumeralCompoundCandidates(for reading: String) -> [String] {
         guard reading.count >= 2 else {
@@ -463,12 +463,12 @@ extension KanaKanjiConverter {
         return results
     }
 
-    // 数詞+助数詞の 2 つの形の組(1枚/一枚)。X.13 の順と有無を、生成した形だけでなく辞書・seed の語(一枚/三人)にも効かせるのに使う
+    // 数詞+助数詞の 2 つの形の組(1枚/一枚)。X.14 の順と有無を、生成した形だけでなく辞書・seed の語(一枚/三人)にも効かせるのに使う
     struct NumeralStylePair: Equatable {
         let arabic: String
         let kanji: String
     }
-    // 単文節の生成の段で求めた組と、そのとき読んだ X.13 の設定(整形の段へ渡す)
+    // 単文節の生成の段で求めた組と、そのとき読んだ X.14 の設定(整形の段へ渡す)
     struct NumeralStyleArrangement {
         let pairs: [NumeralStylePair]
         let style: NumeralStylePreference
@@ -570,7 +570,7 @@ extension KanaKanjiConverter {
         )
         return Self.numeralStylePairs(arabic: arabic, kanji: kanjiNumeralCompoundCandidates(for: reading) + counter)
     }
-    // 数詞+助数詞の組を X.13 の順と有無に揃える(単文節と連文節で共用)。組ごとに:
+    // 数詞+助数詞の組を X.14 の順と有無に揃える(単文節と連文節で共用)。組ごとに:
     // 〜が先: 両方あれば、先にしたい形を 2 つのうち前のほうの位置に置き、もう一方をそのすぐ後ろに。片方だけなら、無いほうを隣に足す。
     // 〜だけ: 出さない形を除き、出す形を 2 つのうち前のほうの位置に置く。出す形が無ければ、出さない形の位置に置き換える。
     // 組のどちらかを学習していれば、その組は並べ替えない(学習を優先)。無いほうの形は、ある形のすぐ後ろに足す
@@ -614,7 +614,7 @@ extension KanaKanjiConverter {
         return result
     }
 
-    // 連文節の格子に載せる数詞+助数詞(設定 X.13 に従い、アラビア数字と漢数字を先の方から。3702)
+    // 連文節の格子に載せる数詞+助数詞(設定 X.14 に従い、アラビア数字と漢数字を先の方から。3702)
     func numeralCompoundCandidatesForLattice(for reading: String) -> [String] {
         let style = withStateLock { numeralStylePreference }
         let arabic = style.includesArabic ? arabicNumericCompoundCandidates(for: reading) : []
@@ -1187,7 +1187,7 @@ extension KanaKanjiConverter {
         return preferred + candidates.filter { !preferred.contains($0) }
     }
 
-    // 数字の直後の助数詞のうち、序数の 〜め(段め/個め)として X.12 に従わせる読み(3840)
+    // 数字の直後の助数詞のうち、序数の 〜め(段め/個め)として X.13 に従わせる読み(3840)
     static let digitContextOrdinalMeCounterReadings: Set<String> = ["だんめ", "こめ"]
 
     static func digitBoostCounterSurfaces(for reading: String) -> [String]? {
@@ -1298,7 +1298,7 @@ extension KanaKanjiConverter {
         if let precedingCharacter, isCounterBoostDigit(precedingCharacter) {
             boosted = digitContextToCounterOrdered(boosted, reading: reading, suppressedCandidates: suppressedCandidates)
         }
-        // X.12 が『ひらがなが先』のとき、数字の直後の 助数詞+目+かな(4+かいめに の 回目に)も め の形を先に(3982、ユーザ報告)。
+        // X.13 が『ひらがなが先』のとき、数字の直後の 助数詞+目+かな(4+かいめに の 回目に)も め の形を先に(3982、ユーザ報告)。
         // 読みが め で終わる形(回目/回め)は単文節の段で並んでいるので、め を含みそれで終わらない読みだけ
         guard ordinalMeKanaFirst, let precedingCharacter, isCounterBoostDigit(precedingCharacter),
             reading.contains("め"), !reading.hasSuffix("め") else {
@@ -1382,7 +1382,7 @@ extension KanaKanjiConverter {
                 let first = converted.first, containsKanjiCandidate(String(first)),
                 converted.contains(where: { ("ぁ"..."ゖ").contains($0) }),
                 !suppressedCandidates.contains("つ" + converted) {
-                // 序数の つめ(4つめにしか)は つ+目にしか でなく X.12(め/目 の先後)に従う。『ひらがなが先』なら つめ… を先に
+                // 序数の つめ(4つめにしか)は つ+目にしか でなく X.13(め/目 の先後)に従う。『ひらがなが先』なら つめ… を先に
                 // (4+つめにしか の先頭が つ目にしか だった。つめに だけなら かな が先頭。3789、ユーザ報告)
                 if ordinalMeKanaFirst, tail.hasPrefix("め"), converted.hasPrefix("目") {
                     boosted.append("つめ" + converted.dropFirst())
@@ -1402,7 +1402,7 @@ extension KanaKanjiConverter {
                 .filter { !boosted.contains($0) && !suppressedCandidates.contains($0) }
         }
         if var counterSurfaces = Self.digitBoostCounterSurfaces(for: reading) {
-            // 序数の 〜め(1段め/3個め)は X.12(め/目 の先後)に従う。『ひらがなが先』なら 〜目 の前に 〜め を置く
+            // 序数の 〜め(1段め/3個め)は X.13(め/目 の先後)に従う。『ひらがなが先』なら 〜目 の前に 〜め を置く
             // (1+だんめ の 段め が 6 番めだった。表は 段目/個目 だけを持つ。ユーザ指定 3840)。丁目/貫目 は序数ではないので対象外
             if ordinalMeKanaFirst, Self.digitContextOrdinalMeCounterReadings.contains(reading) {
                 counterSurfaces = counterSurfaces.flatMap { $0.hasSuffix("目") ? [String($0.dropLast()) + "め", $0] : [$0] }
@@ -1752,8 +1752,8 @@ extension KanaKanjiConverter {
     //   欠けている側は補生成する(番目⇄番め。同 通則4 は『目』)。
     // 供給源(辞書/フォールバック/活用)を問わず最終列で整えるので、辞書側の並び
     // (薄目 rank0<薄め rank1 等)にも一様に効く。
-    // 序数+め のあとに助詞などのかなが付く読み(かいめに/まいめを)。め で終わらないので下の整列が効かず、X.12 で め を選んでいても
-    // 回目に が先頭で、同じ 回目に が 2 つ並んでいた(ユーザ報告 3982)。助数詞の字+目+かな の候補を、め の形と組にして X.12 の順に並べ、
+    // 序数+め のあとに助詞などのかなが付く読み(かいめに/まいめを)。め で終わらないので下の整列が効かず、X.13 で め を選んでいても
+    // 回目に が先頭で、同じ 回目に が 2 つ並んでいた(ユーザ報告 3982)。助数詞の字+目+かな の候補を、め の形と組にして X.13 の順に並べ、
     // 重なりを除く
     func orderedOrdinalMeWithKanaTail(reading: String, candidates: [String]) -> [String] {
         guard let meIndex = reading.lastIndex(of: "め"), meIndex != reading.startIndex else {
