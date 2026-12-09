@@ -36990,6 +36990,27 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// どうし+の+活用形、活用の種類+どうし は 動詞(同士の連用形/五段同士 だった。4069、ユーザ指定)
+    func testDoushiVerbWithConjugationTerms4069() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func multi(_ r: String) -> [String] {
+            let m = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            return m.isEmpty ? converter.candidates(for: r, limit: 12, systemCandidateMode: .surface) : m
+        }
+        for (reading, top) in [
+            ("どうしのれんようけい", "動詞の連用形"), ("どうしのしゅうしけい", "動詞の終止形"), ("どうしのいぜんけい", "動詞の已然形"),
+            ("どうしのみぜんけい", "動詞の未然形"), ("どうしのかつよう", "動詞の活用"), ("どうしのごかん", "動詞の語幹"),
+            ("ごだんどうし", "五段動詞"), ("さへんどうし", "サ変動詞"), ("かへんどうし", "カ変動詞"),
+            ("かみいちだんどうし", "上一段動詞"), ("しもいちだんどうし", "下一段動詞"),
+            // 変えないもの
+            ("ともだちどうし", "友達同士"), ("どうしのあつまり", "同士の集まり"),
+        ] {
+            XCTAssertEqual(multi(reading).first, top, "\(reading): \(multi(reading).prefix(4))")
+        }
+        XCTAssertEqual(converter.candidates(for: "どうし", limit: 3, systemCandidateMode: .surface).first, "同士")
+    }
+
     /// よしお の並び(4069、ユーザ指定)
     func testYoshioNameOrder4069() throws {
         try prepareRealLMDictionary()
