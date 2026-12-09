@@ -37011,6 +37011,21 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(converter.candidates(for: "どうし", limit: 3, systemCandidateMode: .surface).first, "同士")
     }
 
+    /// 全力をあげて はかな書き。ほかの 挙げて はそのまま(4069、ユーザ指定)
+    func testZenryokuWoAgeteKana4069() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        for (reading, top) in [
+            ("ぜんりょくをあげて", "全力をあげて"), ("ぜんりょくをあげてとりくみます", "全力をあげて取り組みます"),
+            ("ぜんりょくをあげる", "全力をあげる"),
+            // 変えないもの
+            ("てをあげて", "手を挙げて"), ("れいをあげて", "例を挙げて"), ("こえをあげて", "声を上げて"),
+        ] {
+            XCTAssertEqual(multi(reading).first, top, "\(reading): \(multi(reading).prefix(4))")
+        }
+    }
+
     /// 日本の作家の名前(personnalités.plist。片岡義男 が変換できなかった。4069、ユーザ指定)
     func testJapaneseWriterNames4069() throws {
         try prepareRealLMDictionary()
