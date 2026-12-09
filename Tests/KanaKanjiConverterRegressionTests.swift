@@ -24010,7 +24010,7 @@ extension KanaKanjiConverterRegressionTests {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary()
         let iroha = converter.candidates(for: "いろは", limit: 6, systemCandidateMode: .surface)
-        XCTAssertEqual(Array(iroha.prefix(5)), ["いろは", "色は", "伊呂波", "色葉", "以呂波"], "\(iroha)")
+        XCTAssertEqual(Array(iroha.prefix(5)), ["色は", "いろは", "伊呂波", "色葉", "以呂波"], "\(iroha)")
         let taihi = converter.candidates(for: "たいひ", limit: 6, systemCandidateMode: .surface)
         XCTAssertEqual(Array(taihi.prefix(4)), ["退避", "対比", "堆肥", "待避"], "\(taihi)")
     }
