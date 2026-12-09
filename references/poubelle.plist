@@ -52,7 +52,7 @@
 	<!--<dict><key>phrase</key><string>ヤる</string><key>shortcut</key><string>やる</string></dict>	(4081 で外す。X.4 カタカナ強調表記の候補 で抑えられているのを確かめた。ユーザ指定) -->
 
 	<!-- ■ 誤字・誤表記 -->
-	<dict><key>phrase</key><string>記臆</string><key>shortcut</key><string>きおく</string></dict>	<!-- 記憶 の誤字(旧字体ではない) -->
+	<!--<dict><key>phrase</key><string>記臆</string><key>shortcut</key><string>きおく</string></dict>	(4082 で suppr.plist の誤エントリへ移した。記憶 の誤字。ユーザ指定) -->
 
 	<!-- ■ あえて常用漢字による書き換えを使わないようにするため(書き換え=同音の常用漢字で置き換えた新表記: 沈澱→沈殿、醱酵/醗酵→発酵。使いたいのは 沈澱 と 醗酵。旧字体の 醱酵 は上のグループで抑制し、似た字形が候補に並んで選び間違えるのを防ぐ) -->
 	<!--<dict><key>phrase</key><string>沈殿</string><key>shortcut</key><string>ちんでん</string></dict>	(4081 で外す。X.9 常用漢字による書きかえ の設定で決める(ここで常用漢字の側を抑制していて逆向きだった)。ユーザ指定) -->
