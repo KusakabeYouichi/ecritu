@@ -37205,7 +37205,7 @@ extension KanaKanjiConverterRegressionTests {
             return m.isEmpty ? converter.candidates(for: r, limit: 12, systemCandidateMode: .surface) : m
         }
         for (reading, top) in [("にいらした", "にいらした"), ("にいらしてた", "にいらしてた"), ("せんせいがいらした", "先生がいらした"),
-                               ("にいら", "新楽")] {
+                               ("せんせいがうちにいらした", "先生が家にいらした"), ("ごるふをうちにいく", "ゴルフを打ちに行く"), ("にいら", "新楽")] {
             XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
         }
     }
