@@ -37040,6 +37040,16 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 形容動詞+な の後ろの ひ は 日(すてきなひだ/しずかなひだ が すてきな非だ/静かな非だ だった。4074、ユーザ指定)
+    func testAdjectivalNaHiIsDay4074() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("きょうはすてきなひだ", "今日はすてきな日だ"), ("しずかなひだ", "静かな日だ"), ("きれいなひだ", "きれいな日だ"),
+                               ("すてきなひ", "すてきな日"), ("おおきなひ", "大きな日"), ("へいわなひび", "平和な日々")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, top, reading)
+        }
+    }
+
     /// X.7 名詞以外の熟字訓やそれに類するものの抑制(4073、ユーザ指定)。現代的=4 つとも抑制・よく使うものは例外、
     /// 戦略的=4 つとも抑制・例外なし、保守的=抑制しない。現代的の例外は (1) だけ(美味しい/上手/素敵 を含む (2) は抑制)。抑制語彙(poubelle)の 美味しい などは設定に関わらず抑制
     func testCompoundReadingSuppressionX7_4073() throws {
