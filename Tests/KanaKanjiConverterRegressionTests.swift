@@ -37178,6 +37178,17 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(converter.candidates(for: "たてに", limit: 10, systemCandidateMode: .surface).contains("断てに"))
     }
 
+    /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
+    func testKaishuuByContext4078() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("ばんのほうのかいしゅうで", "版の方の改修で"), ("ばんのかいしゅう", "版の改修"), ("あぷりのかいしゅう", "アプリの改修"),
+                               ("どうろのかいしゅう", "道路の改修"), ("ごみのかいしゅう", "ゴミの回収"), ("しきんのかいしゅう", "資金の回収"),
+                               ("せいひんのかいしゅう", "製品の回収"), ("ほうのせいび", "法の整備")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, top, reading)
+        }
+    }
+
     /// 形容動詞+な の後ろの ひ は 日(すてきなひだ/しずかなひだ が すてきな非だ/静かな非だ だった。4074、ユーザ指定)
     func testAdjectivalNaHiIsDay4074() throws {
         try prepareRealLMDictionary()
