@@ -74,6 +74,36 @@ final class LiveTailHoldTests: XCTestCase {
         XCTAssertFalse(result.holdsLiveTail)
     }
 
+    // 未確定の頭から続く語を打っているときは、2 字以上なら全体をかなで止める(でし、にな、しま。ユーザ指定 2026-12-09)
+    func testWordFromTheStartIsHeldAsKanaWhenTwoOrMoreLong() {
+        XCTAssertEqual(session.type("de").marked?.segments, [segment("で", .converted)])
+        let deshi = session.type("shi")
+        XCTAssertEqual(deshi.marked?.segments, [segment("でし", .raw)])
+        XCTAssertTrue(deshi.holdsLiveTail)
+        let deshita = session.type("ta")
+        XCTAssertEqual(deshita.marked?.segments, [segment("でした", .converted)])
+        XCTAssertFalse(deshita.holdsLiveTail)
+
+        let nina = InputSession(conversion: fake).type("nina")
+        XCTAssertEqual(nina.marked?.segments, [segment("にな", .raw)])
+        XCTAssertTrue(nina.holdsLiveTail)
+        XCTAssertEqual(InputSession(conversion: fake).type("shima").marked?.segments, [segment("しま", .raw)])
+    }
+
+    // 止めた表示でも、Enter で確定するのは変換の 1 位
+    func testEnterOnWordHeldFromTheStartCommitsBest() {
+        session.type("deshi")
+        XCTAssertEqual(session.press(.enter).committed, "弟子")
+    }
+
+    // 末尾がカタカナに化けたとき(学生ニナ)も止める
+    func testTailConvertedToKatakanaIsHeld() {
+        let result = session.type("gakuseinina")
+        XCTAssertEqual(result.marked?.segments, [segment("学生", .converted), segment("にな", .raw)])
+        XCTAssertTrue(result.holdsLiveTail)
+        XCTAssertEqual(session.type("tta").marked?.segments, [segment("学生になった", .converted)])
+    }
+
     // H5: 末尾が表の語の頭に当たらなければ、すぐ変換の 1 位
     func testH5TailThatStartsNoWordShowsBestImmediately() {
         let result = session.type("kyouhaame")

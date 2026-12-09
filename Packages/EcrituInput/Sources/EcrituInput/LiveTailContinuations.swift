@@ -30,6 +30,8 @@ enum LiveTailHold {
         "できる", "できます", "できない", "できた",
         // なる
         "なる", "なります", "なりました", "なった", "なって", "ならない",
+        // 〜になる(にな が ニナ に化ける。2026-12-09)
+        "になる", "になります", "になりました", "になった", "になって", "にならない",
         // 否定・願望
         "ない", "たい", "たかった", "たくない",
         // 接続など
@@ -57,6 +59,9 @@ enum LiveTailHold {
 
     /// 漢字・カタカナの後で止める末尾の長さの下限。1 字は止めない(日本 語、横浜 市、新宿 区、文 化 を止めてしまう)
     private static let shortestHeldLengthAfterNonHiragana = 2
+
+    /// 未確定の頭から続く語を打っているときに止める長さの下限。1 字(で、し、く)は止めない
+    private static let shortestHeldLengthAtStart = 2
 
     /// 読みの末尾 k 字がどちらかの表の語の真の接頭辞になる k を、長い順に返す
     static func heldTailLengths(of reading: String) -> [Int] {
@@ -93,22 +98,31 @@ enum LiveTailHold {
 
     /// 変換を呼ばずに決められる条件を通る組を、試す順(k の長い順、その中で j の短い順)に返す。
     /// R の末尾 k 字(tail)が表の語の真の接頭辞で、best が base + X(X は j 字、j <= k)の形。
-    /// R から tail を除いた R' が空のとき(文頭)、base が空のときは除く。
+    /// R から tail を除いた R' が空のとき(未確定の頭から続く語を打っているとき: でし → 弟子、にな → ニナ)は、
+    /// R がどこにでも続く語の途中で 2 字以上なら、R 全体をかなで止める(base は空。1 字の で・し は止めない。ユーザ指定 2026-12-09)。
+    /// それ以外で base が空になる形は除く。
     /// base の最後の字と tail の組は mayHold で絞る(漢字・カタカナの後の 1 字=日本 ご、横浜 し は除く。
     /// 補助の語の途中にしか当たらない tail は、base が て・で で終わるときだけ)。
-    /// X の最後の字は漢字(学校に 行き は除く。tail はかななので、X が tail のままの形もこれで除かれる)
+    /// X の最後の字は漢字かカタカナ(学校に 行き は除く。tail はかななので、X が tail のままの形もこれで除かれる。
+    /// カタカナは 学生にな → 学生ニナ のような化け方。2026-12-09)
     static func candidates(reading: String, best: String) -> [Candidate] {
         var found: [Candidate] = []
         for k in heldTailLengths(of: reading) {
             let tail = String(reading.suffix(k))
             let readingBefore = String(reading.dropLast(k))
-            guard !readingBefore.isEmpty else { continue }
+            guard !readingBefore.isEmpty else {
+                if k >= shortestHeldLengthAtStart, generalPrefixes.contains(tail), best != reading,
+                   let bestLast = best.last, bestLast.isIdeograph || bestLast.isKatakana {
+                    found.append(Candidate(base: "", tail: tail, readingBefore: ""))
+                }
+                continue
+            }
             for j in 1...k {
                 guard best.count > j else { break }
                 let base = String(best.dropLast(j))
                 let converted = String(best.suffix(j))
                 guard let last = base.last, mayHold(tail: tail, after: last),
-                      let convertedLast = converted.last, convertedLast.isIdeograph else {
+                      let convertedLast = converted.last, convertedLast.isIdeograph || convertedLast.isKatakana else {
                     continue
                 }
                 found.append(Candidate(base: base, tail: tail, readingBefore: readingBefore))

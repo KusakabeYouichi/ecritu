@@ -23,7 +23,7 @@ final class EcrituInputController: IMKInputController {
     private let liveGeneration = GenerationCounter()
 
     /// 末尾をかなで止めた表示(してく)のまま、この時間だけ次の反映が無ければ変換した表示(して区)にする
-    private static let liveTailSettleDelay: TimeInterval = 0.4
+    private static let liveTailSettleDelay: TimeInterval = 0.35
     /// 止めた表示を返したときに掛けるタイマー。反映のたびに掛け直すか捨てる
     private var liveTailSettleTimer: Timer?
 
