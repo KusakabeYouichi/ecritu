@@ -40,7 +40,7 @@
 	<!--<dict><key>phrase</key><string>全く</string><key>shortcut</key><string>まったく</string></dict>	(かなで書く言葉 kanagaki.plist へ移した。X.8 の設定で抑制する 3405) -->
 	<!--<dict><key>phrase</key><string>若しくは</string><key>shortcut</key><string>もしくは</string></dict>	(かなで書く言葉 kanagaki.plist へ移した。X.8 の設定で抑制する 3404) -->
 	<!--<dict><key>phrase</key><string>最早</string><key>shortcut</key><string>もはや</string></dict>	(かなで書く言葉 kanagaki.plist へ移し(3405)、4073 で 名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する) -->
-	<dict><key>phrase</key><string>故に</string><key>shortcut</key><string>ゆえに</string></dict>
+	<!--<dict><key>phrase</key><string>故に</string><key>shortcut</key><string>ゆえに</string></dict>	(4082 で外す。X.8 その他かな書きすべき言葉 の接続詞へ移した。ユーザ指定) -->
 	<!--<dict><key>phrase</key><string>美味い</string><key>shortcut</key><string>うまい</string></dict>	(4081 で外す。X.7 名詞以外の熟字訓など で抑制する。ユーザ指定) -->
 
 	<!-- ■ 当て読み・熟字訓のうち違和感のあるもの -->

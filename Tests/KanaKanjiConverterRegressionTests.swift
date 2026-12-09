@@ -37234,6 +37234,16 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 故に は抑制語彙の初期投入から X.8 の接続詞へ移した(4082、ユーザ指定)。接続詞を抑制すれば かな だけ、しなければ かな、漢字 の順
+    func testYueniInKanaSpellingConjunction4082() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(KanaSpellingTable.categoryByReadingAndSurface["ゆえに"]?["故に"], .conjunction)
+        XCTAssertFalse(converter.candidates(for: "ゆえに", limit: 8, systemCandidateMode: .surface).contains("故に"))
+        converter.setKanaSpellingSuppressedCategories([])
+        XCTAssertEqual(Array(converter.candidates(for: "ゆえに", limit: 8, systemCandidateMode: .surface).prefix(2)), ["ゆえに", "故に"])
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()
