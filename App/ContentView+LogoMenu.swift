@@ -107,15 +107,30 @@ final class PressMenuTracker {
     // 行の枠(ウィンドウ座標)と選べない行。書いても再描画を起こさない
     @ObservationIgnored var frames: [String: CGRect] = [:]
     @ObservationIgnored var disabledKeys: Set<String> = []
+    // 行を選べる範囲(ウィンドウ座標)。メニューがスクロールするとき、窓の外へずれた行を選ばないようにする(4070)
+    @ObservationIgnored var hitRect: CGRect?
+    // 最後に指があった位置。スクロールで指の下の行が変わったときに選び直す(4070)
+    @ObservationIgnored private(set) var lastPoint: CGPoint?
 
     func key(at point: CGPoint) -> String? {
-        frames.first { !disabledKeys.contains($0.key) && $0.value.contains(point) }?.key
+        if let hitRect, !hitRect.contains(point) {
+            return nil
+        }
+        return frames.first { !disabledKeys.contains($0.key) && $0.value.contains(point) }?.key
     }
 
     func track(_ point: CGPoint) {
+        lastPoint = point
         let key = key(at: point)
         if key != highlightedKey {
             highlightedKey = key
+        }
+    }
+
+    // 指は止まったまま行が動いたとき(スクロール)に、指の下の行を選び直す
+    func retrack() {
+        if let lastPoint {
+            track(lastPoint)
         }
     }
 }
@@ -1294,7 +1309,16 @@ enum SettingsJumpMenu {
         let rowHeight: CGFloat
         let fontSize: CGFloat
         let columnWidth: CGFloat
+        // 1 列で窓に見せる行数。nil なら全部の行が見えている(スクロールしない)
+        var visibleRowCount: Int? = nil
     }
+
+    // 列を分けてよい 1 列の幅の下限(これより狭いと見出しの大半が … で切れる。SE 3 の縦画面の 2 列は 171pt。4070、ユーザ指定)
+    static let minimumSplitColumnWidth: CGFloat = 220
+    // スクロールするときの 1 行の高さ
+    static let scrollingRowHeight: CGFloat = 22
+    // 指が窓の端から何行の所にあればスクロールするか(末尾とその 1 つ前。ユーザ指定 4070)
+    static let autoScrollEdgeRows: CGFloat = 2
 
     // 区切り線はリセットの項目と設定の項目の境目だけ(設定の群どうしは帯で分ける)
     static func showsDivider(_ column: [SettingsJumpMenuEntry], before index: Int) -> Bool {
@@ -1305,7 +1329,8 @@ enum SettingsJumpMenu {
         column.indices.filter { showsDivider(column, before: $0) }.count
     }
 
-    // 1 列で 1 行 15pt 以上取れればそのまま(上限 26pt)、取れなければ 2 列・3 列にする(横画面)。文字は行の高さ−4pt(9〜13pt)
+    // 1 列で 1 行 15pt 以上取れればそのまま(上限 26pt)、取れなければ 2 列・3 列にする(横画面)。文字は行の高さ−4pt(9〜13pt)。
+    // 列を分けると 1 列が狭すぎる(縦画面の小さい iPhone)ときは、1 列のまま窓に入る行だけ見せ、指が端に来たらスクロールする(4070)
     @MainActor
     static func layout(availableHeight: CGFloat, availableWidth: CGFloat) -> Layout {
         let all = entries
@@ -1314,15 +1339,23 @@ enum SettingsJumpMenu {
             let columns = stride(from: 0, to: all.count, by: perColumn).map { Array(all[$0..<min($0 + perColumn, all.count)]) }
             let dividers = CGFloat(columns.map(dividerCount(in:)).max() ?? 0)
             let fitted = floor((availableHeight - dividers - 12) / CGFloat(perColumn))   // 上下の余白 6pt ずつ
+            let columnWidth = columnCount == 1
+                ? min(300, availableWidth - 24)
+                : min(250, (availableWidth - 24 - CGFloat(columnCount - 1) * 8) / CGFloat(columnCount))
+            if columnCount > 1, columnWidth < minimumSplitColumnWidth {
+                break
+            }
             if fitted >= 15 || columnCount == 3 {
                 let rowHeight = min(26, max(11, fitted))
-                let columnWidth = columnCount == 1
-                    ? min(300, availableWidth - 24)
-                    : min(250, (availableWidth - 24 - CGFloat(columnCount - 1) * 8) / CGFloat(columnCount))
                 return Layout(columns: columns, rowHeight: rowHeight, fontSize: max(9, min(13, rowHeight - 4)), columnWidth: columnWidth)
             }
         }
-        return Layout(columns: [all], rowHeight: 13, fontSize: 9, columnWidth: 300)
+        let dividers = CGFloat(dividerCount(in: all))
+        let visibleRows = max(3, Int((availableHeight - dividers - 12) / scrollingRowHeight))
+        return Layout(
+            columns: [all], rowHeight: scrollingRowHeight, fontSize: 13, columnWidth: min(300, availableWidth - 24),
+            visibleRowCount: visibleRows < all.count ? visibleRows : nil
+        )
     }
 }
 
@@ -1679,6 +1712,10 @@ struct SettingsJumpMenuOverlayView: View {
     let titleFrame: CGRect
     let bottomInset: CGFloat
     let modifiedNumbers: Set<String>
+    // スクロールするとき、窓の一番上に見せている行の番号(4070)
+    @State private var firstVisibleRow = 0
+    // 窓の上端・下端(ウィンドウ座標)。自動スクロールの判定に使う
+    @State private var scrollWindow: ClosedRange<CGFloat>?
 
     var body: some View {
         let highlightedKey = tracker.highlightedKey
@@ -1694,24 +1731,11 @@ struct SettingsJumpMenuOverlayView: View {
                 Color.black.opacity(0.18)
                 HStack(alignment: .top, spacing: 8) {
                     ForEach(Array(layout.columns.enumerated()), id: \.offset) { _, column in
-                        VStack(spacing: 0) {
-                            ForEach(Array(column.enumerated()), id: \.element.frameKey) { index, entry in
-                                if SettingsJumpMenu.showsDivider(column, before: index) {
-                                    Divider()
-                                }
-                                row(
-                                    entry,
-                                    isHighlighted: highlightedKey == entry.frameKey,
-                                    isGroupStart: entry.groupOrdinal >= 0 && SettingsJumpMenu.startsGroup(column, at: index),
-                                    layout: layout,
-                                    markColor: markColor
-                                )
-                            }
-                        }
-                        .padding(.vertical, 6)
-                        .frame(width: layout.columnWidth)
-                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .shadow(color: .black.opacity(0.18), radius: 14, y: 6)
+                        columnView(column, layout: layout, highlightedKey: highlightedKey, markColor: markColor, top: top, width: proxy.size.width)
+                            .padding(.vertical, 6)
+                            .frame(width: layout.columnWidth)
+                            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .shadow(color: .black.opacity(0.18), radius: 14, y: 6)
                     }
                 }
                 .padding(.top, top)
@@ -1722,6 +1746,91 @@ struct SettingsJumpMenuOverlayView: View {
         .allowsHitTesting(false)   // 指は題字の上のジェスチャーが追い続ける
         .onPreferenceChange(LogoMenuFramePreferenceKey.self) { frames in
             tracker.frames.merge(frames) { _, new in new }
+            // スクロールで行が動いたら、止まっている指の下の行を選び直す
+            if scrollWindow != nil {
+                tracker.retrack()
+            }
+        }
+        // 指が窓の末尾とその 1 つ前(先頭側も同じ)にあるあいだ、1 行ずつずらす。指の下の行が変わるたびに見直す
+        .task(id: highlightedKey) {
+            await autoScrollWhileAtEdge()
+        }
+        .onDisappear {
+            tracker.hitRect = nil
+        }
+    }
+
+    @ViewBuilder
+    private func columnView(
+        _ column: [SettingsJumpMenuEntry], layout: SettingsJumpMenu.Layout, highlightedKey: String?, markColor: Color,
+        top: CGFloat, width: CGFloat
+    ) -> some View {
+        let rows = VStack(spacing: 0) {
+            ForEach(Array(column.enumerated()), id: \.element.frameKey) { index, entry in
+                if SettingsJumpMenu.showsDivider(column, before: index) {
+                    Divider()
+                }
+                row(
+                    entry,
+                    isHighlighted: highlightedKey == entry.frameKey,
+                    isGroupStart: entry.groupOrdinal >= 0 && SettingsJumpMenu.startsGroup(column, at: index),
+                    layout: layout,
+                    markColor: markColor
+                )
+            }
+        }
+        if let visibleRowCount = layout.visibleRowCount {
+            let windowHeight = CGFloat(visibleRowCount) * layout.rowHeight + CGFloat(SettingsJumpMenu.dividerCount(in: column))
+            let windowTop = top + 6
+            let maxFirst = column.count - visibleRowCount
+            rows
+                .offset(y: -CGFloat(firstVisibleRow) * layout.rowHeight)
+                .frame(height: windowHeight, alignment: .top)
+                .clipped()
+                // 上下にまだ行があることを示す
+                .overlay(alignment: .top) { scrollHint("chevron.compact.up", shown: firstVisibleRow > 0) }
+                .overlay(alignment: .bottom) { scrollHint("chevron.compact.down", shown: firstVisibleRow < maxFirst) }
+                .onAppear {
+                    tracker.hitRect = CGRect(x: 0, y: windowTop, width: width, height: windowHeight)
+                    scrollWindow = windowTop...(windowTop + windowHeight)
+                }
+        } else {
+            rows
+                .onAppear {
+                    tracker.hitRect = nil
+                    scrollWindow = nil
+                }
+        }
+    }
+
+    private func scrollHint(_ systemName: String, shown: Bool) -> some View {
+        Image(systemName: systemName)
+            .font(.system(size: 10, weight: .bold))
+            .foregroundStyle(Color.accentColor)
+            .padding(.horizontal, 6)
+            .background(.regularMaterial, in: Capsule())
+            .offset(y: systemName.hasSuffix("up") ? -6 : 6)
+            .opacity(shown ? 1 : 0)
+    }
+
+    private func autoScrollWhileAtEdge() async {
+        let rowHeight = SettingsJumpMenu.scrollingRowHeight
+        let edge = rowHeight * SettingsJumpMenu.autoScrollEdgeRows
+        while !Task.isCancelled {
+            guard let window = scrollWindow, let point = tracker.lastPoint else {
+                return
+            }
+            let rowCount = SettingsJumpMenu.entries.count
+            let visibleRows = Int((window.upperBound - window.lowerBound) / rowHeight)
+            let maxFirst = max(0, rowCount - visibleRows)
+            if point.y >= window.upperBound - edge, firstVisibleRow < maxFirst {
+                firstVisibleRow += 1
+            } else if point.y <= window.lowerBound + edge, point.y >= window.lowerBound - rowHeight, firstVisibleRow > 0 {
+                firstVisibleRow -= 1
+            } else {
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(150))
         }
     }
 

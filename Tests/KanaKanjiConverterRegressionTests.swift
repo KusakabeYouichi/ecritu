@@ -36831,6 +36831,61 @@ extension KanaKanjiConverterRegressionTests {
 
     /// 日本国憲法前文: これをこうしし が これを合志市、すうこうなりそう が 数個唸りそう だった。
     /// せいとう は 正当、きょうわ は 協和 を文脈によらず先頭に(ユーザ指定)
+    /// 日本国憲法前文の全文を、読点・句点で区切って 1 区切りずつ変換する(現代かなづかい。4069 の確認、ユーザ指定)
+    func testConstitutionPreambleWhole4069() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        func shown(_ r: String) -> [String] { let m = multi(r); return m.isEmpty ? single(r) : m }
+        let segments: [(String, String)] = [
+            ("にほんこくみんは", "日本国民は"),
+            ("せいとうにせんきょされたこっかいにおけるだいひょうしゃをつうじてこうどうし", "正当に選挙された国会における代表者を通じて行動し"),
+            ("われらとわれらのしそんのために", "われらとわれらの子孫のために"),
+            ("しょこくみんとのきょうわによるせいかと", "諸国民との協和による成果と"),
+            ("わがくにぜんどにわたってじゆうのもたらすけいたくをかくほし", "わが国全土にわたって自由のもたらす恵沢を確保し"),
+            ("せいふのこういによってふたたびせんそうのさんかがおこることのないようにすることをけついし", "政府の行為によって再び戦争の惨禍が起こることのないようにすることを決意し"),
+            ("ここにしゅけんがこくみんにそんすることをせんげんし", "ここに主権が国民に存することを宣言し"),
+            ("このけんぽうをかくていする", "この憲法を確定する"),
+            ("そもそもこくせいは", "そもそも国政は"),
+            ("こくみんのげんしゅくなしんたくによるものであって", "国民の厳粛な信託によるものであって"),
+            ("そのけんいはこくみんにゆらいし", "その権威は国民に由来し"),
+            ("そのけんりょくはこくみんのだいひょうしゃがこれをこうしし", "その権力は国民の代表者がこれを行使し"),
+            ("そのふくりはこくみんがこれをきょうじゅする", "その福利は国民がこれを享受する"),
+            ("これはじんるいふへんのげんりであり", "これは人類普遍の原理であり"),
+            ("このけんぽうは", "この憲法は"),
+            ("かかるげんりにもとづくものである", "かかる原理に基づくものである"),
+            ("われらは", "われらは"),
+            ("これにはんするいっさいのけんぽう", "これに反する一切の憲法"),
+            ("ほうれいおよびしょうちょくをはいじょする", "法令および詔勅を排除する"),  // 及び は X.7 かなで書く言葉の対象(原文は 及び)
+            ("こうきゅうのへいわをねんがんし", "恒久の平和を念願し"),
+            ("にんげんそうごのかんけいをしはいするすうこうなりそうをふかくじかくするのであって", "人間相互の関係を支配する崇高な理想を深く自覚するのであって"),
+            ("へいわをあいするしょこくみんのこうせいとしんぎにしんらいして", "平和を愛する諸国民の公正と信義に信頼して"),
+            ("われらのあんぜんとせいぞんをほじしようとけついした", "われらの安全と生存を保持しようと決意した"),
+            ("へいわをいじし", "平和を維持し"),
+            ("せんせいとれいじゅう", "専制と隷従"),
+            ("あっぱくとへんきょうをちじょうからえいえんにじょきょしようとつとめているこくさいしゃかいにおいて", "圧迫と偏狭を地上から永遠に除去しようと努めている国際社会において"),
+            ("めいよあるちいをしめたいとおもう", "名誉ある地位を占めたいと思う"),
+            ("ぜんせかいのこくみんが", "全世界の国民が"),
+            ("ひとしくきょうふとけつぼうからまぬかれ", "ひとしく恐怖と欠乏から免れ"),
+            ("へいわのうちにせいぞんするけんりをゆうすることをかくにんする", "平和のうちに生存する権利を有することを確認する"),
+            ("いずれのこっかも", "いずれの国家も"),
+            ("じこくのことのみにせんねんしてたこくをむししてはならないのであって", "自国のことのみに専念して他国を無視してはならないのであって"),
+            ("せいじどうとくのほうそくは", "政治道徳の法則は"),
+            ("ふへんてきなものであり", "普遍的なものであり"),
+            ("このほうそくにしたがうことは", "この法則に従うことは"),
+            ("じこくのしゅけんをいじし", "自国の主権を維持し"),
+            ("たこくとたいとうかんけいにたとうとするかっこくのせきむであるとしんずる", "他国と対等関係に立とうとする各国の責務であると信ずる"),
+            ("こっかのめいよにかけ", "国家の名誉にかけ"),
+            ("ぜんりょくをあげてこのすうこうなりそうともくてきをたっせいすることをちかう", "全力をあげてこの崇高な理想と目的を達成することを誓う"),
+        ]
+        var failures: [String] = []
+        for (reading, top) in segments where shown(reading).first != top {
+            failures.append("\(reading) → \(shown(reading).prefix(2))")
+        }
+        XCTAssertEqual(failures, [], failures.joined(separator: "\n"))
+    }
+
     func testConstitutionPreamble4061() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
@@ -37042,6 +37097,33 @@ extension KanaKanjiConverterRegressionTests {
         ] {
             XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(4))")
         }
+    }
+
+    /// 数字の直後の カタカナの語+助詞 を 助数詞+かな に割らない(6+ぱたーんとも が 把たーんとも だった。4070、ユーザ報告)
+    func testDigitKatakanaWordWithParticleNotSplitByCounter4070() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func afterDigit(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            let single = converter.candidates(for: reading, limit: 20, systemCandidateMode: .surface)
+            return KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                multi + single.filter { !multi.contains($0) }, reading: reading, precedingCharacter: "6",
+                tailConversion: { self.converter.counterTailConversion($0) },
+                isCommonWord: { self.converter.isCommonWordForCounterBlock($0) })
+        }
+        for (reading, top) in [("ぱたーん", "パターン"), ("ぱたーんとも", "パターンとも"), ("ぱたーんの", "パターンの"), ("ぱたーんが", "パターンが")] {
+            XCTAssertEqual(afterDigit(reading).first, top, "\(reading): \(afterDigit(reading).prefix(4))")
+        }
+        XCTAssertEqual(converter.candidates(for: "6ぱたーんとも", limit: 8, systemCandidateMode: .surface).first, "パターンとも")
+        // 数字の直後の 回しか/枚中 は testRegressionDigitContextCounterWithKanaTail で見ている
+    }
+
+    /// こうすう の並び(4070、ユーザ指定)
+    func testKousuuOrder4070() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let list = converter.candidates(for: "こうすう", limit: 12, systemCandidateMode: .surface)
+        XCTAssertEqual(Array(list.prefix(6)), ["工数", "口数", "項数", "恒数", "孔数", "高崇"], "こうすう: \(list)")
     }
 
     /// よしお の並び(4069、ユーザ指定)
