@@ -37011,6 +37011,23 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(converter.candidates(for: "どうし", limit: 3, systemCandidateMode: .surface).first, "同士")
     }
 
+    /// 日本の作家の名前(personnalités.plist。片岡義男 が変換できなかった。4069、ユーザ指定)
+    func testJapaneseWriterNames4069() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func shown(_ r: String) -> [String] {
+            let m = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            return m.isEmpty ? converter.candidates(for: r, limit: 12, systemCandidateMode: .surface) : m
+        }
+        for (reading, top) in [
+            ("かたおかよしお", "片岡義男"), ("なつめそうせき", "夏目漱石"), ("のさかあきゆき", "野坂昭如"),
+            ("むしゃこうじさねあつ", "武者小路実篤"), ("むしゃのこうじさねあつ", "武者小路実篤"), ("ひぐちいちよう", "樋口一葉"),
+            ("かたおかよしおのしょうせつ", "片岡義男の小説"),
+        ] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(4))")
+        }
+    }
+
     /// よしお の並び(4069、ユーザ指定)
     func testYoshioNameOrder4069() throws {
         try prepareRealLMDictionary()
