@@ -37244,6 +37244,15 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(converter.candidates(for: "ゆえに", limit: 8, systemCandidateMode: .surface).prefix(2)), ["ゆえに", "故に"])
     }
 
+    /// となかがいい が 門中がいい だった(読み となか の名前などのまれな語。と+仲 を勝たせる。4083、ユーザ報告)
+    func testToNakaGaIi4083() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("となかがいい", "と仲がいい"), ("となかよく", "と仲良く"), ("かれとなかがいい", "彼と仲がいい"), ("となかまに", "と仲間に")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, top, reading)
+        }
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()
