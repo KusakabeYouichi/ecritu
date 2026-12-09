@@ -28446,6 +28446,13 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertTrue(multi("なをあげた").contains("名を挙げた"), "\(multi("なをあげた"))")
     }
 
+    /// 店名 五六八(いろは)を追加語彙に(4074、ユーザ指定)
+    func testIrohaShopName4074() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertTrue(converter.candidates(for: "いろは", limit: 12, systemCandidateMode: .surface).contains("五六八"))
+    }
+
     // 3780: Sudachi の品詞が サ変形状詞可能 の語(安心/邪魔/苦労 等)は suru に入らず、する の活用が作られなかった。
     // ユーザが選んだ 55 語を misc に サ変名詞 で登録した(膨大/妥当 のように する で使わない語は除く)
     func testRegression3780SuruVerbKeiyoushiNouns() throws {

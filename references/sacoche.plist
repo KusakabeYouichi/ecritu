@@ -62,6 +62,7 @@
 	        <dict><key>phrase</key><string>宿儺かぼちゃ</string><key>shortcut</key><string>すくなかぼちゃ</string></dict>
 	        <dict><key>phrase</key><string>両面宿儺</string><key>shortcut</key><string>りょうめんすくな</string></dict>
 	<!-- その他の地方 -->
+	        <dict><key>phrase</key><string>五六八</string><key>shortcut</key><string>いろは</string></dict>	<!-- 店名(4074、ユーザ指定) -->
 	        <dict><key>phrase</key><string>能作</string><key>shortcut</key><string>のうさく</string></dict>
 	        <dict><key>phrase</key><string>美々卯</string><key>shortcut</key><string>みみう</string></dict>
 	        <dict><key>phrase</key><string>リアンクール</string><key>shortcut</key><string>りあんくーる</string></dict>
