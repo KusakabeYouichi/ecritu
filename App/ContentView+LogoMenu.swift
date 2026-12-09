@@ -107,30 +107,27 @@ final class PressMenuTracker {
     // 行の枠(ウィンドウ座標)と選べない行。書いても再描画を起こさない
     @ObservationIgnored var frames: [String: CGRect] = [:]
     @ObservationIgnored var disabledKeys: Set<String> = []
-    // 行を選べる範囲(ウィンドウ座標)。メニューがスクロールするとき、窓の外へずれた行を選ばないようにする(4070)
-    @ObservationIgnored var hitRect: CGRect?
-    // 最後に指があった位置。スクロールで指の下の行が変わったときに選び直す(4070)
+    // スクロールするメニューは、行の枠でなく位置の計算で指の下の行を決める(行が動き続けるので枠の知らせを待たない。4072)。
+    // これがあるときは frames を見ない
+    @ObservationIgnored var keyResolver: ((CGPoint) -> String?)?
+    // 指が動くたびに呼ぶ(スクロールの速さを決める。4072)
+    @ObservationIgnored var onTrack: ((CGPoint) -> Void)?
+    // 最後に指があった位置。指が止まったまま行が動くとき(スクロール)に、描くたびに指の下の行を引き直す
     @ObservationIgnored private(set) var lastPoint: CGPoint?
 
     func key(at point: CGPoint) -> String? {
-        if let hitRect, !hitRect.contains(point) {
-            return nil
+        if let keyResolver {
+            return keyResolver(point)
         }
         return frames.first { !disabledKeys.contains($0.key) && $0.value.contains(point) }?.key
     }
 
     func track(_ point: CGPoint) {
         lastPoint = point
+        onTrack?(point)
         let key = key(at: point)
         if key != highlightedKey {
             highlightedKey = key
-        }
-    }
-
-    // 指は止まったまま行が動いたとき(スクロール)に、指の下の行を選び直す
-    func retrack() {
-        if let lastPoint {
-            track(lastPoint)
         }
     }
 }
@@ -1346,6 +1343,9 @@ enum SettingsJumpMenu {
     static let scrollingRowHeight: CGFloat = 22
     // 指が窓の端から何行の所にあればスクロールするか(末尾とその 1 つ前。ユーザ指定 4070)
     static let autoScrollEdgeRows: CGFloat = 2
+    // スクロールの速さ(pt/秒): 端の 1 つ手前の行 / 端の行 / 窓の下の外。1 行 22pt なので 約 8 行/秒・16 行/秒・25 行/秒
+    // (4070 は 1 行ずつ 0.15 秒おき=約 147pt/秒で、遅く なめらかでなかった。4072、ユーザ報告)
+    static let autoScrollSpeeds: (nextToEdgeRow: CGFloat, edgeRow: CGFloat, outside: CGFloat) = (180, 360, 540)
 
     // 区切り線はリセットの項目・設定の項目・末尾の語彙などの項目の境目だけ(設定の群どうしは帯で分ける)。
     // 線は行の上端に重ねて描き、行の間隔は変えない(4071、ユーザ指定)
@@ -1727,6 +1727,79 @@ struct LogoMenuOverlayView: View {
     }
 }
 
+// スクロールする一覧(1 列で窓に入りきらないとき)の位置。位置は「基準の位置+速さ×経過時間」で、描くたびに今の時刻から
+// 計算する(1 行ずつ飛ばすと なめらかでなかった。4072、ユーザ報告)。速さが変わるのは指が動いたときだけなので、
+// 再描画を起こすのは速さの変化だけ。指の下の行も同じ式で引くので、表示と選ばれる行がずれない
+@Observable
+final class SettingsJumpMenuScrollModel {
+    // pt/秒。正で先(下の項目)へ
+    private(set) var velocity: CGFloat = 0
+    @ObservationIgnored private var baseOffset: CGFloat = 0
+    @ObservationIgnored private var baseTime: CFTimeInterval = 0
+    // 窓(行を見せる範囲。ウィンドウ座標)と行の高さ、行の数
+    @ObservationIgnored private(set) var window: CGRect = .zero
+    @ObservationIgnored private var rowHeight: CGFloat = SettingsJumpMenu.scrollingRowHeight
+    @ObservationIgnored private var rowCount = 0
+
+    private var maxOffset: CGFloat {
+        max(0, CGFloat(rowCount) * rowHeight - window.height)
+    }
+
+    func configure(window: CGRect, rowHeight: CGFloat, rowCount: Int) {
+        self.window = window
+        self.rowHeight = rowHeight
+        self.rowCount = rowCount
+    }
+
+    func offset(at time: CFTimeInterval = CACurrentMediaTime()) -> CGFloat {
+        min(max(baseOffset + velocity * CGFloat(time - baseTime), 0), maxOffset)
+    }
+
+    var canScrollBackward: Bool { offset() > 0.5 }
+    var canScrollForward: Bool { offset() < maxOffset - 0.5 }
+
+    // 指の下の行の番号(窓の外なら nil。窓の外へずれた行は選ばない)
+    func rowIndex(at point: CGPoint) -> Int? {
+        guard window.contains(point), rowHeight > 0 else {
+            return nil
+        }
+        let index = Int((point.y - window.minY + offset()) / rowHeight)
+        return (0..<rowCount).contains(index) ? index : nil
+    }
+
+    // 指が窓の末尾とその 1 つ前の行にあれば先へ、先頭とその次の行にあれば手前へ送る(ユーザ指定 4070)。端に近いほど速く、
+    // 窓の下へ出ても送り続ける。窓の上は題字なので、1 行ぶんより上へ出たら止める
+    func updateVelocity(for point: CGPoint) {
+        guard window.height > 0 else {
+            return
+        }
+        let edge = rowHeight * SettingsJumpMenu.autoScrollEdgeRows
+        let target: CGFloat
+        if point.y >= window.maxY {
+            target = SettingsJumpMenu.autoScrollSpeeds.outside
+        } else if point.y >= window.maxY - rowHeight {
+            target = SettingsJumpMenu.autoScrollSpeeds.edgeRow
+        } else if point.y >= window.maxY - edge {
+            target = SettingsJumpMenu.autoScrollSpeeds.nextToEdgeRow
+        } else if point.y < window.minY - rowHeight {
+            target = 0
+        } else if point.y <= window.minY + rowHeight {
+            target = -SettingsJumpMenu.autoScrollSpeeds.edgeRow
+        } else if point.y <= window.minY + edge {
+            target = -SettingsJumpMenu.autoScrollSpeeds.nextToEdgeRow
+        } else {
+            target = 0
+        }
+        guard target != velocity else {
+            return
+        }
+        let now = CACurrentMediaTime()
+        baseOffset = offset(at: now)
+        baseTime = now
+        velocity = target
+    }
+}
+
 // タイトルのメニュー(設定の各項目へ飛ぶ)の表示。指の下の行(tracker)を見るのはこの view だけ
 struct SettingsJumpMenuOverlayView: View {
     let tracker: PressMenuTracker
@@ -1734,14 +1807,14 @@ struct SettingsJumpMenuOverlayView: View {
     let titleFrame: CGRect
     let bottomInset: CGFloat
     let modifiedNumbers: Set<String>
-    // スクロールするとき、窓の一番上に見せている行の番号(4070)
-    @State private var firstVisibleRow = 0
-    // 窓の上端・下端(ウィンドウ座標)。自動スクロールの判定に使う
-    @State private var scrollWindow: ClosedRange<CGFloat>?
+    // スクロールするときの位置(4072)
+    @State private var scrollModel = SettingsJumpMenuScrollModel()
 
     var body: some View {
         let highlightedKey = tracker.highlightedKey
         let markColor = ContentView.currentBasePreset.markColor
+        // 速さの変化で描き直す(送り始め・止め)。下の入れ子の中で読むだけだと追われないことがあるので、ここで読む
+        let isAutoScrolling = scrollModel.velocity != 0
         GeometryReader { proxy in
             // overlay は ignoresSafeArea なので proxy の座標はウィンドウ座標(題字のウィンドウ上の枠と同じ)
             let top = max(titleFrame.maxY + 2, 0)
@@ -1753,7 +1826,10 @@ struct SettingsJumpMenuOverlayView: View {
                 Color.black.opacity(0.18)
                 HStack(alignment: .top, spacing: 8) {
                     ForEach(Array(layout.columns.enumerated()), id: \.offset) { _, column in
-                        columnView(column, layout: layout, highlightedKey: highlightedKey, markColor: markColor, top: top, width: proxy.size.width)
+                        columnView(
+                            column, layout: layout, highlightedKey: highlightedKey, markColor: markColor, top: top, width: proxy.size.width,
+                            isAutoScrolling: isAutoScrolling
+                        )
                             .padding(.vertical, 6)
                             .frame(width: layout.columnWidth)
                             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -1768,33 +1844,58 @@ struct SettingsJumpMenuOverlayView: View {
         .allowsHitTesting(false)   // 指は題字の上のジェスチャーが追い続ける
         .onPreferenceChange(LogoMenuFramePreferenceKey.self) { frames in
             tracker.frames.merge(frames) { _, new in new }
-            // スクロールで行が動いたら、止まっている指の下の行を選び直す
-            if scrollWindow != nil {
-                tracker.retrack()
-            }
-        }
-        // 指が窓の末尾とその 1 つ前(先頭側も同じ)にあるあいだ、1 行ずつずらす。指の下の行が変わるたびに見直す
-        .task(id: highlightedKey) {
-            await autoScrollWhileAtEdge()
-        }
-        .onDisappear {
-            tracker.hitRect = nil
         }
     }
 
     @ViewBuilder
     private func columnView(
         _ column: [SettingsJumpMenuEntry], layout: SettingsJumpMenu.Layout, highlightedKey: String?, markColor: Color,
-        top: CGFloat, width: CGFloat
+        top: CGFloat, width: CGFloat, isAutoScrolling: Bool
     ) -> some View {
-        let rows = VStack(spacing: 0) {
+        if let visibleRowCount = layout.visibleRowCount {
+            // 1 列で入りきらない: 窓に入る分だけ見せ、指が窓の端に来たら送る(4070)。位置は描くたびに時刻から計算し、
+            // 送っているあいだだけ画面の書き換えごとに描き直す(4072)
+            let windowHeight = CGFloat(visibleRowCount) * layout.rowHeight
+            let window = CGRect(x: 0, y: top + 6, width: width, height: windowHeight)
+            TimelineView(.animation(paused: !isAutoScrolling)) { _ in
+                // 指が止まったまま行が動くので、指の下の行は描くたびに引き直す
+                let liveKey = tracker.lastPoint.flatMap { tracker.key(at: $0) }
+                rowsView(column, layout: layout, highlightedKey: liveKey, markColor: markColor, reportsFrame: false)
+                    .offset(y: -scrollModel.offset())
+                    .frame(height: windowHeight, alignment: .top)
+                    .clipped()
+                    // 上下にまだ行があることを示す
+                    .overlay(alignment: .top) { scrollHint("chevron.compact.up", shown: scrollModel.canScrollBackward) }
+                    .overlay(alignment: .bottom) { scrollHint("chevron.compact.down", shown: scrollModel.canScrollForward) }
+            }
+            .onAppear {
+                configureScrolling(window: window, rowHeight: layout.rowHeight, column: column)
+            }
+            .onChange(of: window) { _, newValue in
+                configureScrolling(window: newValue, rowHeight: layout.rowHeight, column: column)
+            }
+        } else {
+            rowsView(column, layout: layout, highlightedKey: highlightedKey, markColor: markColor, reportsFrame: true)
+                .onAppear {
+                    tracker.keyResolver = nil
+                    tracker.onTrack = nil
+                }
+        }
+    }
+
+    private func rowsView(
+        _ column: [SettingsJumpMenuEntry], layout: SettingsJumpMenu.Layout, highlightedKey: String?, markColor: Color,
+        reportsFrame: Bool
+    ) -> some View {
+        VStack(spacing: 0) {
             ForEach(Array(column.enumerated()), id: \.element.frameKey) { index, entry in
                 row(
                     entry,
                     isHighlighted: highlightedKey == entry.frameKey,
                     isGroupStart: entry.groupOrdinal >= 0 && SettingsJumpMenu.startsGroup(column, at: index),
                     layout: layout,
-                    markColor: markColor
+                    markColor: markColor,
+                    reportsFrame: reportsFrame
                 )
                 // 区切り線は行の上端に重ねる(行の間隔を変えない。4071)
                 .overlay(alignment: .top) {
@@ -1804,27 +1905,21 @@ struct SettingsJumpMenuOverlayView: View {
                 }
             }
         }
-        if let visibleRowCount = layout.visibleRowCount {
-            let windowHeight = CGFloat(visibleRowCount) * layout.rowHeight
-            let windowTop = top + 6
-            let maxFirst = column.count - visibleRowCount
-            rows
-                .offset(y: -CGFloat(firstVisibleRow) * layout.rowHeight)
-                .frame(height: windowHeight, alignment: .top)
-                .clipped()
-                // 上下にまだ行があることを示す
-                .overlay(alignment: .top) { scrollHint("chevron.compact.up", shown: firstVisibleRow > 0) }
-                .overlay(alignment: .bottom) { scrollHint("chevron.compact.down", shown: firstVisibleRow < maxFirst) }
-                .onAppear {
-                    tracker.hitRect = CGRect(x: 0, y: windowTop, width: width, height: windowHeight)
-                    scrollWindow = windowTop...(windowTop + windowHeight)
-                }
-        } else {
-            rows
-                .onAppear {
-                    tracker.hitRect = nil
-                    scrollWindow = nil
-                }
+    }
+
+    // スクロールする一覧では、指の下の行を位置の計算で決める(行の枠は知らせない)。tracker の引き方と、指が動いたときの
+    // 速さの決め方をここで差し替える。指を離した瞬間の判定(ContentView の onEnded)もこの引き方を通るので、
+    // 消えるときには外さない(次に出すときに付け直すか外す)
+    private func configureScrolling(window: CGRect, rowHeight: CGFloat, column: [SettingsJumpMenuEntry]) {
+        let model = scrollModel
+        model.configure(window: window, rowHeight: rowHeight, rowCount: column.count)
+        let keys = column.map(\.frameKey)
+        tracker.frames.removeAll()
+        tracker.keyResolver = { point in
+            model.rowIndex(at: point).flatMap { keys.indices.contains($0) ? keys[$0] : nil }
+        }
+        tracker.onTrack = { point in
+            model.updateVelocity(for: point)
         }
     }
 
@@ -1838,27 +1933,6 @@ struct SettingsJumpMenuOverlayView: View {
             .opacity(shown ? 1 : 0)
     }
 
-    private func autoScrollWhileAtEdge() async {
-        let rowHeight = SettingsJumpMenu.scrollingRowHeight
-        let edge = rowHeight * SettingsJumpMenu.autoScrollEdgeRows
-        while !Task.isCancelled {
-            guard let window = scrollWindow, let point = tracker.lastPoint else {
-                return
-            }
-            let rowCount = SettingsJumpMenu.entries.count
-            let visibleRows = Int((window.upperBound - window.lowerBound) / rowHeight)
-            let maxFirst = max(0, rowCount - visibleRows)
-            if point.y >= window.upperBound - edge, firstVisibleRow < maxFirst {
-                firstVisibleRow += 1
-            } else if point.y <= window.lowerBound + edge, point.y >= window.lowerBound - rowHeight, firstVisibleRow > 0 {
-                firstVisibleRow -= 1
-            } else {
-                return
-            }
-            try? await Task.sleep(for: .milliseconds(150))
-        }
-    }
-
     // 1 行: 幅をそろえた番号、見出し、群の最初の行だけ右端に群の名前と番号の頭の文字(アクセントカラー)。
     // 群は 1 つおきにアクセントカラーの淡い帯。指の下の行はアクセントカラーの塗りで、文字は白
     private func row(
@@ -1866,7 +1940,9 @@ struct SettingsJumpMenuOverlayView: View {
         isHighlighted: Bool,
         isGroupStart: Bool,
         layout: SettingsJumpMenu.Layout,
-        markColor: Color
+        markColor: Color,
+        // 行の枠を tracker へ知らせるか。スクロールする一覧は位置の計算で引くので知らせない(描くたびに 50 行ぶん流れる)
+        reportsFrame: Bool
     ) -> some View {
         let bandColor: Color = isHighlighted
             ? Color.accentColor
@@ -1914,13 +1990,15 @@ struct SettingsJumpMenuOverlayView: View {
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, minHeight: layout.rowHeight, maxHeight: layout.rowHeight, alignment: .leading)
         .background(bandColor)
-        .background(
-            GeometryReader { proxy in
-                Color.clear.preference(
-                    key: LogoMenuFramePreferenceKey.self,
-                    value: [entry.frameKey: proxy.frame(in: .global)]
-                )
+        .background {
+            if reportsFrame {
+                GeometryReader { proxy in
+                    Color.clear.preference(
+                        key: LogoMenuFramePreferenceKey.self,
+                        value: [entry.frameKey: proxy.frame(in: .global)]
+                    )
+                }
             }
-        )
+        }
     }
 }
