@@ -24189,6 +24189,20 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(list.prefix(5)), ["1人", "ひとり", "一人", "火取り", "独り"], "\(list)")
     }
 
+    /// じのいろ は 字の色、地の色(時の色 だった。4074、ユーザ指定)
+    func testJiNoIro4074() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func shown(_ r: String) -> [String] {
+            let m = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            return m.isEmpty ? converter.candidates(for: r, limit: 12, systemCandidateMode: .surface) : m
+        }
+        for (reading, top) in [("じのいろ", "字の色"), ("じのいろをかえる", "字の色を変える")] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+        XCTAssertEqual(Array(shown("じのいろ").prefix(2)), ["字の色", "地の色"])
+    }
+
     // 3835: X.8 の補助用言をオフにしても 下さい/御座います/御免なさい が出なかった(辞書にも活用の生成にも無い。ユーザ報告)。
     // seed で供給する。オフなら かな の次、オン(初期設定)なら出さない
     func testKanaSpellingAuxiliaryKanjiSuppliedWhenUnsuppressed() throws {
