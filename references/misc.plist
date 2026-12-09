@@ -225,6 +225,10 @@
 	<dict><key>phrase</key><string>売ってしまって</string><key>shortcut</key><string>うってしまって</string></dict>	<!-- 全長も直接供給: 語幹curated順だけでは実機の学習(打って系2280)に負け 売ってしまって が6番に沈むため、2400で確実に先頭化 -->
 	<dict><key>phrase</key><string>売ってしまった</string><key>shortcut</key><string>うってしまった</string></dict>
 	<dict><key>phrase</key><string>売ってしまう</string><key>shortcut</key><string>うってしまう</string></dict>
+	<dict><key>phrase</key><string>いらした</string><key>shortcut</key><string>いらした</string></dict>	<!-- いらっしゃる の縮まった形(いらした/いらして/いらしてた)。辞書に無く、にいらした が 新楽した だった(4080、ユーザ報告) -->
+	<dict><key>phrase</key><string>いらして</string><key>shortcut</key><string>いらして</string></dict>
+	<dict><key>phrase</key><string>いらしてた</string><key>shortcut</key><string>いらしてた</string></dict>
+	<dict><key>phrase</key><string>いらしてる</string><key>shortcut</key><string>いらしてる</string></dict>
 
 	<!-- ■ かな正書の語・句(かな識別 curated。漢字化・カタカナ化・全かなエコー抑制から守る) -->
 	<dict><key>phrase</key><string>そば粉</string><key>shortcut</key><string>そばこ</string><key>pos</key><string>名詞</string></dict>	<!-- そば粉: 辞書では 3 番め(点 9213)で、文の中では そば+小 に割れていた(そばこいりの が そば小入野。ユーザ報告 3793) -->

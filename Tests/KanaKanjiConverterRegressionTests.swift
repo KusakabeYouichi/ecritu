@@ -37196,6 +37196,20 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(shoku.prefix(2)), ["色", "食"], "\(shoku.prefix(5))")
     }
 
+    /// にいらした/にいらしてた が 新楽した/新楽してた だった(いらした が辞書に無かった。misc に登録)。先生が家にいらした(4080、ユーザ報告)
+    func testIrashitaAfterNi4080() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func shown(_ r: String) -> [String] {
+            let m = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            return m.isEmpty ? converter.candidates(for: r, limit: 12, systemCandidateMode: .surface) : m
+        }
+        for (reading, top) in [("にいらした", "にいらした"), ("にいらしてた", "にいらしてた"), ("せんせいがいらした", "先生がいらした"),
+                               ("にいら", "新楽")] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()
