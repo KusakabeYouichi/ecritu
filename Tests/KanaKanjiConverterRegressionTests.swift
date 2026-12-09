@@ -11011,7 +11011,8 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         converter.invalidateCandidateCache()
         XCTAssertFalse(converter.candidates(for: "10とかなら", limit: 8, systemCandidateMode: .surface).contains("斗かなら"))
         converter.invalidateCandidateCache()
-        XCTAssertEqual(converter.candidates(for: "10と", limit: 8, systemCandidateMode: .surface).first, "斗")
+        // 4069 から と だけなら かな の と が先頭、斗 は 2 番め(2と3と4を が 2斗3斗4を だった。ユーザ指定)
+        XCTAssertEqual(Array(converter.candidates(for: "10と", limit: 8, systemCandidateMode: .surface).prefix(2)), ["と", "斗"])
     }
 
     // 3603(ユーザ判定 案A): いか→イカ を学習しても、文の中では 以下(よく使う同音語)と LM で競う(単文節の経路は変えていない)
@@ -36964,6 +36965,28 @@ extension KanaKanjiConverterRegressionTests {
             ("くうよてい", "食う予定"), ("ひまで", "日まで"), ("けしょうがのる", "化粧が乗る"), ("しんぱいでしょうがない", "心配でしょうがない"),
         ] {
             XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+    }
+
+    /// 数字の直後の と は かな の と を先頭、斗 は 2 番め。後ろが の+酒・米 などなら 斗の… を先頭に(4069、ユーザ指定)
+    func testDigitToKanaBeforeToCounterExceptLiquidOrRice4069() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func afterDigit(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            let single = converter.candidates(for: reading, limit: 20, systemCandidateMode: .surface)
+            return KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                multi + single.filter { !multi.contains($0) }, reading: reading, precedingCharacter: "2",
+                tailConversion: { self.converter.counterTailConversion($0) })
+        }
+        XCTAssertEqual(Array(afterDigit("と").prefix(2)), ["と", "斗"], "\(afterDigit("と").prefix(4))")
+        XCTAssertEqual(Array(converter.candidates(for: "2と", limit: 8, systemCandidateMode: .surface).prefix(2)), ["と", "斗"])
+        for (reading, top) in [("とのさけ", "斗の酒"), ("とのこめ", "斗の米"), ("とのみず", "斗の水"), ("とのしょうゆ", "斗の醤油")] {
+            XCTAssertEqual(afterDigit(reading).first, top, "\(reading): \(afterDigit(reading).prefix(4))")
+        }
+        // 変えないもの
+        for (reading, top) in [("ほん", "本"), ("とかなら", "とかなら")] {
+            XCTAssertEqual(afterDigit(reading).first, top, "\(reading): \(afterDigit(reading).prefix(4))")
         }
     }
 

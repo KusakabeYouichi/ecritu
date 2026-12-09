@@ -1291,10 +1291,13 @@ extension KanaKanjiConverter {
         // 語が常用か(語 LM の値段が低いか)。読み全体の本来の語より 助数詞+かな の合成を前に出さない判定に使う(3807)
         isCommonWord: ((String) -> Bool)? = nil
     ) -> [String] {
-        let boosted = digitContextCounterBoostedCandidatesBody(
+        var boosted = digitContextCounterBoostedCandidatesBody(
             candidates, reading: reading, precedingCharacter: precedingCharacter, suppressedCandidates: suppressedCandidates,
             ordinalMeKanaFirst: ordinalMeKanaFirst, tailConversion: tailConversion, isCommonWord: isCommonWord
         )
+        if let precedingCharacter, isCounterBoostDigit(precedingCharacter) {
+            boosted = digitContextToCounterOrdered(boosted, reading: reading, suppressedCandidates: suppressedCandidates)
+        }
         // X.12 が『ひらがなが先』のとき、数字の直後の 助数詞+目+かな(4+かいめに の 回目に)も め の形を先に(3982、ユーザ報告)。
         // 読みが め で終わる形(回目/回め)は単文節の段で並んでいるので、め を含みそれで終わらない読みだけ
         guard ordinalMeKanaFirst, let precedingCharacter, isCounterBoostDigit(precedingCharacter),
@@ -1302,6 +1305,33 @@ extension KanaKanjiConverter {
             return boosted
         }
         return applyOrdinalMeKanaFirst(to: boosted, digitPrefixed: true)
+    }
+
+    // 数字の直後の と(4069、ユーザ指定)。2と3と4を が 2斗3斗4を になっていたので、と だけなら かな の と を先頭、斗 を 2 番めに。
+    // 斗 は酒などの液体や米を量る単位なので、後ろに の+液体・米 の語が続くとき(2+とのさけ/2+とのこめ)だけ 斗の… を先頭に作る
+    static let digitContextToCounterLiquidOrRiceReadings: [String] = [
+        // 短い読み(す=酢/もち/あわ)は すうじ/もちろん/あわせ の頭と紛れるので入れない
+        "さけ", "こめ", "みず", "あぶら", "しょうゆ", "みりん", "むぎ", "まめ", "みそ",
+    ]
+    static func digitContextToCounterOrdered(_ candidates: [String], reading: String, suppressedCandidates: Set<String>) -> [String] {
+        if reading == "と" {
+            var list = candidates.filter { $0 != "と" && $0 != "斗" }
+            if candidates.contains("斗") || !suppressedCandidates.contains("斗") {
+                list.insert("斗", at: 0)
+            }
+            list.insert("と", at: 0)
+            return list
+        }
+        guard reading.hasPrefix("との"),
+            digitContextToCounterLiquidOrRiceReadings.contains(where: { reading.dropFirst(2).hasPrefix($0) }),
+            let kanaHead = candidates.first(where: { $0.hasPrefix("との") }) else {
+            return candidates
+        }
+        let counterForm = "斗" + kanaHead.dropFirst()
+        guard !suppressedCandidates.contains(counterForm) else {
+            return candidates
+        }
+        return [counterForm] + candidates.filter { $0 != counterForm }
     }
 
     private static func digitContextCounterBoostedCandidatesBody(
