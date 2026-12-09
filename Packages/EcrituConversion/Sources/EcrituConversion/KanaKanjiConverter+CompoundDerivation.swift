@@ -1428,7 +1428,12 @@ extension KanaKanjiConverter {
             let readingHasSeedWord = KanaKanjiSeedDictionary.seed[reading] != nil
             // 読み全体がカタカナの語(シャトー/ドリンク)なら、助数詞+かな末尾の合成(社+とー、度+りんく)は作らない。
             // 14+しゃとー が 14社とー、1+どりんく が 1度リンク だった(一括検査 3801、3806)
-            let readingHasKatakanaWord = candidates.contains { $0.count >= 3 && KanaKanjiConverter.isKatakanaString($0) }
+            // カタカナの語+助詞(パターンとも)も同じ。6+ぱたーんとも が 把たーんとも だった(4070、ユーザ報告)
+            let readingHasKatakanaWord = candidates.contains { candidate in
+                let head = candidate.prefix { KanaKanjiConverter.isKatakanaString(String($0)) }
+                return head.count >= 3 && (head.count == candidate.count
+                    || candidate.dropFirst(head.count).allSatisfy { ("ぁ"..."ゖ").contains($0) })
+            }
             // 末尾に助詞 1 字が付いた形(いがい+に)も同じ。ただし助数詞の読みが seed 語の途中で切るとき
             // (い|がいに → 位がいに)だけ止める。助数詞の読みが seed 語そのもの(かい+に → 回に)は残す(ユーザ報告 3455)
             let seedStemBeforeParticle: String? = {

@@ -37098,6 +37098,25 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 数字の直後の カタカナの語+助詞 を 助数詞+かな に割らない(6+ぱたーんとも が 把たーんとも だった。4070、ユーザ報告)
+    func testDigitKatakanaWordWithParticleNotSplitByCounter4070() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func afterDigit(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            let single = converter.candidates(for: reading, limit: 20, systemCandidateMode: .surface)
+            return KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                multi + single.filter { !multi.contains($0) }, reading: reading, precedingCharacter: "6",
+                tailConversion: { self.converter.counterTailConversion($0) },
+                isCommonWord: { self.converter.isCommonWordForCounterBlock($0) })
+        }
+        for (reading, top) in [("ぱたーん", "パターン"), ("ぱたーんとも", "パターンとも"), ("ぱたーんの", "パターンの"), ("ぱたーんが", "パターンが")] {
+            XCTAssertEqual(afterDigit(reading).first, top, "\(reading): \(afterDigit(reading).prefix(4))")
+        }
+        XCTAssertEqual(converter.candidates(for: "6ぱたーんとも", limit: 8, systemCandidateMode: .surface).first, "パターンとも")
+        // 数字の直後の 回しか/枚中 は testRegressionDigitContextCounterWithKanaTail で見ている
+    }
+
     /// こうすう の並び(4070、ユーザ指定)
     func testKousuuOrder4070() throws {
         try prepareRealLMDictionary()
