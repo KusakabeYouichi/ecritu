@@ -15953,6 +15953,19 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertEqual(Array(list.prefix(2)), ["ブルネッロ・ディ・モンタルチーノ", "Brunello di Montalcino"], "list=\(list)")
     }
 
+    /// にあわせて は に合わせて(に併せて だった。4074、ユーザ報告)
+    func testNiAwasete4074() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func shown(_ r: String) -> [String] {
+            let m = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            return m.isEmpty ? converter.candidates(for: r, limit: 12, systemCandidateMode: .surface) : m
+        }
+        for (reading, top) in [("にあわせて", "に合わせて"), ("じかんにあわせて", "時間に合わせて"), ("ちからをあわせて", "力を合わせて")] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+    }
+
     // いい: 好い は いい(かな)より前に出さない(いいかげん→いい加減 が先頭、好い加減 は直下)(2738)
     func testRegressionRealLMYoiKanjiBelowKana() throws {
         try prepareRealLMDictionary()
