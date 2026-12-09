@@ -10265,6 +10265,19 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertFalse(converter.shouldKeepKanaIdentityLeading(for: "ずかんで"))
     }
 
+    /// のりすとに は のリストに(ノリスとに だった。4074、ユーザ報告)
+    func testNoListNi4074() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func shown(_ r: String) -> [String] {
+            let m = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            return m.isEmpty ? converter.candidates(for: r, limit: 12, systemCandidateMode: .surface) : m
+        }
+        for (reading, top) in [("のりすとに", "のリストに"), ("このりすとに", "このリストに")] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+    }
+
     // うまそう: ユーザ好みで かな うまそう→旨そう→上手そう の順(様態そう。casual は かな)。
     // 2143 で 旨そう 先頭にしたが、かな優先の希望に更新。seed で単文節の並びを固定。
     func testRegressionRealLMUmasouKanaOrder() throws {
