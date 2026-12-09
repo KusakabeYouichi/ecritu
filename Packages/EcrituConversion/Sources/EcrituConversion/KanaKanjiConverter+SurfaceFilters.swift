@@ -139,7 +139,9 @@ extension KanaKanjiConverter {
         return candidates.filter { candidate in
             // その表層が五段の活用形として説明できるか(断て→断つ)。
             // え段の1文字を辞書形のう段へ置き換える(追加ではない)。
-            guard !candidate.isEmpty else {
+            // 活用形は最後の字が え段のかな(断て/打て)。最後が漢字の語(手)は名詞なので対象外。以前は 手 の 手 を つ に
+            // 置き換えて 読み つ の五段動詞と見なし、手が/手を/手は/手も が全部落ちていた(4074、ユーザ報告)
+            guard let last = candidate.last, last == stemReading.last else {
                 return true
             }
             let consonantStemBase = String(candidate.dropLast()) + Self.dictionaryFormTail(for: stemReading)

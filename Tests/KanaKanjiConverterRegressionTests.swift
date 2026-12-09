@@ -37040,6 +37040,30 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 手+助詞(てが/てを/ては/ても…)に 手 が出なかった。手 を 読み つ の五段動詞のえ段と見なして落としていた
+    /// (filterConsonantStemEDanStemsForCaseParticle)。経てに/断てに は今までどおり落とす(4074、ユーザ報告)
+    func testTeNounWithParticles4074() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func shown(_ r: String) -> [String] {
+            let m = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            return m.isEmpty ? converter.candidates(for: r, limit: 12, systemCandidateMode: .surface) : m
+        }
+        for (reading, top) in [("てが", "手が"), ("てを", "手を"), ("ては", "手は"), ("ても", "手も"), ("てと", "手と"), ("ての", "手の"),
+                               ("てへ", "手へ"), ("てや", "手や"), ("てに", "手に"), ("てで", "手で"),
+                               ("てをあらう", "手を洗う"), ("てがかかる", "手がかかる"), ("からてをならう", "空手を習う"),
+                               ("そでぐちからてをいれる", "袖口から手を入れる")] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+        // ほかの え段 の 1 字の名詞も合成される(屁/根/毛/絵/背/目)
+        for (reading, word) in [("へが", "屁が"), ("ねが", "根が"), ("けが", "毛が"), ("えが", "絵が"), ("せが", "背が"), ("めが", "目が")] {
+            XCTAssertTrue(converter.candidates(for: reading, limit: 12, systemCandidateMode: .surface).contains(word), reading)
+        }
+        // 五段のえ段+格助詞の誤活用は出さない(2755)
+        XCTAssertFalse(converter.candidates(for: "たてに", limit: 10, systemCandidateMode: .surface).contains("経てに"))
+        XCTAssertFalse(converter.candidates(for: "たてに", limit: 10, systemCandidateMode: .surface).contains("断てに"))
+    }
+
     /// 形容動詞+な の後ろの ひ は 日(すてきなひだ/しずかなひだ が すてきな非だ/静かな非だ だった。4074、ユーザ指定)
     func testAdjectivalNaHiIsDay4074() throws {
         try prepareRealLMDictionary()
