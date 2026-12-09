@@ -37050,6 +37050,22 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// X.7 で 流行る を抑制すると(戦略的初期設定) はやっている の先頭が 逸っている/早っている だった。逸る/早る も 流行る と同じ組で一緒に抑制(4074、ユーザ指定)
+    func testHayaruSuppressedTogetherWithItsHomophones4074() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        converter.setCompoundReadingSuppression(categories: Set(CompoundReadingCategory.allCases), keptCommonGroups: [])
+        for reading in ["はやっている", "はやった", "はやらない", "はやる"] {
+            let list = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            let shown = list.isEmpty ? converter.candidates(for: reading, limit: 8, systemCandidateMode: .surface) : list
+            XCTAssertEqual(shown.first, reading, "戦略的 \(reading): \(shown.prefix(3))")
+        }
+        converter.setCompoundReadingSuppression(categories: Set(CompoundReadingCategory.allCases), keptCommonGroups: [1])
+        let contemporary = converter.multiClauseCandidates(for: "はやっている", systemCandidateMode: .surface)
+        let contemporaryShown = contemporary.isEmpty ? converter.candidates(for: "はやっている", limit: 8, systemCandidateMode: .surface) : contemporary
+        XCTAssertEqual(contemporaryShown.first, "流行っている", "現代的: \(contemporaryShown.prefix(3))")
+    }
+
     /// X.7 名詞以外の熟字訓やそれに類するものの抑制(4073、ユーザ指定)。現代的=4 つとも抑制・よく使うものは例外、
     /// 戦略的=4 つとも抑制・例外なし、保守的=抑制しない。現代的の例外は (1) だけ(美味しい/上手/素敵 を含む (2) は抑制)。抑制語彙(poubelle)の 美味しい などは設定に関わらず抑制
     func testCompoundReadingSuppressionX7_4073() throws {

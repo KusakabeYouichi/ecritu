@@ -70,6 +70,8 @@ public enum CompoundReadingTable {
             Entry(surface: "自棄", reading: "やけ", inflects: false, commonGroup: 0, replacesAnywhere: false, isNominal: true),
             Entry(surface: "出来る", reading: "できる", inflects: true, commonGroup: 1, replacesAnywhere: false, isNominal: false),
             Entry(surface: "流行る", reading: "はやる", inflects: true, commonGroup: 1, replacesAnywhere: false, isNominal: false),
+            Entry(surface: "逸る", reading: "はやる", inflects: true, commonGroup: 1, replacesAnywhere: false, isNominal: false),
+            Entry(surface: "早る", reading: "はやる", inflects: true, commonGroup: 1, replacesAnywhere: false, isNominal: false),
             Entry(surface: "微笑む", reading: "ほほえむ", inflects: true, commonGroup: 1, replacesAnywhere: false, isNominal: false),
             Entry(surface: "微睡む", reading: "まどろむ", inflects: true, commonGroup: 0, replacesAnywhere: false, isNominal: false),
             Entry(surface: "彷徨う", reading: "さまよう", inflects: true, commonGroup: 0, replacesAnywhere: false, isNominal: false),

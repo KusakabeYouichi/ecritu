@@ -40,6 +40,8 @@
 	<dict><key>phrase</key><string>自棄</string><key>shortcut</key><string>やけ</string><key>pos</key><string>形容動詞</string></dict>
 	<dict><key>phrase</key><string>出来る</string><key>shortcut</key><string>できる</string><key>pos</key><string>動詞</string><key>common</key><true/></dict>
 	<dict><key>phrase</key><string>流行る</string><key>shortcut</key><string>はやる</string><key>pos</key><string>動詞</string><key>common</key><true/></dict>
+	<dict><key>phrase</key><string>逸る</string><key>shortcut</key><string>はやる</string><key>pos</key><string>動詞</string><key>common</key><true/></dict>	<!-- 熟字訓ではないが、流行る を抑制すると はやっている の先頭が 逸っている になったので、流行る と同じ組で一緒に抑制する(4074、ユーザ指定) -->
+	<dict><key>phrase</key><string>早る</string><key>shortcut</key><string>はやる</string><key>pos</key><string>動詞</string><key>common</key><true/></dict>	<!-- 逸る の別表記。逸る を抑制すると 早っている が先頭に出たので一緒に(4074) -->
 	<dict><key>phrase</key><string>微笑む</string><key>shortcut</key><string>ほほえむ</string><key>pos</key><string>動詞</string><key>common</key><true/></dict>
 	<dict><key>phrase</key><string>微睡む</string><key>shortcut</key><string>まどろむ</string><key>pos</key><string>動詞</string></dict>
 	<dict><key>phrase</key><string>彷徨う</string><key>shortcut</key><string>さまよう</string><key>pos</key><string>動詞</string></dict>
