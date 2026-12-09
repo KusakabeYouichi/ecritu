@@ -3022,8 +3022,9 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertEqual(multi("さんのりょうがへり").first, "酸の量が減り")
         XCTAssertEqual(multi("がらすせいのせん").first, "ガラス製の栓")
         XCTAssertEqual(multi("かめでほかんされます").first, "甕で保管されます")
-        // 3686(ユーザ指定): い の単独の並び、いのなか は 胃の中/井の中、井の中の蛙
-        XCTAssertEqual(Array(single("い").prefix(20)), ["胃", "意", "威", "医", "異", "井", "位", "亥", "い", "衣", "居", "以", "依", "伊", "遺", "萎", "違", "藺", "彙", "潙"])
+        // 3686(ユーザ指定): い の単独の並び、いのなか は 胃の中/井の中、井の中の蛙。
+        // 単独の い は かな を先頭に(断片で打つ。ライヴ変換で 胃 が目立った。ユーザ指定 2026-12-09)
+        XCTAssertEqual(Array(single("い").prefix(20)), ["い", "胃", "意", "威", "医", "異", "井", "位", "亥", "衣", "居", "以", "依", "伊", "遺", "萎", "違", "藺", "彙", "潙"])
         XCTAssertEqual(Array(multi("いのなか").prefix(2)), ["胃の中", "井の中"])
         XCTAssertEqual(multi("いのなかがいたい").first, "胃の中が痛い")
         XCTAssertEqual(multi("いのなかのかわず").first, "井の中の蛙")
