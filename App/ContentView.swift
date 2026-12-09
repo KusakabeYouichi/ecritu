@@ -6,7 +6,7 @@ import UIKit
 
 struct ContentView: View {
     static let sharedDefaults = UserDefaults(suiteName: SettingsKeys.appGroupID)
-    private static let editionUpdatedAtRaw: String = "20261209115046"
+    private static let editionUpdatedAtRaw: String = "20261209143323"
     static let diagnosticsTimestampFormatter: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -506,6 +506,24 @@ struct ContentView: View {
     @AppStorage(SettingsKeys.scriptVariantSuppressPersonNameVariant, store: Self.sharedDefaults)
     private var scriptVariantSuppressPersonNameVariant = false
 
+    @AppStorage(SettingsKeys.compoundReadingSuppressCompoundReading, store: Self.sharedDefaults)
+    private var compoundReadingSuppressCompoundReading = true
+
+    @AppStorage(SettingsKeys.compoundReadingSuppressPhoneticKanji, store: Self.sharedDefaults)
+    private var compoundReadingSuppressPhoneticKanji = true
+
+    @AppStorage(SettingsKeys.compoundReadingSuppressReduplication, store: Self.sharedDefaults)
+    private var compoundReadingSuppressReduplication = true
+
+    @AppStorage(SettingsKeys.compoundReadingSuppressOther, store: Self.sharedDefaults)
+    private var compoundReadingSuppressOther = true
+
+    @AppStorage(SettingsKeys.compoundReadingKeepCommon, store: Self.sharedDefaults)
+    private var compoundReadingKeepCommon = false
+
+    @AppStorage(SettingsKeys.compoundReadingKeepCommon2, store: Self.sharedDefaults)
+    private var compoundReadingKeepCommon2 = false
+
     @AppStorage(SettingsKeys.kanaSpellingSuppressAdverb, store: Self.sharedDefaults)
     private var kanaSpellingSuppressAdverb = true
 
@@ -750,6 +768,12 @@ struct ContentView: View {
             String(scriptVariantSuppressConfusable),
             String(scriptVariantSuppressLookalike),
             String(scriptVariantSuppressPersonNameVariant),
+            String(compoundReadingSuppressCompoundReading),
+            String(compoundReadingSuppressPhoneticKanji),
+            String(compoundReadingSuppressReduplication),
+            String(compoundReadingSuppressOther),
+            String(compoundReadingKeepCommon),
+            String(compoundReadingKeepCommon2),
             String(kanaSpellingSuppressAdverb),
             String(kanaSpellingSuppressConjunction),
             String(kanaSpellingSuppressAuxiliary),
@@ -859,6 +883,12 @@ struct ContentView: View {
         bool(SettingsKeys.scriptVariantSuppressConfusable, scriptVariantSuppressConfusable, "紛らわしい別字を抑制")
         bool(SettingsKeys.scriptVariantSuppressLookalike, scriptVariantSuppressLookalike, "見分けにくい字形を抑制")
         bool(SettingsKeys.scriptVariantSuppressPersonNameVariant, scriptVariantSuppressPersonNameVariant, "人名で生きている異体字を抑制")
+        bool(SettingsKeys.compoundReadingSuppressCompoundReading, compoundReadingSuppressCompoundReading, "名詞以外の熟字訓など: 名詞以外の熟字訓を抑制")
+        bool(SettingsKeys.compoundReadingSuppressPhoneticKanji, compoundReadingSuppressPhoneticKanji, "名詞以外の熟字訓など: 当て字を抑制")
+        bool(SettingsKeys.compoundReadingSuppressReduplication, compoundReadingSuppressReduplication, "名詞以外の熟字訓など: 重ね言葉を抑制")
+        bool(SettingsKeys.compoundReadingSuppressOther, compoundReadingSuppressOther, "名詞以外の熟字訓など: その他を抑制")
+        bool(SettingsKeys.compoundReadingKeepCommon, compoundReadingKeepCommon, "名詞以外の熟字訓など: よく使うので例外にする(1)")
+        bool(SettingsKeys.compoundReadingKeepCommon2, compoundReadingKeepCommon2, "名詞以外の熟字訓など: よく使うので例外にする(2)")
         bool(SettingsKeys.kanaSpellingSuppressAdverb, kanaSpellingSuppressAdverb, "かなで書く言葉: 副詞を抑制")
         bool(SettingsKeys.kanaSpellingSuppressConjunction, kanaSpellingSuppressConjunction, "かなで書く言葉: 接続詞を抑制")
         bool(SettingsKeys.kanaSpellingSuppressAuxiliary, kanaSpellingSuppressAuxiliary, "かなで書く言葉: 補助の言葉・挨拶を抑制")
@@ -1299,6 +1329,16 @@ struct ContentView: View {
             personNameVariant: $scriptVariantSuppressPersonNameVariant
         )
         .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.6"))
+
+        CompoundReadingSettingsSection(
+            compoundReading: $compoundReadingSuppressCompoundReading,
+            phoneticKanji: $compoundReadingSuppressPhoneticKanji,
+            reduplication: $compoundReadingSuppressReduplication,
+            other: $compoundReadingSuppressOther,
+            keepCommon: $compoundReadingKeepCommon,
+            keepCommon2: $compoundReadingKeepCommon2
+        )
+        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.7"))
 
         KanaSpellingSettingsSection(
             adverb: $kanaSpellingSuppressAdverb,

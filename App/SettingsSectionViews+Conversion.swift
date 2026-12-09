@@ -310,6 +310,93 @@ struct ScriptVariantSuppressionSettingsSection: View {
     }
 }
 
+// 名詞以外の熟字訓やそれに類するものの抑制(X.7。4073)。例は CompoundReadingTable(references/compound_reading.plist から生成)の
+// 各仲間の先頭から、例外の例はよく使う語の先頭から並べる(KanaSpellingSettingsSection と同じ作り)
+struct CompoundReadingSettingsSection: View {
+    @Binding var compoundReading: Bool
+    @Binding var phoneticKanji: Bool
+    @Binding var reduplication: Bool
+    @Binding var other: Bool
+    // よく使うので例外にする(1): 評価の言葉以外のよく使う語(現代的・保守的はオン、戦略的はオフ)
+    @Binding var keepCommon: Bool
+    // よく使うので例外にする(2): 美味しい・上手い・素敵 などの評価の言葉(保守的だけオン)
+    @Binding var keepCommon2: Bool
+
+    private static let examplesByCategory: [CompoundReadingCategory: String] = Dictionary(
+        uniqueKeysWithValues: CompoundReadingCategory.allCases.map { category in
+            (category, makeExamples((CompoundReadingTable.entries[category] ?? []).map(\.surface)))
+        }
+    )
+
+    // 仲間の順(表の順)に、よく使う語の組(1)(2)ごとに拾う
+    private static let commonExamplesByGroup: [Int: String] = Dictionary(
+        uniqueKeysWithValues: [1, 2].map { group in
+            (group, makeExamples(CompoundReadingCategory.allCases.flatMap { category in
+                (CompoundReadingTable.entries[category] ?? []).filter { $0.commonGroup == group }.map(\.surface)
+            }))
+        }
+    )
+
+    private static func makeExamples(_ surfaces: [String]) -> String {
+        var seen = Set<String>()
+        let unique = surfaces.filter { seen.insert($0).inserted }
+        let limit = KanaSpellingSettingsSection.exampleLimit
+        let shown = unique.prefix(limit).joined(separator: "、")
+        return unique.count > limit ? shown + " など" : shown
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SettingsCardHeadline("X.7 名詞以外の熟字訓やそれに類するものの抑制")
+
+            // 例の括弧の前で必ず改行する(X.6・X.8 と同じ)
+            toggle($compoundReading, .compoundReading)
+            toggle($phoneticKanji, .phoneticKanji)
+            toggle($reduplication, .reduplication)
+            toggle($other, .other)
+
+            checkbox($keepCommon, title: "よく使うので例外にする(1)", group: 1)
+            checkbox($keepCommon2, title: "よく使うので例外にする(2)", group: 2)
+
+            Text("漢字2字以上をまとめて訓で読む語(名詞以外の熟字訓)、当て字、踊り字で書く重ね言葉などです。オンにした仲間は漢字の候補を出さず、かなを出します。活用する語(美味しい・躊躇う など)は活用形もまとめて抑制し、追加語彙に登録してあっても抑制します。活用しない語は、追加語彙に登録した語と学習した語は対象外です。オフにした仲間には何もしません(辞書の順のまま)。[よく使うので例外にする(1)][よく使うので例外にする(2)]をオンにすると、それぞれ括弧の中の語のようによく使うものは、仲間をオンにしていても抑制しません。(2)は 美味しい・上手い・素敵 のような評価の言葉で、(1)はそれ以外のよく使う語です。[抑制語彙]に入っている語は、ここの設定に関わらず抑制します。現代的初期設定は4つともオンで例外は(1)だけオン、戦略的初期設定は4つともオンで例外は2つともオフ、保守的初期設定は4つともオフで例外は2つともオンです。")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .settingsCardStyle()
+    }
+
+    private func toggle(_ isOn: Binding<Bool>, _ category: CompoundReadingCategory) -> some View {
+        Toggle(isOn: isOn) {
+            Text("\(category.title)を抑制\n(\(Self.examplesByCategory[category] ?? ""))")
+        }
+        .toggleStyle(.switch)
+    }
+
+    // チェックボックス(L.5 と同じ □/☑ の描き方)。例は CompoundReadingTable.Entry.commonGroup がその組の語
+    private func checkbox(_ isOn: Binding<Bool>, title: String, group: Int) -> some View {
+        Button {
+            isOn.wrappedValue.toggle()
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: isOn.wrappedValue ? "checkmark.square.fill" : "square")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(isOn.wrappedValue ? Color.accentColor : .secondary)
+
+                Text("\(title)\n(\(Self.commonExamplesByGroup[group] ?? ""))")
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityValue(isOn.wrappedValue ? "オン" : "オフ")
+    }
+}
+
 // かなで書く言葉(3404)。例は KanaSpellingTable(references/kanagaki.plist から生成)の各仲間の先頭から並べる
 struct KanaSpellingSettingsSection: View {
     @Binding var adverb: Bool
@@ -341,7 +428,7 @@ struct KanaSpellingSettingsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SettingsCardHeadline("X.8 かなで書く言葉の候補")
+            SettingsCardHeadline("X.8 その他かなで書くべき言葉の漢字候補の抑制")
 
             // 例の括弧の前で必ず改行する(X.6 と同じ。ユーザ指定 3001)
             toggle($adverb, .adverb)
@@ -351,7 +438,7 @@ struct KanaSpellingSettingsSection: View {
             toggle($demonstrative, .demonstrative)
             toggle($adverbKanaFirst, .adverbKanaFirst)
 
-            Text("漢字で書けるけれど、今の文章ではかなで書くことが多い言葉です。オンにした仲間は漢字の候補を出さず、かなだけを出します。オフにした仲間も、かなを先頭にして漢字はその後ろに並べます。『所謂風邪』『して下さい』のような続きの中の漢字もかなにします(1 字の語は 事件・為替・時計 などを巻き込まないよう、その語だけを打ったときに限ります)。追加語彙に登録した語と、学習した語は対象外です。現代的初期設定と戦略的初期設定は 副詞(漢字も残す) だけがオフで、ほかの 5 つはオンです。保守的初期設定では形式名詞と指示語・代名詞もオフです。")
+            Text("漢字で書けるけれど、今の文章ではかなで書くことが多い言葉です。オンにした仲間は漢字の候補を出さず、かなだけを出します。オフにした仲間も、かなを先頭にして漢字はその後ろに並べます。『恐らく雨』『して下さい』のような続きの中の漢字もかなにします(1字の語は 事件・為替・時計 などを巻き込まないよう、その語だけを打ったときに限ります)。追加語彙に登録した語と、学習した語は対象外です。所謂・流石・沢山 のような名詞以外の熟字訓・当て字などは X.7 で切り替えます。現代的初期設定と戦略的初期設定は 副詞(漢字も残す) だけがオフで、ほかの5つはオンです。保守的初期設定は6つともオフです。")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

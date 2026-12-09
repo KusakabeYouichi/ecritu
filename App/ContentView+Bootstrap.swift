@@ -916,6 +916,7 @@ extension ContentView {
             applyKanjiRewriteEverydayExceptionDefaultForExistingInstallIfNeeded()
             applyLateStandardizedRewriteDefaultForExistingInstallIfNeeded()
             applyNumeralStyleDefaultForExistingInstallIfNeeded()
+            applyCompoundReadingDefaultForExistingInstallIfNeeded()
             applyFormalNounMeDefaultForExistingInstallIfNeeded()
             migrateConservativeKanaSpellingDefaultsIfNeeded()
             applyCompactKeyboardSwitchKeyAssignmentsForExistingInstallIfNeeded()

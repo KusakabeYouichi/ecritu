@@ -179,6 +179,15 @@ enum SettingsKeys {
     static let scriptVariantSuppressConfusable = "scriptVariantSuppressConfusable"
     static let scriptVariantSuppressLookalike = "scriptVariantSuppressLookalike"
     static let scriptVariantSuppressPersonNameVariant = "scriptVariantSuppressPersonNameVariant"
+    // 名詞以外の熟字訓やそれに類するものの抑制(X.7。仲間ごとは CompoundReadingCategory.settingsKey、
+    // よく使うので例外にする(1)(2)は CompoundReadingTable.keepCommonSettingsKeys の添字 0・1 と同じ文字列。4073)
+    static let compoundReadingSuppressCompoundReading = "compoundReadingSuppressCompoundReading"
+    static let compoundReadingSuppressPhoneticKanji = "compoundReadingSuppressPhoneticKanji"
+    static let compoundReadingSuppressReduplication = "compoundReadingSuppressReduplication"
+    static let compoundReadingSuppressOther = "compoundReadingSuppressOther"
+    // (1) = 評価の言葉以外のよく使う語、(2) = 美味しい・上手い・素敵 などの評価の言葉
+    static let compoundReadingKeepCommon = "compoundReadingKeepCommon"
+    static let compoundReadingKeepCommon2 = "compoundReadingKeepCommon2"
     // かなで書く言葉の抑制(仲間ごと。KanaSpellingCategory.settingsKey と同じ文字列。3404)
     static let kanaSpellingSuppressAdverb = "kanaGakiSuppressAdverb"
     static let kanaSpellingSuppressConjunction = "kanaGakiSuppressConjunction"

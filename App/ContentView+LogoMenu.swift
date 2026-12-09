@@ -294,7 +294,10 @@ extension ContentView {
         SettingsKeys.scriptVariantSuppressKyujitai, SettingsKeys.scriptVariantSuppressItaiji,
         SettingsKeys.scriptVariantSuppressRyakuji, SettingsKeys.scriptVariantSuppressConfusable, SettingsKeys.scriptVariantSuppressLookalike,
         SettingsKeys.scriptVariantSuppressPersonNameVariant,
-        SettingsKeys.kanaSpellingSuppressAdverb, SettingsKeys.kanaSpellingSuppressConjunction, SettingsKeys.kanaSpellingSuppressAuxiliary,
+        SettingsKeys.compoundReadingSuppressCompoundReading, SettingsKeys.compoundReadingSuppressPhoneticKanji,
+        SettingsKeys.compoundReadingSuppressReduplication, SettingsKeys.compoundReadingSuppressOther, SettingsKeys.compoundReadingKeepCommon,
+        SettingsKeys.compoundReadingKeepCommon2,
+        SettingsKeys.kanaSpellingSuppressAdverb,SettingsKeys.kanaSpellingSuppressConjunction, SettingsKeys.kanaSpellingSuppressAuxiliary,
         SettingsKeys.kanaSpellingSuppressFormalNoun, SettingsKeys.kanaSpellingSuppressDemonstrative, SettingsKeys.kanaSpellingSuppressAdverbKanaFirst,
         SettingsKeys.emojiCandidateDisplayEnabled, SettingsKeys.radicalStrokeCountStyle,
         SettingsKeys.ordinalMeKanjiPreferred, SettingsKeys.adjectiveMeKanjiCandidatesEnabled, SettingsKeys.formalNounMeKanaCandidatesEnabled,
@@ -382,6 +385,13 @@ extension ContentView {
         SettingsKeys.scriptVariantSuppressConfusable: true,
         SettingsKeys.scriptVariantSuppressLookalike: true,
         SettingsKeys.scriptVariantSuppressPersonNameVariant: false,
+        // 名詞以外の熟字訓など(X.7): 戦略的は 4 つとも抑制、よく使うものも例外にしない((1)(2)ともオフ。ユーザ指定 4073)
+        SettingsKeys.compoundReadingSuppressCompoundReading: true,
+        SettingsKeys.compoundReadingSuppressPhoneticKanji: true,
+        SettingsKeys.compoundReadingSuppressReduplication: true,
+        SettingsKeys.compoundReadingSuppressOther: true,
+        SettingsKeys.compoundReadingKeepCommon: false,
+        SettingsKeys.compoundReadingKeepCommon2: false,
         // かなで書く言葉は 5 つとも抑制(ユーザ指定 3404)
         SettingsKeys.kanaSpellingSuppressAdverb: true,
         SettingsKeys.kanaSpellingSuppressConjunction: true,
@@ -476,6 +486,13 @@ extension ContentView {
         SettingsKeys.scriptVariantSuppressConfusable: true,
         SettingsKeys.scriptVariantSuppressLookalike: true,
         SettingsKeys.scriptVariantSuppressPersonNameVariant: false,
+        // 名詞以外の熟字訓など(X.7): 保守的は 4 つとも抑制しない、よく使うものの例外は(1)(2)ともオン(ユーザ指定 4073)
+        SettingsKeys.compoundReadingSuppressCompoundReading: false,
+        SettingsKeys.compoundReadingSuppressPhoneticKanji: false,
+        SettingsKeys.compoundReadingSuppressReduplication: false,
+        SettingsKeys.compoundReadingSuppressOther: false,
+        SettingsKeys.compoundReadingKeepCommon: true,
+        SettingsKeys.compoundReadingKeepCommon2: true,
         // かなで書く言葉: 形式名詞と指示語・代名詞は抑制せず かな を先頭に(ユーザ指定 3404)
         // 保守的=かなで書く言葉は 6 つともオフ(漢字の候補を残す)。副詞・接続詞・補助用言は 3833 でオフに(ユーザ指定:
         // 所謂・即ち・下さい のような表記に親しんだ年配の人に向ける)。すでに保守的を当てた端末の保存値は変えない
@@ -573,6 +590,13 @@ extension ContentView {
         SettingsKeys.scriptVariantSuppressConfusable: true,
         SettingsKeys.scriptVariantSuppressLookalike: true,
         SettingsKeys.scriptVariantSuppressPersonNameVariant: false,
+        // 名詞以外の熟字訓など(X.7): 現代的は 4 つとも抑制、よく使うものは(1)だけ例外(評価の言葉(2)は抑制。ユーザ指定 4073)
+        SettingsKeys.compoundReadingSuppressCompoundReading: true,
+        SettingsKeys.compoundReadingSuppressPhoneticKanji: true,
+        SettingsKeys.compoundReadingSuppressReduplication: true,
+        SettingsKeys.compoundReadingSuppressOther: true,
+        SettingsKeys.compoundReadingKeepCommon: true,
+        SettingsKeys.compoundReadingKeepCommon2: false,
         // かなで書く言葉(X.8): 現代的はすべて抑制(ひらがな側に寄せる。副詞のかな先頭だけオフ。ユーザ指定 3406)
         SettingsKeys.kanaSpellingSuppressAdverb: true,
         SettingsKeys.kanaSpellingSuppressConjunction: true,
@@ -981,6 +1005,35 @@ extension ContentView {
         SettingsSyncNotification.postSettingsDidChange()
     }
 
+    // 名詞以外の熟字訓など(X.7。4073)の値が無い端末(この設定より前から使っている人)は、キーボードが値の無いときに使う値と
+    // 同じ決め方(CompoundReadingInitialSetting: X.8 の[副詞]がオフなら 4 つともオフ・例外は(1)(2)ともオン、それ以外は基準の初期設定ごと)で
+    // 6 つを書く。初めてインストールした端末は初期設定の適用が 6 つとも書いているので素通り
+    func applyCompoundReadingDefaultForExistingInstallIfNeeded() {
+        guard let defaults = Self.sharedDefaults else {
+            return
+        }
+        let categoryKeys = CompoundReadingCategory.allCases.map(\.settingsKey)
+        let keys = categoryKeys + CompoundReadingTable.keepCommonSettingsKeys
+        guard keys.contains(where: { defaults.object(forKey: $0) == nil }) else {
+            return
+        }
+        // X.8 の[副詞]の値が無い端末は組み込みの値(オン)で動いている
+        let adverbSuppressed = (defaults.object(forKey: SettingsKeys.kanaSpellingSuppressAdverb) as? Bool) ?? true
+        let value = CompoundReadingInitialSetting.value(
+            basePresetRawValue: defaults.string(forKey: SettingsKeys.settingsBasePreset),
+            kanaSpellingAdverbSuppressed: adverbSuppressed
+        )
+        // 値のあるキーは書き換えない(キーボードも値の無いキーだけをこの値で読む)
+        for category in CompoundReadingCategory.allCases where defaults.object(forKey: category.settingsKey) == nil {
+            defaults.set(value.categories.contains(category), forKey: category.settingsKey)
+        }
+        // keepCommonSettingsKeys の添字 0 が(1)、1 が(2)
+        for (index, key) in CompoundReadingTable.keepCommonSettingsKeys.enumerated() where defaults.object(forKey: key) == nil {
+            defaults.set(value.keptCommonGroups.contains(index + 1), forKey: key)
+        }
+        SettingsSyncNotification.postSettingsDidChange()
+    }
+
     // 形式名詞の め(X.13 のサブ項目。3790)の値が無い端末は、基準の初期設定ごとの値を書く(保守的=オフ、戦略的・現代的=オン)。
     // 書かないと、保守的初期設定の端末がアップデートでオン(組み込みの値)になり、触っていないのに X.13 に『変更あり』の印が付く
     func applyFormalNounMeDefaultForExistingInstallIfNeeded() {
@@ -1261,7 +1314,8 @@ enum SettingsJumpMenu {
         ("E.1", "フリック方向"), ("E.2", "削除キーリピート"), ("E.3", "自動確定(アイドル)"), ("E.4", "句読点入力時の自動確定候補"),
         ("E.5", "未確定の方式"),
         ("X.1", "かな漢字候補モード"), ("X.2", "旧仮名遣い候補"), ("X.3", "仮名の踊り字候補"),
-        ("X.4", "カタカナ強調表記の候補"), ("X.5", "交ぜ書きの候補"), ("X.6", "旧字体・異体字の候補"), ("X.8", "かなで書く言葉の候補"),
+        ("X.4", "カタカナ強調表記の候補"), ("X.5", "交ぜ書きの候補"), ("X.6", "旧字体・異体字の候補"), ("X.7", "名詞以外の熟字訓など"),
+        ("X.8", "その他かなで書くべき言葉の漢字候補の抑制"),
         ("X.9", "常用漢字による書きかえ"), ("X.10", "常用漢字による書きかえ(後に追加)"),
         ("X.11", "助数詞型suffixe / 数詞類別suffixe – ka"), ("X.12", "送り仮名の許容形 – orthographe"), ("X.13", "suffixe – me (め/目)"),
         ("X.14", "数詞の表記 – chiffres"),
