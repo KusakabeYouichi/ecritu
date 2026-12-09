@@ -531,6 +531,12 @@ extension KanaKanjiConverter {
                 )
             }
         }
+        // 名詞以外の熟字訓やそれに類するもの(X.7)の、効いている語の漢字を かな に置き換える(4073。KanaKanjiConverter+CompoundReading.swift)
+        if !candidates.isEmpty {
+            candidates = compoundReadingSuppressedSentenceCandidates(
+                candidates, reading: KanaTextNormalizer.normalizedReading(reading)
+            )
+        }
         // X.10 の組(臆測/憶測)はその設定で(3570)
         let (preference, lateStandardized) = withStateLock { (kanjiRewritePreference, lateStandardizedRewritePreference) }
         guard preference != nil || lateStandardized != nil, !candidates.isEmpty else {
@@ -3095,6 +3101,9 @@ extension KanaKanjiConverter {
 
         // かなで書く言葉の設定(3404。transitionCost で引く)
         let kanaSpellingSuppressed = withStateLock { kanaSpellingSuppressedCategories }
+        // 名詞以外の熟字訓やそれに類するもの(X.7)の、効いている活用しない語(4073。transitionCost で引く)。
+        // 活用する語は抑制語彙の経路(suppressedByReading)で候補の段階から落ちている
+        let activeCompoundReading = withStateLock { activeCompoundReadingEntries }
 
         // その分(ぶん)の直後の形容動詞(prev→な の実績)と形容詞の終止形(3726)。遷移の加点と、2 語を辞書の 1 語に
         // 差し替える規則(3570。分+楽→文楽)の除外で共有する。動詞は対象外(ぶん殴る を 分+殴る にしない)
@@ -3399,7 +3408,9 @@ extension KanaKanjiConverter {
                             // なのですぐきづく が なのです+具+気づく に割れていた(ユーザ報告 3630)。
                             // 形式名詞(とき/こと/よう)は述語の直後だけ漢字を下げる仲間なので外さない(時は金なり/赤ワイン用 が崩れた)。
                             // 副詞(漢字も残す)も漢字を下げないので外さない
-                            && !Self.isKanaSpellingAlwaysKanaReading(reading)) {
+                            && !Self.isKanaSpellingAlwaysKanaReading(reading)
+                            // X.7(名詞以外の熟字訓 など)で漢字を抑制している読みも同じ(さすが/やはり は X.8 から移した語。4073)
+                            && !activeCompoundReading.kanaFloorExemptReadings.contains(reading)) {
                     base = max(base, wordCost)
                 } else if wordCost == nil,
                     Self.multiClauseRareReadingFloorForcedSurfacesByReadingByID[readingID]?.contains(surface) ?? false {
@@ -4882,6 +4893,13 @@ extension KanaKanjiConverter {
                 }
                 // 副詞(漢字も残す)は漢字を下げず、下の かな側の加点だけで「かなをその漢字のすぐ上に」(単文節の place と同じ。3552)。
                 // 漢字を下げると同音の別語(糖分/須玖/始めて)が繰り上がる
+            }
+            // 名詞以外の熟字訓やそれに類するもの(流石/沢山/矢張り 等。CompoundReadingTable、X.7、4073)のうち X.8 から移した語は、
+            // X.8 にあったときと同じく禁止級の減点で実質落とす(今と同じ動き)。追加語彙・学習語彙(curated)は対象外。
+            // 新しい語(上手/派手/健気)は格子では落とさない。落とすと かな(じょうず/はで)に LM の値段が無く、上図にできた/
+            // 歯で名服 に割れた。区切りは漢字のまま決め、変換の結果で かな に置き換える(compoundReadingSuppressedSentenceCandidates)
+            if !isKanaIdentity, !isCurated, activeCompoundReading.latticeForbiddenSurfacesByReading[reading]?.contains(surface) ?? false {
+                penalty += Self.multiClauseForbiddenPenaltyCost
             }
             // 副詞(漢字も残す)を抑制しないとき、かな識別を同じ読みの漢字(特に 4238)のすぐ上に置く加点(とくに 5744 → 4038)。
             // 文頭(特に気をつけて)にも効かせるため transitionCost の中に置く(3552)

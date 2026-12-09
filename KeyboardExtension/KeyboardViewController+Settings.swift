@@ -55,6 +55,27 @@ extension KeyboardViewController {
         }
         kanaKanjiConverter.setKanaSpellingSuppressedCategories(kanaSpellingSuppressed)
 
+        // 名詞以外の熟字訓やそれに類するものの抑制(X.7。仲間ごと+よく使うものの例外。4073)。値の無い端末は、
+        // 基準の初期設定と X.8 の[副詞]から決めた値(アプリが開かれたときに書く値と同じ決め方)
+        let compoundReadingInitial = CompoundReadingInitialSetting.value(
+            basePresetRawValue: sharedDefaults?.string(forKey: CompoundReadingInitialSetting.basePresetSettingsKey),
+            kanaSpellingAdverbSuppressed: kanaSpellingSuppressed.contains(.adverb)
+        )
+        var compoundReadingSuppressed = Set<CompoundReadingCategory>()
+        for category in CompoundReadingCategory.allCases
+        where sharedBoolValue(
+            from: sharedDefaults, key: category.settingsKey, fallback: compoundReadingInitial.categories.contains(category)
+        ) {
+            compoundReadingSuppressed.insert(category)
+        }
+        // [よく使うので例外にする(1)/(2)](添字 0 が (1))
+        var keptCommonGroups = Set<Int>()
+        for (index, key) in CompoundReadingTable.keepCommonSettingsKeys.enumerated()
+        where sharedBoolValue(from: sharedDefaults, key: key, fallback: compoundReadingInitial.keptCommonGroups.contains(index + 1)) {
+            keptCommonGroups.insert(index + 1)
+        }
+        kanaKanjiConverter.setCompoundReadingSuppression(categories: compoundReadingSuppressed, keptCommonGroups: keptCommonGroups)
+
         // 国旗・学習した絵文字も emoji 候補(C.1)に従う(3423)
         kanaKanjiConverter.setEmojiCandidatesEnabled(currentEmojiCandidateDisplayEnabled(from: sharedDefaults))
 

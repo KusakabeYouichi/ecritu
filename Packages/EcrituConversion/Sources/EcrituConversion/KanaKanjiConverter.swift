@@ -86,6 +86,11 @@ public final class KanaKanjiConverter {
     // かなを先頭にして漢字はその後ろに置く(3404)。初期設定は全部抑制
     // 初期設定: 副詞(漢字も残す) 以外を抑制(3552)。実機は設定読み込みで上書きされる
     var kanaSpellingSuppressedCategories: Set<KanaSpellingCategory> = Set(KanaSpellingCategory.allCases.filter(\.suppressedByDefault))
+    // 名詞以外の熟字訓やそれに類するものの抑制(美味しい/流石/素敵/態々 等。CompoundReadingTable、X.7、4073)。
+    // 初期値は現代的初期設定と同じ(4 つの仲間とも抑制、よく使うものは例外)。実機は設定読み込みで上書きされる。
+    // activeCompoundReadingEntries は設定から作った引き方(KanaKanjiConverter+CompoundReading.swift)
+    var compoundReadingSuppressionSetting = CompoundReadingSuppressionSetting.contemporary
+    var activeCompoundReadingEntries = ActiveCompoundReadingEntries(setting: .contemporary)
     // 同音の漢字による書きかえ(臆測⇄憶測。KanjiRewriteTable、3422)。キーボードが設定を読んで入れる。
     // nil(設定を入れる前)は並びに触らない。キーボードは値の無い端末でも 両方(前を先に) を入れる
     var kanjiRewritePreference: KanjiRewritePreference?
@@ -119,6 +124,8 @@ public final class KanaKanjiConverter {
 
     public init(store: KanaKanjiStore) {
         self.store = store
+        // 設定で決まる抑制(X.7 の活用する語)の初期値を store へ渡す(setter は値が変わったときしか動かないので、ここで 1 回。4073)
+        store.setSettingDrivenSuppression(activeCompoundReadingEntries.inflectingSuppression)
     }
 
     // 設定の値を入れ替える。値が変わったときだけ候補のキャッシュを捨てる。以前は下の set〜 17 本がそれぞれ同じ形
@@ -1446,6 +1453,8 @@ public final class KanaKanjiConverter {
         func place(_ kana: String, above score: Int) {
             scores[kana] = max(scores[kana] ?? Int.min, score + 1)
         }
+        // 名詞以外の熟字訓やそれに類するもの(X.7)の、効いている活用しない語を先に落とす(4073。表記の長い語から)
+        applyCompoundReadingSuppression(reading: reading, exempt: exempt, to: &scores)
         if let table = KanaSpellingTable.categoryByReadingAndSurface[reading] {
             for (surface, category) in table {
                 guard let score = scores[surface], !exempt.contains(surface) else {

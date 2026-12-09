@@ -31,6 +31,9 @@ def main() -> int:
             if header.group(3) == "off":
                 defaults_off.add(header.group(1))
             continue
+        # 行頭がコメントの行(<!--<dict>…)は外した語(ほかの設定へ移した語 など)なので読まない(4073)
+        if line.lstrip().startswith("<!--"):
+            continue
         entry = ENTRY.search(line)
         if entry and groups:
             groups[-1][2].append((entry.group(1), entry.group(2)))
