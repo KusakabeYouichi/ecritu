@@ -5557,6 +5557,7 @@
 	<dict><key>phrase</key><string>群星</string><key>shortcut</key><string>むるぶし</string></dict>
 	<dict><key>phrase</key><string>室川</string><key>shortcut</key><string>むろかわ</string></dict>	<!-- Sudachiにもある -->
 	<dict><key>phrase</key><string>むんじゅるの里・あぐに</string><key>shortcut</key><string>むんじゅるのさとあぐに</string></dict>
+	<dict><key>phrase</key><string>門中</string><key>shortcut</key><string>むんちゅう</string></dict>
 	<dict><key>phrase</key><string>門中墓</string><key>shortcut</key><string>むんちゅうばか</string></dict>
 	<dict><key>phrase</key><string>百次</string><key>shortcut</key><string>むんなん</string></dict>	<!-- Sudachiにもある -->
 	<dict><key>phrase</key><string>名桜大学</string><key>shortcut</key><string>めいおうだいがく</string></dict>	<!-- Sudachiにもある -->
@@ -5629,6 +5630,7 @@
 	<dict><key>phrase</key><string>諸見川</string><key>shortcut</key><string>もろみかわ</string></dict>	<!-- Sudachiにもある -->
 	<dict><key>phrase</key><string>諸見里</string><key>shortcut</key><string>もろみざと</string></dict>	<!-- Sudachiにもある -->
 	<dict><key>phrase</key><string>門口</string><key>shortcut</key><string>もんぐち</string></dict>
+	<dict><key>phrase</key><string>門中</string><key>shortcut</key><string>もんちゅう</string></dict>
 	<dict><key>phrase</key><string>門中墓</string><key>shortcut</key><string>もんちゅうばか</string></dict>
 	<dict><key>phrase</key><string>モントレ</string><key>shortcut</key><string>もんとれ</string></dict>
 	<dict><key>phrase</key><string>ヤーシ原</string><key>shortcut</key><string>やーしばる</string></dict>

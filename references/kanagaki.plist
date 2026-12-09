@@ -172,6 +172,7 @@
 	<dict><key>phrase</key><string>又</string><key>shortcut</key><string>また</string></dict>
 	<dict><key>phrase</key><string>又は</string><key>shortcut</key><string>または</string></dict>
 	<!--<dict><key>phrase</key><string>所が</string><key>shortcut</key><string>ところが</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->
+	<dict><key>phrase</key><string>故に</string><key>shortcut</key><string>ゆえに</string></dict>	<!-- 抑制語彙の初期投入から移した(4082、ユーザ指定) -->
 	<!-- ■ auxiliary 補助の言葉・挨拶 -->
 	<dict><key>phrase</key><string>下さい</string><key>shortcut</key><string>ください</string></dict>
 	<!--<dict><key>phrase</key><string>御座います</string><key>shortcut</key><string>ございます</string></dict>	(名詞以外の熟字訓やそれに類するもの compound_reading.plist へ移した。X.7 の設定で抑制する 4073) -->

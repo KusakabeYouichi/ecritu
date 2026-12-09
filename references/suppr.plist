@@ -7,6 +7,8 @@
 	<!-- ■ 誤エントリ: 辞書の誤った読み・存在しない表記(学習でも古語でもなく明確な誤り) -->
 	<dict><key>phrase</key><string>楝瓦</string><key>shortcut</key><string>れんが</string></dict>	<!-- 楝瓦: 誤エントリ。煉瓦 の誤字(楝 は おうち の木の字で、煉 とも 棟 とも別の字。Sudachi に行がある)。棟瓦(むながわら/むねがわら)に見えてまぎらわしく、れんがぐら の候補に 楝瓦ぐら が出ていた(ユーザ指摘 3869) -->
 	<dict><key>phrase</key><string>棟瓦</string><key>shortcut</key><string>れんが</string></dict>	<!-- 棟瓦: 誤エントリの予防。棟瓦 の読みは むながわら/むねがわら で れんが とは読まない(今の辞書に行は無い。上の 楝瓦 と対で置く。ユーザ指摘 3869) -->
+	<dict><key>phrase</key><string>言え</string><key>shortcut</key><string>ゆえ</string></dict>	<!-- 言え(ゆえ): 言う を ゆう と読んだ命令形。ゆえに/ゆえを/ゆえが に 言えに/言えを/言えが の非文の合成が出ていた(4084、ユーザ報告)。言え は いえ の読みで出る -->
+	<dict><key>phrase</key><string>記臆</string><key>shortcut</key><string>きおく</string></dict>	<!-- 記臆: 誤エントリ。記憶 の誤字(旧字体ではない)。抑制語彙の初期投入から移した(4082、ユーザ指定) -->
 	<dict><key>phrase</key><string>漏曳</string><key>shortcut</key><string>ろうえい</string></dict>	<!-- 漏曳: 誤エントリ。漏洩 の誤字(Sudachi に行があるが、語 LM には 1 回も出てこない)。ろうえいしてる の候補に 漏曳してる が出ていた(ユーザ指摘 3840) -->
 	<dict><key>phrase</key><string>爺</string><key>shortcut</key><string>や</string></dict>	<!-- 爺(や): 爺や(じいや)の や を 爺 の読みにした誤り。かれーやさん が カレー爺さん になっていた(ユーザ報告 3791) -->
 	<dict><key>phrase</key><string>回わる</string><key>shortcut</key><string>まわる</string></dict>	<!-- 回わる/廻わる: 送り仮名の誤り(本則・許容とも 回る/廻る)。いっしゅうまわった の候補に 回わった、まわった に 廻わった が出ていた(ユーザ指摘 3748) -->
@@ -352,6 +354,8 @@
 	<dict><key>phrase</key><string>莎草科</string><key>shortcut</key><string>かやつりぐさか</string></dict>
 
 	<!-- ■ 交ぜ書き・表記ゆれの収穫(石ユ/ぜい金 等、意味のない混ぜ表記) -->
+	<dict><key>phrase</key><string>やル</string><key>shortcut</key><string>やる</string></dict>	<!-- やル: 交ぜ書き。X.4 の判定に掛からず やる/やるね/やるぞ に出ていた(4081、抑制語彙の ヤル/ヤる を外すときに見つけた) -->
+	<dict><key>phrase</key><string>ヤル気</string><key>shortcut</key><string>やるき</string></dict>	<!-- ヤル気: カタカナ強調。X.4 の判定に掛からず やるき に出ていた(4081、同上) -->
 	<dict><key>phrase</key><string>漏えい</string><key>shortcut</key><string>ろうえい</string></dict>	<!-- 漏洩 の交ぜ書き。下の一括登録(3699)は活用する語を外したので漏れていた。品詞を付けず、漏えいしてる などの活用した形も出さない(ユーザ指定 3840) -->
 	<dict><key>phrase</key><string>皮ふ</string><key>shortcut</key><string>ひふ</string></dict>	<!-- 皮膚 の交ぜ書き。手書きのときぐらいしか使わない(ユーザ指定 3879)。皮ふ科/皮フ科 は看板にあるのでそのまま -->
 	<dict><key>phrase</key><string>皮フ</string><key>shortcut</key><string>ひふ</string></dict>	<!-- 同上 -->

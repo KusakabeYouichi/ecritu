@@ -368,7 +368,7 @@ struct CompoundReadingSettingsSection: View {
 
     private func toggle(_ isOn: Binding<Bool>, _ category: CompoundReadingCategory) -> some View {
         Toggle(isOn: isOn) {
-            Text("\(category.title)を抑制\n(\(Self.examplesByCategory[category] ?? ""))")
+            SettingsSubitemLabel(title: "\(category.title)を抑制", examples: Self.examplesByCategory[category] ?? "")
         }
         .toggleStyle(.switch)
     }
@@ -383,9 +383,7 @@ struct CompoundReadingSettingsSection: View {
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(isOn.wrappedValue ? Color.accentColor : .secondary)
 
-                Text("\(title)\n(\(Self.commonExamplesByGroup[group] ?? ""))")
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
+                SettingsSubitemLabel(title: title, examples: Self.commonExamplesByGroup[group] ?? "")
 
                 Spacer(minLength: 0)
             }
@@ -394,6 +392,27 @@ struct CompoundReadingSettingsSection: View {
         .buttonStyle(.plain)
         .accessibilityLabel(title)
         .accessibilityValue(isOn.wrappedValue ? "オン" : "オフ")
+    }
+}
+
+// スイッチ・チェックボックスの項目名と例。項目名はカードの見出し(headline)より一回り小さい太字(ほかのカードの小見出しと同じ
+// subheadline の太字)、例は小さく薄く(説明文と見分けがつくように。X.7/X.8、4075・4076、ユーザ指定)
+struct SettingsSubitemLabel: View {
+    let title: String
+    let examples: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.primary)
+            if !examples.isEmpty {
+                Text("(\(examples))")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -449,9 +468,10 @@ struct KanaSpellingSettingsSection: View {
         Toggle(isOn: isOn) {
             // 『漢字の〜を抑制』(語そのものでなく漢字表記を抑制する、と分かるように。4074、ユーザ指定)。副詞(漢字でもよく書くもの)は
             // [漢字の副詞を抑制(漢字でもよく書くもの)]として、かな書きの多い副詞と括弧で区別する
-            Text(category == .adverbKanaFirst
-                 ? "漢字の副詞を抑制(漢字でもよく書くもの)\n(\(Self.examples(for: category)))"
-                 : "漢字の\(category.title)を抑制\n(\(Self.examples(for: category)))")
+            SettingsSubitemLabel(
+                title: category == .adverbKanaFirst ? "漢字の副詞を抑制(漢字でもよく書くもの)" : "漢字の\(category.title)を抑制",
+                examples: Self.examples(for: category)
+            )
         }
         .toggleStyle(.switch)
     }

@@ -24010,7 +24010,7 @@ extension KanaKanjiConverterRegressionTests {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary()
         let iroha = converter.candidates(for: "いろは", limit: 6, systemCandidateMode: .surface)
-        XCTAssertEqual(Array(iroha.prefix(5)), ["いろは", "色は", "伊呂波", "色葉", "以呂波"], "\(iroha)")
+        XCTAssertEqual(Array(iroha.prefix(5)), ["色は", "いろは", "伊呂波", "色葉", "以呂波"], "\(iroha)")
         let taihi = converter.candidates(for: "たいひ", limit: 6, systemCandidateMode: .surface)
         XCTAssertEqual(Array(taihi.prefix(4)), ["退避", "対比", "堆肥", "待避"], "\(taihi)")
     }
@@ -37178,6 +37178,104 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(converter.candidates(for: "たてに", limit: 10, systemCandidateMode: .surface).contains("断てに"))
     }
 
+    /// てがいたい は 手が痛い、いままでもしてきた は 今までもしてきた、こっかのほうのもとで は 国家の法のもとで、
+    /// いまかうなら は 今買うなら(4079、ユーザ指定)。国の方が/城を模して作った/空手を習う は そのまま
+    func testUserReports4079Batch() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("てがいたい", "手が痛い"), ("てがつめたい", "手が冷たい"), ("からてをならう", "空手を習う"),
+                               ("いままでもしてきた", "今までもしてきた"), ("いままでもしてた", "今までもしてた"),
+                               ("しろをもしてつくった", "白を模して作った"),
+                               ("こっかのほうのもとで", "国家の法のもとで"), ("ほうのもとのびょうどう", "法のもとの平等"), ("くにのほうがおおきい", "国の方が大きい"),
+                               ("いまかうなら", "今買うなら"), ("いまかうな", "今買うな"), ("いまかう", "今買う")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, top, reading)
+        }
+        // 数字の後の しょく は 色 を先に(4色)、食 も出す
+        let shoku = KanaKanjiConverter.digitContextCounterBoostedCandidates(
+            converter.candidates(for: "しょく", limit: 12, systemCandidateMode: .surface), reading: "しょく", precedingCharacter: "4")
+        XCTAssertEqual(Array(shoku.prefix(2)), ["色", "食"], "\(shoku.prefix(5))")
+    }
+
+    /// にいらした/にいらしてた が 新楽した/新楽してた だった(いらした が辞書に無かった。misc に登録)。先生が家にいらした(4080、ユーザ報告)
+    func testIrashitaAfterNi4080() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func shown(_ r: String) -> [String] {
+            let m = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            return m.isEmpty ? converter.candidates(for: r, limit: 12, systemCandidateMode: .surface) : m
+        }
+        for (reading, top) in [("にいらした", "にいらした"), ("にいらしてた", "にいらしてた"), ("せんせいがいらした", "先生がいらした"),
+                               ("せんせいがうちにいらした", "先生が家にいらした"), ("ごるふをうちにいく", "ゴルフを打ちに行く"), ("にいら", "新楽")] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+    }
+
+    /// うった/うって/うってる など 打つ と 売る が重なる活用形は 打つ を先に(4081、ユーザ指定)。本を売った/切り身を売ってる は目的語の組の表で 売る
+    func testUttaPrefersUtsu4081() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func shown(_ r: String) -> [String] {
+            let m = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            return m.isEmpty ? converter.candidates(for: r, limit: 12, systemCandidateMode: .surface) : m
+        }
+        for (reading, top) in [("うった", "打った"), ("うって", "打って"), ("うってる", "打ってる"), ("うってた", "打ってた"), ("うったら", "打ったら"),
+                               ("うってしまった", "打ってしまった"), ("ほんをうった", "本を売った"), ("きりみをうってる", "切り身を売ってる"),
+                               ("いえをうった", "家を売った"), ("けんかをうる", "喧嘩を売る"), ("ぼーるをうった", "ボールを打った"), ("くぎをうって", "釘を打って")] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+    }
+
+    /// ほんのままですが が 本のママですが だった(が を打つと ママ+ですが の組が勝った。4081、ユーザ報告)
+    func testHonNoMamaDesuga4081() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("ほんのまま", "本のまま"), ("ほんのままです", "本のままです"), ("ほんのままですが", "本のままですが"), ("ほんのままですね", "本のままですね")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, top, reading)
+        }
+    }
+
+    /// 故に は抑制語彙の初期投入から X.8 の接続詞へ移した(4082、ユーザ指定)。接続詞を抑制すれば かな だけ、しなければ かな、漢字 の順
+    func testYueniInKanaSpellingConjunction4082() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(KanaSpellingTable.categoryByReadingAndSurface["ゆえに"]?["故に"], .conjunction)
+        XCTAssertFalse(converter.candidates(for: "ゆえに", limit: 8, systemCandidateMode: .surface).contains("故に"))
+        converter.setKanaSpellingSuppressedCategories([])
+        XCTAssertEqual(Array(converter.candidates(for: "ゆえに", limit: 8, systemCandidateMode: .surface).prefix(2)), ["ゆえに", "故に"])
+    }
+
+    /// となかがいい が 門中がいい だった(読み となか の名前などのまれな語。と+仲 を勝たせる。4083、ユーザ報告)
+    func testToNakaGaIi4083() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("となかがいい", "と仲がいい"), ("となかよく", "と仲良く"), ("かれとなかがいい", "彼と仲がいい"), ("となかまに", "と仲間に")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, top, reading)
+        }
+    }
+
+    /// ゆえに/ゆえが に 言えに/言えが(言う を ゆう と読んだ命令形+助詞の非文)が出ていた。言え(ゆえ)を suppr へ。いえ の読みの 言え は残る(4084、ユーザ報告)
+    func testYueNotIe4084() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        converter.setKanaSpellingSuppressedCategories([])
+        for reading in ["ゆえに", "ゆえが", "ゆえを"] {
+            XCTAssertFalse(converter.candidates(for: reading, limit: 20, systemCandidateMode: .surface).contains { $0.hasPrefix("言え") }, reading)
+        }
+        XCTAssertTrue(converter.candidates(for: "いえば", limit: 8, systemCandidateMode: .surface).contains("言えば"))
+        XCTAssertEqual(converter.multiClauseCandidates(for: "なんとでもいえ", systemCandidateMode: .surface).first, "何とでも言え")
+    }
+
+    /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
+    func testKaishuuByContext4078() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("ばんのほうのかいしゅうで", "版の方の改修で"), ("ばんのかいしゅう", "版の改修"), ("あぷりのかいしゅう", "アプリの改修"),
+                               ("どうろのかいしゅう", "道路の改修"), ("ごみのかいしゅう", "ゴミの回収"), ("しきんのかいしゅう", "資金の回収"),
+                               ("せいひんのかいしゅう", "製品の回収"), ("ほうのせいび", "法の整備")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, top, reading)
+        }
+    }
+
     /// 形容動詞+な の後ろの ひ は 日(すてきなひだ/しずかなひだ が すてきな非だ/静かな非だ だった。4074、ユーザ指定)
     func testAdjectivalNaHiIsDay4074() throws {
         try prepareRealLMDictionary()
@@ -37205,7 +37303,7 @@ extension KanaKanjiConverterRegressionTests {
     }
 
     /// X.7 名詞以外の熟字訓やそれに類するものの抑制(4073、ユーザ指定)。現代的=4 つとも抑制・よく使うものは例外、
-    /// 戦略的=4 つとも抑制・例外なし、保守的=抑制しない。現代的の例外は (1) だけ(美味しい/上手/素敵 を含む (2) は抑制)。抑制語彙(poubelle)の 美味しい などは設定に関わらず抑制
+    /// 戦略的=4 つとも抑制・例外なし、保守的=抑制しない。現代的の例外は (1) だけ(美味しい/上手/素敵 を含む (2) は抑制)。美味しい/美味い/不味い/可愛い は 4081 で抑制語彙の初期投入から外した
     func testCompoundReadingSuppressionX7_4073() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: false)
