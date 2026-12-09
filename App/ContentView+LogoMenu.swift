@@ -1215,9 +1215,16 @@ struct SettingsJumpMenuEntry {
     let title: String
     let frameKey: String
     let group: Character
-    // 設定の群の通し番号(L=0, E=1, …)。リセットの項目は -1
+    // 設定の群の通し番号(L=0, E=1, …)。リセットの項目は -1、末尾の語彙などの項目は -2(帯も群の名前も出さない)
     let groupOrdinal: Int
     let isDestructive: Bool
+
+    static let trailingGroupOrdinal = -2
+
+    // 区切り線で分ける区分(リセット / 設定 / 末尾の語彙など)
+    var section: Int {
+        groupOrdinal < 0 ? groupOrdinal : 0
+    }
 }
 
 enum SettingsJumpMenu {
@@ -1268,6 +1275,20 @@ enum SettingsJumpMenu {
         ("P.1", "iPad の列の並び")
     ]
 
+    // 設定の後ろにあるカード(番号なし)。区切り線のあとに並べる(4071、ユーザ指定。後で外すかもしれない)。
+    // 飛び先の目印は ContentView の各カードに付ける。セットアップ手順とフルアクセスは出たり消えたりするので入れない
+    static let trailingItems: [SettingsJumpMenuItem] = {
+        var list: [(String, String)] = [
+            ("vocab.ajout", "追加語彙"), ("vocab.learned", "学習語彙"), ("vocab.suppr", "抑制語彙"),
+            ("vocab.shortcut", "ショートカット語彙"), ("vocab.first", "第1語彙"), ("vocab.second", "第2語彙"),
+            ("info.licenses", "プライバシーポリシーとライセンス"), ("diag.cache", "変換キャッシュ"),
+        ]
+        #if DEBUG
+        list.append(("diag.log", "キーボード診断ログ"))
+        #endif
+        return list.map { SettingsJumpMenuItem(cardID: $0.0, title: $0.1) }
+    }()
+
     // 群の名前(設定の一覧の区分と同じ)
     static let groupNames: [Character: String] = [
         "L": "キー配列", "V": "見た目", "T": "キーの割り当て", "E": "入力の動作", "X": "変換", "C": "候補の追加", "F": "書式", "R": "部首",
@@ -1296,6 +1317,12 @@ enum SettingsJumpMenu {
                 frameKey: frameKey(item.cardID), group: group, groupOrdinal: ordinal, isDestructive: false
             ))
         }
+        for item in trailingItems {
+            list.append(SettingsJumpMenuEntry(
+                target: .item(item), number: nil, title: item.title,
+                frameKey: frameKey(item.cardID), group: "+", groupOrdinal: SettingsJumpMenuEntry.trailingGroupOrdinal, isDestructive: false
+            ))
+        }
         return list
     }()
 
@@ -1320,13 +1347,10 @@ enum SettingsJumpMenu {
     // 指が窓の端から何行の所にあればスクロールするか(末尾とその 1 つ前。ユーザ指定 4070)
     static let autoScrollEdgeRows: CGFloat = 2
 
-    // 区切り線はリセットの項目と設定の項目の境目だけ(設定の群どうしは帯で分ける)
+    // 区切り線はリセットの項目・設定の項目・末尾の語彙などの項目の境目だけ(設定の群どうしは帯で分ける)。
+    // 線は行の上端に重ねて描き、行の間隔は変えない(4071、ユーザ指定)
     static func showsDivider(_ column: [SettingsJumpMenuEntry], before index: Int) -> Bool {
-        index > 0 && (column[index - 1].groupOrdinal < 0) != (column[index].groupOrdinal < 0)
-    }
-
-    static func dividerCount(in column: [SettingsJumpMenuEntry]) -> Int {
-        column.indices.filter { showsDivider(column, before: $0) }.count
+        index > 0 && column[index - 1].section != column[index].section
     }
 
     // 1 列で 1 行 15pt 以上取れればそのまま(上限 26pt)、取れなければ 2 列・3 列にする(横画面)。文字は行の高さ−4pt(9〜13pt)。
@@ -1337,8 +1361,7 @@ enum SettingsJumpMenu {
         for columnCount in 1...3 {
             let perColumn = Int((Double(all.count) / Double(columnCount)).rounded(.up))
             let columns = stride(from: 0, to: all.count, by: perColumn).map { Array(all[$0..<min($0 + perColumn, all.count)]) }
-            let dividers = CGFloat(columns.map(dividerCount(in:)).max() ?? 0)
-            let fitted = floor((availableHeight - dividers - 12) / CGFloat(perColumn))   // 上下の余白 6pt ずつ
+            let fitted = floor((availableHeight - 12) / CGFloat(perColumn))   // 上下の余白 6pt ずつ
             let columnWidth = columnCount == 1
                 ? min(300, availableWidth - 24)
                 : min(250, (availableWidth - 24 - CGFloat(columnCount - 1) * 8) / CGFloat(columnCount))
@@ -1350,8 +1373,7 @@ enum SettingsJumpMenu {
                 return Layout(columns: columns, rowHeight: rowHeight, fontSize: max(9, min(13, rowHeight - 4)), columnWidth: columnWidth)
             }
         }
-        let dividers = CGFloat(dividerCount(in: all))
-        let visibleRows = max(3, Int((availableHeight - dividers - 12) / scrollingRowHeight))
+        let visibleRows = max(3, Int((availableHeight - 12) / scrollingRowHeight))
         return Layout(
             columns: [all], rowHeight: scrollingRowHeight, fontSize: 13, columnWidth: min(300, availableWidth - 24),
             visibleRowCount: visibleRows < all.count ? visibleRows : nil
@@ -1767,9 +1789,6 @@ struct SettingsJumpMenuOverlayView: View {
     ) -> some View {
         let rows = VStack(spacing: 0) {
             ForEach(Array(column.enumerated()), id: \.element.frameKey) { index, entry in
-                if SettingsJumpMenu.showsDivider(column, before: index) {
-                    Divider()
-                }
                 row(
                     entry,
                     isHighlighted: highlightedKey == entry.frameKey,
@@ -1777,10 +1796,16 @@ struct SettingsJumpMenuOverlayView: View {
                     layout: layout,
                     markColor: markColor
                 )
+                // 区切り線は行の上端に重ねる(行の間隔を変えない。4071)
+                .overlay(alignment: .top) {
+                    if SettingsJumpMenu.showsDivider(column, before: index) {
+                        Divider()
+                    }
+                }
             }
         }
         if let visibleRowCount = layout.visibleRowCount {
-            let windowHeight = CGFloat(visibleRowCount) * layout.rowHeight + CGFloat(SettingsJumpMenu.dividerCount(in: column))
+            let windowHeight = CGFloat(visibleRowCount) * layout.rowHeight
             let windowTop = top + 6
             let maxFirst = column.count - visibleRowCount
             rows
@@ -1865,6 +1890,11 @@ struct SettingsJumpMenuOverlayView: View {
                         .accessibilityLabel("初期設定から変更あり")
                 }
                 .padding(.trailing, -3)
+            } else if entry.groupOrdinal == SettingsJumpMenuEntry.trailingGroupOrdinal {
+                // 番号の無い末尾の項目も、見出しの頭を設定の項目にそろえる(4071)
+                Color.clear
+                    .frame(width: layout.fontSize * 2.8 + 1, height: 1)
+                    .padding(.trailing, -3)
             }
             Text(entry.title)
                 .font(.system(size: layout.fontSize, weight: .medium))

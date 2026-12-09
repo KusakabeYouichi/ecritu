@@ -6,7 +6,7 @@ import UIKit
 
 struct ContentView: View {
     static let sharedDefaults = UserDefaults(suiteName: SettingsKeys.appGroupID)
-    private static let editionUpdatedAtRaw: String = "20261209110450"
+    private static let editionUpdatedAtRaw: String = "20261209113214"
     static let diagnosticsTimestampFormatter: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -1429,6 +1429,7 @@ struct ContentView: View {
             onDeleteAll: removeAllAjoutVocabularyEntries,
             onReimportInitialEntries: reimportInitialAjoutVocabularyEntries
         )
+        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("vocab.ajout"))
 
         LearnedDictionarySettingsSection(
             entries: $learnedDictionaryEntries,
@@ -1439,6 +1440,7 @@ struct ContentView: View {
             onDeleteAll: removeAllLearnedDictionaryEntries,
             onResetLearning: resetKanaKanjiLearning
         )
+        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("vocab.learned"))
 
         SuppressionDictionarySettingsSection(
             entries: $suppressionDictionaryEntries,
@@ -1453,6 +1455,7 @@ struct ContentView: View {
             onUpdateEntry: updateSuppressionDictionaryEntry,
             onDeleteEntry: removeSuppressionDictionaryEntry
         )
+        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("vocab.suppr"))
 
         ShortcutDictionarySettingsSection(
             entries: $shortcutDictionaryEntries,
@@ -1466,6 +1469,7 @@ struct ContentView: View {
             onDeleteEntry: removeShortcutDictionaryEntry,
             onMoveEntries: moveShortcutDictionaryEntries
         )
+        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("vocab.shortcut"))
 
         ReadOnlyDictionarySettingsSection(
             title: "第1語彙",
@@ -1487,6 +1491,7 @@ struct ContentView: View {
                 requestFirstSystemVocabularyEntriesLoadIfNeeded(force: true)
             }
         )
+        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("vocab.first"))
 
         ReadOnlyDictionarySettingsSection(
             title: "第2語彙",
@@ -1508,6 +1513,7 @@ struct ContentView: View {
                 requestSecondSystemVocabularyEntriesLoadIfNeeded(force: true)
             }
         )
+        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("vocab.second"))
     }
 
     @ViewBuilder
@@ -1517,6 +1523,7 @@ struct ContentView: View {
         }
 
         ThirdPartyLicensesSection()
+            .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("info.licenses"))
     }
 
     private var fullAccessStatusCard: some View {
@@ -1531,6 +1538,7 @@ struct ContentView: View {
         ConversionCacheSettingsSection(
             suspendMemorySlimmingEnabled: $suspendMemorySlimmingEnabled
         )
+        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("diag.cache"))
 
         // フルアクセスがオン(確認済み)のときの置き場所。末尾、診断ログの前(3489)
         if isKeyboardCurrentlyEnabled,
@@ -1574,6 +1582,7 @@ struct ContentView: View {
             onCopyDetail: { copyKeyboardDiagnosticsToPasteboard(detail: true) },
             onClear: clearKeyboardDiagnosticsState
         )
+        .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("diag.log"))
         #endif
 
         Text("フリック入力に加えて、かな漢字変換・追加単語・抑制単語に対応しています。")
