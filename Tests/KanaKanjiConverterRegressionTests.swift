@@ -6130,6 +6130,20 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertEqual(multi.first, "ケイブルの断線", "multi=\(multi)")
     }
 
+    /// いままでもしましたか は 今までもしましたか(今まで燃しましたか だった。燃す/摸す の丁寧の形を下げる。城を模した はそのまま。4074、ユーザ指定)
+    func testImamadeMoShimashitaka4074() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func shown(_ r: String) -> [String] {
+            let m = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            return m.isEmpty ? converter.candidates(for: r, limit: 12, systemCandidateMode: .surface) : m
+        }
+        for (reading, top) in [("いままでもしましたか", "今までもしましたか"), ("なにもしましたか", "何もしましたか"), ("それもしましたか", "それもしましたか"), ("しろをもしたたてもの", "白を模した建物"), ("あめもしとしと", "雨もしとしと")] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+        XCTAssertEqual(Array(converter.candidates(for: "いままでもしましたか", limit: 3, systemCandidateMode: .surface).prefix(2)), ["今までもしましたか", "いままでもしましたか"])
+    }
+
     // 様態そう の長音カジュアル表記「そー」が そう と同格で活用導出されること
     // (おいしそー→美味しそー 等。形容詞は inflection メタデータが要るため実LMで検証)。
     func testRegressionRealLMSooLongVowelVariantDerivesLikeSou() throws {
