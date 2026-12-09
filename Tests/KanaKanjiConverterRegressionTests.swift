@@ -985,6 +985,19 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertEqual(Array(shimede.prefix(3)), ["締めで", "しめで", "〆で"], "list=\(shimede)")
     }
 
+    /// ついて は文脈が無ければ かな。駅に着いて は着いて、問題について は かな(4074、ユーザ指定)
+    func testTsuite4074() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func shown(_ r: String) -> [String] {
+            let m = converter.multiClauseCandidates(for: r, systemCandidateMode: .surface)
+            return m.isEmpty ? converter.candidates(for: r, limit: 12, systemCandidateMode: .surface) : m
+        }
+        for (reading, top) in [("ついて", "ついて"), ("えきについて", "駅に着いて"), ("もんだいについて", "問題について")] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+    }
+
     // じょうず: 上図(rank0/wc7388)が 上手 に僅差で勝ち 上図にやると になっていた。
     // seed+連文節ボーナスで LM 実勢どおり 上手 を先頭に(2543)。
     func testRegressionRealLMJouzuPrefersJouzu() throws {
