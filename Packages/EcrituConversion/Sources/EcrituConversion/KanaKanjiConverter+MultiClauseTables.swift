@@ -4912,7 +4912,8 @@ extension KanaKanjiConverter {
     static let multiClauseBigramPrefixPairBonusesByPrev: [String: [(prefix: String, bonus: Int)]] = {
         var byPrev: [String: [(prefix: String, bonus: Int)]] = [:]
         for (key, bonus) in multiClauseBigramPrefixPairBonuses {
-            let parts = key.split(separator: "\t", maxSplits: 1)
+            // 後ろが空の組(等しく\t = 後ろに何か語が続けば)を捨てないよう空の部分も残す(4068)
+            let parts = key.split(separator: "\t", maxSplits: 1, omittingEmptySubsequences: false)
             guard parts.count == 2 else { continue }
             byPrev[String(parts[0]), default: []].append((String(parts[1]), bonus))
         }
@@ -4939,6 +4940,12 @@ extension KanaKanjiConverter {
         // 打ちかけの よ(めもりーもくうよ が メモリー木紆余)と 終助詞の よ(食うよ)も同じ組で引くため、後ろは よ で始まる語。めもりーもくうよう は 木+羽陽(稀な語の床 11000)に 3000 では届かなかったので、よう で始まる語には 3000 を上乗せ(組は足し合わせる。よ 全体を 6000 にすると くうよてい が 食うよてい になった。4067、ユーザ報告)
         // 気+になる(きになって が 木になって だった。きになってしょうがない も。4067)
         "気\tにな": 3000,
+        // 等しく/ひとしく(4068、ユーザ指定)。形容詞の 等しく は後ろが なる/ない/する/分ける/割る など量に関わる語のとき
+        // (等しく分ける/長さは等しくなる)。それ以外の語が続くときは副詞(本来は 斉しく)でかな書き(全員がひとしく賛成した/
+        // ひとしく教育を受ける)。後ろが無い 等しく は漢字のまま(この組は後ろの語があるときだけ効く)
+        "等しく\t": -6000, "均しく\t": -6000, "斉しく\t": -6000,
+        "等しく\tな": 6000, "等しく\t無": 6000, "等しく\tす": 6000, "等しく\tし": 6000, "等しく\tさ": 6000,
+        "等しく\t分": 6000, "等しく\t割": 6000, "等しく\tわ": 6000, "等しく\t配": 6000,
         "食う\tよ": 3000, "吸う\tよ": 3000, "食う\tよう": 3000, "吸う\tよう": 3000,
         "ほぼ\t変わ": 2000,
         // 何か+言う(何か言ってや/何か言った)。LM は 何か→言っ が なんか→言っ より 2200 高く、何か言ってや が 南海ってや に

@@ -36967,6 +36967,27 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// ひとしく: 後ろが なる/ない/する/分ける/割る など量に関わる語なら形容詞の 等しく、それ以外の語が続けば副詞でかなの ひとしく。
+    /// 後ろが無ければ 等しく(4068、ユーザ指定)
+    func testHitoshikuAdverbKanaVersusAdjective4068() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func single(_ r: String) -> [String] { converter.candidates(for: r, limit: 20, systemCandidateMode: .surface) }
+        func multi(_ r: String) -> [String] { converter.multiClauseCandidates(for: r, systemCandidateMode: .surface) }
+        func shown(_ r: String) -> [String] { let m = multi(r); return m.isEmpty ? single(r) : m }
+        for (reading, top) in [
+            ("ひとしく", "等しく"),
+            ("ひとしくわける", "等しく分ける"), ("さんにんでひとしくわける", "3人で等しく分ける"),
+            ("ながさはひとしくなる", "長さは等しくなる"), ("ひとしくない", "等しくない"), ("ひとしくする", "等しくする"),
+            ("ぜんいんがひとしくさんせいした", "全員がひとしく賛成した"),
+            ("こくみんのひとしくのぞむところだ", "国民のひとしく望むところだ"),
+            ("ひとしくきょういくをうけるけんり", "ひとしく教育を受ける権利"),
+            ("ぜんせかいのこくみんがひとしくきょうふとけつぼうからまぬかれ", "全世界の国民がひとしく恐怖と欠乏から免れ"),
+        ] {
+            XCTAssertEqual(shown(reading).first, top, "\(reading): \(shown(reading).prefix(3))")
+        }
+    }
+
     /// 日本国憲法前文: そもそも国勢は/専念してたコクを/対等関係に多糖とする だった。
     /// こくせい は 国政、たとう は 立とう を文脈によらず先頭に(ユーザ指定)
     func testConstitutionPreambleKokuseiTakokuTatou4062() throws {
