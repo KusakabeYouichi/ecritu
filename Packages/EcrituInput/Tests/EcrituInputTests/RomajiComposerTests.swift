@@ -171,6 +171,20 @@ final class RomajiComposerTests: XCTestCase {
         XCTAssertEqual(kank.pending, "k")
     }
 
+    // 小さい か・け(Apple の日本語入力と同じ綴り。ユーザ指定 2026-12-09)。⌃K で ヵ ヶ、⌃J で戻る。Shift で打てば カタカナ
+    func testR37SmallKaAndKe() {
+        assertComposes("xka", text: "ゕ", pending: "")
+        assertComposes("lka", text: "ゕ", pending: "")
+        assertComposes("xke", text: "ゖ", pending: "")
+        assertComposes("lke", text: "ゖ", pending: "")
+        assertComposes("ixkesyo", text: "いゖしょ", pending: "")
+        assertComposes("XKE", text: "ヶ", pending: "")
+        XCTAssertEqual(katakana(from: "ゕゖ"), "ヵヶ")
+        XCTAssertEqual(hiragana(from: "ヵヶ"), "ゕゖ")
+        assertComposes("ka", text: "か", pending: "")
+        assertComposes("ke", text: "け", pending: "")
+    }
+
     // ワ行の旧かな(ユーザ指定 2026-12-01)。wi/we は今までどおり うぃ/うぇ
     func testR29OldWRowKana() {
         assertComposes("wyi", text: "ゐ", pending: "")

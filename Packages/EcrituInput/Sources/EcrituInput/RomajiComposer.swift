@@ -289,6 +289,9 @@ struct RomajiComposer {
             table[prefix + "yu"] = "ゅ"
             table[prefix + "yo"] = "ょ"
             table[prefix + "wa"] = "ゎ"
+            // 小さい か・け(Apple の日本語入力と同じ綴り。⌃K で ヵ ヶ。ユーザ指定 2026-12-09)
+            table[prefix + "ka"] = "ゕ"
+            table[prefix + "ke"] = "ゖ"
         }
         table["thi"] = "てぃ"
         table["dhi"] = "でぃ"
