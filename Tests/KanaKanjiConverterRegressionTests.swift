@@ -25242,6 +25242,15 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(KanaSpellingTable.categoryByReadingAndSurface["かならず"]?["必ず"], .adverb, "kanagaki の副詞に 必ず")
     }
 
+    /// 州境 はワイン用語から外した(ワイン用語優先で 宗教 より先に出ていた。4074、ユーザ指定)
+    func testShuukyouNotWineTerm4074() throws {
+        try prepareRealLMDictionary()
+        #if DEBUG
+        converter.setWineTermPriorityEnabled(true)
+        #endif
+        XCTAssertEqual(converter.candidates(for: "しゅうきょう", limit: 4, systemCandidateMode: .surface).first, "宗教")
+    }
+
     // 副詞のかな書きの一括追加(3552): /tmp/t の 97 語は副詞(初期設定は抑制)、漢字でもよく書く 305 語は 副詞(漢字も残す)
     // (初期設定は抑制せず かな先頭)。名詞と同形の語(自然/直接)は入れない。交ぜ書き(一そう/とつ然)は suppr
     func testRegressionRealLMAdverbKanaSpellingBatch() throws {
