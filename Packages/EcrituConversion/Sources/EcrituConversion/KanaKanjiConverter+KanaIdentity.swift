@@ -165,6 +165,11 @@ extension KanaKanjiConverter {
         if hasLearnedKanaIdentity(for: normalized) || hasCuratedKanaIdentity(for: normalized) {
             return keepKanaGround("L107")
         }
+        // 単独の並びの表(singleKanaOrder)が かな を先頭に決めた読み(い・うぃ)。表示の段で かな を後ろへ回さない
+        // (うぃ が ウィ の後ろになっていた。ユーザ指定 2026-12-10)
+        if KanaKanjiSeedDictionary.singleKanaOrder[normalized]?.first == normalized {
+            return keepKanaGround("L4085")
+        }
         // 漢字正書の名詞のかな収穫(ひつよう/ほけん。定数コメント参照。2902)。辞書にかな表層があるだけの根拠
         // (systemCandidates.contains)や活用形解釈(ほけ+ん→ほける)で立つのを、学習・curated の直後で止める
         if Self.kanaHarvestDemotedReadings.contains(normalized) {

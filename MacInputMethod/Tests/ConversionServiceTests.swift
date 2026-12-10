@@ -92,6 +92,13 @@ final class ConversionServiceTests: XCTestCase {
         XCTAssertEqual(candidates("いのなか").first, "胃の中")
     }
 
+    // 単独の うぃ(wi)も かな を先頭に、ウィ は残す(ライヴ変換で 打つたびに ウィ が出て目立った。ユーザ指定 2026-12-10)
+    func testSingleWiIsKanaFirst() {
+        let list = candidates("うぃ")
+        XCTAssertEqual(list.first, "うぃ", "\(list)")
+        XCTAssertTrue(list.contains("ウィ"), "\(list)")
+    }
+
     // 〜め の補い(にかいめ → 2回目/二階目)は、学習があっても止めない。以前は 2回目 を確定すると 二階目 が消えた(ユーザ指定 2026-12-04)
     func testOrdinalMeFallbackSurvivesLearning() {
         service.learn(reading: "にかいめ", candidate: "2回目")
