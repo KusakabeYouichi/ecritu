@@ -37379,6 +37379,17 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(converter.multiClauseCandidates(for: "わかりにくいよねえ", systemCandidateMode: .surface).first, "分かりにくいよねえ")
     }
 
+    /// になっちゃって/になっちゃった は表示の段でかなが末尾のチップに回って 担っちゃって が先頭だった(かなを残す根拠を になっ〜 全体に。4090、ユーザ報告)
+    func testNinatchatteKanaKept4090() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for reading in ["になっちゃって", "になっちゃった", "になった", "になっています"] {
+            XCTAssertTrue(converter.shouldKeepKanaIdentityLeading(for: reading), reading)
+            XCTAssertEqual(converter.candidates(for: reading, limit: 5, systemCandidateMode: .surface).first, reading, reading)
+        }
+        XCTAssertEqual(converter.multiClauseCandidates(for: "やくわりをになっちゃって", systemCandidateMode: .surface).first, "役割を担っちゃって")
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()
