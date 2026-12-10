@@ -37284,6 +37284,17 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// まーぼーどうふていしょく が 麻婆豆腐抵触 だった(名詞の 抵触 を文の中で下げ、に+抵触 に加点。抵触する は下げない。4085、ユーザ指定)
+    func testMaboDofuTeishoku4085() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("まーぼーどうふていしょく", "麻婆豆腐定食"), ("からあげていしょく", "唐揚げ定食"), ("ほうりつにていしょく", "法律に抵触"),
+                               ("ほうりつにていしょくする", "法律に抵触する")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, top, reading)
+        }
+        XCTAssertEqual(converter.candidates(for: "ていしょくして", limit: 5, systemCandidateMode: .surface).first, "抵触して")
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()
