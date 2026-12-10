@@ -110,6 +110,19 @@ def parse_args() -> argparse.Namespace:
         ),
     )
     parser.add_argument(
+        "--overflow-json",
+        help=(
+            "Optional reading->[[candidate, [sourceTag], 品詞の印]] JSON(build_sudachi_index.py --output-overflow)。"
+            "上限を超えた分を dictionary_overflow に入れる(dictionary_entries には入れない。4099)"
+        ),
+    )
+    parser.add_argument(
+        "--overflow-max-rows",
+        type=int,
+        default=40,
+        help="dictionary_overflow に 1 つの読みで残す件数",
+    )
+    parser.add_argument(
         "--output",
         required=True,
         help="Output SQLite file path",
@@ -289,6 +302,8 @@ def build_sqlite(
     place_names_add: Dict[str, Dict[str, str]] = {},
     person_names_add: Dict[str, Dict[str, str]] = {},
     trailing_pairs: Set[Tuple[str, str]] = set(),
+    overflow: Dict[str, List[Tuple[str, List[str], str]]] = {},
+    overflow_max_rows: int = 40,
 ) -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     if output_path.exists():
@@ -315,6 +330,18 @@ def build_sqlite(
                 -- 語コスト(案A ビタビ用、Sudachi 連接エントリ由来か補助語彙の既定値)。以前は別表 word_costs
                 -- (索引 2 本と合わせて 81MB)だった(3303)。NULL = コストなし
                 cost INTEGER,
+                PRIMARY KEY (reading, rank)
+            ) WITHOUT ROWID;
+
+            -- 短い読み(3 かな以下)で、辞書を作る段の上限(1 つの読みに 24 件、1 字の読みは 21 件)を超えた分(4099)。
+            -- こう の 抗、かん の 艦/館 など、接頭辞・接尾辞で使う字が上限で落ちて候補に出なかった。
+            -- dictionary_entries と分けてあるので、文の変換の部品・語コスト・活用・人名の表には入らない。
+            -- 読み全体がその読みのときの候補の末尾にだけ出す(KanaKanjiConverter.overflowCandidates)
+            CREATE TABLE dictionary_overflow (
+                reading TEXT NOT NULL,
+                rank INTEGER NOT NULL,
+                candidate TEXT NOT NULL,
+                sources INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY (reading, rank)
             ) WITHOUT ROWID;
 
@@ -383,6 +410,54 @@ def build_sqlite(
                         )
                     bits |= SOURCE_BITS[source]
                 dictionary_rows.append((reading, rank, candidate, bits))
+
+        # 上限を超えた分。同じ読みで dictionary_entries にもう載っている語(補助語彙などで入ったもの)は入れない。
+        # 残すのは 1 つの読みに overflow_max_rows 件まで:
+        #   1. 接頭辞・接尾辞の行がある字は全部(こう の 抗、かん の 艦。これが候補に出ないという報告が発端)
+        #   2. 残りの枠は、単語 LM に載っている語を頻度の高い順に(載っていない語=コーパスに 1 度も出ない字は入れない。
+        #      Sudachi の行数と語コストの順のままだと、こう で 興/講/皇 より 攷/黌/汞 が先に入った)
+        # 並びは頻度の高い順(LM に無い接頭辞・接尾辞の字は最後)。LM が無いビルドでは元の順のまま先頭から。
+        # 固有名詞の行しか無い語は、選ぶときも並べるときも後ろ(LM の頻度は表記ごとで読みを区別しないので、
+        # こう で 神(かみ の頻度)/府中/国府 が 光/校 より前に来た)
+        lm_unigram = (word_lm or {}).get("unigram", {})
+
+        def overflow_order(entry: Tuple[str, List[str], str]) -> Tuple[int, int]:
+            return (1 if entry[2] == "proper" else 0, int(lm_unigram.get(entry[0], 1 << 30)))
+
+        overflow_rows: List[Tuple[str, int, str, int]] = []
+        for reading in sorted(overflow.keys()):
+            present = dictionary_candidate_set.get(reading, set())
+            pool: List[Tuple[str, List[str], str]] = []
+            seen: Set[str] = set()
+            for candidate, candidate_sources, mark in overflow[reading]:
+                if candidate in present or candidate in seen:
+                    continue
+                seen.add(candidate)
+                pool.append((candidate, candidate_sources, mark))
+
+            if lm_unigram:
+                affixes = [entry for entry in pool if entry[2] == "affix"][:overflow_max_rows]
+                attested = sorted(
+                    (entry for entry in pool if entry[2] != "affix" and entry[0] in lm_unigram),
+                    key=overflow_order,  # 安定な並べ替え(同じ頻度なら元の順)
+                )[: max(0, overflow_max_rows - len(affixes))]
+                kept = sorted(affixes + attested, key=overflow_order)
+            else:
+                kept = pool[:overflow_max_rows]
+
+            for rank, (candidate, candidate_sources, _) in enumerate(kept):
+                bits = 0
+                for source in candidate_sources:
+                    if source not in SOURCE_BITS:
+                        raise SystemExit(f"unknown candidate source {source!r} for overflow {reading}/{candidate}")
+                    bits |= SOURCE_BITS[source]
+                overflow_rows.append((reading, rank, candidate, bits))
+        if overflow_rows:
+            conn.executemany(
+                "INSERT INTO dictionary_overflow(reading, rank, candidate, sources) VALUES (?, ?, ?, ?)",
+                overflow_rows,
+            )
+        print(f"overflow_rows={len(overflow_rows)}")
 
         inflection_rows: List[Tuple[str, str, str]] = []
         for reading, candidate_map in inflections.items():
@@ -616,6 +691,23 @@ def main() -> int:
         for reading, candidates in merge_vocab(extra_vocab_paths).items()
     }
 
+    overflow: Dict[str, List[Tuple[str, List[str], str]]] = {}
+    if args.overflow_json:
+        overflow_path = Path(args.overflow_json)
+        if not overflow_path.exists():
+            raise FileNotFoundError(overflow_path)
+        raw_overflow = load_json(overflow_path)
+        if not isinstance(raw_overflow, dict):
+            raise ValueError(f"{overflow_path} must be an object")
+        for reading, raw_entries in raw_overflow.items():
+            entries: List[Tuple[str, List[str], str]] = []
+            for raw_entry in raw_entries:
+                candidate, candidate_sources, mark = raw_entry
+                if isinstance(candidate, str) and candidate.strip():
+                    entries.append((candidate.strip(), [s for s in candidate_sources if isinstance(s, str)], str(mark)))
+            if entries:
+                overflow[reading] = entries
+
     build_sqlite(
         output_path=Path(args.output),
         vocab=vocab,
@@ -629,6 +721,8 @@ def main() -> int:
         place_names_add=place_names_add,
         person_names_add=person_names_add,
         trailing_pairs=trailing_pairs,
+        overflow=overflow,
+        overflow_max_rows=max(0, args.overflow_max_rows),
     )
     return 0
 

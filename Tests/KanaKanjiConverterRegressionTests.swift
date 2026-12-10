@@ -29311,6 +29311,15 @@ extension KanaKanjiConverterRegressionTests {
             for candidate in single.dropFirst() where !shown.contains(candidate) {
                 shown.append(candidate)
             }
+            // AUDIT_OVERFLOW=1: 候補欄と同じに、24 件の後ろへ短い読みの候補の続きを足す(4099)
+            if ProcessInfo.processInfo.environment["AUDIT_OVERFLOW"] != nil {
+                shown = SupplementaryCandidateMerger.appendingOverflowTail(
+                    to: Array(shown.prefix(24)),
+                    converterCandidates: shown,
+                    overflowTail: converter.overflowCandidates(for: reading, systemCandidateMode: .surface),
+                    totalLimit: ExternalCandidateLimits.overflowExtendedLimit
+                )
+            }
             let first = shown.first ?? ""
             let ok = first == expected
             if ok { okCount += 1 }
@@ -36795,6 +36804,14 @@ extension KanaKanjiConverterRegressionTests {
                 } else {
                     // keepKana=表示の段でかなを変換候補の列に残す根拠があるか(無いと末尾のチップへ回る。4090)
                     print("PROBE4041 \(item): \(leadingCandidates3879(item).prefix(8)) keepKana=\(converter.shouldKeepKanaIdentityLeading(for: item))")
+                    // 短い読みは、候補欄の 24 件(単文節 48 件から)と候補の続きも出す(4099)
+                    if item.count <= KanaKanjiConverter.overflowMaximumReadingLength {
+                        let started = CFAbsoluteTimeGetCurrent()
+                        let tail = converter.overflowCandidates(for: item, systemCandidateMode: .surface)
+                        let elapsed = (CFAbsoluteTimeGetCurrent() - started) * 1000
+                        print("PROBE4041 \(item): single24=\(converter.candidates(for: item, limit: 48, systemCandidateMode: .surface).prefix(24).joined(separator: " "))")
+                        print("PROBE4041 \(item): overflow(\(tail.count), \(String(format: "%.1f", elapsed))ms)=\(tail.joined(separator: " "))")
+                    }
                 }
             }
             print("PROBE4041 0+えんぶん multi=\(converter.multiClauseCandidates(for: "えんぶん", systemCandidateMode: .surface, precedingCharacter: "0").prefix(6)) single=\(converter.candidates(for: "えんぶん", limit: 8, systemCandidateMode: .surface))")
@@ -37538,6 +37555,53 @@ extension KanaKanjiConverterRegressionTests {
                                ("こうひすたみんざい", "抗ヒスタミン剤"), ("がっこうういるす", "学校ウイルス"), ("しょくぶつがこうごうせいをし", "植物が光合成をし")] {
             XCTAssertEqual(leadingCandidates3879(reading).first, top, reading)
         }
+    }
+
+    /// 短い読み(3 かな以下)の候補の続き(4099、ユーザ指定)。辞書を作る段が 1 つの読みの候補を 24 件に絞っていて、
+    /// こう の 光/校/広/考、かん の 艦/間/管、しょう の 賞/性/正 が候補に 1 つも出なかった。絞られた分を別の表に残し、今までの候補の後ろへ足す。
+    /// 今までの候補(candidates())・文の変換・長い読みは変えない
+    func testShortReadingOverflowCandidates4099() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("こう", ["光", "校", "広", "考", "好", "溝", "硬", "腔", "講", "興"]), ("かん", ["艦", "間", "管", "慣", "簡", "寒"]),
+                                    ("しょう", ["賞", "性", "正", "障", "消", "相"]), ("き", ["季", "旗", "規", "基", "奇"]), ("し", ["試", "支", "枝", "指", "私", "資"])] {
+            let main = converter.candidates(for: reading, limit: 48, systemCandidateMode: .surface)
+            let tail = converter.overflowCandidates(for: reading, systemCandidateMode: .surface)
+            let shown = SupplementaryCandidateMerger.appendingOverflowTail(
+                to: Array(main.prefix(24)), converterCandidates: main, overflowTail: tail, totalLimit: ExternalCandidateLimits.overflowExtendedLimit)
+            for surface in expected {
+                XCTAssertTrue(shown.contains(surface), "\(reading) に \(surface) が無い: \(shown)")
+            }
+            // 今までの 24 件は先頭にそのまま残り、重複は無く、合計は 64 件まで
+            XCTAssertEqual(Array(shown.prefix(min(24, main.count))), Array(main.prefix(24)), reading)
+            XCTAssertEqual(Set(shown).count, shown.count, reading)
+            XCTAssertLessThanOrEqual(shown.count, 64, reading)
+            // 今までの候補(上限を上げた candidates())には続きが混ざらない
+            XCTAssertEqual(converter.candidates(for: reading, limit: 48, systemCandidateMode: .surface), main, reading)
+        }
+        // こう の 抗(4098)は今までの候補の側。続きがある読みでも、先頭は変わらない
+        XCTAssertTrue(converter.candidates(for: "こう", limit: 24, systemCandidateMode: .surface).contains("抗"))
+        // 4 かな以上の読み・数字で始まる読み・カタカナで打った読み・続きの無い読みは空
+        for reading in ["こうこう", "しょうがっこう", "3こ", "コウ", "たべ", "あ"] {
+            XCTAssertEqual(converter.overflowCandidates(for: reading, systemCandidateMode: .surface), [], reading)
+        }
+        // 設定の抑制は続きにも掛かる(旧字体・異体字: かん の 卷 は 巻 の旧字体)
+        converter.setScriptVariantSuppressionCategories([])
+        XCTAssertTrue(converter.overflowCandidates(for: "かん", systemCandidateMode: .surface).contains("卷"))
+        converter.setScriptVariantSuppressionCategories(ScriptVariantSuppressionCategory.defaultEnabled)
+        let suppressedTail = converter.overflowCandidates(for: "かん", systemCandidateMode: .surface)
+        XCTAssertFalse(suppressedTail.contains("卷"), "\(suppressedTail)")
+        for surface in ["艦", "巻"] {
+            XCTAssertTrue(suppressedTail.contains(surface), "\(surface): \(suppressedTail)")
+        }
+        // 文の変換には続きの字が入らない(語幹の合成・連文節の部品にしない)
+        for (reading, top) in [("こうにいく", "港に行く"), ("かんがある", "感がある"), ("こうした", "こうした"), ("きがする", "気がする")] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, top, reading)
+        }
+        // 続きを足す関数: 続きが空なら何も変えない
+        XCTAssertEqual(SupplementaryCandidateMerger.appendingOverflowTail(to: ["甲", "乙"], converterCandidates: ["甲", "乙", "丙"], overflowTail: [], totalLimit: 64), ["甲", "乙"])
+        XCTAssertEqual(SupplementaryCandidateMerger.appendingOverflowTail(to: ["甲", "乙"], converterCandidates: ["甲", "乙", "丙"], overflowTail: ["丁", "甲"], totalLimit: 64), ["甲", "乙", "丙", "丁"])
+        XCTAssertEqual(SupplementaryCandidateMerger.appendingOverflowTail(to: ["甲", "乙"], converterCandidates: ["甲", "乙", "丙"], overflowTail: ["丁"], totalLimit: 3), ["甲", "乙", "丙"])
     }
 
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)

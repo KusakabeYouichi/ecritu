@@ -390,6 +390,11 @@ extension KeyboardViewController {
             // - かなを先頭に残すかの判定: 読みが 1 字伸びるたびにキャッシュが外れ、main で規則を全部たどっていた
             // - 数字の直後: 助数詞の後ろの読みを変換し直す(counterTailConversion)。main で変換そのものを呼んでいた
             _ = converter.shouldKeepKanaIdentityLeading(for: reading)
+            // 短い読みの候補の続き(こう の 抗、かん の 艦/館 など。4099)。未確定がひらがなだけのときに、今までの候補の後ろへ足す。
+            // メモリの切迫で候補を減らしているときは足さない。続きがある読みは約 940 で、ほかの読みは辞書を 1 回引くだけで空が返る
+            let overflowTail: [String] = presentationLimit >= CandidateLimits.conversionDefault && composingRawText == reading
+                ? converter.overflowCandidates(for: reading, systemCandidateMode: systemCandidateMode)
+                : []
             if precedingCharacter != nil {
                 _ = KanaKanjiConverter.digitContextCounterBoostedCandidates(
                     converterCandidates,
@@ -421,7 +426,8 @@ extension KeyboardViewController {
                     cacheKey: pendingKey,
                     converterCandidates: converterCandidates,
                     multiClauseLeadingKana: multiClauseLeadingKana,
-                    presentationLimit: presentationLimit
+                    presentationLimit: presentationLimit,
+                    overflowTail: overflowTail
                 )
                 #if DEBUG
                 // 画面に使われた変換だけ数える(次の打鍵に追い越されたものは仕上げをしないので混ぜない)
@@ -472,7 +478,8 @@ extension KeyboardViewController {
         cacheKey: CandidatePresentationCacheKey,
         converterCandidates: [String],
         multiClauseLeadingKana: Bool = false,
-        presentationLimit: Int
+        presentationLimit: Int,
+        overflowTail: [String] = []
     ) -> Bool {
         guard candidateGenerationSequencer.isCurrent(generation) else {
             return false
@@ -490,11 +497,11 @@ extension KeyboardViewController {
         let precedingCharacter = precedingCharacterBeforeComposition(composingRawText: cacheKey.composingRawText)
         let supplementaryCandidates = supplementaryLexiconCandidates(for: cacheKey.reading)
 
-        let merged: [String]
+        let mergedWithinLimit: [String]
         if supplementaryCandidates.isEmpty {
-            merged = Array(converterCandidates.prefix(presentationLimit))
+            mergedWithinLimit = Array(converterCandidates.prefix(presentationLimit))
         } else {
-            merged = SupplementaryCandidateMerger.mergeSupplementaryAndConverterCandidates(
+            mergedWithinLimit = SupplementaryCandidateMerger.mergeSupplementaryAndConverterCandidates(
                 reading: cacheKey.reading,
                 supplementaryCandidates: supplementaryCandidates,
                 converterCandidates: converterCandidates,
@@ -503,6 +510,13 @@ extension KeyboardViewController {
                 limit: presentationLimit
             )
         }
+        // 短い読みの候補の続き(4099)。今までの列(上限 24 件)は先頭にそのまま残し、後ろへ足す
+        let merged = SupplementaryCandidateMerger.appendingOverflowTail(
+            to: mergedWithinLimit,
+            converterCandidates: converterCandidates,
+            overflowTail: overflowTail,
+            totalLimit: ExternalCandidateLimits.overflowExtendedLimit
+        )
 
         let filtered = candidatesForPresentation(
             from: merged,

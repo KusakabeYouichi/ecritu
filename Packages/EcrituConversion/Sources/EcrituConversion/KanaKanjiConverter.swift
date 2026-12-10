@@ -358,6 +358,8 @@ public final class KanaKanjiConverter {
         static let harvestTierLMAttestedMaxUnigramCost = 7000
         // 完全一致専用候補(踊り字 等)。辞書語より下位に置き、末尾寄りに出す。
         static let exactReadingOnly = 300
+        // 候補の続き(辞書を作る段の上限を超えた分。overflowCandidates)。どの帯よりも下(受け身にならないサ変+される の 250 より下)
+        static let overflowDictionary = 200
         // 外来語のカタカナ保護(辞書コスト基準)。SudachiDict のカタカナ強調収穫は元の語と
         // 同一コストで入る(ウマイ=旨い5415/シテ=仕手4212/バカリ=秤5401/イヤ=嫌3673)一方、
         // 実在の外来語はその読みの主語彙として明確に安い(デマ2137 ≪ 手間9327)。同読みの
@@ -391,6 +393,88 @@ public final class KanaKanjiConverter {
         limit: Int,
         systemCandidateMode: KanaKanjiCandidateSourceMode
     ) -> [String] {
+        generatedCandidates(for: reading, limit: limit, systemCandidateMode: systemCandidateMode, overflowInjection: nil)
+    }
+
+    // 短い読み(3 かな以下)の候補の続き(4099、ユーザ指定)。辞書を作る段は 1 つの読みの候補を 24 件(1 字の読みは 21 件)に絞っていて、
+    // こう の 抗、かん の 艦/館 など、接頭辞・接尾辞で使う字が候補に出なかった。絞られた分を別の表(dictionary_overflow)に残し、
+    // 読み全体がその読みのときにだけ、今までの候補の後ろへ足す。
+    // candidates() の結果・キャッシュ・語幹の合成・文の変換の部品には入れない(まれな字が文に割り込まないように)。
+    // 抑制語彙・旧字体・かなで書く言葉・書きかえ・送り仮名などの設定は、同じ段を通して掛ける(続きを足した状態でもう 1 回生成し、
+    // 足した語のうち残ったものだけを返す)。続きがある読みは約 940 なので、ほとんどの読みは辞書を 1 回引くだけで空を返す
+    public static let overflowMaximumReadingLength = 3
+    // 続きを通すときの生成の上限(今までの候補が多い読みでも、点の低い続きが切られないように)
+    static let overflowGenerationLimit = 512
+    // 続きのキャッシュの鍵(candidates() の鍵と重ならない上限の値にする)
+    static let overflowCacheLimitMarker = -1
+
+    public func overflowCandidates(
+        for reading: String,
+        systemCandidateMode: KanaKanjiCandidateSourceMode
+    ) -> [String] {
+        let normalizedReading = KanaTextNormalizer.normalizedReading(reading)
+
+        // 数字で始まる読み(3こ)は助数詞の文脈なので足さない
+        guard !normalizedReading.isEmpty,
+            normalizedReading.count <= Self.overflowMaximumReadingLength,
+            normalizedReading == reading else {
+            return []
+        }
+
+        let cacheKey = CandidateCacheKey(
+            reading: normalizedReading,
+            limit: Self.overflowCacheLimitMarker,
+            modeRawValue: systemCandidateMode.rawValue,
+            hasDigitPrefix: false
+        )
+        if let cached = withStateLock({ candidateCache[cacheKey] }) {
+            return cached
+        }
+
+        let raw = store.overflowSystemCandidates(for: normalizedReading, mode: systemCandidateMode)
+        guard !raw.isEmpty else {
+            return []
+        }
+        let injection = harvestFilteredSystemSurfaces(raw, reading: normalizedReading)
+        guard !injection.isEmpty else {
+            return []
+        }
+
+        #if DEBUG
+        // 2 回めの生成は診断の点数の記録を上書きするので、1 回め(candidates())の記録を戻す
+        let savedTrace = withStateLock { scoreTraceByReadingForDiagnostics[normalizedReading] }
+        #endif
+        let tail = generatedCandidates(
+            for: normalizedReading,
+            limit: Self.overflowGenerationLimit,
+            systemCandidateMode: systemCandidateMode,
+            overflowInjection: injection
+        )
+        #if DEBUG
+        withStateLock { scoreTraceByReadingForDiagnostics[normalizedReading] = savedTrace }
+        #endif
+
+        withStateLock {
+            if candidateCache[cacheKey] == nil {
+                candidateCacheOrder.append(cacheKey)
+            }
+            candidateCache[cacheKey] = tail
+            while candidateCacheOrder.count > candidateCacheLimit {
+                let removedKey = candidateCacheOrder.removeFirst()
+                candidateCache.removeValue(forKey: removedKey)
+            }
+        }
+        return tail
+    }
+
+    // overflowInjection が nil でなければ、その語(候補の続き)を点のいちばん低い帯に足して全部の段を通し、
+    // 足した語のうち最後まで残ったものだけを返す(キャッシュには触らない)。overflowCandidates からだけ使う
+    func generatedCandidates(
+        for reading: String,
+        limit: Int,
+        systemCandidateMode: KanaKanjiCandidateSourceMode,
+        overflowInjection: [String]?
+    ) -> [String] {
         let normalizedReading = KanaTextNormalizer.normalizedReading(reading)
 
         guard !normalizedReading.isEmpty,
@@ -411,7 +495,7 @@ public final class KanaKanjiConverter {
             digitPrefixTail: digitPrefixTail
         )
 
-        if let cachedCandidates = withStateLock({ candidateCache[cacheKey] }) {
+        if overflowInjection == nil, let cachedCandidates = withStateLock({ candidateCache[cacheKey] }) {
             return cachedCandidates
         }
 
@@ -432,6 +516,14 @@ public final class KanaKanjiConverter {
             inflectionDerivedCandidates: inflectionDerivedCandidates,
             to: &scores
         )
+        // 候補の続き(overflowCandidates)。ほかの経路でもう点が付いている語は足さない(今までの候補の側に出ている)。
+        // 並べ替えの補正の後・抑制の段の前に足すので、並びは辞書の順のまま、設定の抑制だけが掛かる
+        var injectedOverflow: Set<String> = []
+        if let overflowInjection {
+            let fresh = overflowInjection.filter { scores[$0] == nil }
+            addCandidates(fresh, baseScore: CandidateScore.overflowDictionary, to: &scores)
+            injectedOverflow = Set(fresh)
+        }
         inflectionDerivedCandidatesForScriptVariant = Set(inflectionDerivedCandidates)
         applySuppressionsAndDecorativeFilter(context, to: &scores)
         inflectionDerivedCandidatesForScriptVariant = []
@@ -624,6 +716,10 @@ public final class KanaKanjiConverter {
         #if DEBUG
         markStage("末尾")
         #endif
+
+        if overflowInjection != nil {
+            return finalCandidates.filter { injectedOverflow.contains($0) }
+        }
 
         if !finalCandidates.isEmpty {
             withStateLock {
@@ -1901,6 +1997,11 @@ public final class KanaKanjiConverter {
             )
         }
 
+        return harvestFilteredSystemSurfaces(mergedCandidates, reading: reading)
+    }
+
+    // 辞書の候補から、古い形容詞の形・歴史的かなづかい・装飾表記・連濁の収穫を除く(systemCandidates と 候補の続き で共通)
+    func harvestFilteredSystemSurfaces(_ mergedCandidates: [String], reading: String) -> [String] {
         let archaicAdjectiveFiltered = filterArchaicAdjectiveSurfaceCandidates(
             for: reading,
             candidates: mergedCandidates

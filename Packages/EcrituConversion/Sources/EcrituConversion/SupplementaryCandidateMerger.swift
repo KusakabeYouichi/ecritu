@@ -6,6 +6,8 @@ public enum ExternalCandidateLimits {
     static let preferredConverterSharePercent = 67
     static let shortReadingMaximumLength = 2
     static let shortReadingMinimumConverterSlots = 20
+    // 候補の続きがある短い読み(こう/かん/き など約 940 の読み)で候補欄に出す件数の上限(今までの 24 件+続き。4099、ユーザ指定)
+    public static let overflowExtendedLimit = 64
 }
 
 public enum SupplementaryCandidateMerger {
@@ -184,6 +186,34 @@ public enum SupplementaryCandidateMerger {
         }
 
         return mergedCandidates
+    }
+
+    // 短い読みの候補の続き(KanaKanjiConverter.overflowCandidates。4099)を、合流の済んだ列の後ろへ足す。
+    // 合流の済んだ列(今までの上限 24 件)はそのまま先頭に残す。その後ろに、上限で切られていた変換候補の残り、候補の続き の順で、
+    // 合計が totalLimit になるまで足す。続きが空の読み(ほとんどの読み)は何も変えない
+    public static func appendingOverflowTail(
+        to mergedCandidates: [String],
+        converterCandidates: [String],
+        overflowTail: [String],
+        totalLimit: Int
+    ) -> [String] {
+        guard !overflowTail.isEmpty, mergedCandidates.count < totalLimit else {
+            return mergedCandidates
+        }
+
+        var extended = mergedCandidates
+        var seenCandidates = Set(mergedCandidates)
+
+        for candidate in uniqueTrimmedCandidates(from: converterCandidates) + uniqueTrimmedCandidates(from: overflowTail) {
+            guard extended.count < totalLimit else {
+                break
+            }
+            if seenCandidates.insert(candidate).inserted {
+                extended.append(candidate)
+            }
+        }
+
+        return extended
     }
 
     private static func applyContactWindow(

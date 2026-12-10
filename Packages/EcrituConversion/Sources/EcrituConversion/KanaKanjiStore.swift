@@ -331,6 +331,25 @@ public final class KanaKanjiStore {
         }
     }
 
+    // 短い読みで辞書を作る段の上限を超えた分(sqlite の dictionary_overflow。4099)。systemCandidates には入らないので、
+    // 文の変換の部品・語幹の合成・活用の基底には現れない。sqlite が開けないとき(JSON の予備)は空
+    func overflowSystemCandidates(
+        for reading: String,
+        mode: KanaKanjiCandidateSourceMode
+    ) -> [String] {
+        let normalizedReading = KanaTextNormalizer.normalizedReading(reading)
+
+        guard !normalizedReading.isEmpty,
+            let sqliteIndex = sqliteIndexIfAvailable() else {
+            return []
+        }
+
+        return sqliteIndex.overflowCandidates(
+            for: normalizedReading,
+            requiredSources: mode.requiredSystemSources
+        )
+    }
+
     func systemCandidates(
         for reading: String,
         mode: KanaKanjiCandidateSourceMode
