@@ -3230,7 +3230,8 @@ extension KanaKanjiConverter {
             prevDeniesOutgoingBigram: Bool = false,
             isSupplementalKatakanaExempt: Bool = false,
             prevStartsSentence: Bool = false,
-            isKanaOrthodoxDemoted: Bool? = nil
+            isKanaOrthodoxDemoted: Bool? = nil,
+            nodeEndsInput: Bool = false
         ) -> Int {
             var base: Int
             var penaltyForNounHoshii = 0
@@ -4620,6 +4621,23 @@ extension KanaKanjiConverter {
                 let prevLast = prev.last, prevLast == "て" || prevLast == "で" {
                 base = min(base, Self.multiClauseFinalParticleAfterPredicateCost)
             }
+            // 終止の形の用言(辞書形 行く/着く/寝る、活用派生の 行った/行こう/行きます)+終助詞 1 字 よ/ね は
+            // 念押し(すぐ行くね/もうすぐ着くよ/また行こうね)。上の 2 字以上のクランプから外れ、行く→ね が未観測の 5530 で、
+            // 同じ読みの名前(いくね=生根/育根/郁音、つくよ=月泳/月詠)や 以降+ね に負けていた。名前を 1 つ下げても次の名前が出る
+            // (4096、ユーザ指定)。な は 来ん+な が こんな を奪うので入れない(2628 の検証)。連用形(行き/食べ)の後ろには掛けない
+            // かなの用言(いる/してない)の後ろも同じに扱う(漢字の 居る/模してない だけ安くすると、いるよ が 居るよ、
+            // なにもしてないよ が 名に模してないよ になった)
+            // かなで書くのがふつうの語の漢字表記(居る)の後ろは安くしない(prevDeniesOutgoingBigram)
+            // 入力の終わりの よ/ね だけ(おそいねする が 遅い+ね+する、しょうよか が 背負う+よ+か になった)。前の語との組が
+            // LM に観測されているときは、その値をそのまま使う(観測済みどうしの並びを変えない)
+            if nodeEndsInput, isKanaIdentity, readingID == SID.よ || readingID == SID.ね, !prevIsBOS, !prevDeniesOutgoingBigram,
+                !(prev.first.map { Self.multiClauseKanaPreferredVerbKanjiHeads.contains($0) } ?? false), !prev.hasPrefix("出来"),
+                bigramCosts[prev + "\t" + surface] == nil,
+                prevIsDictionaryFormPredicate
+                    || (prevIsInflectionDerived
+                        && Self.multiClauseTerminalFormTailsBeforeFinalParticle.contains(where: { prev.hasSuffix($0) })) {
+                base = min(base, Self.multiClauseSingleFinalParticleAfterTerminalFormCost)
+            }
             // 丁寧な命令(〜なさい)+終助詞 よ/ね も同じ(話しなさいよ/食べなさいね)。話しなさい→よ が未観測で、花+し+なさい+よ に負けて
             // はなしなさいよ が 花しなさいよ だった(3955、ユーザ指定)
             if isKanaIdentity, readingID == SID.よ || readingID == SID.ね,
@@ -5262,7 +5280,8 @@ extension KanaKanjiConverter {
                             prevDeniesOutgoingBigram: prevDeniesOutgoingBigram,
                             isSupplementalKatakanaExempt: nodeIsSupplementalKatakanaExempt,
                             prevStartsSentence: prevNode.start == 0,
-                            isKanaOrthodoxDemoted: kanaOrthodoxDemotedByNode[idx]
+                            isKanaOrthodoxDemoted: kanaOrthodoxDemotedByNode[idx],
+                            nodeEndsInput: node.end == n
                         ) - preferredInflectionBonus + nodeTanContractionPenalty
 
                         // 連用形+に(目的)は移動動詞が続くときの用法。文末でも格助詞直後の活用割引
