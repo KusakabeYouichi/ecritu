@@ -1084,6 +1084,7 @@
 	<!-- ■ かなが正書の接続詞(Sudachi に単独エントリが無く人名等に負ける) -->
 	<dict><key>phrase</key><string>だが</string><key>shortcut</key><string>だが</string></dict>
 	<dict><key>phrase</key><string>なのに</string><key>shortcut</key><string>なのに</string></dict>
+	<dict><key>phrase</key><string>よねえ</string><key>shortcut</key><string>よねえ</string></dict>	<!-- よねえ: 断片として打つ文末(よね を伸ばした形)。かなを変換候補の先頭に残す根拠(余ねえ が先頭だった。ユーザ指定 4090) -->
 	<dict><key>phrase</key><string>なので</string><key>shortcut</key><string>なので</string></dict>
 	<!-- すべき(する+べき、かな): Sudachi に無く に+すべき が ニス+べき になっていた(ユーザ報告 3715) -->
 	<dict><key>phrase</key><string>すべき</string><key>shortcut</key><string>すべき</string></dict>

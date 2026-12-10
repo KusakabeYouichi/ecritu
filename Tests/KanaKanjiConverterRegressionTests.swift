@@ -37357,6 +37357,16 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(SupplementaryCandidateMerger.promotingPresentationOrderSeed(converter.candidates(for: "よねえ", limit: 8, systemCandidateMode: .surface), reading: "よねえ").first, "よねえ")
     }
 
+    /// よねえ を単独で打ったときは かな を先頭に。4089 の表示の並びだけでは、かなを変換候補の列に残す根拠が無く末尾のチップへ回っていた。
+    /// misc に かな の語として登録(4090、ユーザ指定)
+    func testYoneeKanaLeading4090() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertTrue(converter.shouldKeepKanaIdentityLeading(for: "よねえ"))
+        XCTAssertEqual(converter.candidates(for: "よねえ", limit: 8, systemCandidateMode: .surface).first, "よねえ")
+        XCTAssertEqual(converter.multiClauseCandidates(for: "わかりにくいよねえ", systemCandidateMode: .surface).first, "分かりにくいよねえ")
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()
