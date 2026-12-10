@@ -32558,7 +32558,8 @@ extension KanaKanjiConverterRegressionTests {
     func testKouOrder4030() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
-        let expected = ["こう", "高", "香", "功", "攻", "梗", "侯", "公", "工", "港", "江", "鋼", "膏", "行", "甲", "稿", "鉱", "恋う", "孔"]
+        // 4098(ユーザ指定): 接頭辞の 抗(抗日/抗ウイルス)を 孔 の次に足す
+        let expected = ["こう", "高", "香", "功", "攻", "梗", "侯", "公", "工", "港", "江", "鋼", "膏", "行", "甲", "稿", "鉱", "恋う", "孔", "抗"]
         let kou = converter.candidates(for: "こう", limit: 60, systemCandidateMode: .surface)
         XCTAssertEqual(Array(kou.prefix(expected.count)), expected, "\(kou)")
         for rest in ["耕", "交", "科"] {
@@ -32569,8 +32570,9 @@ extension KanaKanjiConverterRegressionTests {
         let merged = SupplementaryCandidateMerger.mergeSupplementaryAndConverterCandidates(
             reading: "こう", supplementaryCandidates: ["S1", "S2", "S3"], converterCandidates: kou, limit: 24
         )
-        XCTAssertEqual(Array(merged.prefix(22)), Array(kou.prefix(22)), "\(merged)")
-        XCTAssertEqual(merged[21], "科", "\(merged)")
+        XCTAssertEqual(Array(merged.prefix(23)), Array(kou.prefix(23)), "\(merged)")
+        XCTAssertEqual(merged[22], "科", "\(merged)")
+        XCTAssertEqual(merged[19], "抗", "\(merged)")
     }
 
     // 4031(ユーザ指定): かいは の 2 番め以降も かい の seed の順+は。会派/海波 はその後ろ。ワイン用語優先がオンなら 櫂は が先頭で、残りは seed の順
@@ -37526,6 +37528,16 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(multi("はいって", after: "3"), [])
         // 数字が無ければ文頭の扱いのまま
         XCTAssertEqual(leadingCandidates3879("もうまく").first, "網膜")
+    }
+
+    /// 接頭辞の 抗(4098、ユーザ指定): こう の候補に 抗(testKouOrder4030)、こうにち は 抗日、こうういるす は 抗ウイルス(こうウイルス だった)
+    func testKouPrefix4098() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("こうにち", "抗日"), ("こうういるす", "抗ウイルス"), ("こうういるすやく", "抗ウイルス薬"), ("こうういるすさよう", "抗ウイルス作用"),
+                               ("こうひすたみんざい", "抗ヒスタミン剤"), ("がっこうういるす", "学校ウイルス"), ("しょくぶつがこうごうせいをし", "植物が光合成をし")] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, top, reading)
+        }
     }
 
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)

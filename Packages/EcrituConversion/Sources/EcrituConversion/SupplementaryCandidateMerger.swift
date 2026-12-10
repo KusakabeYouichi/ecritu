@@ -55,7 +55,8 @@ public enum SupplementaryCandidateMerger {
     // 2 件目以降の絵文字の手前に並べるエンジン候補の数を、読みごとに決める(ふつうは短い読みで 20)。
     // かい は seed の 21 語+かな の 22(2 件目の絵文字を 懐 の次にする。4029、ユーザ指定。かなは表示の段で末尾へ回る)
     // こう は seed の 19 語+耕/交/科 の 22(実機で 交 の後ろが切れ、琉球の語彙の 科 が出なかった。4031、ユーザ指定で 科 を残す)
-    static let converterSlotOverrides: [String: Int] = ["かい": 22, "こう": 22]
+    // こう は 抗(接頭辞)を足して 23(4098、ユーザ指定)
+    static let converterSlotOverrides: [String: Int] = ["かい": 22, "こう": 23]
 
     private static func applyEmojiWindow(
         to mergedCandidates: inout [String],

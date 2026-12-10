@@ -411,6 +411,13 @@
 	<dict><key>phrase</key><string>肉厚</string><key>shortcut</key><string>にくあつ</string><key>pos</key><string>形容動詞</string></dict>	<!-- 肉厚(にくあつ): Sudachi は名詞だけで、にくあつな が 肉亜綱 だった。〜な(肉厚な果肉)/〜に(learningBOX 検査 3697 の確認表、ユーザ指摘) -->
 	<dict><key>phrase</key><string>爆速</string><key>shortcut</key><string>ばくそく</string><key>pos</key><string>形容動詞</string></dict>	<!-- 爆速(ばくそく): Sudachi(core/small)に無く、ばくそく が 場躯側、ばくそくで が 漠速で だった。俗に非常に速いこと。〜で(爆速で処理する)/〜な/〜に。ユーザ指定 4085 -->
 	<dict><key>phrase</key><string>ブリテン人</string><key>shortcut</key><string>ぶりてんじん</string><key>pos</key><string>名詞</string></dict>	<!-- ブリテン人: 辞書に無く ぶりてんじん が ぶり天神 だった(ユーザ指定 4087) -->
+	<dict><key>phrase</key><string>抗ウイルス</string><key>shortcut</key><string>こうういるす</string><key>pos</key><string>名詞</string></dict>	<!-- 抗ウイルス: 接頭辞 抗+カタカナ語。こうういるす が こうウイルス だった(ユーザ指定 4098) -->
+	<dict><key>phrase</key><string>抗ウイルス薬</string><key>shortcut</key><string>こうういるすやく</string><key>pos</key><string>名詞</string></dict>	<!-- 抗ウイルス薬: 接頭辞 抗+カタカナ語。こうういるす が こうウイルス だった(ユーザ指定 4098) -->
+	<dict><key>phrase</key><string>抗アレルギー</string><key>shortcut</key><string>こうあれるぎー</string><key>pos</key><string>名詞</string></dict>	<!-- 抗アレルギー: 接頭辞 抗+カタカナ語。こうういるす が こうウイルス だった(ユーザ指定 4098) -->
+	<dict><key>phrase</key><string>抗ヒスタミン</string><key>shortcut</key><string>こうひすたみん</string><key>pos</key><string>名詞</string></dict>	<!-- 抗ヒスタミン: 接頭辞 抗+カタカナ語。こうういるす が こうウイルス だった(ユーザ指定 4098) -->
+	<dict><key>phrase</key><string>抗アレルギー薬</string><key>shortcut</key><string>こうあれるぎーやく</string><key>pos</key><string>名詞</string></dict>	<!-- 抗アレルギー薬: 抗〜 の薬の名(4098) -->
+	<dict><key>phrase</key><string>抗ヒスタミン剤</string><key>shortcut</key><string>こうひすたみんざい</string><key>pos</key><string>名詞</string></dict>	<!-- 抗ヒスタミン剤: 抗〜 の薬の名(4098) -->
+	<dict><key>phrase</key><string>抗ヒスタミン薬</string><key>shortcut</key><string>こうひすたみんやく</string><key>pos</key><string>名詞</string></dict>	<!-- 抗ヒスタミン薬: 抗〜 の薬の名(4098) -->
 	<dict><key>phrase</key><string>無線綴じ</string><key>shortcut</key><string>むせんとじ</string><key>pos</key><string>名詞</string></dict>	<!-- 無線綴じ: 製本の綴じ方。辞書に無く 組み合わせで 閉じ になることがあった(ユーザ指定 4089) -->
 	<dict><key>phrase</key><string>中綴じ</string><key>shortcut</key><string>なかとじ</string><key>pos</key><string>名詞</string></dict>	<!-- 中綴じ: 製本の綴じ方。辞書に無く 組み合わせで 閉じ になることがあった(ユーザ指定 4089) -->
 	<dict><key>phrase</key><string>平綴じ</string><key>shortcut</key><string>ひらとじ</string><key>pos</key><string>名詞</string></dict>	<!-- 平綴じ: 製本の綴じ方。辞書に無く 組み合わせで 閉じ になることがあった(ユーザ指定 4089) -->
