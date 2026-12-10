@@ -37295,6 +37295,16 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(converter.candidates(for: "ていしょくして", limit: 5, systemCandidateMode: .surface).first, "抵触して")
     }
 
+    /// じしょにのる が 辞書に乗る だった(紙やウェブの媒体+に+載る を目的語の組の表に。車に乗る/相談に乗る はそのまま。4085、ユーザ指定)
+    func testJishoNiNoru4085() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("じしょにのる", "辞書に載る"), ("ざっしにのる", "雑誌に載る"), ("さいとにのる", "サイトに載る"), ("じしょにのった", "辞書に載った"),
+                               ("ほんにのってる", "本に載ってる"), ("くるまにのる", "車に乗る"), ("そうだんにのる", "相談に乗る"), ("ちょうしにのる", "調子に乗る")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, top, reading)
+        }
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()
