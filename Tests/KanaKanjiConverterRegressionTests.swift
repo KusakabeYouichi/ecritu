@@ -37265,6 +37265,16 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(converter.multiClauseCandidates(for: "なんとでもいえ", systemCandidateMode: .surface).first, "何とでも言え")
     }
 
+    /// 爆速 が辞書に無く ばくそく が 場躯側、ばくそくで が 漠速で だった。misc に形容動詞で登録(〜で/〜な/〜に。4085、ユーザ指定)
+    func testBakusoku4085() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(converter.candidates(for: "ばくそく", limit: 5, systemCandidateMode: .surface).first, "爆速")
+        for (reading, top) in [("ばくそくで", "爆速で"), ("ばくそくな", "爆速な"), ("ばくそくでしょりする", "爆速で処理する"), ("ばくそくなぱそこん", "爆速なパソコン")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, top, reading)
+        }
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()
