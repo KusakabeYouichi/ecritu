@@ -37309,6 +37309,18 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// ぶりてんじん が ぶり天神 だった(ブリテン人 を misc に登録)。あさいんですか は単独で打ったときだけ アサインですか を先頭に
+    /// (表示の並び。文の中の 川は浅いんですか は変えない。4087、ユーザ指定)
+    func testBritenjinAndAssign4087() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(converter.candidates(for: "ぶりてんじん", limit: 5, systemCandidateMode: .surface).first, "ブリテン人")
+        XCTAssertEqual(converter.multiClauseCandidates(for: "ぶりてんじんの", systemCandidateMode: .surface).first, "ブリテン人の")
+        let single = converter.candidates(for: "あさいんですか", limit: 8, systemCandidateMode: .surface)
+        XCTAssertEqual(Array(SupplementaryCandidateMerger.promotingPresentationOrderSeed(single, reading: "あさいんですか").prefix(2)), ["アサインですか", "浅いんですか"])
+        XCTAssertEqual(converter.multiClauseCandidates(for: "かわはあさいんですか", systemCandidateMode: .surface).first, "川は浅いんですか")
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()
