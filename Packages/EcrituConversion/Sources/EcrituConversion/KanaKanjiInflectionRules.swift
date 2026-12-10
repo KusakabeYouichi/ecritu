@@ -461,6 +461,7 @@ extension KanaKanjiConverter {
         InflectionRule(readingSuffix: "ながら", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "ます", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "ました", baseReadingSuffix: "る", allowedClasses: .vowelStem),
+        InflectionRule(readingSuffix: "ましたら", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "ません", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "ましょう", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         // ぞんざいな ましょ(ましょう の口語): つなぎましょ が 繋+ましょ(名詞+素通り)に割れていた(2735)
@@ -1272,6 +1273,8 @@ extension KanaKanjiConverter {
                 pattern.iForm + "ながら",
                 pattern.iForm + "ます",
                 pattern.iForm + "ました",
+                // 丁寧の仮定(ありましたら/できましたら。ありましたら が 有馬+したら に割れていた。4092、ユーザ報告)
+                pattern.iForm + "ましたら",
                 pattern.iForm + "ません",
                 pattern.iForm + "ましょう",
                 pattern.iForm + "ましょ",

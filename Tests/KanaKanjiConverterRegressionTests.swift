@@ -37418,6 +37418,15 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(converter.counterTailConversion("です"), "です")
     }
 
+    /// おじかんありましたら が お時間有馬したら だった(活用の表に 〜ましたら が無かった。五段と一段に足す。4092、ユーザ報告)
+    func testArimashitara4092() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("おじかんありましたら", "お時間ありましたら"), ("おじかんありました", "お時間ありました"), ("たべましたら", "食べましたら"), ("いきましたら", "行きましたら")] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, top, reading)
+        }
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()
