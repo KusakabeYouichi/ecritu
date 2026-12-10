@@ -36776,6 +36776,9 @@ extension KanaKanjiConverterRegressionTests {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
         if let probe = ProcessInfo.processInfo.environment["PROBE4041"] {
+            if let raw = ProcessInfo.processInfo.environment["AUDIT_KANAGAKI"] {
+                converter.setKanaSpellingSuppressedCategories(Set(raw.split(separator: ",").compactMap { KanaSpellingCategory(rawValue: String($0)) }))
+            }
             // AUDIT_WINE=1 で ワイン用語優先をオンにして調べる(実機のデバッグ版の初期設定と同じ。4085)
             #if DEBUG
             if ProcessInfo.processInfo.environment["AUDIT_WINE"] != nil { converter.setWineTermPriorityEnabled(true) }
