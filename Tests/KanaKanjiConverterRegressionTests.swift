@@ -37604,6 +37604,26 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(SupplementaryCandidateMerger.appendingOverflowTail(to: ["甲", "乙"], converterCandidates: ["甲", "乙", "丙"], overflowTail: ["丁"], totalLimit: 3), ["甲", "乙", "丙"])
     }
 
+    /// 旧字体・異体字の表に無かった字(かん の 觀/罐 は 観/缶 の旧字体、刋 は 刊 の異体字)。候補の続き(4099)を出すようにして見つかった。
+    /// 名前で生きている 舘 は 人名で生きている異体字 に入れたので、初期設定では残る
+    func testScriptVariantTableAdditions4099() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        converter.setScriptVariantSuppressionCategories([])
+        let unsuppressedTail = converter.overflowCandidates(for: "かん", systemCandidateMode: .surface)
+        for surface in ["觀", "罐", "刋", "舘"] {
+            XCTAssertTrue(unsuppressedTail.contains(surface), "\(surface): \(unsuppressedTail)")
+        }
+        converter.setScriptVariantSuppressionCategories(ScriptVariantSuppressionCategory.defaultEnabled)
+        let suppressedTail = converter.overflowCandidates(for: "かん", systemCandidateMode: .surface)
+        for surface in ["觀", "罐", "刋"] {
+            XCTAssertFalse(suppressedTail.contains(surface), "\(surface): \(suppressedTail)")
+        }
+        XCTAssertTrue(suppressedTail.contains("舘"), "\(suppressedTail)")
+        converter.setScriptVariantSuppressionCategories(Set(ScriptVariantSuppressionCategory.allCases))
+        XCTAssertFalse(converter.overflowCandidates(for: "かん", systemCandidateMode: .surface).contains("舘"))
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()
