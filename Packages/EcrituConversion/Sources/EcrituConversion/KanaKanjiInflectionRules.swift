@@ -556,6 +556,10 @@ extension KanaKanjiConverter {
         InflectionRule(readingSuffix: "てれば", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "ていれば", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "てた", baseReadingSuffix: "る", allowedClasses: .vowelStem),
+        // 過去仮定の縮約(疲れてたら=疲れていたら)。五段の teForm + たら と同じ(2407)。一段には無く、つかれてたら が
+        // 着かれてたら(着く の受身)になっていた(4094、一括チェック)
+        InflectionRule(readingSuffix: "てたら", baseReadingSuffix: "る", allowedClasses: .vowelStem),
+        InflectionRule(readingSuffix: "ていたら", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "ていた", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         // 〜てた/〜ていた の派生「〜てたり/〜ていたり」(食べてたり, 食べていたりする 等)
         InflectionRule(readingSuffix: "てたり", baseReadingSuffix: "る", allowedClasses: .vowelStem),

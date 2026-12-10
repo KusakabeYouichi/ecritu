@@ -37475,6 +37475,16 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(converter.candidates(for: "せいじゃ", limit: 5, systemCandidateMode: .surface).first, "聖者")
     }
 
+    /// よく使う語+助詞・よく使う言い回しの一括チェック(~/ecritu_en-attente/phrase_audit。4094)で直したもの。らーめんや はユーザ指定
+    func testPhraseAudit4094() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("らーめんや", "ラーメン屋"), ("うどんや", "うどん屋"), ("ぱんや", "パン屋"), ("らーめんやめた", "ラーメン止めた"), ("にんてい", "認定"), ("ぜんぱん", "全般"), ("ついき", "追記"), ("よぎる", "過る"), ("れんじゅう", "連中"), ("でんぽう", "電報"), ("まんぷく", "満腹"), ("ごうり", "合理"), ("やまで", "山で"), ("かわで", "川で"), ("こえで", "声で"), ("くちで", "口で"), ("あしで", "足で"), ("あさで", "朝で"), ("ゆうがたで", "夕方で"), ("ふあんで", "不安で"), ("むねがいたい", "胸が痛い"), ("いたみで", "痛みで"), ("このまま", "このまま"), ("このままで", "このままで"), ("このこは", "この子は"), ("ごさんかおまちしております", "ご参加お待ちしております"), ("おさきにしつれいします", "お先に失礼します"), ("しょうちいたしました", "承知いたしました"), ("なんじにする", "何時にする"), ("おわりしだい", "終わり次第"), ("わかりしだいれんらくします", "分かり次第連絡します"), ("もうしわけありませんでした", "申し訳ありませんでした"), ("へんじゃないですか", "変じゃないですか"), ("おおきいにもつ", "大きい荷物"), ("おもいにもつ", "重い荷物"), ("とくいなりょうり", "得意な料理"), ("みづらい", "見づらい"), ("つかれてたら", "疲れてたら"), ("つかれていたら", "疲れていたら"), ("せっかくきたのに", "せっかく来たのに"), ("いやなら", "嫌なら"), ("ごじあいください", "ご自愛ください"), ("ごへんそうください", "ご返送ください"), ("かたをつかれた", "肩を突かれた"), ("かたをたたく", "肩を叩く"), ("そのかたをしってる", "その方を知ってる")] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, top, reading)
+        }
+        XCTAssertEqual(SupplementaryCandidateMerger.promotingPresentationOrderSeed(converter.candidates(for: "ばん", limit: 8, systemCandidateMode: .surface), reading: "ばん").prefix(2), ["番", "晩"])
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()
