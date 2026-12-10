@@ -37463,6 +37463,18 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// あっぷるのせいじゃない/せいじゃない が 聖者ない だった(聖者/生者/正邪+ない を下げる)。せいじゃのこうしん は 聖者の行進(4093、ユーザ指定)
+    func testSeiJanai4093() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("あっぷるのせいじゃない", "Appleのせいじゃない"), ("きみのせいじゃない", "君のせいじゃない"), ("ぼくのせいじゃないよ", "僕のせいじゃないよ"),
+                               ("せいじゃのこうしん", "聖者の行進")] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, top, reading)
+        }
+        XCTAssertEqual(leadingCandidates3879("あっぷるのせいじゃない").dropFirst().first, "アップルのせいじゃない")
+        XCTAssertEqual(converter.candidates(for: "せいじゃ", limit: 5, systemCandidateMode: .surface).first, "聖者")
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()
