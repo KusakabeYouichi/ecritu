@@ -4163,8 +4163,12 @@ extension KanaKanjiConverter {
                 }
             }
             // 格助詞の直後の裸のかな1字(定数コメント参照。2868)
+            // 丁寧の お は格助詞の直後にも立つ(ご意見をお聞かせください。4096)。を+お に、ここの 2000 と下の 1 字かなの連鎖 4000 が
+            // 掛かり、文頭なら組める お+聞かせ が 置き+か+せ に負けていた。ご は サ変名詞との合成ノード(ご確認)が立つので外さない
+            // (外すと ごがつなのか が は+ご+がつ のかなになった)
             if isKanaIdentity, reading.count == 1,
                 !isCurated,
+                readingID != SID.お,
                 !Self.multiClauseKanaIdentityFloorExemptReadingsID.contains(readingID),
                 prevReading == prev,
                 Self.multiClauseCaseParticleSurfacesID.contains(prevID) {
@@ -4437,6 +4441,8 @@ extension KanaKanjiConverter {
                 !Self.multiClauseFinalParticleReadingsID.contains(readingID),
                 !Self.multiClauseNominalizerSurfacesID.contains(surfaceID),
                 !Self.multiClauseFunctionalSingleKanaSurfacesID.contains(surfaceID),
+                // 格助詞+丁寧の お(を+お+聞かせ/の+お+越し)は正当な連なり(4096)
+                !(readingID == SID.お && Self.multiClauseCaseParticleSurfacesID.contains(prevID)),
                 prev.count == 1,
                 let prevScalar = prev.unicodeScalars.first,
                 (0x3041...0x3096).contains(prevScalar.value) {
@@ -5284,6 +5290,54 @@ extension KanaKanjiConverter {
                             nodeEndsInput: node.end == n
                         ) - preferredInflectionBonus + nodeTanContractionPenalty
 
+                        // 丁寧接頭辞の合成ノード(ご不明/お返事)から出る組は、語幹(不明/返事)から出る組でも引いて安い方を採る
+                        // (4096、ユーザ指定)。合成ノードの表記(ご不明)は LM に無く、後ろの語への組が未観測の素通りになって、
+                        // ごふめいなてん が 後/語/五+不明+な+点(不明→な が観測済み)に負けていた。1 つ下げても次の ご が出る
+                        // 合成の印(politePrefixSynthesizedNodeKeys)は同じ表記が先に候補にあると付かないので、語の値段が無い
+                        // (LM にも辞書の値段にも無い)お/ご 始まりの語も同じに扱う
+                        // 語幹は 2 字以上で、よく使う語(語 LM の値段が multiClausePolitePrefixStemMaxUnigram 以下)のときだけ。
+                        // まれな語幹(畏敬 7022/異形 6422)まで安くすると ごいけいのさぶん が 語彙系の差分 でなく ご畏敬の差分 になった
+                        let prevPolitePrefixStem: String? = prevNode.surface.count >= 3 && prevNode.reading.count >= 2
+                            && (unigramCostByID[symbolID(String(prevNode.surface.dropFirst()))] ?? Int.max) <= Self.multiClausePolitePrefixStemMaxUnigram
+                            && (politePrefixSynthesizedNodeKeys.contains(prevNode.key)
+                                || (prevNode.wordCost == nil && prevNode.isDictWord && !prevNode.isCurated && !prevNode.isInflectionDerived
+                                    && !prevNode.isKanaIdentity
+                                    && (prevNode.reading.hasPrefix("ご") || prevNode.reading.hasPrefix("お"))
+                                    && (prevNode.surface.hasPrefix("ご") || prevNode.surface.hasPrefix("お"))))
+                            ? String(prevNode.surface.dropFirst()) : nil
+                        if let prevPolitePrefixStem {
+                            let viaStem = prevCost + transitionCost(
+                                prev: prevPolitePrefixStem,
+                                prevAuxTail: auxTailByNode[prevIdx],
+                                surface: node.surface,
+                                reading: node.reading,
+                                prevAuxTailID: auxTailIDByNode[prevIdx],
+                                surfaceID: node.surfaceID,
+                                readingID: node.readingID,
+                                isSeedListed: node.isSeedListed,
+                                minWordCostKnown: true,
+                                surfaceMinWordCost: node.minWordCost,
+                                isDictWord: node.isDictWord,
+                                isCurated: node.isCurated,
+                                isInflectionDerived: node.isInflectionDerived,
+                                wordCost: node.wordCost,
+                                isDictionaryFormPredicate: node.isDictionaryFormPredicate,
+                                prevIsDictionaryFormPredicate: false,
+                                prevIsInflectionDerived: prevNode.isInflectionDerived,
+                                prevReading: String(prevNode.reading.dropFirst()),
+                                isShortCuratedFragment: nodeIsShortCuratedFragment,
+                                isPhraseCrossedFromPrevStart: nodeCrossedCommonWordStarts?.contains(prevNode.start) ?? false,
+                                isCollocationPreferredKana: nodeIsCollocationPreferredKana,
+                                isCollocationPreferredVerb: nodeIsCollocationPreferredVerb,
+                                scriptVariantPenalty: nodeScriptVariantPenalty,
+                                prevDeniesOutgoingBigram: false,
+                                isSupplementalKatakanaExempt: nodeIsSupplementalKatakanaExempt,
+                                prevStartsSentence: false,
+                                isKanaOrthodoxDemoted: kanaOrthodoxDemotedByNode[idx]
+                            ) - preferredInflectionBonus + nodeTanContractionPenalty
+                            cost = min(cost, viaStem)
+                        }
+
                         // 連用形+に(目的)は移動動詞が続くときの用法。文末でも格助詞直後の活用割引
                         // (5000)が効くと 千島を裂きに が 千島を先に(を→先4557+先→に532)を
                         // 89 差で押し切るため、文末に限り割引を取り消して素の OOV 値に戻す。
@@ -5719,7 +5773,9 @@ extension KanaKanjiConverter {
                                 && Self.multiClauseConjunctiveParticlesBeforeFinalNaID.contains(prevNode.surfaceID)),
                             !(prevNode.surface.count >= 2 && Self.isKatakanaString(prevNode.surface)),
                             !(hasPredicateTail(prevNode.surfaceID, prevNode.surface)),
-                            (bigramCosts[prevNode.surface + "\tな"] ?? Int.max)
+                            // 丁寧接頭辞の合成(ご不明/お元気)は語幹(不明→な)の実績でも見る(4096)
+                            min(bigramCosts[prevNode.surface + "\tな"] ?? Int.max,
+                                prevPolitePrefixStem.flatMap { bigramCosts[$0 + "\tな"] } ?? Int.max)
                                 > Self.multiClauseNaAdjectiveBigramThreshold {
                             cost += Self.multiClauseNaAfterNonNaAdjectivePenalty
                         }
