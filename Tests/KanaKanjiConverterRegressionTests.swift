@@ -37357,6 +37357,17 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(SupplementaryCandidateMerger.promotingPresentationOrderSeed(converter.candidates(for: "よねえ", limit: 8, systemCandidateMode: .surface), reading: "よねえ").first, "よねえ")
     }
 
+    /// ただで は ただで/タダで/只で/多田で の順(但だで/祗だで/誰だで など意味をなさない合成が並んでいた。4090、ユーザ指定)。
+    /// 只で は 無料で の名詞の使い方なので X.8 の副詞の抑制によらず出す
+    func testTadade4090() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for categories in [Set<KanaSpellingCategory>(), [.adverb]] {
+            converter.setKanaSpellingSuppressedCategories(categories)
+            XCTAssertEqual(Array(converter.candidates(for: "ただで", limit: 8, systemCandidateMode: .surface).prefix(4)), ["ただで", "タダで", "只で", "多田で"], "\(categories)")
+        }
+    }
+
     /// よねえ を単独で打ったときは かな を先頭に。4089 の表示の並びだけでは、かなを変換候補の列に残す根拠が無く末尾のチップへ回っていた。
     /// misc に かな の語として登録(4090、ユーザ指定)
     func testYoneeKanaLeading4090() throws {
