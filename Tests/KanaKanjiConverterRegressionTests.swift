@@ -37409,6 +37409,15 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(converter.candidates(for: "けん", limit: 5, systemCandidateMode: .surface).prefix(3)), ["件", "兼", "県"])
     }
 
+    /// 8+さいだと が 歳打と だった(数字の後の助数詞の残り だと の候補から 打と を拾っていた。付属語で始まる残りはかなのまま。4092、ユーザ報告)
+    func testCounterTailDato4092() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(converter.counterTailConversion("だと"), "だと")
+        XCTAssertEqual(converter.counterTailConversion("だね"), "だね")
+        XCTAssertEqual(converter.counterTailConversion("です"), "です")
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()
