@@ -36791,7 +36791,8 @@ extension KanaKanjiConverterRegressionTests {
                     let single = converter.candidates(for: parts[1], limit: 8, systemCandidateMode: .surface)
                     print("PROBE4041 \(item): multi=\(multi.prefix(8)) single=\(single.prefix(8))")
                 } else {
-                    print("PROBE4041 \(item): \(leadingCandidates3879(item).prefix(8))")
+                    // keepKana=表示の段でかなを変換候補の列に残す根拠があるか(無いと末尾のチップへ回る。4090)
+                    print("PROBE4041 \(item): \(leadingCandidates3879(item).prefix(8)) keepKana=\(converter.shouldKeepKanaIdentityLeading(for: item))")
                 }
             }
             print("PROBE4041 0+えんぶん multi=\(converter.multiClauseCandidates(for: "えんぶん", systemCandidateMode: .surface, precedingCharacter: "0").prefix(6)) single=\(converter.candidates(for: "えんぶん", limit: 8, systemCandidateMode: .surface))")
