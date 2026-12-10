@@ -37624,6 +37624,21 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(converter.overflowCandidates(for: "かん", systemCandidateMode: .surface).contains("舘"))
     }
 
+    /// 缶/栓/封+を+開ける、賞+を+取る(かんをあける/せんをあける/ふうをあける が 感を開ける/線を開ける/風を開ける、しょうをとる が 省をとる だった。
+    /// 賞 は辞書を作る段の 24 件の絞り込みで落ちていて、文の変換の部品に無かった。4099 の確認中に見つけた)
+    func testCanOpenAndPrizeCollocations4099() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("かんをあける", "缶を開ける"), ("かんをあけて", "缶を開けて"), ("せんをあける", "栓を開ける"), ("ふうをあける", "封を開ける"),
+                               ("しょうをとる", "賞を取る"), ("しょうをとった", "賞を取った"), ("しょうをもらった", "賞をもらった"), ("あなをあける", "穴を開ける")] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, top, reading)
+        }
+        // しょう の指定の並び(3691)は変えない。賞 はその後ろ
+        let single = converter.candidates(for: "しょう", limit: 48, systemCandidateMode: .surface)
+        XCTAssertEqual(Array(single.prefix(4)), ["小", "尚", "しょう", "章"])
+        XCTAssertTrue(single.contains("賞"), "\(single)")
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()
