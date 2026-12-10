@@ -37390,6 +37390,15 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(converter.multiClauseCandidates(for: "やくわりをになっちゃって", systemCandidateMode: .surface).first, "役割を担っちゃって")
     }
 
+    /// えいきょうでしょうか/だいじょうぶでしょうか が 影響で消化/大丈夫で消化 だった(でしょう+か に加点。4090、ユーザ報告)
+    func testDeshouka4090() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("えいきょうでしょうか", "影響でしょうか"), ("だいじょうぶでしょうか", "大丈夫でしょうか"), ("ほんとうでしょうか", "本当でしょうか"), ("あめでしょうか", "雨でしょうか")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, top, reading)
+        }
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()
