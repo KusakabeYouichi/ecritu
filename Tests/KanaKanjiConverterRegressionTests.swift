@@ -37321,6 +37321,14 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(converter.multiClauseCandidates(for: "かわはあさいんですか", systemCandidateMode: .surface).first, "川は浅いんですか")
     }
 
+    /// 難う(Sudachi の誤エントリ。読み ニクイ)を suppr へ。にくいよね に 難うよね が出ていた(4089、ユーザ報告)
+    func testNikuiNotGatou4089() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertFalse(converter.multiClauseCandidates(for: "にくいよね", systemCandidateMode: .surface).contains { $0.hasPrefix("難う") })
+        XCTAssertFalse(converter.candidates(for: "にくい", limit: 20, systemCandidateMode: .surface).contains("難う"))
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()

@@ -8,6 +8,7 @@
 	<dict><key>phrase</key><string>楝瓦</string><key>shortcut</key><string>れんが</string></dict>	<!-- 楝瓦: 誤エントリ。煉瓦 の誤字(楝 は おうち の木の字で、煉 とも 棟 とも別の字。Sudachi に行がある)。棟瓦(むながわら/むねがわら)に見えてまぎらわしく、れんがぐら の候補に 楝瓦ぐら が出ていた(ユーザ指摘 3869) -->
 	<dict><key>phrase</key><string>棟瓦</string><key>shortcut</key><string>れんが</string></dict>	<!-- 棟瓦: 誤エントリの予防。棟瓦 の読みは むながわら/むねがわら で れんが とは読まない(今の辞書に行は無い。上の 楝瓦 と対で置く。ユーザ指摘 3869) -->
 	<dict><key>phrase</key><string>言え</string><key>shortcut</key><string>ゆえ</string></dict>	<!-- 言え(ゆえ): 言う を ゆう と読んだ命令形。ゆえに/ゆえを/ゆえが に 言えに/言えを/言えが の非文の合成が出ていた(4084、ユーザ報告)。言え は いえ の読みで出る -->
+	<dict><key>phrase</key><string>難う</string><key>shortcut</key><string>にくい</string></dict>	<!-- 難う(にくい): 誤エントリ。Sudachi に 難い のウ音便 難う が読み ニクイ で載っていて、にくいよね に 難うよね が出ていた(本来の読みは にくう。4089、ユーザ報告) -->
 	<dict><key>phrase</key><string>記臆</string><key>shortcut</key><string>きおく</string></dict>	<!-- 記臆: 誤エントリ。記憶 の誤字(旧字体ではない)。抑制語彙の初期投入から移した(4082、ユーザ指定) -->
 	<dict><key>phrase</key><string>漏曳</string><key>shortcut</key><string>ろうえい</string></dict>	<!-- 漏曳: 誤エントリ。漏洩 の誤字(Sudachi に行があるが、語 LM には 1 回も出てこない)。ろうえいしてる の候補に 漏曳してる が出ていた(ユーザ指摘 3840) -->
 	<dict><key>phrase</key><string>爺</string><key>shortcut</key><string>や</string></dict>	<!-- 爺(や): 爺や(じいや)の や を 爺 の読みにした誤り。かれーやさん が カレー爺さん になっていた(ユーザ報告 3791) -->
