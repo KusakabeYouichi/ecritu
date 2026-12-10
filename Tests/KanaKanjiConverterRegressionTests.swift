@@ -37436,6 +37436,15 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// かってあげるよさん が 買ってあげるよさん だった(あげる+予算 に加点。4092、ユーザ指定)
+    func testKatteAgeruYosan4092() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("かってあげるよさん", "買ってあげる予算")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, top, reading)
+        }
+    }
+
     /// おじかんありましたら が お時間有馬したら だった(活用の表に 〜ましたら が無かった。五段と一段に足す。4092、ユーザ報告)
     func testArimashitara4092() throws {
         try prepareRealLMDictionary()
