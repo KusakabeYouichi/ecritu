@@ -36413,7 +36413,7 @@ extension KanaKanjiConverterRegressionTests {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
         for (reading, expected) in [
-            ("とじ", ["綴じ", "閉じ"]), ("あび", ["阿鼻", "浴び"]), ("しんじ", ["神事", "信じ"]), ("おうじ", ["王子", "応じ"]), ("はじ", ["土師", "恥じ"]),
+            ("とじ", ["閉じ", "綴じ"]), ("あび", ["阿鼻", "浴び"]), ("しんじ", ["神事", "信じ"]), ("おうじ", ["王子", "応じ"]), ("はじ", ["土師", "恥じ"]),
             ("おち", ["落ち"]), ("かんじ", ["感じ"]), ("おき", ["起き"]), ("のび", ["伸び"]),
         ] {
             let list = converter.candidates(for: reading, limit: 12, systemCandidateMode: .surface)
@@ -37319,6 +37319,19 @@ extension KanaKanjiConverterRegressionTests {
         let single = converter.candidates(for: "あさいんですか", limit: 8, systemCandidateMode: .surface)
         XCTAssertEqual(Array(SupplementaryCandidateMerger.promotingPresentationOrderSeed(single, reading: "あさいんですか").prefix(2)), ["アサインですか", "浅いんですか"])
         XCTAssertEqual(converter.multiClauseCandidates(for: "かわはあさいんですか", systemCandidateMode: .surface).first, "川は浅いんですか")
+    }
+
+    /// とじ は 閉じ を先頭に(綴じ だった。4017 の並びを変えた)。本の+とじ は 途次 などを文の中で下げる(4089、ユーザ指定)
+    func testToji4089() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(Array(converter.candidates(for: "とじ", limit: 5, systemCandidateMode: .surface).prefix(2)), ["閉じ", "綴じ"])
+        XCTAssertEqual(converter.multiClauseCandidates(for: "めをとじ", systemCandidateMode: .surface).first, "目を閉じ")
+        XCTAssertFalse(["本の途次", "本の徒事", "本の都司"].contains(converter.multiClauseCandidates(for: "ほんのとじ", systemCandidateMode: .surface).first ?? ""))
+        XCTAssertEqual(converter.multiClauseCandidates(for: "ほんをとじ", systemCandidateMode: .surface).first, "本を閉じ")
+        for (reading, top) in [("ほんのとじかた", "本の綴じ方"), ("むせんとじ", "無線綴じ"), ("ほちきすとじ", "ホチキス綴じ"), ("なかとじ", "中綴じ")] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, top, reading)
+        }
     }
 
     /// 難う(Sudachi の誤エントリ。読み ニクイ)を suppr へ。にくいよね に 難うよね が出ていた(4089、ユーザ報告)

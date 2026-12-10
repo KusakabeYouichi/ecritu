@@ -411,6 +411,11 @@
 	<dict><key>phrase</key><string>肉厚</string><key>shortcut</key><string>にくあつ</string><key>pos</key><string>形容動詞</string></dict>	<!-- 肉厚(にくあつ): Sudachi は名詞だけで、にくあつな が 肉亜綱 だった。〜な(肉厚な果肉)/〜に(learningBOX 検査 3697 の確認表、ユーザ指摘) -->
 	<dict><key>phrase</key><string>爆速</string><key>shortcut</key><string>ばくそく</string><key>pos</key><string>形容動詞</string></dict>	<!-- 爆速(ばくそく): Sudachi(core/small)に無く、ばくそく が 場躯側、ばくそくで が 漠速で だった。俗に非常に速いこと。〜で(爆速で処理する)/〜な/〜に。ユーザ指定 4085 -->
 	<dict><key>phrase</key><string>ブリテン人</string><key>shortcut</key><string>ぶりてんじん</string><key>pos</key><string>名詞</string></dict>	<!-- ブリテン人: 辞書に無く ぶりてんじん が ぶり天神 だった(ユーザ指定 4087) -->
+	<dict><key>phrase</key><string>無線綴じ</string><key>shortcut</key><string>むせんとじ</string><key>pos</key><string>名詞</string></dict>	<!-- 無線綴じ: 製本の綴じ方。辞書に無く 組み合わせで 閉じ になることがあった(ユーザ指定 4089) -->
+	<dict><key>phrase</key><string>中綴じ</string><key>shortcut</key><string>なかとじ</string><key>pos</key><string>名詞</string></dict>	<!-- 中綴じ: 製本の綴じ方。辞書に無く 組み合わせで 閉じ になることがあった(ユーザ指定 4089) -->
+	<dict><key>phrase</key><string>平綴じ</string><key>shortcut</key><string>ひらとじ</string><key>pos</key><string>名詞</string></dict>	<!-- 平綴じ: 製本の綴じ方。辞書に無く 組み合わせで 閉じ になることがあった(ユーザ指定 4089) -->
+	<dict><key>phrase</key><string>糸綴じ</string><key>shortcut</key><string>いととじ</string><key>pos</key><string>名詞</string></dict>	<!-- 糸綴じ: 製本の綴じ方。辞書に無く 組み合わせで 閉じ になることがあった(ユーザ指定 4089) -->
+	<dict><key>phrase</key><string>ホチキス綴じ</string><key>shortcut</key><string>ほちきすとじ</string><key>pos</key><string>名詞</string></dict>	<!-- ホチキス綴じ: 製本の綴じ方。辞書に無く 組み合わせで 閉じ になることがあった(ユーザ指定 4089) -->
 	<dict><key>phrase</key><string>宣材</string><key>shortcut</key><string>せんざい</string><key>supplyOnly</key><true/></dict>	<!-- 宣材(宣伝材料。宣材写真): 辞書に無かった(ユーザ報告 3629) -->
 	<dict><key>phrase</key><string>JASRAC</string><key>shortcut</key><string>じゃすらっく</string></dict>	<!-- JASRAC(日本音楽著作権協会): 辞書に ジャスラック だけで JASRAC が無かった(ユーザ報告 3629) -->
 	<dict><key>phrase</key><string>LINE</string><key>shortcut</key><string>らいん</string></dict>	<!-- LINE(メッセージアプリ): 辞書は ライン/らいん/羅允 だけだった。LINE を先頭、ライン を 2 番めに(ユーザ指定 3720) -->
