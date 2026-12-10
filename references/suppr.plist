@@ -14,6 +14,8 @@
 	<dict><key>phrase</key><string>前半</string><key>shortcut</key><string>ぜんぱん</string></dict>	<!-- 前半(ぜんぱん): 誤エントリ・まれな読み。前半 は ぜんはん。ぜんぱん が 全般 より先だった(一括チェック 4094) -->
 	<dict><key>phrase</key><string>築城</string><key>shortcut</key><string>ついき</string></dict>	<!-- 築城(ついき): 誤エントリ・まれな読み。築城(町の名の読み)。ついき が 追記 より先だった(一括チェック 4094) -->
 	<dict><key>phrase</key><string>過ぎる</string><key>shortcut</key><string>よぎる</string></dict>	<!-- 過ぎる(よぎる): 誤エントリ・まれな読み。過ぎる を よぎる と読む見出し。よぎる が 過ぎる だった(一括チェック 4094) -->
+	<dict><key>phrase</key><string>那里</string><key>shortcut</key><string>どこ</string></dict>	<!-- 那里(どこ): 誤エントリ。那里 は中国語の表記で、日本語で どこ と読んで書くことはない(Sudachi に代名詞として載っている)。どこからきた に 那里から来た が出ていた(4096、ユーザ報告) -->
+	<dict><key>phrase</key><string>那里</string><key>shortcut</key><string>あっち</string></dict>	<!-- 那里(あっち): 誤エントリ。那里 は中国語の表記で、日本語で あっち と読んで書くことはない(Sudachi に代名詞として載っている)。どこからきた に 那里から来た が出ていた(4096、ユーザ報告) -->
 	<dict><key>phrase</key><string>記臆</string><key>shortcut</key><string>きおく</string></dict>	<!-- 記臆: 誤エントリ。記憶 の誤字(旧字体ではない)。抑制語彙の初期投入から移した(4082、ユーザ指定) -->
 	<dict><key>phrase</key><string>漏曳</string><key>shortcut</key><string>ろうえい</string></dict>	<!-- 漏曳: 誤エントリ。漏洩 の誤字(Sudachi に行があるが、語 LM には 1 回も出てこない)。ろうえいしてる の候補に 漏曳してる が出ていた(ユーザ指摘 3840) -->
 	<dict><key>phrase</key><string>爺</string><key>shortcut</key><string>や</string></dict>	<!-- 爺(や): 爺や(じいや)の や を 爺 の読みにした誤り。かれーやさん が カレー爺さん になっていた(ユーザ報告 3791) -->
