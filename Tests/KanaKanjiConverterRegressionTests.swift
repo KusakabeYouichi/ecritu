@@ -37418,6 +37418,15 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(converter.counterTailConversion("です"), "です")
     }
 
+    /// したどりに が し辿りに だった(し+辿 を下げ、下取り+助詞 に加点。4092、ユーザ指定)
+    func testShitadoriNi4092() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("したどりに", "下取りに"), ("したどりで", "下取りで"), ("したどりのかかく", "下取りの価格")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, top, reading)
+        }
+    }
+
     /// おじかんありましたら が お時間有馬したら だった(活用の表に 〜ましたら が無かった。五段と一段に足す。4092、ユーザ報告)
     func testArimashitara4092() throws {
         try prepareRealLMDictionary()
