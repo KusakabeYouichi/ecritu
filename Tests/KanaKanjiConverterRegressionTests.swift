@@ -37485,6 +37485,15 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(SupplementaryCandidateMerger.promotingPresentationOrderSeed(converter.candidates(for: "ばん", limit: 8, systemCandidateMode: .surface), reading: "ばん").prefix(2), ["番", "晩"])
     }
 
+    /// よく使う言い回しの一括チェック 2 回め(4095)で直したもの
+    func testPhraseAudit4095() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("かれら", "彼ら"), ("ぼくら", "僕ら"), ("それら", "それら"), ("かして", "貸して"), ("ふりそうだったら", "降りそうだったら"), ("あめふるかなあ", "雨降るかなあ"), ("ゆきがつもる", "雪が積もる"), ("みちがこむ", "道が混む"), ("いまいどうちゅう", "今移動中"), ("いまいさん", "今井さん"), ("かるいくつ", "軽い靴"), ("しらべてみたら", "調べてみたら"), ("かさもっていきなよ", "傘持って行きなよ"), ("こどもら", "子供ら"), ("しりょうのけんなんですけど", "資料の件なんですけど"), ("ちょっとおもいけど", "ちょっと重いけど"), ("てがあいたら", "手が空いたら"), ("いしゃにみてもらう", "医者に診てもらう"), ("いまてがはなせない", "今手が離せない"), ("そのご", "その後"), ("さんねんご", "三年後")] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, top, reading)
+        }
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()
