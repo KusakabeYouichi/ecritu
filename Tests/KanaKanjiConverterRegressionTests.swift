@@ -37342,6 +37342,18 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(converter.candidates(for: "にくい", limit: 20, systemCandidateMode: .surface).contains("難う"))
     }
 
+    /// わかりにくいよねえ が 分かりに悔いよねえ だった(文末の よね+え に加点)。にくいよねえ/にくいよ の 悔いよ を下げる。
+    /// よねえ を単独で打ったときは かな を先頭に(4089、ユーザ報告・指定)
+    func testWakarinikuiYonee4089() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("わかりにくいよねえ", "分かりにくいよねえ"), ("たべにくいよねえ", "食べにくいよねえ"), ("みにくいよねえ", "見にくいよねえ"),
+                               ("にくいよねえ", "難いよねえ"), ("にくいよ", "難いよ"), ("わかりにくいよね", "分かりにくいよね")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, top, reading)
+        }
+        XCTAssertEqual(SupplementaryCandidateMerger.promotingPresentationOrderSeed(converter.candidates(for: "よねえ", limit: 8, systemCandidateMode: .surface), reading: "よねえ").first, "よねえ")
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()
