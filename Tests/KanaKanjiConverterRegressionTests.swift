@@ -37508,6 +37508,26 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(leadingCandidates3879("どこからきた").contains { $0.hasPrefix("那里") })
     }
 
+    /// iPhone 11+もらいねんにはあぶない が 貰い年には危ない だった(確定済みの数字の直後は文頭でなく語の続き。文頭の助詞への減点を掛けない。
+    /// 読みの頭から活用した動詞が立つ 3+はいった は 入った のまま。4097、ユーザ報告)
+    func testParticleAfterCommittedDigit4097() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func multi(_ reading: String, after digit: Character) -> [String] {
+            converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface, precedingCharacter: digit, precedingText: String(digit))
+        }
+        XCTAssertEqual(multi("もらいねんにはあぶない", after: "1").first, "も来年には危ない")
+        XCTAssertEqual(multi("もらいねんには", after: "1").first, "も来年には")
+        XCTAssertEqual(multi("はらいねんかう", after: "1").first, "は来年買う")
+        // 数字の後の助数詞・活用した動詞は今までどおり
+        XCTAssertEqual(multi("にんでいく", after: "3").first, "人でいく")
+        XCTAssertEqual(multi("かいめのちょうせん", after: "2").first, "回目の挑戦")
+        XCTAssertEqual(multi("はいった", after: "3"), [])
+        XCTAssertEqual(multi("はいって", after: "3"), [])
+        // 数字が無ければ文頭の扱いのまま
+        XCTAssertEqual(leadingCandidates3879("もうまく").first, "網膜")
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()

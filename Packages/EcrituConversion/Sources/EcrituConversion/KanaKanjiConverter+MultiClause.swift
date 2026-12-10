@@ -3082,8 +3082,12 @@ extension KanaKanjiConverter {
         // 文頭の は+しない…(定数コメント参照。4011)
         let sentenceInitialHaSuruNegation: Bool = n >= 4 && chars[0] == "は"
             && Self.multiClauseBOSHaSuruNegationHeads.contains { Self.spanString(chars, 1..<n).hasPrefix($0) }
+        // 確定済みの数字の直後は文頭でなく語の続きなので、助詞から始まるのが正しい(iPhone 11+も来年には。11+もらいねんにはあぶない が
+        // 貰い年には危ない だった。4097、ユーザ報告)。文頭の助詞への減点 3 つ(文頭の裸の助詞 2000/辞書語を跨ぐ助詞 3500/文頭の値段)を
+        // 掛けない。ただし読みの頭から活用した動詞が立つとき(3+はいった=入った)は今までどおり(は+行った にしない)
+        let digitLedParticleAllowed = digitPrefixed && !hasInflectionDerivedWordFromStart
         func sentenceInitialParticleOverlapPenalty(for node: MultiClauseNode) -> Int {
-            guard hasScriptedDictWordFromStart, node.start == 0, node.isKanaIdentity,
+            guard !digitLedParticleAllowed, hasScriptedDictWordFromStart, node.start == 0, node.isKanaIdentity,
                 Self.multiClauseBOSPenalizedParticles.contains(node.surface) else {
                 return 0
             }
@@ -4538,7 +4542,8 @@ extension KanaKanjiConverter {
                 penalty += Self.multiClauseForbiddenPenaltyCost
             }
             // 文頭の裸の格助詞/係助詞は非文(定数コメント参照)。禁止ではなく減点で拮抗を覆す。
-            if prevIsBOS, isKanaIdentity,
+            // 確定済みの数字の直後は減点しない(digitLedParticleAllowed のコメント参照。4097)
+            if prevIsBOS, isKanaIdentity, !digitLedParticleAllowed,
                 Self.multiClauseBOSPenalizedParticlesID.contains(surfaceID)
                     || Self.multiClauseBOSPenalizedFinalParticlesID.contains(surfaceID) {
                 penalty += Self.multiClauseBOSParticlePenalty
