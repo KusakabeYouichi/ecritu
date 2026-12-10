@@ -37275,6 +37275,15 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// でないとへんよね が 出ないと経んよね だった(経ん/歴ん の減点を 12000 に。4085、ユーザ指定)
+    func testDenaitoHenyone4085() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("でないとへんよね", "出ないと変よね"), ("へんよね", "変よね"), ("そんなにへんかな", "そんなに変かな")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, top, reading)
+        }
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()
