@@ -37427,6 +37427,15 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// ふるいきしゅなら が 古い機種名等 だった(名(な)+等(ら)の合成を下げる。4092、ユーザ指定)
+    func testFuruiKishuNara4092() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("ふるいきしゅなら", "古い機種なら"), ("きしゅなら", "機種なら"), ("しめいなど", "氏名など")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, top, reading)
+        }
+    }
+
     /// おじかんありましたら が お時間有馬したら だった(活用の表に 〜ましたら が無かった。五段と一段に足す。4092、ユーザ報告)
     func testArimashitara4092() throws {
         try prepareRealLMDictionary()
