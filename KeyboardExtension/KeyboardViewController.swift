@@ -883,11 +883,6 @@ final class KeyboardViewController: UIInputViewController {
     // 外部変更の直前通知。完了ボタンでは textDidChange(文脈空)の 8ms 前に文脈そのままで届く(2684 実機)
     override func textWillChange(_ textInput: UITextInput?) {
         super.textWillChange(textInput)
-        #if DEBUG
-        // 調査用(4088): ホストからの知らせを種類と未確定の文字数だけ残す(打った文字は残さない)。メッセージで未確定をタップすると
-        // 消える件で、タップの瞬間に知らせが来るかを見る
-        appendKeyboardDiagnosticsLog("知らせ textWillChange external=\(shouldTreatAsExternalTextChange()) composingLen=\(composingRawText.count) active=\(activeConversion != nil)")
-        #endif
         endSpaceTrackpadOnExternalChangeIfNeeded()
         commitComposingTextOnExternalTextWillChangeIfNeeded(trigger: "textWillChange")
     }
@@ -899,11 +894,6 @@ final class KeyboardViewController: UIInputViewController {
     // 消失は確定に置き換えられる(2979、ユーザ報告)
     override func selectionWillChange(_ textInput: UITextInput?) {
         super.selectionWillChange(textInput)
-        #if DEBUG
-        // 調査用(4088): ホストからの知らせを種類と未確定の文字数だけ残す(打った文字は残さない)。メッセージで未確定をタップすると
-        // 消える件で、タップの瞬間に知らせが来るかを見る
-        appendKeyboardDiagnosticsLog("知らせ selectionWillChange external=\(shouldTreatAsExternalTextChange()) composingLen=\(composingRawText.count) active=\(activeConversion != nil)")
-        #endif
         endSpaceTrackpadOnExternalChangeIfNeeded()
         commitComposingTextOnExternalTextWillChangeIfNeeded(trigger: "selectionWillChange")
     }
@@ -1035,11 +1025,6 @@ final class KeyboardViewController: UIInputViewController {
 
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
-        #if DEBUG
-        // 調査用(4088): ホストからの知らせを種類と未確定の文字数だけ残す(打った文字は残さない)。メッセージで未確定をタップすると
-        // 消える件で、タップの瞬間に知らせが来るかを見る
-        appendKeyboardDiagnosticsLog("知らせ textDidChange external=\(shouldTreatAsExternalTextChange()) composingLen=\(composingRawText.count) active=\(activeConversion != nil)")
-        #endif
         endSpaceTrackpadOnExternalChangeIfNeeded()
         updateKeyboardDiagnosticsHeartbeat(event: "textDidChange")
         publishMemoryFootprintPeakForDebugDisplay()
@@ -1066,11 +1051,6 @@ final class KeyboardViewController: UIInputViewController {
 
     override func selectionDidChange(_ textInput: UITextInput?) {
         super.selectionDidChange(textInput)
-        #if DEBUG
-        // 調査用(4088): ホストからの知らせを種類と未確定の文字数だけ残す(打った文字は残さない)。メッセージで未確定をタップすると
-        // 消える件で、タップの瞬間に知らせが来るかを見る
-        appendKeyboardDiagnosticsLog("知らせ selectionDidChange external=\(shouldTreatAsExternalTextChange()) composingLen=\(composingRawText.count) active=\(activeConversion != nil)")
-        #endif
         endSpaceTrackpadOnExternalChangeIfNeeded()
         updateKeyboardDiagnosticsHeartbeat(event: "selectionDidChange")
 
