@@ -116,6 +116,11 @@ extension KeyboardViewController {
     }
 
     func checkMarkedTextHealth() {
+        // 閉じかけ・表示を奪われた後は窓口を触らない(4086。isHostTextSessionLive のコメント)
+        guard isHostTextSessionLive else {
+            stopMarkedTextWatchdog()
+            return
+        }
         guard currentInputMode == .kana else {
             stopMarkedTextWatchdog()
             return

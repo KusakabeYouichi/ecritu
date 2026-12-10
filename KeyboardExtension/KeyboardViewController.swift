@@ -377,6 +377,14 @@ final class KeyboardViewController: UIInputViewController {
     var didLogControllerCreationDelta = false
     // 非アクティブ降格を検知した時刻(deinit までのゾンビ滞留時間の計測に使う)
     var lostActiveOwnershipAt: CFAbsoluteTime = 0
+    // viewWillDisappear から次の viewWillAppear まで true(4086)。時間をおいて textDocumentProxy を触る処理の関門に使う
+    var hasBegunDisappearing = false
+    // 時間をおいて(asyncAfter・タイマー)textDocumentProxy を触ってよいか(4086)。TestFlight のクラッシュ 3 件(3640/3970/4059)は
+    // どれも -[_UITextDocumentInterface _controllerState] が解放済み(0xbad0)を指して落ちていた。ホストとのつながりが切れた後に
+    // 窓口を触ると防げない(読むだけで落ちる)ので、閉じかけ・他の個体に表示を奪われた・窓から外れた後は触らない
+    var isHostTextSessionLive: Bool {
+        !hasBegunDisappearing && lostActiveOwnershipAt == 0 && viewIfLoaded?.window != nil
+    }
     // 最後に反映済みの設定変更世代。-1 は未初期化(初回表示で現在値に合わせるだけで破棄しない)。
     // **プロセス単位で持つこと**(2972)。キャッシュ(学習/追加語彙/候補)は静的な共有ストアに
     // あってプロセス生涯で生きるのに、以前はこの世代をビュー・コントローラーの
@@ -851,6 +859,7 @@ final class KeyboardViewController: UIInputViewController {
         // 非アクティブ降格時に解除した Darwin observer を再登録する(多重ガードあり)。
         startObservingSettingsDidChange()
         lostActiveOwnershipAt = 0
+        hasBegunDisappearing = false
         kanaKanjiConverter.store.exitConstrainedMemoryCacheMode()
         // サスペンド中に取りこぼした設定変更(学習リセット等)を、世代カウンタの変化で検知して
         // 反映する。Darwin 通知を受け損ねても表示のたびに保険が効く。
@@ -947,7 +956,7 @@ final class KeyboardViewController: UIInputViewController {
         }
         let serialAtCommit = textProxyEditSerial
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.externalWillChangeCommitRepairDelaySec) { [weak self] in
-            guard let self else {
+            guard let self, self.isHostTextSessionLive else {
                 return
             }
             let proxy = self.textDocumentProxy
@@ -1187,6 +1196,8 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        // 閉じる前の確定(commitPendingComposingTextForKeyboardDismiss)は同期でこの中で済ませる。以後の遅延処理は窓口を触らない(4086)
+        defer { hasBegunDisappearing = true }
         // 空白キーのトラックパッド中に閉じた・隠れた(c10)
         if spaceTrackpadSession != nil {
             endSpaceTrackpad()
@@ -2402,14 +2413,12 @@ final class KeyboardViewController: UIInputViewController {
                 let window = self.view.window else { return }
             let hasInput = self.lastTextProxyEditAt > appearedAt
             let isDisplayed = self.isObservingSettingsDidChange && self.lostActiveOwnershipAt == 0
-            let proxy = self.textDocumentProxy
-            let hasContext = proxy.documentContextBeforeInput != nil || proxy.documentContextAfterInput != nil
+            // 文脈・hasText は読まない(4086)。3970 の TestFlight のクラッシュは、ここで閉じた後の窓口を読んで落ちていた
             let frame = window.frame
             self.appendKeyboardDiagnosticsLog(
                 "表示3秒後の取り付け状態 key=\(window.isKeyWindow) 打鍵=\(hasInput ? "あり" : "なし") 表示中=\(isDisplayed)"
                     + " シーン=\(window.windowScene.map { "\($0.activationState.rawValue)" } ?? "なし")"
                     + " 外観の活性=\(self.traitCollection.activeAppearance.rawValue)"
-                    + " 文脈=\(hasContext ? "あり" : "なし") hasText=\(proxy.hasText)"
                     + " 窓枠=\(Int(frame.origin.x)),\(Int(frame.origin.y)) \(Int(frame.width))x\(Int(frame.height))"
                     + " 画面=\(window.screen === UIScreen.main ? "主" : "他")",
                 critical: true, file: #fileID, line: #line, function: #function

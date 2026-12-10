@@ -996,6 +996,10 @@ extension KeyboardViewController {
 
     func performIdleCommit() {
         idleCommitWorkItem = nil
+        // 閉じかけ・表示を奪われた後は窓口を触らない(4086。isHostTextSessionLive のコメント)
+        guard isHostTextSessionLive else {
+            return
+        }
 
         guard currentInputMode == .kana,
             activeConversion == nil,
