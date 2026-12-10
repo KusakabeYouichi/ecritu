@@ -36776,6 +36776,10 @@ extension KanaKanjiConverterRegressionTests {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
         if let probe = ProcessInfo.processInfo.environment["PROBE4041"] {
+            // AUDIT_WINE=1 で ワイン用語優先をオンにして調べる(実機のデバッグ版の初期設定と同じ。4085)
+            #if DEBUG
+            if ProcessInfo.processInfo.environment["AUDIT_WINE"] != nil { converter.setWineTermPriorityEnabled(true) }
+            #endif
             for item in probe.split(separator: ",").map(String.init) {
                 // 「5|こうもく」は直前の文字 5 の後ろの こうもく(連文節が空なら単文節)
                 let parts = item.split(separator: "|", maxSplits: 1).map(String.init)
