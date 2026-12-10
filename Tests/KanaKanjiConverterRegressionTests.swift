@@ -37399,6 +37399,16 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// しまうけん が しまう県 だった(しまう/ちゃう/じゃう+県 を下げる。けん 単独は 件/兼/県 のまま。4090、ユーザ指定)
+    func testShimauKen4090() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [("しまうけん", "しまう件"), ("わすれてしまうけん", "忘れてしまう件"), ("やっちゃうけん", "やっちゃう件")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, top, reading)
+        }
+        XCTAssertEqual(Array(converter.candidates(for: "けん", limit: 5, systemCandidateMode: .surface).prefix(3)), ["件", "兼", "県"])
+    }
+
     /// 回収/改修 を前の語で決める。版のほうの は 版の方の(Mac版の方の改修で が 版の法の改修で、ごみの回収 が ゴミの改修 だった。4078、ユーザ指定)
     func testKaishuuByContext4078() throws {
         try prepareRealLMDictionary()
