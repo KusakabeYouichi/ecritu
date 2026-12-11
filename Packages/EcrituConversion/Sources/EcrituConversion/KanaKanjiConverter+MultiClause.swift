@@ -4246,7 +4246,10 @@ extension KanaKanjiConverter {
             }
             // かな正書の副詞(いまだに 等)・口語終止クラスタ(んだが/んです…)はかな識別を安価にして
             // 漢字/レア語/分割より上位にする。
-            if isKanaIdentity,
+            // ただし、読みが 1 かなの漢字 1 字(日/火/非)の直後の まだ は値引きしない: ひ+まだ が安く、暇+だ を押しのけて
+            // きょうはひまだ が 今日は非まだ、ひまだし が 日まだし だった(4102、言い回しの検査)。私まだ/今日まだ は読みが 2 かな以上
+            let madaAfterOneKanaKanji = readingID == SID.まだ && !prevIsKanaIdentity && prev.count == 1 && prevReading?.count == 1
+            if isKanaIdentity, !madaAfterOneKanaKanji,
                 Self.multiClauseKanaAdverbReadingsID.contains(readingID)
                     || Self.multiClauseColloquialExplanatoryTailReadingsID.contains(readingID) {
                 base = min(base, Self.multiClauseKanaAdverbCost)
