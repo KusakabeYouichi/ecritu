@@ -336,13 +336,24 @@ extension KanaKanjiConverter {
 
     // 一段の受身+te-aspect(間違えられている/間違えられてた/間違えられていた 等。3593)。五段は passiveTeForm の te-aspect を
     // 持つが、一段は られ の単体規則しか無く、まちがえられてた が 街が選られてた(五段 選る の受身)に負けていた
+    // 連用形+次第(届き次第/着き次第/分かり次第)。1 語として作る。無いと とどきしだい が と土器次第、えきにつきしだい が 駅仁木氏第 だった
+    // (連用形の 届き/着き が文の変換の部品に立たない。4103、言い回しの検査)。連用形+忘れる/終わる も同じ形で試したが、
+    // でおわる が 出終わる、はりわすれている がかな先頭になり、既存の複合動詞の仕組み(前部要素の加点 2477、送り仮名の許容形)と
+    // 衝突したので入れない(足りない語は misc に登録する)
+    private static let continuativeAuxiliaryKanjiForms: [(reading: String, candidate: String)] = [
+        ("しだい", "次第"),
+    ]
+
     private static func makeVowelStemInflectionRules() -> [InflectionRule] {
         let base = makeVowelStemBaseInflectionRules()
         let existing = Set(base.map { $0.readingSuffix })
         let passiveAspect = KanaKanjiConverter.teAspectInflectionSuffixes(for: "られて")
             .filter { !existing.contains($0) }
             .map { InflectionRule(readingSuffix: $0, baseReadingSuffix: "る", allowedClasses: .vowelStem) }
-        return base + passiveAspect
+        let continuativeAuxiliary = continuativeAuxiliaryKanjiForms.map { form in
+            InflectionRule(readingSuffix: form.reading, baseReadingSuffix: "る", outputCandidateSuffix: form.candidate, allowedClasses: .vowelStem)
+        }
+        return base + passiveAspect + continuativeAuxiliary
     }
 
     // サ変の受身+te-aspect(発明されてて/されてたら/されてれば 等。3778、ユーザ報告: はつめいされてて→発明されて手)。
@@ -508,6 +519,15 @@ extension KanaKanjiConverter {
         // 補助形容詞の さ名詞化(食べやすさ/見えにくさ)。やすい は在るのに やすさ が無く
         // うちやすさ→内安さ になっていた(ユーザー報告 2614)
         InflectionRule(readingSuffix: "にくさ", baseReadingSuffix: "る", allowedClasses: .vowelStem),
+        // 補助形容詞 づらい(見づらい/食べづらい)。にくい は在るのに づらい の規則が無く、辞書に語として在る 書きづらい/読みづらい/
+        // 分かりづらい しか出なかった(いいづらい に 言いづらい が無かった。4103、言い回しの検査)
+        InflectionRule(readingSuffix: "づらい", baseReadingSuffix: "る", allowedClasses: .vowelStem),
+        InflectionRule(readingSuffix: "づらく", baseReadingSuffix: "る", allowedClasses: .vowelStem),
+        InflectionRule(readingSuffix: "づらくない", baseReadingSuffix: "る", allowedClasses: .vowelStem),
+        InflectionRule(readingSuffix: "づらくて", baseReadingSuffix: "る", allowedClasses: .vowelStem),
+        InflectionRule(readingSuffix: "づらかった", baseReadingSuffix: "る", allowedClasses: .vowelStem),
+        InflectionRule(readingSuffix: "づらそう", baseReadingSuffix: "る", allowedClasses: .vowelStem),
+        InflectionRule(readingSuffix: "づらさ", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "すぎ", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "すぎる", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "すぎない", baseReadingSuffix: "る", allowedClasses: .vowelStem),
@@ -1284,6 +1304,9 @@ extension KanaKanjiConverter {
                 pattern.iForm + "ましょ",
                 pattern.iForm + "なさい",
                 pattern.iForm + "なさいませ",
+                // くだけた勧め(行きなよ/飲みなよ/休みなよ)。無いと いきなよ が 粋なよ、もっていきなよ が もって粋なよ、
+                // のみなよ が の皆よ だった(4103、言い回しの検査)
+                pattern.iForm + "なよ",
                 pattern.iForm + "たい",
                 pattern.iForm + "たく",
                 pattern.iForm + "たくて",
@@ -1324,6 +1347,14 @@ extension KanaKanjiConverter {
                 pattern.iForm + "にくくない",
                 pattern.iForm + "にくかった",
                 pattern.iForm + "にくさ",
+                // 補助形容詞 づらい(言いづらい/行きづらい。一段側のコメント参照。4103)
+                pattern.iForm + "づらい",
+                pattern.iForm + "づらく",
+                pattern.iForm + "づらくない",
+                pattern.iForm + "づらくて",
+                pattern.iForm + "づらかった",
+                pattern.iForm + "づらそう",
+                pattern.iForm + "づらさ",
                 pattern.iForm + "やすい",
                 pattern.iForm + "やすく",
                 pattern.iForm + "やすくない",
@@ -1464,6 +1495,17 @@ extension KanaKanjiConverter {
                     )
                 )
             }
+            // 連用形+次第(表のコメント参照。4103)
+            for form in continuativeAuxiliaryKanjiForms {
+                rules.append(
+                    InflectionRule(
+                        readingSuffix: pattern.iForm + form.reading,
+                        baseReadingSuffix: pattern.dictionaryEnding,
+                        outputCandidateSuffix: pattern.iForm + form.candidate,
+                        allowedClasses: pattern.classBit
+                    )
+                )
+            }
         }
 
         return rules
@@ -1576,6 +1618,13 @@ extension KanaKanjiConverter {
         InflectionRule(readingSuffix: "しにくくない", baseReadingSuffix: "する", allowedClasses: .suru),
         InflectionRule(readingSuffix: "しにくかった", baseReadingSuffix: "する", allowedClasses: .suru),
         InflectionRule(readingSuffix: "しにくさ", baseReadingSuffix: "する", allowedClasses: .suru),  // サ変の さ名詞化(参加しにくさ。3572)
+        InflectionRule(readingSuffix: "しづらい", baseReadingSuffix: "する", allowedClasses: .suru),
+        InflectionRule(readingSuffix: "しづらく", baseReadingSuffix: "する", allowedClasses: .suru),
+        InflectionRule(readingSuffix: "しづらくない", baseReadingSuffix: "する", allowedClasses: .suru),
+        InflectionRule(readingSuffix: "しづらくて", baseReadingSuffix: "する", allowedClasses: .suru),
+        InflectionRule(readingSuffix: "しづらかった", baseReadingSuffix: "する", allowedClasses: .suru),
+        InflectionRule(readingSuffix: "しづらそう", baseReadingSuffix: "する", allowedClasses: .suru),
+        InflectionRule(readingSuffix: "しづらさ", baseReadingSuffix: "する", allowedClasses: .suru),
         InflectionRule(readingSuffix: "しやすさ", baseReadingSuffix: "する", allowedClasses: .suru),
         InflectionRule(readingSuffix: "しやすい", baseReadingSuffix: "する", allowedClasses: .suru),
         InflectionRule(readingSuffix: "しやすく", baseReadingSuffix: "する", allowedClasses: .suru),
@@ -1864,6 +1913,13 @@ extension KanaKanjiConverter {
         InflectionRule(readingSuffix: "しにくくない", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "しにくかった", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "しにくさ", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),  // 参加しにくさ(3572)
+        InflectionRule(readingSuffix: "しづらい", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
+        InflectionRule(readingSuffix: "しづらく", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
+        InflectionRule(readingSuffix: "しづらくない", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
+        InflectionRule(readingSuffix: "しづらくて", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
+        InflectionRule(readingSuffix: "しづらかった", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
+        InflectionRule(readingSuffix: "しづらそう", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
+        InflectionRule(readingSuffix: "しづらさ", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "しやすさ", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "しやすい", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "しやすく", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
@@ -2100,6 +2156,7 @@ extension KanaKanjiConverter {
         ("きません", "来ません"),
         ("きましょう", "来ましょう"),
         ("きなさい", "来なさい"),
+        ("きなよ", "来なよ"),
         ("きなさいませ", "来なさいませ"),
         ("きたい", "来たい"),
         ("きたく", "来たく"),
