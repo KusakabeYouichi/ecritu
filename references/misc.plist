@@ -9,6 +9,8 @@
 	<!-- ■ 活用の供給(pos付きで辞書形を登録し、活用形をエンジンに作らせる) -->
 	<dict><key>phrase</key><string>気になる</string><key>shortcut</key><string>きになる</string><key>pos</key><string>五段</string></dict>
 	<dict><key>phrase</key><string>気にする</string><key>shortcut</key><string>きにする</string><key>pos</key><string>サ変名詞</string></dict>
+	<dict><key>phrase</key><string>はにかむ</string><key>shortcut</key><string>はにかむ</string><key>pos</key><string>五段</string></dict>	<!-- はにかむ/はだける: 活用の形が ハニかんだ/ハダけた しか出なかった(とてもはにかんだような が とてもハニかんだような、まえをはだけた が 前をハダけた。小説の全文の検査 4112)。かな が正書 -->
+	<dict><key>phrase</key><string>はだける</string><key>shortcut</key><string>はだける</string><key>pos</key><string>一段</string></dict>
 	<dict><key>phrase</key><string>失くす</string><key>shortcut</key><string>なくす</string><key>pos</key><string>五段</string></dict>	<!-- 失くす: Sudachi に語(rank 4)はあるが活用クラスが無く 失くし/失くして が作られない。はいるきなくした の変種に 入る気失くした が出なかった(ユーザ報告 3537)。た形の並びは seed なくした(失くした 先頭)のまま -->
 	<dict><key>phrase</key><string>嘘つく</string><key>shortcut</key><string>うそつく</string><key>pos</key><string>五段</string></dict>	<!-- 嘘つく/嘘吐く: Sudachi に動詞として無く(名詞 嘘つき だけ)、うそついて は うそ+ついて の合成で 嘘就いて/嘘着いて ばかりだった(ユーザ報告 3840)。並びは seed(嘘つく、うそつく、嘘吐く、うそ吐く) -->
 	<dict><key>phrase</key><string>嘘吐く</string><key>shortcut</key><string>うそつく</string><key>pos</key><string>五段</string></dict>
@@ -490,6 +492,8 @@
 	<dict><key>phrase</key><string>やらない</string><key>shortcut</key><string>やらない</string></dict>
 	<dict><key>phrase</key><string>やれば</string><key>shortcut</key><string>やれば</string></dict>
 	<dict><key>phrase</key><string>してろ</string><key>shortcut</key><string>してろ</string></dict>	<!-- してろ: 〜していろ の縮約の命令(じっとしてろ)。してる と同じく かな の語として立てる。じっとしてろ が じっとしテロ だった(4111) -->
+	<dict><key>phrase</key><string>知らん顔</string><key>shortcut</key><string>しらんかお</string></dict>	<!-- 知らん顔: 辞書に 1 語で無く、しらんかおで が し+ラン科+お+で だった(小説の全文の検査 4112) -->
+	<dict><key>phrase</key><string>ある日</string><key>shortcut</key><string>あるひ</string></dict>	<!-- ある日: 辞書に 1 語で無く、あるひ の候補が アルヒ、あるひ だけだった(小説の全文の検査 4112) -->
 	<dict><key>phrase</key><string>してる</string><key>shortcut</key><string>してる</string></dict>	<!-- してる: 進行形のかな正書。して が LM 未収録で弱く、してるな→して+ルナ(uni6239)に区切りを取られる -->
 	<dict><key>phrase</key><string>那覇</string><key>shortcut</key><string>なは</string></dict>	<!-- 那覇(なは): 沖縄県都。unigram 6411 が高めで な+波 断片や全かなに負ける (なはでは→なはでは、なはではこれです→な波では)。curated で区切りを勝たせる -->	<!-- Sudachiにもある -->
 	<dict><key>phrase</key><string>なってる</string><key>shortcut</key><string>なってる</string></dict>	<!-- なってる(なる+てる縮約、かな正書): 基底列挙で 綯う(レア)経由の 綯ってる が先行し、ことになってる→ことに綯ってる/成ってる が先頭化するため curated 供給 -->
