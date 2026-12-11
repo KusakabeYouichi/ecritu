@@ -338,6 +338,15 @@ extension KanaKanjiConverter {
             literalKatakanaRuns: literalKatakanaRuns,
             composingText: composingText
         )
+        // 後段の並べ替えのどの段で先頭が替わったかを追跡に出す(MULTI_TRACE のときだけ。4105: いいきぶんだ の調査で足した)
+        func traceStage(_ name: String) {
+            #if DEBUG
+            if Self.multiClauseTraceEnabled {
+                print("MULTITRACE stage[\(reading)] \(name) first=\(candidates.first ?? "-")")
+            }
+            #endif
+        }
+        traceStage("格子")
         // かなを先にする連語(音楽をかけて)の 2 番めに漢字の形(音楽を掛けて)を置く(定数コメント参照。4050)
         candidates = Self.kanaFirstCollocationSecondFormPlaced(candidates)
         // emoji 候補がオフなら絵文字を含む連文節の候補も出さない(3423)
@@ -374,20 +383,26 @@ extension KanaKanjiConverter {
                 }
             }
         }
+        traceStage("学習・一語")
         candidates = singleTopLeadBeforeParticle(reading: reading, candidates: candidates, systemCandidateMode: systemCandidateMode)
+        traceStage("語+助詞")
         candidates = singlePredicateLeadBeforeFinalParticle(reading: reading, candidates: candidates, systemCandidateMode: systemCandidateMode)
+        traceStage("述語+終助詞")
         // ……て+いた/いる の先頭を ……て までの先頭にそろえる(4030、ユーザ報告。りくえすとかけていた が リクエスト欠けていた)
         candidates = teFormLeadConsistentWithStem(
             reading: reading, candidates: candidates, systemCandidateMode: systemCandidateMode,
             minReadingCountOverride: minReadingCountOverride, precedingCharacter: precedingCharacter
         )
+        traceStage("て形")
         // 表の語+助詞 1 字は 語だけの先頭+助詞 を先頭に(4027。単文節の最終段と同じ表)
         if let lead = particleFollowingSingleTopLead(reading: KanaTextNormalizer.normalizedReading(reading), mode: systemCandidateMode),
             candidates.first != lead {
             candidates = [lead] + candidates.filter { $0 != lead }
         }
+        traceStage("表の語+助詞")
         // 2 番め以降も 語だけの seed の順+助詞(表の語だけ。単文節と同じ関数。4031)
         candidates = Self.particleFormsInSeedOrder(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates)
+        traceStage("seed の順+助詞")
         // 確定済みの数字の直後で、読み全体がカタカナの 1 語(ドリンク/シャトー)なら、その語を先頭に(3806)。文頭の助数詞の持ち上げで
         // 度+リンク(1度リンク)、社+とー(14社とー)が最良になっていた
         // 先頭が 助数詞の字+カタカナ・長音の切れ端(度+リンク)のときだけ(位である は 位+である で正しい。イデアル にしない)
@@ -8829,7 +8844,15 @@ extension KanaKanjiConverter {
                 // 並びと同じ表記なら差し替えない(この+例+文+は が 辞書順の先頭 礼文 に差し替わり この礼文は だった。4058)
                 let seedKanji = (Self.multiClauseSeed(compoundReading) ?? []).filter { Self.isAllKanjiSurface($0) }
                 if seedKanji.first == lhs.surface + rhs.surface { continue }
-                guard let compound = (seedKanji + store.systemCandidates(for: compoundReading, mode: systemCandidateMode)).first(where: {
+                // 2 語をつなげた表記が、辞書のその読みの先頭の漢字の語(気+分=気分)なら、もう正しい語なので差し替えない。自分自身を
+                // 除いて探すので次の候補(紀文)に替わり、いいきぶんだ が いい紀文だ、わるいきぶんだ が 悪い紀文だ だった
+                // (小説の全文の検査 4105)。先頭でない語(一社+線=一社線。先頭は 一車線)は今までどおり先頭の語に差し替える
+                let compoundCandidates = store.systemCandidates(for: compoundReading, mode: systemCandidateMode)
+                let topCompound = (seedKanji + compoundCandidates).first(where: {
+                    Self.isAllKanjiSurface($0) && !(suppressedByReading[compoundReading]?.contains($0) ?? false)
+                })
+                if topCompound == lhs.surface + rhs.surface { continue }
+                guard let compound = (seedKanji + compoundCandidates).first(where: {
                     $0 != lhs.surface + rhs.surface && Self.isAllKanjiSurface($0)
                         && !(suppressedByReading[compoundReading]?.contains($0) ?? false)
                 }) else { continue }
