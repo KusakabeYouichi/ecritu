@@ -1373,6 +1373,10 @@ extension KanaKanjiConverter {
                 pattern.eForm,
                 pattern.eForm + "ば",
                 pattern.oForm + "う",
+                // 意志形+口語の引用促音(読もっと/書こっと/行こっと、読もうっと)。一段(食べよっと)と サ変(しよっと)にはあったが、
+                // 五段に無く よもっと がかなのまま、かこっと/いこっと は候補なし だった(4109、ユーザ報告)
+                pattern.oForm + "っと",
+                pattern.oForm + "うっと",
                 pattern.taForm,
                 pattern.taForm + "ら"
             ]
@@ -2045,6 +2049,10 @@ extension KanaKanjiConverter {
         InflectionRule(readingSuffix: "したりしませんか", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "したりするのですか", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "しよう", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
+        // サ変名詞+しよっと/しようっと(勉強しよっと/掃除しよっと)。動詞の する 側にはあったがサ変名詞の側に無く、
+        // べんきょうしよっと は候補なし、そうじしよっと は 掃じしよっと だった(4109、っと の形の確認中に見つけた)
+        InflectionRule(readingSuffix: "しよっと", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
+        InflectionRule(readingSuffix: "しようっと", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "すれば", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "され", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "される", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
@@ -2308,6 +2316,8 @@ extension KanaKanjiConverter {
         ("きたりしませんか", "来たりしませんか"),
         ("きたりするのですか", "来たりするのですか"),
         ("こよう", "来よう"),
+        ("こよっと", "来よっと"),
+        ("こようっと", "来ようっと"),
         ("くれば", "来れば"),
         ("こられ", "来られ"),
         ("こられる", "来られる"),

@@ -1163,8 +1163,30 @@ extension KanaKanjiConverter {
         for rule in contextCuedDroppedSurfaces where reading.contains(rule.cue) {
             ordered.removeAll { $0.contains(rule.surface) }
         }
+        // 手がかりの語があるとき、from を含む候補すべてを to に替えた形を(並びを保って)先頭にまとめて置く(4109)。元の形は後ろに残る
+        for rule in contextCuedAllCandidateRewrites where reading.contains(rule.cue) && reading.contains(rule.targetReading) {
+            var lead: [String] = []
+            for candidate in ordered {
+                guard let range = candidate.range(of: rule.from) else { continue }
+                let rewritten = candidate.replacingCharacters(in: range, with: rule.to)
+                if !lead.contains(rewritten) {
+                    lead.append(rewritten)
+                }
+            }
+            if !lead.isEmpty {
+                ordered = lead + ordered.filter { !lead.contains($0) }
+            }
+        }
         return ordered
     }
+
+    // 読みに cue と targetReading があるとき、from を含む候補すべてを to に替えた形を先頭に並べる(4109、ユーザ指定)。
+    // ばらばらにさいだんされた は バラバラに細断された、ばらばらに細断された… の順(ばらばら/細かく は 細断。語だけの さいだん は 裁断 が先頭)。
+    // 先頭の 1 件だけを替える contextCuedHomophoneRewrites と違い、表記違い(バラバラ/ばらばら)の候補も揃えて前に出す
+    static let contextCuedAllCandidateRewrites: [(cue: String, targetReading: String, from: String, to: String)] = [
+        ("ばらばら", "さいだん", "裁断", "細断"), ("こまかく", "さいだん", "裁断", "細断"), ("こまかに", "さいだん", "裁断", "細断"),
+        ("こなごな", "さいだん", "裁断", "細断"), ("しゅれっだー", "さいだん", "裁断", "細断"), ("みじん", "さいだん", "裁断", "細断"),
+    ]
 
     // 読みに cue を含む文では、surface を含む候補を出さない(よくにている の 欲にている: 欲+かなの にている は意味をなさない。
     // 3820、ユーザ指定)
