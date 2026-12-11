@@ -92,6 +92,21 @@ final class ConversionServiceTests: XCTestCase {
         XCTAssertEqual(candidates("いのなか").first, "胃の中")
     }
 
+    // 短い読みの候補の続き(iPhone 版の 4099)。今までの 24 件の後ろに、辞書を作る段で落ちていた字(こう の 光/校、かん の 艦)を足す。
+    // カタカナを含む未確定(Shift で打った分)には足さない
+    func testShortReadingOverflowCandidatesAreAppended() {
+        let kou = candidates("こう")
+        for surface in ["光", "校", "広", "考"] {
+            XCTAssertTrue(kou.contains(surface), "こう に \(surface) が無い: \(kou)")
+        }
+        XCTAssertGreaterThan(kou.count, 24, "\(kou.count)")
+        XCTAssertLessThanOrEqual(kou.count, 65, "64 件+打ったとおりの 1 件まで: \(kou.count)")
+        XCTAssertEqual(Set(kou).count, kou.count)
+        XCTAssertTrue(candidates("かん").contains("艦"))
+        // 長い読みは今までどおり
+        XCTAssertLessThanOrEqual(candidates("こうこうせい").count, 25)
+    }
+
     // 単独の うぃ(wi)も かな を先頭に、ウィ は残す(ライヴ変換で 打つたびに ウィ が出て目立った。ユーザ指定 2026-12-10)
     func testSingleWiIsKanaFirst() {
         let list = candidates("うぃ")
@@ -125,7 +140,8 @@ final class ConversionServiceTests: XCTestCase {
     // とじ で別の語を確定して学習があっても、上一段の連用形 閉じ は候補に残る(学習の後ろに並ぶ)。
     // 以前は学習があると足さず、閉じ が消えた(ユーザ報告 2026-12-04。共有の変換の直しで、本物の辞書と学習を通すこの束で守る)
     func testUpperIchidanContinuativeSurvivesLearningOfOtherCandidates() {
-        XCTAssertEqual(Array(candidates("とじ").prefix(2)), ["綴じ", "閉じ"])
+        // 学習が無いときは 閉じ が先頭(main の 33d8947c)
+        XCTAssertEqual(Array(candidates("とじ").prefix(2)), ["閉じ", "綴じ"])
         let learned = ["徒事", "徒爾", "刀自"]
         for word in learned {
             service.learn(reading: "とじ", candidate: word)

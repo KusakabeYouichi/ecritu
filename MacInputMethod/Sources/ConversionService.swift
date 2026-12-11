@@ -225,8 +225,20 @@ final class ConversionService: ConversionProviding {
             reading: reading, composingText: composingText, precedingCharacter: precedingCharacter, contextWord: contextWord
         )
         // iOS と同じ位置(合流の後、提示の整えの前)で提示の件数に切る
+        let withinLimit = Array(merged.candidates.prefix(Self.presentationLimit))
+        // 短い読みの候補の続き(こう の 抗、かん の 艦/館 など。iPhone 版の 4099)。未確定がひらがなだけのときに、
+        // 今までの列(24 件)は先頭にそのまま残し、後ろへ足す(合わせて 64 件まで)
+        let overflowTail = composingText == nil && typed == reading
+            ? converter.overflowCandidates(for: reading, systemCandidateMode: currentSettings.candidateSourceMode)
+            : []
+        let extended = SupplementaryCandidateMerger.appendingOverflowTail(
+            to: withinLimit,
+            converterCandidates: merged.candidates,
+            overflowTail: overflowTail,
+            totalLimit: ExternalCandidateLimits.overflowExtendedLimit
+        )
         let presented = candidatesForPresentation(
-            from: Array(merged.candidates.prefix(Self.presentationLimit)),
+            from: extended,
             reading: reading,
             multiClauseLeadingKana: merged.multiClauseLeadingKana
         )
