@@ -429,6 +429,7 @@
 	<dict><key>phrase</key><string>抗ヒスタミン薬</string><key>shortcut</key><string>こうひすたみんやく</string><key>pos</key><string>名詞</string></dict>	<!-- 抗ヒスタミン薬: 抗〜 の薬の名(4098) -->
 	<dict><key>phrase</key><string>公私混同</string><key>shortcut</key><string>こうしこんどう</string><key>pos</key><string>サ変名詞</string></dict>	<!-- 公私混同: 辞書に無く こうしこんどう が こうし近藤 だった(4101 の確認中に見つけた) -->
 	<dict><key>phrase</key><string>魚焼き</string><key>shortcut</key><string>さかなやき</string><key>pos</key><string>名詞</string></dict>	<!-- 魚焼き(魚焼きグリル/魚焼き器): 辞書に無く さかなやき が 魚や木 だった(ユーザ報告 4102) -->
+	<dict><key>phrase</key><string>一般則</string><key>shortcut</key><string>いっぱんそく</string><key>pos</key><string>名詞</string></dict>	<!-- 一般則: SudachiDict は 一般+則(接尾辞)に分けて持ち、1 語としては載っていない(経験則 は載っている)。いっぱんそく が 一般速/一般促 だった(ユーザ報告 4109) -->
 	<dict><key>phrase</key><string>灯台下暗し</string><key>shortcut</key><string>とうだいもとくらし</string><key>pos</key><string>名詞</string></dict>	<!-- 灯台下暗し/東大生: 辞書に無く とうだいもとくらし が 東大元暮らし、とうだいせい が 塔大井 だった(とうだい の並びの確認中に見つけた。4106) -->
 	<dict><key>phrase</key><string>東大生</string><key>shortcut</key><string>とうだいせい</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>かけ直す</string><key>shortcut</key><string>かけなおす</string><key>pos</key><string>五段</string></dict>	<!-- かけ直す: かけ直します を 掛け直します より先に(4106、ユーザ指定)。辞書は 掛け直す だけで、seed の かけ直す は活用しなかった -->
