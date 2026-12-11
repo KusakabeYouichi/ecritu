@@ -4858,7 +4858,7 @@ extension KanaKanjiConverter {
             }
             // 思い/想い(名詞)の直後のカタカナ語は 重い+名詞(定数コメント参照。4105)
             if prevReadingID == SID.おもい, prev == "思い" || prev == "想い", surface.count >= 2,
-                Self.isKatakanaString(surface) || (Self.isKanjiOnlyString(surface) && !isInflectionDerived) {
+                Self.isKatakanaString(surface) || (containsKanji(surface) && !isInflectionDerived && !isDictionaryFormPredicate) {
                 penalty += Self.multiClauseOmoiNounBeforeKatakanaPenalty
             }
             // 形容詞の連体形+方(ほう)(定数コメント参照。4102)
@@ -7132,6 +7132,15 @@ extension KanaKanjiConverter {
                             cost -= eventBonus
                         }
                     }
+                    // は+知っ… で は の前が名詞でないとき(定数コメント参照。4106)
+                    if prevNode.surfaceID == SID.は, prevNode.readingID == SID.は, node.isInflectionDerived,
+                        node.surface.hasPrefix("知"), node.reading.hasPrefix("し"), backPointer[prevIdx] >= 0 {
+                        let beforeTopic = nodes[backPointer[prevIdx]]
+                        if beforeTopic.isInflectionDerived || Self.multiClauseCaseParticleSurfacesID.contains(beforeTopic.surfaceID)
+                            || Self.multiClauseDurationAdverbsBeforeRunVerb.contains(beforeTopic.surface) {
+                            cost += Self.multiClauseKnowVerbAfterNonNounTopicPenalty
+                        }
+                    }
                     // サ変名詞の直後の 昨日(きのう)は 機能 に譲る(定数コメント参照。4102)
                     if node.surfaceID == SID.昨日, node.readingID == SID.きのう, !prevNode.isKanaIdentity,
                         prevNode.surface.count >= 2, Self.isKanjiOnlyString(prevNode.surface),
@@ -8834,6 +8843,20 @@ extension KanaKanjiConverter {
         // 漢字の語を 2 つ並べただけの区間で、その並びを LM が一度も見ていない(bigram なし)とき、2 語の読みに一致する
         // 辞書の 1 語があればそれに差し替えた候補を先頭にする(3570、ユーザ指定)。ちゅうせいせんざい(で): 中世(5120)+宣材
         // (追加語彙の床 1500)が、辞書の 中性洗剤(語コスト 15524。LM 未収録)に勝っていた。並びの実績が無い 2 語より、
+        // 引用の と で始まる断片の と+人+は/が+行っ…(と彼女は行った)は 言っ… を先頭に(定数コメント参照。4106)
+        if Self.multiClauseQuotativeSubjectSaidEnabled, results.first == joined, segments.count == pathIndices.count, pathIndices.count >= 4,
+            nodes[pathIndices[0]].surface == "と", nodes[pathIndices[0]].start == 0 {
+            let particle = nodes[pathIndices[2]]
+            let verb = nodes[pathIndices[3]]
+            if verb.isInflectionDerived, verb.surface.hasPrefix("行"), verb.reading.hasPrefix("いっ"), segments[3] == verb.surface,
+                particle.isKanaIdentity, particle.surface == "は" || particle.surface == "が" {
+                var replaced = segments
+                replaced[3] = "言" + verb.surface.dropFirst()
+                let replacedJoined = replaced.joinedMultiClauseSurfaces()
+                results.removeAll { $0 == replacedJoined }
+                results.insert(replacedJoined, at: 0)
+            }
+        }
         // 辞書が 1 語として持つ複合語を採る。最初に当たった 1 か所だけ差し替える
         if results.first == joined, segments.count == pathIndices.count {
             for position in 0..<max(0, pathIndices.count - 1) {
