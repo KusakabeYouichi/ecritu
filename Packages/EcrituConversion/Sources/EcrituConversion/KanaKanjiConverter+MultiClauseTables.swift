@@ -532,6 +532,12 @@ extension KanaKanjiConverter {
         "え", "け", "げ", "せ", "ぜ", "て", "で", "ね", "へ", "べ", "め", "れ"
     ]
     static let multiClauseAuxiliaryAdjectiveKanaAfterContinuativeKanaBonus = 1000
+    // い段・え段のかなで終わるが連用形ではない語(副詞・助詞)。この直後の かな やすい/にくい は上の加点をせず、連用形でない語の
+    // 直後として減点する(すこしやすい が 少しやすい、おもったよりやすい が 思ったよりやすい だった。安い を先に。4104、言い回しの検査)
+    static let multiClauseNonContinuativeKanaTailSurfaces: Set<String> = [
+        "少し", "すこし", "より", "あまり", "余り", "かなり", "やはり", "やっぱり", "つまり", "ばかり", "もし", "しかし", "ただし", "但し",
+        "だけ", "まで", "とても", "すごく", "もっと", "ずっと", "いつも", "わりに", "割に", "意外に", "非常に", "本当に", "ほんとに", "特に",
+    ]
     static let multiClauseAuxiliaryAdjectiveKanaInflectionPrefixes: [String] = [
         "やすく", "やすかっ", "やすけれ", "にくく", "にくかっ", "にくけれ", "づらく", "づらかっ", "づらけれ"
     ]

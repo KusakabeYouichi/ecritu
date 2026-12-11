@@ -4170,6 +4170,11 @@ extension KanaKanjiConverter {
                     || Self.isIndefiniteDurationSurface(prev) {
                 penalty -= Self.multiClauseElapsedTimeAfterDurationBonus
             }
+            // よりやすい… は 比べる より+安い が普通で、よる(寄る/因る)+やすい の活用の 1 語(よりやすい/寄りやすい。派生の定額)に
+            // 負けて おもったよりやすい が 思ったよりやすい だった(4104、言い回しの検査)。立ち寄りやすい は読みが別(たちより…)
+            if isInflectionDerived, reading.count >= 5, reading.first == "よ", reading.hasPrefix("よりやす") {
+                penalty += Self.multiClauseAuxiliaryAdjectiveKanaAfterNonContinuativePenalty
+            }
             // 補助形容詞のかな(やすい/にくい/づらい)は連用形にしか付かない(定数コメント参照。2872)。
             // 文頭も対象にするため DP のループでなく遷移コスト側に置く(BOS は別の呼び出し口を通る)
             if isKanaIdentity,
@@ -4178,10 +4183,13 @@ extension KanaKanjiConverter {
                         && Self.isAuxiliaryAdjectiveKanaInflectionReading(reading)) {
                 // 読み/分かり/使い のような連用形の送り仮名(い段・え段のかな)で終わる語の直後は連用形とみなして上げる
                 // (辞書の名詞 読み は活用派生でないので減点されていた。格助詞 に は除く。3653)
+                // 少し/より のように い段・え段で終わる副詞・助詞は連用形ではない(定数コメント参照。4104)。思ったより は活用の 1 語
+                let prevIsNonContinuativeKanaTail = Self.multiClauseNonContinuativeKanaTailSurfaces.contains(prev) || prev.hasSuffix("より")
                 if !prevIsBOS, let last = prev.last, Self.multiClauseContinuativeInflectionalKanaTails.contains(last),
-                    !Self.multiClauseCaseParticleSurfacesID.contains(prevID) {
+                    !Self.multiClauseCaseParticleSurfacesID.contains(prevID),
+                    !prevIsNonContinuativeKanaTail {
                     penalty -= Self.multiClauseAuxiliaryAdjectiveKanaAfterContinuativeKanaBonus
-                } else if !prevIsInflectionDerived,
+                } else if prevIsNonContinuativeKanaTail || !prevIsInflectionDerived,
                     !(hasPredicateTail(prevID, prev)) {
                     penalty += Self.multiClauseAuxiliaryAdjectiveKanaAfterNonContinuativePenalty
                 }

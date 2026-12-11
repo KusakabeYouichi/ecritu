@@ -37814,6 +37814,22 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 言い回しの検査 4104: 副詞・より の直後の やすい が、連用形+やすい(使いやすい)のかなの扱いで 少しやすい/思ったよりやすい になっていた
+    func testYasuiAfterAdverb4104() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [
+            ("すこしやすい", "少し安い"), ("おもったよりやすい", "思ったより安い"), ("いつもよりやすい", "いつもより安い"), ("まえよりやすくなった", "前より安くなった"),
+            ("かなりやすい", "かなり安い"), ("とてもやすい", "とても安い"), ("よりやすい", "より安い"),
+            // 連用形+やすい/にくい はかなのまま
+            ("よみやすい", "読みやすい"), ("つかいやすい", "使いやすい"), ("わかりにくい", "分かりにくい"), ("すこしわかりにくい", "少し分かりにくい"),
+            ("おもったよりつかいやすい", "思ったより使いやすい"), ("たちよりやすい", "立ち寄りやすい"), ("やすいのかうか", "安いの買うか"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, top, "\(reading): \(list.prefix(6))")
+        }
+    }
+
     /// 旧字体・異体字の表に無かった字(かん の 觀/罐 は 観/缶 の旧字体、刋 は 刊 の異体字)。候補の続き(4099)を出すようにして見つかった。
     /// 名前で生きている 舘 は 人名で生きている異体字 に入れたので、初期設定では残る
     func testScriptVariantTableAdditions4099() throws {
