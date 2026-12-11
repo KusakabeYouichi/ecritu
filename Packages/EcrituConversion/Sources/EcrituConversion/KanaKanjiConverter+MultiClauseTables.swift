@@ -4369,6 +4369,10 @@ extension KanaKanjiConverter {
     static let multiClauseMitaiAuxiliaryReadings: Set<String> = ["みたい", "みたいよ", "みたいだ", "みたいな", "みたいに", "みたいね", "みたいで", "みたいです", "みたいだね", "みたいだよ"]
     static let multiClauseMitaiPrecedingParticleSurfaces: Set<String> = ["まで", "で", "の", "と", "か", "や", "だ", "ない", "ん", "た", "て", "さ", "な", "から", "ます", "です"]
     static let multiClauseMitaiAuxiliaryCost = 1500
+    // 形容詞の連体形(〜い)の直後の 方(ほう): 高い方/安い方/大きい方。高い→方 は LM にあって 1636 だが、安い→方 は 3941 で、
+    // たかいほうやすいほう が 高い方+や+水泡(や→水泡 7396)に 1250 負けて 高い方や水泡 だった(やすいほうたかいほう は 安い方高い方 で、
+    // 語の順で結果が違った)。形容詞の辞書形の直後の 方 を、よく観測される組と同じ水準に上限する(4102、ユーザ報告)
+    static let multiClauseHouAfterAdjectiveCost = 1700
     // かな あった(ある の過去)は 会った/合った/遭った より先(3715、ユーザ指定: せっていあった→設定会った だった。一般則)。
     // 派生の た形は同点(供給順で 会った が先)なので、かな側に小さく加点して同点を割る。に→会った のような観測 bigram は残る
     static let multiClauseKanaAttaTieBreakBonus = 300
@@ -6438,6 +6442,7 @@ extension KanaKanjiConverter {
         static let 昨日 = MultiClauseSymbols.id("昨日")
         static let きのう = MultiClauseSymbols.id("きのう")
         static let 方 = MultiClauseSymbols.id("方")
+        static let ほう = MultiClauseSymbols.id("ほう")
         static let 確率 = MultiClauseSymbols.id("確率")
         static let らん = MultiClauseSymbols.id("らん")
         static let せい = MultiClauseSymbols.id("せい")

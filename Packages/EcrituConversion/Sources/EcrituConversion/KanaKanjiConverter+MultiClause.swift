@@ -4818,6 +4818,10 @@ extension KanaKanjiConverter {
                 prevIsKanaIdentity, Self.multiClauseMitaiPrecedingParticleSurfacesID.contains(prevID) {
                 base = min(base, Self.multiClauseMitaiAuxiliaryCost)
             }
+            // 形容詞の連体形+方(ほう)(定数コメント参照。4102)
+            if surfaceID == SID.方, readingID == SID.ほう, prevIsDictionaryFormPredicate, prev.hasSuffix("い") {
+                base = min(base, Self.multiClauseHouAfterAdjectiveCost)
+            }
             // かな あった(ある の過去)の同点割り(定数コメント参照。3715)
             if isKanaIdentity, Self.multiClauseExistentialAttaReadingsID.contains(readingID) {
                 penalty -= Self.multiClauseKanaAttaTieBreakBonus
