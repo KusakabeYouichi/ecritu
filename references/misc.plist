@@ -143,6 +143,15 @@
 	<dict><key>phrase</key><string>摂り忘れる</string><key>shortcut</key><string>とりわすれる</string><key>pos</key><string>一段</string></dict>
 	<dict><key>phrase</key><string>録り忘れる</string><key>shortcut</key><string>とりわすれる</string><key>pos</key><string>一段</string></dict>
 	<dict><key>phrase</key><string>採り忘れる</string><key>shortcut</key><string>とりわすれる</string><key>pos</key><string>一段</string></dict>
+	<dict><key>phrase</key><string>書き忘れる</string><key>shortcut</key><string>かきわすれる</string><key>pos</key><string>一段</string></dict>	<!-- 連用形+忘れる/終わる で辞書に無い語(かきわすれる が 火器忘れる、いいわすれました が いい忘れました、しめわすれた に 閉め忘れた が無い、かきおわる が 火器終わる だった。言い回しの検査 4103) -->
+	<dict><key>phrase</key><string>言い忘れる</string><key>shortcut</key><string>いいわすれる</string><key>pos</key><string>一段</string></dict>
+	<dict><key>phrase</key><string>閉め忘れる</string><key>shortcut</key><string>しめわすれる</string><key>pos</key><string>一段</string></dict>
+	<dict><key>phrase</key><string>入れ忘れる</string><key>shortcut</key><string>いれわすれる</string><key>pos</key><string>一段</string></dict>
+	<dict><key>phrase</key><string>消し忘れる</string><key>shortcut</key><string>けしわすれる</string><key>pos</key><string>一段</string></dict>
+	<dict><key>phrase</key><string>出し忘れる</string><key>shortcut</key><string>だしわすれる</string><key>pos</key><string>一段</string></dict>
+	<dict><key>phrase</key><string>買い忘れる</string><key>shortcut</key><string>かいわすれる</string><key>pos</key><string>一段</string></dict>
+	<dict><key>phrase</key><string>書き終わる</string><key>shortcut</key><string>かきおわる</string><key>pos</key><string>五段</string></dict>
+	<dict><key>phrase</key><string>言い終わる</string><key>shortcut</key><string>いいおわる</string><key>pos</key><string>五段</string></dict>
 	<dict><key>phrase</key><string>取り忘れ</string><key>shortcut</key><string>とりわすれ</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>撮り忘れ</string><key>shortcut</key><string>とりわすれ</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>見に来る</string><key>shortcut</key><string>みにくる</string><key>pos</key><string>カ変</string></dict>	<!-- 見に来る: みにきてました が 身に来てました だった(見 の連用形のノードが立たず 身→に が勝つ。ユーザ報告 3602) -->
@@ -420,6 +429,9 @@
 	<dict><key>phrase</key><string>抗ヒスタミン薬</string><key>shortcut</key><string>こうひすたみんやく</string><key>pos</key><string>名詞</string></dict>	<!-- 抗ヒスタミン薬: 抗〜 の薬の名(4098) -->
 	<dict><key>phrase</key><string>公私混同</string><key>shortcut</key><string>こうしこんどう</string><key>pos</key><string>サ変名詞</string></dict>	<!-- 公私混同: 辞書に無く こうしこんどう が こうし近藤 だった(4101 の確認中に見つけた) -->
 	<dict><key>phrase</key><string>魚焼き</string><key>shortcut</key><string>さかなやき</string><key>pos</key><string>名詞</string></dict>	<!-- 魚焼き(魚焼きグリル/魚焼き器): 辞書に無く さかなやき が 魚や木 だった(ユーザ報告 4102) -->
+	<dict><key>phrase</key><string>誠に</string><key>shortcut</key><string>まことに</string></dict>	<!-- 副詞 誠に。文の中では まこと(真 が先頭)+に に割れて まことにありがとうございます が 真にありがとうございます だった(語だけの まことに は 誠に が先頭。言い回しの検査 4103) -->
+	<dict><key>phrase</key><string>申し遅れる</string><key>shortcut</key><string>もうしおくれる</string><key>pos</key><string>一段</string></dict>	<!-- 申し遅れる: 辞書に無く もうしおくれましたが が 申し送れましたが だった(言い回しの検査 4103) -->
+	<dict><key>phrase</key><string>魚焼き器</string><key>shortcut</key><string>さかなやきき</string><key>pos</key><string>名詞</string></dict>	<!-- 魚焼き器: さかなやきき を 魚焼き器 に(ユーザ指定 4103) -->
 	<dict><key>phrase</key><string>無線綴じ</string><key>shortcut</key><string>むせんとじ</string><key>pos</key><string>名詞</string></dict>	<!-- 無線綴じ: 製本の綴じ方。辞書に無く 組み合わせで 閉じ になることがあった(ユーザ指定 4089) -->
 	<dict><key>phrase</key><string>中綴じ</string><key>shortcut</key><string>なかとじ</string><key>pos</key><string>名詞</string></dict>	<!-- 中綴じ: 製本の綴じ方。辞書に無く 組み合わせで 閉じ になることがあった(ユーザ指定 4089) -->
 	<dict><key>phrase</key><string>平綴じ</string><key>shortcut</key><string>ひらとじ</string><key>pos</key><string>名詞</string></dict>	<!-- 平綴じ: 製本の綴じ方。辞書に無く 組み合わせで 閉じ になることがあった(ユーザ指定 4089) -->
