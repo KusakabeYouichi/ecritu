@@ -107,6 +107,16 @@ final class ConversionServiceTests: XCTestCase {
         XCTAssertLessThanOrEqual(candidates("こうこうせい").count, 25)
     }
 
+    // 擬態語の とろっと は かな を先頭に(トロット(馬の速歩)が先頭で、とろっとした が トロットした、とろっとしたあじ が
+    // とろっと下味 だった。main の 4110 で 取ろっと を文の途中で立てなくした後に見つけた。ユーザ報告 2026-12-11)
+    func testTorottoIsKanaFirst() {
+        for (reading, top) in [("とろっと", "とろっと"), ("とろっとした", "とろっとした"), ("とろっとしている", "とろっとしている"),
+                               ("とろっとしたあじ", "とろっとした味"), ("けろっとした", "けろっとした")] {
+            XCTAssertEqual(candidates(reading).first, top, "\(reading): \(candidates(reading).prefix(3))")
+        }
+        XCTAssertTrue(candidates("とろっと").contains("トロット"))
+    }
+
     // 単独の うぃ(wi)も かな を先頭に、ウィ は残す(ライヴ変換で 打つたびに ウィ が出て目立った。ユーザ指定 2026-12-10)
     func testSingleWiIsKanaFirst() {
         let list = candidates("うぃ")
