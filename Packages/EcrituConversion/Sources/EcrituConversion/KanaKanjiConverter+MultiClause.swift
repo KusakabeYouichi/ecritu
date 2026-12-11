@@ -7085,6 +7085,12 @@ extension KanaKanjiConverter {
                             cost -= eventBonus
                         }
                     }
+                    // サ変名詞の直後の 昨日(きのう)は 機能 に譲る(定数コメント参照。4102)
+                    if node.surfaceID == SID.昨日, node.readingID == SID.きのう, !prevNode.isKanaIdentity,
+                        prevNode.surface.count >= 2, Self.isKanjiOnlyString(prevNode.surface),
+                        store.isSuruNoun(reading: prevNode.reading, candidate: prevNode.surface) {
+                        cost += Self.multiClauseYesterdayAfterSuruNounPenalty
+                    }
                     // が の直後の存在動詞 あった系はかな(定数コメント参照。2740)。直前の名詞が 合う 慣用なら対象外
                     if node.isKanaIdentity, Self.multiClauseExistentialAttaReadingsID.contains(node.readingID),
                         prevNode.surfaceID == SID.が, prevNode.readingID == SID.が,

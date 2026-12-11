@@ -602,6 +602,10 @@ extension KanaKanjiConverter {
         "予定", "リズム", "呼吸", "帳尻", "収支", "答え", "解", "寸法", "色", "味", "相性", "性格", "タイミング", "時間帯"
     ]
     static let multiClauseExistentialAttaAfterGaBonus = 1500
+    // サ変名詞(漢字 2 字以上)の直後の きのう は 機能(保存機能/予約機能/翻訳機能/削除機能)。昨日 は会話の語の上限(4300)があり、
+    // 保存→機能 の組が LM に無いと 保存昨日 になっていた(検索機能/通知機能 は組が LM にあって無事だった)。
+    // 助詞を挟まずにサ変名詞へ 昨日 が続く形(予約昨日した)はまれ(4102、ユーザ報告: はっこうきのう が 醗酵昨日)
+    static let multiClauseYesterdayAfterSuruNounPenalty = 2000
     // 先頭文節を seed 2番目に固定した再最適化経路を第2候補に採る許容差(最良との合計コスト差。2736)
     static let multiClauseLeadAlternativeMaxDelta = 6000
     // 先頭 2 ノードを LM 未収録の漢字 1 ノード(収穫の人名)で覆う経路を末尾に温存するときの、最良経路との差の上限(3610)
@@ -4995,6 +4999,10 @@ extension KanaKanjiConverter {
         "し\t辿": -4000,
         // あげる+予算(かってあげるよさん が 買ってあげるよさん だった。4092、ユーザ指定)
         "あげる\t予算": 2000,
+        // 発行+機能/日/元/者 など(はっこうきのう が 醗酵昨日/醗酵機能 だった。はっこう は 醗酵 が先頭の指定(2880、加点 5500)なので、
+        // 発行 としか組まない語は組で上げる。4102、ユーザ報告)
+        "発行\t機能": 3500, "発行\t日": 3500, "発行\t元": 3500, "発行\t者": 3500, "発行\t部数": 3500, "発行\t済": 3500,
+        "発行\t手数料": 3500, "発行\t枚数": 3500, "発行\t所": 3500,
         // 聖者/生者/正邪+ない(せいじゃない/きみのせいじゃない が 聖者ない だった。せい(所為)+じゃない を先に。4093、ユーザ指定)
         "聖者\tな": -5000, "聖者\t無": -5000, "生者\tな": -5000, "生者\t無": -5000, "正邪\tな": -5000, "正邪\t無": -5000,
         // この/その/あの+ママ(このまま が このママ だった。一括チェック 4094)
@@ -6156,6 +6164,8 @@ extension KanaKanjiConverter {
             for s in ["隙", "すき"] { add(s) }
             // 辞書形述語+気(3532)
             for s in ["気", "き"] { add(s) }
+            // サ変名詞+きのう(昨日/機能)、形容詞+方(ほう)(4102)
+            for s in ["昨日", "きのう", "ほう"] { add(s) }
             for s in ["ある", "いう", "いち", "いって", "う", "お", "おそい", "か", "かち", "かん", "かんじ", "が", "きた", "くらい", "ぐらい", "こと", "ご", "ごと", "さ", "さん", "し", "した", "して", "します", "じん", "すぎ", "する", "そい", "そう", "た", "たい", "ため", "だ", "っけ", "であっても", "でも", "と", "な", "ない", "ないで", "なん", "に", "にも", "の", "のか", "は", "ひと", "ほうが", "ほうがいい", "ほしい", "まだ", "まち", "も", "もう", "や", "よう", "を", "ん", "ー", "一", "一手", "人", "位置", "価値", "化", "屋", "待ち", "感", "来た", "漢字", "産", "用", "様", "行って"] { add(s) }
             for s in KanaKanjiConverter.multiClauseAdverbKanjiAfterNounSurfaces.sorted() { add(s) }
             for s in KanaKanjiConverter.multiClausePredicateFollowingFunctionReadings.sorted() { add(s) }
@@ -6416,6 +6426,8 @@ extension KanaKanjiConverter {
         static let ら = MultiClauseSymbols.id("ら")
         static let かた = MultiClauseSymbols.id("かた")
         static let 事 = MultiClauseSymbols.id("事")
+        static let 昨日 = MultiClauseSymbols.id("昨日")
+        static let きのう = MultiClauseSymbols.id("きのう")
         static let 方 = MultiClauseSymbols.id("方")
         static let 確率 = MultiClauseSymbols.id("確率")
         static let らん = MultiClauseSymbols.id("らん")
