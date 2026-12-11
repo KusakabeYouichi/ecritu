@@ -7106,6 +7106,12 @@ extension KanaKanjiConverter {
                         store.isSuruNoun(reading: prevNode.reading, candidate: prevNode.surface) {
                         cost += Self.multiClauseYesterdayAfterSuruNounPenalty
                     }
+                    // 文の頭の ご の漢字 1 字+名詞 で、ご+名詞 が辞書の語のとき(定数コメント参照。4103)
+                    if prevNode.readingID == SID.ご, !prevNode.isKanaIdentity, prevNode.surface.count == 1, backPointer[prevIdx] < 0,
+                        node.reading.count >= 2, containsKanji(node.surface),
+                        store.wordCosts(for: "ご" + node.reading)["ご" + node.surface] != nil {
+                        cost += Self.multiClauseBOSGoKanjiBeforeHonorificNounPenalty
+                    }
                     // が の直後の存在動詞 あった系はかな(定数コメント参照。2740)。直前の名詞が 合う 慣用なら対象外
                     if node.isKanaIdentity, Self.multiClauseExistentialAttaReadingsID.contains(node.readingID),
                         prevNode.surfaceID == SID.が, prevNode.readingID == SID.が,
