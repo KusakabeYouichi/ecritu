@@ -1730,7 +1730,8 @@ extension KanaKanjiConverter {
             // 彼ら(連文節が正しい)を単文節の カレラ に、いいの+に を 飯野に に差し替えてしまう
             !singleTop.unicodeScalars.contains(where: { (0x3041...0x3096).contains($0.value) }),
             !firstLead.unicodeScalars.contains(where: { (0x3041...0x3096).contains($0.value) }),
-            Self.multiClauseConversationalTemporalNounUnigramCaps[singleTop] == nil,
+            Self.multiClauseConversationalTemporalNounUnigramCaps[singleTop] == nil
+                || Self.multiClauseCappedNounsKeepingSingleTopLead.contains(singleTop),
             Self.multiClauseConversationalTemporalNounUnigramCaps[firstLead] == nil else {
             return candidates
         }
