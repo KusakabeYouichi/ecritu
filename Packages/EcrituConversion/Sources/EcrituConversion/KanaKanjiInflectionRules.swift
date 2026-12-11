@@ -485,6 +485,9 @@ extension KanaKanjiConverter {
         // ぞんざいな ましょ(ましょう の口語): つなぎましょ が 繋+ましょ(名詞+素通り)に割れていた(2735)
         InflectionRule(readingSuffix: "ましょ", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "なさい", baseReadingSuffix: "る", allowedClasses: .vowelStem),
+        // 連用形+なよ(やめなよ/食べなよ/行きなよ。軽い命令)。形が無く、くるまやめなよ が 車+已め+な+よ だった(4113、ユーザ報告)。
+        // な だけの形(やめな/行きな)は 粋な/好きな/皆 を跨ぐので作らない
+        InflectionRule(readingSuffix: "なよ", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "なさいませ", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "たい", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "たく", baseReadingSuffix: "る", allowedClasses: .vowelStem),
@@ -664,6 +667,8 @@ extension KanaKanjiConverter {
         InflectionRule(readingSuffix: "てしまいます", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "てしまいました", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "てしまい", baseReadingSuffix: "る", allowedClasses: .vowelStem),
+        // 〜てしまったり(並列の たり。やめてしまったり が やめてしまった李 だった。4113)
+        InflectionRule(readingSuffix: "てしまったり", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "てしまいません", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "てしまった", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "てしまって", baseReadingSuffix: "る", allowedClasses: .vowelStem),
@@ -816,6 +821,7 @@ extension KanaKanjiConverter {
             teForm + "しまいます",
             teForm + "しまいました",
             teForm + "しまい",
+            teForm + "しまったり",
             teForm + "しまいません",
             teForm + "しまった",
             teForm + "しまって",
@@ -1318,6 +1324,7 @@ extension KanaKanjiConverter {
                 pattern.iForm + "ましょう",
                 pattern.iForm + "ましょ",
                 pattern.iForm + "なさい",
+                pattern.iForm + "なよ",
                 pattern.iForm + "なさいませ",
                 // くだけた勧め(行きなよ/飲みなよ/休みなよ)。無いと いきなよ が 粋なよ、もっていきなよ が もって粋なよ、
                 // のみなよ が の皆よ だった(4103、言い回しの検査)
@@ -1739,6 +1746,7 @@ extension KanaKanjiConverter {
         InflectionRule(readingSuffix: "してしまいます", baseReadingSuffix: "する", allowedClasses: .suru),
         InflectionRule(readingSuffix: "してしまいました", baseReadingSuffix: "する", allowedClasses: .suru),
         InflectionRule(readingSuffix: "してしまい", baseReadingSuffix: "する", allowedClasses: .suru),
+        InflectionRule(readingSuffix: "してしまったり", baseReadingSuffix: "する", allowedClasses: .suru),
         InflectionRule(readingSuffix: "してしまいません", baseReadingSuffix: "する", allowedClasses: .suru),
         InflectionRule(readingSuffix: "してしまった", baseReadingSuffix: "する", allowedClasses: .suru),
         InflectionRule(readingSuffix: "してしまって", baseReadingSuffix: "する", allowedClasses: .suru),
@@ -2034,6 +2042,7 @@ extension KanaKanjiConverter {
         InflectionRule(readingSuffix: "してしまいます", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "してしまいました", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "してしまい", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
+        InflectionRule(readingSuffix: "してしまったり", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "してしまいません", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "してしまった", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "してしまって", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
