@@ -37751,6 +37751,26 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// ユーザ報告 4103: さかなやきき は 魚焼き器、ふらのに は 富良野に、しかが は 鹿が、歯科が、市価が、しかが… の順
+    func testUserReports4103() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, top) in [
+            ("さかなやきき", "魚焼き器"), ("さかなやき", "魚焼き"),
+            ("ふらのに", "富良野に"), ("ふらの", "富良野"), ("ふらのにいく", "富良野に行く"), ("ふらのへいく", "富良野へ行く"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, top, "\(reading): \(list.prefix(6))")
+        }
+        let shikaGa = SupplementaryCandidateMerger.promotingPresentationOrderSeed(leadingCandidates3879("しかが"), reading: "しかが")
+        XCTAssertEqual(Array(shikaGa.prefix(11)), ["鹿が", "歯科が", "市価が", "しかが", "然が", "詞花が", "師家が", "死花が", "鹿賀", "糸価が", "知客が"])
+        XCTAssertEqual(Set(shikaGa).count, shikaGa.count, "\(shikaGa)")
+        let shikaWo = SupplementaryCandidateMerger.promotingPresentationOrderSeed(leadingCandidates3879("しかを"), reading: "しかを")
+        XCTAssertEqual(Array(shikaWo.prefix(4)), ["鹿を", "歯科を", "市価を", "しかを"])
+        // 語だけの しか は変えない(助詞の しか が先頭)
+        XCTAssertEqual(SupplementaryCandidateMerger.promotingPresentationOrderSeed(leadingCandidates3879("しか"), reading: "しか").first, "しか")
+    }
+
     /// 旧字体・異体字の表に無かった字(かん の 觀/罐 は 観/缶 の旧字体、刋 は 刊 の異体字)。候補の続き(4099)を出すようにして見つかった。
     /// 名前で生きている 舘 は 人名で生きている異体字 に入れたので、初期設定では残る
     func testScriptVariantTableAdditions4099() throws {
