@@ -1875,8 +1875,15 @@ extension KanaKanjiConverter {
                             let kanjiStems = store.wordCosts(for: stem).keys.filter { containsKanji($0) }
                             return !kanjiStems.isEmpty && !isLMKanaPreferred(reading: stem, among: Array(kanjiStems))
                         })
+                    // 五段の意志形+っと(読もっと/帰ろっと。4109)は文の終わりでだけ立てる。文の途中では擬態語(けろっと/とろっと/ころっと)や
+                    // 別の語(コットン)の頭を取り、けろっとしている が 蹴ろっとしている、とろっとした が 取ろっとした になった(4110)
+                    let isMidSentenceVolitionalTto = end < n && segmentReading.count >= 3 && segmentReading.hasSuffix("っと")
+                        && Self.multiClauseVolitionalTtoStemTails.contains(segmentReading[segmentReading.index(segmentReading.endIndex, offsetBy: -3)])
                     for (offset, surface) in inflectedOrdered {
                         if surface == segmentReading, offset != 0 || skipsKanaOnlySuruDerived, !suppliesKanaForOkuAuxiliary {
+                            continue
+                        }
+                        if isMidSentenceVolitionalTto, surface != segmentReading {
                             continue
                         }
                         add(surface, isDictWord: true, isCurated: false, isInflectionDerived: true)
