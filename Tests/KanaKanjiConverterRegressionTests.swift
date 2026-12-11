@@ -37875,6 +37875,20 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// ユーザ指定 4106: とうだい は 灯台、東大、当代、唐代 の順。文の中でも 灯台 を 唐代 より先に
+    func testToudaiOrder4106() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(Array(leadingCandidates3879("とうだい").prefix(4)), ["灯台", "東大", "当代", "唐代"])
+        for (reading, top) in [
+            ("とうだいのある", "灯台のある"), ("とうだいが", "灯台が"), ("とうだいのあかり", "灯台の灯"), ("とうだいもとくらし", "灯台下暗し"),
+            ("とうだいにはいる", "東大に入る"), ("とうだいせい", "東大生"), ("とうだいのし", "唐代の詩"), ("とうだいずいいち", "当代随一"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, top, "\(reading): \(list.prefix(6))")
+        }
+    }
+
     /// 小説の全文の検査 4106(2 回め): 引用の と の後ろの 言った、しばらく+はしった、視線/全身/視界、障子・胸・楽器・位置の語の連語、色+塗る、熱い日差し
     func testNovelAuditSecondBatch4106() throws {
         try prepareRealLMDictionary()
@@ -37891,7 +37905,7 @@ extension KanaKanjiConverterRegressionTests {
             ("かのじょはいった", "彼女は行った"), ("とうきょうへいった", "東京へ行った"), ("とへやにはいった", "と部屋に入った"),
             ("かれはしった", "彼は知った"), ("それはしってる", "それは知ってる"), ("すこしはしってる", "少しは知ってる"),
             ("じゅうどうのぜんしん", "柔道の前身"), ("しかいをする", "司会をする"), ("これによって", "これによって"),
-            ("はなのした", "花の下"), ("さくらのはなのした", "桜の花の下"), ("とうだいのじだい", "唐代の時代"), ("かみをしんじる", "神を信じる"),
+            ("はなのした", "花の下"), ("さくらのはなのした", "桜の花の下"), ("かみをしんじる", "神を信じる"),
         ] {
             let list = leadingCandidates3879(reading)
             XCTAssertEqual(list.first, top, "\(reading): \(list.prefix(6))")
