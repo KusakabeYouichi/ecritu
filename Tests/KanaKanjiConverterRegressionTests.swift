@@ -36803,7 +36803,8 @@ extension KanaKanjiConverterRegressionTests {
                     print("PROBE4041 \(item): multi=\(multi.prefix(8)) single=\(single.prefix(8))")
                 } else {
                     // keepKana=表示の段でかなを変換候補の列に残す根拠があるか(無いと末尾のチップへ回る。4090)
-                    print("PROBE4041 \(item): \(leadingCandidates3879(item).prefix(8)) keepKana=\(converter.shouldKeepKanaIdentityLeading(for: item))")
+                    let keepsKana = converter.shouldKeepKanaIdentityLeading(for: item)
+                    print("PROBE4041 \(item): \(leadingCandidates3879(item).prefix(8)) keepKana=\(keepsKana)[\(converter.kanaIdentityGroundByReadingForDiagnostics[item] ?? "")]")
                     // 短い読みは、候補欄の 24 件(単文節 48 件から)と候補の続きも出す(4099)
                     if item.count <= KanaKanjiConverter.overflowMaximumReadingLength {
                         let started = CFAbsoluteTimeGetCurrent()
@@ -37935,6 +37936,26 @@ extension KanaKanjiConverterRegressionTests {
 
     /// 4110: 五段の意志形+っと(4109)が文の途中の擬態語を取っていた(けろっとしている が 蹴ろっとしている。小説の全文の検査で検出)。
     /// しかがたべた が しかが食べた だった(ユーザ報告。しかが/しかを… で始まる文は 鹿、歯科、市価 を先に)
+    /// 小説のひらがなだけの断片の検査と全文の検査の残り(4111): 会話の言い回しが地名・まれな語・カタカナの語に取られていた
+    func testNovelAuditColloquialPhrases4111() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("じっとしてろ", ["じっとしてろ"]), ("まってろ", ["待ってろ"]), ("みてろよ", ["見てろよ"]),
+            ("とんでもない", ["とんでもない"]), ("だいぶちがう", ["だいぶ違う"]), ("おなかすいた", ["お腹すいた"]), ("ついこないだ", ["ついこないだ"]),
+            ("さきへいきなさい", ["先へ行きなさい"]), ("ぎくしゃくせずに", ["ぎくしゃくせずに"]), ("すくなからずおどろいた", ["少なからず驚いた"]),
+            ("そのままじっとしていた", ["そのままじっとしていた"]), ("くるりとまわる", ["くるりと回る"]), ("どういくの", ["どう行くの"]),
+            ("うるせえやあ", ["うるせえやあ"]),
+            ("かのじょのかみが", ["彼女の髪が"]), ("あらったかみを", ["洗った髪を"]), ("かたをおとす", ["肩を落とす"]), ("かたがこる", ["肩が凝る"]),
+            ("うんてんせきのけいかんが", ["運転席の警官が"]), ("こうしゃとこうていを", ["校舎と校庭を"]), ("おんりょうでなっていた", ["音量で鳴っていた"]),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading): \(list.prefix(6))")
+        }
+        // 述語の直後の まま は かな(ママ にしない)。全部かなの結果は連文節が空を返し、かなのまま出る
+        XCTAssertFalse(leadingCandidates3879("わからないまま").contains("わからないママ"))
+    }
+
     func testVolitionalTtoOnlyAtEndAndShikaLead4110() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)

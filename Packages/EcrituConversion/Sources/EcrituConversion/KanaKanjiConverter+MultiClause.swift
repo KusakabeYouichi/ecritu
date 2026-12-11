@@ -4889,6 +4889,10 @@ extension KanaKanjiConverter {
                 Self.isKatakanaString(surface) || (containsKanji(surface) && !isInflectionDerived && !isDictionaryFormPredicate) {
                 penalty += Self.multiClauseOmoiNounBeforeKatakanaPenalty
             }
+            // 述語の直後の ママ(定数コメント参照。4111)
+            if surface == "ママ", prevIsInflectionDerived || prevIsDictionaryFormPredicate {
+                penalty += Self.multiClauseMamaAfterPredicatePenalty
+            }
             // サ変動詞の 〜する+と(定数コメント参照。4107)
             if surfaceID == SID.と, readingID == SID.と, prevIsInflectionDerived, prev.hasSuffix("する"), prev.count >= 4 {
                 base = min(base, Self.multiClauseToAfterSuruVerbCost)
