@@ -4862,6 +4862,10 @@ extension KanaKanjiConverter {
                 Self.isKatakanaString(surface) || (containsKanji(surface) && !isInflectionDerived && !isDictionaryFormPredicate) {
                 penalty += Self.multiClauseOmoiNounBeforeKatakanaPenalty
             }
+            // サ変動詞の 〜する+と(定数コメント参照。4107)
+            if surfaceID == SID.と, readingID == SID.と, prevIsInflectionDerived, prev.hasSuffix("する"), prev.count >= 4 {
+                base = min(base, Self.multiClauseToAfterSuruVerbCost)
+            }
             // 形容詞の連体形+方(ほう)(定数コメント参照。4102)
             if surfaceID == SID.方, readingID == SID.ほう, prevIsDictionaryFormPredicate, prev.hasSuffix("い") {
                 base = min(base, Self.multiClauseHouAfterAdjectiveCost)
