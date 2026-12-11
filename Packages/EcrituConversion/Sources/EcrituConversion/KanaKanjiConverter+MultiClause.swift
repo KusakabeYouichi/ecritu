@@ -927,7 +927,10 @@ extension KanaKanjiConverter {
                         let index = surfaces.firstIndex(where: { $0.surface == surface }),
                         !surfaces[index].isInflectionDerived,
                         let existingWordCost = surfaces[index].wordCost,
-                        existingWordCost >= KanaKanjiConverter.CandidateScore.harvestTierWordCostFloor {
+                        existingWordCost >= KanaKanjiConverter.CandidateScore.harvestTierWordCostFloor
+                            // あったら は別の語(可惜。wc 9682)としても辞書にあり、底値帯に届かず ある の活用のかなが消えていた。
+                            // あった(派生 7200)と違い 何かあったら/問題があったら が 会ったら/合ったら になっていた(4102)
+                            || Self.multiClauseExistentialAttaReadings.contains(segmentReading) {
                         // かな識別の活用形(います 等)は (b) word_costs の収穫底値
                         // (います wc13367→一律9500)が先着し、(b2) の安い活用派生コピー
                         // (7200)が dedupe で死ぬと、かな正書の活用形が漢字派生(居ます)に
@@ -1332,7 +1335,12 @@ extension KanaKanjiConverter {
                                 .contains(where: { longerStart in
                                     !store.wordCosts(for: Self.spanString(chars, longerStart..<end)).isEmpty
                                 })
-                            if !embeddedInLongerWord {
+                            // 時間/考え+が+あった…/あって… は存在の ある が主(2740 の指定)。合う の連語(3715)は
+                            // あう/あわない/あえば の形にだけ掛ける(定数コメント参照。4102)
+                            let existentialAttaWins = particle == "が" && hit.heads.contains("合")
+                                && (rest.hasPrefix("あった") || rest.hasPrefix("あって"))
+                                && hit.nouns.contains(where: { Self.multiClauseExistentialDominantNounsBeforeGaAtta.contains($0) })
+                            if !embeddedInLongerWord, !existentialAttaWins {
                                 collocationPreferredVerbSurfacePrefixesByStart[verbStart] = hit.heads
                                 objectVerbCollocationNounSurfaces.formUnion(hit.nouns)
                                 objectVerbCollocationVerbStarts.insert(verbStart)

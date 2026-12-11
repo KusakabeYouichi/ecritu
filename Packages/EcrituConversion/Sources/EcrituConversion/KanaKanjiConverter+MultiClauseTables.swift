@@ -606,6 +606,10 @@ extension KanaKanjiConverter {
     // 保存→機能 の組が LM に無いと 保存昨日 になっていた(検索機能/通知機能 は組が LM にあって無事だった)。
     // 助詞を挟まずにサ変名詞へ 昨日 が続く形(予約昨日した)はまれ(4102、ユーザ報告: はっこうきのう が 醗酵昨日)
     static let multiClauseYesterdayAfterSuruNounPenalty = 2000
+    // が+あった…/あって… で、合う の連語(連語表の 時間が合う。3715)より存在の ある を先にする名詞。
+    // 上の 2740 の指定(時間があった)が、後から足した連語表で 時間が合った に戻っていた(じかんがあったら が 時間が合ったら。4102)。
+    // あう/あわない/あえば の形(時間が合えば)は連語表のまま
+    static let multiClauseExistentialDominantNounsBeforeGaAtta: Set<String> = ["時間", "考え", "鍵", "靴", "服"]
     // 先頭文節を seed 2番目に固定した再最適化経路を第2候補に採る許容差(最良との合計コスト差。2736)
     static let multiClauseLeadAlternativeMaxDelta = 6000
     // 先頭 2 ノードを LM 未収録の漢字 1 ノード(収穫の人名)で覆う経路を末尾に温存するときの、最良経路との差の上限(3610)
