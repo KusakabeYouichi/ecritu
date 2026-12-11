@@ -2945,6 +2945,24 @@ extension KanaKanjiConverter {
         }
         // かなの名(person_names に かなの表記で載る名)で、直後の読みが敬称(さん/ちゃん 等)のノード(3610 の規則に使う)
         var kanaGivenNameBeforeHonorificNodeKeys = Set<String>()
+        // 漢字の名(読み 3 字以上)で、直後の読みが敬称のノード(姓+名+さん で漢字の名を先に。定数コメント参照。4108)
+        var kanjiGivenNameBeforeHonorificNodeKeys = Set<String>()
+        for node in nodes where node.end < n && node.reading.count > Self.multiClauseKanaGivenNameBeforeHonorificMaxReadingCount
+            && !node.isKanaIdentity && personNameKindByNodeKey[node.key] == "名" && containsKanji(node.surface) {
+            // LM に載る名か、seed で並びを決めた名だけ(まれな名の 大頼(たいら)を上げると にしたいらさん が 西平さん から 西大頼さん になった)
+            guard unigramCosts[node.surface] != nil
+                || (KanaKanjiSeedDictionary.seed[node.reading]?.contains(node.surface) ?? false) else {
+                continue
+            }
+            let rest = Self.spanString(chars, node.end..<n)
+            guard let honorific = Self.multiClausePersonNameHonorificReadings.first(where: { rest.hasPrefix($0) }) else {
+                continue
+            }
+            let afterHonorific = rest.dropFirst(honorific.count)
+            if afterHonorific.isEmpty || Self.multiClauseKanaGivenNameFollowingParticles.contains(afterHonorific.first!) {
+                kanjiGivenNameBeforeHonorificNodeKeys.insert(node.key)
+            }
+        }
         // りん は短く他の語(りんさんえん=燐酸塩)を割りやすいので、敬称の後は読みの終わりか助詞 1 字に限る
         for node in nodes where node.surface == node.reading && node.end < n {
             let rest = Self.spanString(chars, node.end..<n)
@@ -2957,7 +2975,9 @@ extension KanaKanjiConverter {
                 continue
             }
             // 地域接尾にもなる読み(けん=県/し=市)は除く(あいちけんさん=愛知県産。愛知 は姓でもある)
-            if store.personNameKinds(for: node.reading)[node.reading] == "名",
+            // 読みが 3 字以上の名(けいこ/あきこ/ゆうこ)は漢字の名を先にするので対象外(定数コメント参照。4108、ユーザ指定)
+            if node.reading.count <= Self.multiClauseKanaGivenNameBeforeHonorificMaxReadingCount,
+                store.personNameKinds(for: node.reading)[node.reading] == "名",
                 !store.wordCosts(for: node.reading).keys.contains(where: { surface in
                     surface.count == 1 && KanaKanjiConverter.regionalSuffixCharactersBeforeSan.contains(surface.first!)
                 }) {
@@ -5433,6 +5453,10 @@ extension KanaKanjiConverter {
                                 || personNameKindByNodeKey[prevNode.key] == "姓" {
                             cost -= Self.multiClauseKanaGivenNameAfterNoOrSurnameBonus
                         }
+                        // 姓の直後の 漢字の名+敬称(佐藤+圭子+さん。定数コメント参照。4108)
+                        if kanjiGivenNameBeforeHonorificNodeKeys.contains(node.key), personNameKindByNodeKey[prevNode.key] == "姓" {
+                            cost -= Self.multiClauseKanjiGivenNameAfterSurnameBeforeHonorificBonus
+                        }
                         // 人名の 2 規則(定数コメント参照。2845)
                         // seed で並びを決めている読み(ゆずか: 柚花→柚香)は seed に委ね、〜屋 が同区間に立つ読み(かじや)は職業優先
                         // かな識別(かな=名 も person_names に有る)は「人名を優先」の対象外(かなちゃん→佳奈ちゃん。2893、ユーザ指定)
@@ -7145,6 +7169,15 @@ extension KanaKanjiConverter {
                             || Self.multiClauseDurationAdverbsBeforeRunVerb.contains(beforeTopic.surface) {
                             cost += Self.multiClauseKnowVerbAfterNonNounTopicPenalty
                         }
+                    }
+                    // の を語の字に吸い込んだまれな語(マリノ/万莉乃)+名詞(定数コメント参照。4108)
+                    if !node.isKanaIdentity, !node.isInflectionDerived,
+                        (node.surface.count == 1 && containsKanji(node.surface)) || (node.surface.count >= 2 && Self.isKatakanaString(node.surface)),
+                        prevNode.reading.count >= 3, !prevNode.isKanaIdentity, prevNode.reading.hasSuffix("の"), !prevNode.surface.hasSuffix("の"),
+                        Self.isKatakanaString(prevNode.surface) || personNameKindByNodeKey[prevNode.key] == "名",
+                        (unigramCosts[prevNode.surface] ?? Int.max) >= Self.multiClauseParticleAbsorbingNameMinUnigram,
+                        !store.wordCosts(for: String(prevNode.reading.dropLast())).isEmpty {
+                        cost += Self.multiClauseParticleAbsorbingNameBeforeNounPenalty
                     }
                     // カタカナの名(ナミ)は姓の直後で立てる(定数コメント参照。4107)。敬称の直前は組の表
                     if Self.multiClauseKatakanaGivenNames.contains(node.surface), personNameKindByNodeKey[prevNode.key] == "姓" {
