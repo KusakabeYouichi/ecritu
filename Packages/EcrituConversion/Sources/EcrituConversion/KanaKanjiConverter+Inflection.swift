@@ -348,6 +348,9 @@ extension KanaKanjiConverter {
     static let vowelStemRuNContractionSuffixes: Set<String> = ["ん", "んかった", "んかったら", "んで"]
     // 一段の語幹 1 かなの 〜へん/〜ひん は伸ばした形(見いひん/寝えへん/出えへん。3727)。語幹 1 かなのときだけ作る
     static let vowelStemKansaiLongHenSuffixes: Set<String> = ["いひん", "いひんかった", "えへん", "えへんかった"]
+    // 一段の 連用形+まい/っこない/っぷり(負けまい/できっこない/食べっぷり。4112)は語幹 2 かな以上。語幹 1 かな(みまい/いまい/ねまい)は
+    // 同じ読みの語(見舞い/今井)を跨ぐ
+    static let vowelStemLongStemOnlySuffixes: Set<String> = ["まい", "っこない", "っぷり"]
     // 一段の関西の打ち消し 〜へん/〜ひん(食べへん/できへん。3726)。語幹 1 かなの動詞(得る/寝る/出る)には組まない:
     // えへん(咳払い)が 得へん になった。1 かなの語幹は 寝えへん/出えへん/見いひん と伸ばして言うのがふつう
     static let vowelStemKansaiHenSuffixes: Set<String> = ["へん", "へんかった", "ひん", "ひんかった"]
@@ -413,6 +416,11 @@ extension KanaKanjiConverter {
         }
         if rule.baseReadingSuffix == "る", Self.vowelStemKansaiLongHenSuffixes.contains(rule.readingSuffix),
             readingStem.count != 1 {
+            return ([], Int.max)
+        }
+        // 一段の 〜まい/〜っこない/〜っぷり は語幹 2 かな以上(みまい=見舞い、いまい=今井 を跨がない。4112)
+        if rule.baseReadingSuffix == "る", Self.vowelStemLongStemOnlySuffixes.contains(rule.readingSuffix),
+            readingStem.count < 2 {
             return ([], Int.max)
         }
         // サ変名詞の関西の打ち消し(勉強せん。3727)は、読み全体が辞書の語(耳下腺/回線/環状線/新幹線)のときは作らない。

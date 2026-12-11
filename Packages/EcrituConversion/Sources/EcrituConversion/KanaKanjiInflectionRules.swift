@@ -470,6 +470,13 @@ extension KanaKanjiConverter {
         InflectionRule(readingSuffix: "てもうて", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         // 同時進行の ながら(見ながら/食べながら)。連用形+ながら(2518)
         InflectionRule(readingSuffix: "ながら", baseReadingSuffix: "る", allowedClasses: .vowelStem),
+        // 連用形+つつ/っこない/っぷり と、一段の 連用形+まい(考えつつ/負けまい/できっこない/食べっぷり)。形が無く、あるきつつ が ある気つつ、
+        // まけまい が 負けマイ、できっこない が で吉根ない、たべっぷり が 他別府李 だった(小説の全文の検査 4112)。
+        // 一段の まい/っこない/っぷり は語幹 2 かな以上(みまい=見舞い、いまい=今井 を跨がない。vowelStemLongStemOnlySuffixes)
+        InflectionRule(readingSuffix: "つつ", baseReadingSuffix: "る", allowedClasses: .vowelStem),
+        InflectionRule(readingSuffix: "まい", baseReadingSuffix: "る", allowedClasses: .vowelStem),
+        InflectionRule(readingSuffix: "っこない", baseReadingSuffix: "る", allowedClasses: .vowelStem),
+        InflectionRule(readingSuffix: "っぷり", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "ます", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "ました", baseReadingSuffix: "る", allowedClasses: .vowelStem),
         InflectionRule(readingSuffix: "ましたら", baseReadingSuffix: "る", allowedClasses: .vowelStem),
@@ -1299,6 +1306,10 @@ extension KanaKanjiConverter {
                 pattern.aForm + "れん",
                 // 同時進行の ながら(書きながら/聞きながら。2518)
                 pattern.iForm + "ながら",
+                // 連用形+つつ/っこない/っぷり(歩きつつ/わかりっこない/飲みっぷり。4112)
+                pattern.iForm + "つつ",
+                pattern.iForm + "っこない",
+                pattern.iForm + "っぷり",
                 pattern.iForm + "ます",
                 pattern.iForm + "ました",
                 // 丁寧の仮定(ありましたら/できましたら。ありましたら が 有馬+したら に割れていた。4092、ユーザ報告)
@@ -1592,6 +1603,7 @@ extension KanaKanjiConverter {
         InflectionRule(readingSuffix: "してもうた", baseReadingSuffix: "する", allowedClasses: .suru),
         InflectionRule(readingSuffix: "してもうて", baseReadingSuffix: "する", allowedClasses: .suru),
         InflectionRule(readingSuffix: "しながら", baseReadingSuffix: "する", allowedClasses: .suru),
+        InflectionRule(readingSuffix: "しつつ", baseReadingSuffix: "する", allowedClasses: .suru),
         InflectionRule(readingSuffix: "します", baseReadingSuffix: "する", allowedClasses: .suru),
         InflectionRule(readingSuffix: "しました", baseReadingSuffix: "する", allowedClasses: .suru),
         InflectionRule(readingSuffix: "しません", baseReadingSuffix: "する", allowedClasses: .suru),
@@ -1896,6 +1908,7 @@ extension KanaKanjiConverter {
         InflectionRule(readingSuffix: "しなくても", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "されん", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "しながら", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
+        InflectionRule(readingSuffix: "しつつ", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "します", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "しました", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
         InflectionRule(readingSuffix: "しません", baseReadingSuffix: "", baseCandidateSuffixes: [""], allowedClasses: .suru),
