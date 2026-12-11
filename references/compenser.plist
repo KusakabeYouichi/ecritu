@@ -167,6 +167,7 @@
 	        <dict><key>phrase</key><string>ト音記号</string><key>shortcut</key><string>とおんきごう</string></dict>
 	        <dict><key>phrase</key><string>ヘ音記号</string><key>shortcut</key><string>へおんきごう</string></dict>
 	        <dict><key>phrase</key><string>ハ音記号</string><key>shortcut</key><string>はおんきごう</string></dict>
+	        <dict><key>phrase</key><string>リヴァーブ</string><key>shortcut</key><string>りゔぁーぶ</string></dict>
 	<!-- □ 音楽記号(記号パネルの[♪]と同じもの。ユーザ指定 3779)。compenser は読みの先頭に出るので、同じ読みの言葉を
 	     先に置いてから記号を並べる(おんぷ→音符 などの先頭を変えない)。𝄞𝄢𝄪𝄫 はフォントによっては □ になる。
      読みは正しいものだけ(しぶおんぷ。分 を ぶん と読む しぶんおんぷ 等は入れない。ユーザ指定 3779) -->
