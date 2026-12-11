@@ -322,8 +322,9 @@ final class InputSessionTests: XCTestCase {
         XCTAssertEqual(session.handle(.character("-")).markedString, "ー")
     }
 
+    // 数字の直後の . と / は通す(3.5、1/2)。, は未確定に置いて次のキーで決める(testS72〜)
     func testS16SymbolsAfterDigitArePassedThrough() {
-        for sequence in ["3.5", "3,", "3/"] {
+        for sequence in ["3.5", "3/"] {
             let fresh = InputSession(conversion: FakeConversion())
             for character in sequence {
                 let result = fresh.handle(.character(character))
@@ -331,6 +332,83 @@ final class InputSessionTests: XCTestCase {
                 XCTAssertEqual(result.committed, "", "\(sequence) \(character)")
             }
         }
+    }
+
+    // 数字の直後の , は未確定に置く(ユーザ指定 2026-12-12)。数字が続けば , のまま(39,800)
+    func testS72CommaAfterDigitIsHeldAndStaysBeforeDigit() {
+        XCTAssertFalse(session.type("39").handled)
+        let comma = session.handle(.character(","))
+        XCTAssertTrue(comma.handled)
+        XCTAssertEqual(comma.committed, "")
+        XCTAssertEqual(comma.markedString, ",")
+        let digit = session.handle(.character("8"))
+        XCTAssertEqual(digit.committed, ",")
+        XCTAssertFalse(digit.handled, "数字はそのまま通す")
+        XCTAssertNil(digit.marked)
+        // 続けて , を打っても同じ(1,234,567)
+        session.type("00")
+        XCTAssertEqual(session.handle(.character(",")).markedString, ",")
+    }
+
+    // もう一度 , を打つと 、 にする(1、2、)
+    func testS73SecondCommaAfterDigitBecomesTouten() {
+        session.type("1")
+        session.press(.character(","))
+        let second = session.handle(.character(","))
+        XCTAssertEqual(second.committed, "、")
+        XCTAssertNil(second.marked)
+        // 、 の後の数字はそのまま通り、続く , もまた未確定に置く
+        XCTAssertFalse(session.handle(.character("2")).handled)
+        XCTAssertEqual(session.handle(.character(",")).markedString, ",")
+    }
+
+    // 数字以外の字が続けば 、 にして、その字を続ける(1,そして → 1、そして / 4,Mac → 4、Mac)
+    func testS74LetterAfterDigitCommaMakesTouten() {
+        session.type("1")
+        session.press(.character(","))
+        let letter = session.handle(.character("s"))
+        XCTAssertEqual(letter.committed, "、")
+        XCTAssertEqual(letter.markedString, "s")
+
+        let fresh = InputSession(conversion: FakeConversion())
+        fresh.type("4")
+        fresh.press(.character(","))
+        let bracket = fresh.handle(.character("{"))
+        XCTAssertEqual(bracket.committed, "、「")
+    }
+
+    // Enter・Space は見えている , のまま確定。Space は空白として通す。削除は , を消す。クリックなどでの確定も ,
+    func testS75OtherKeysAfterDigitComma() {
+        session.type("3")
+        session.press(.character(","))
+        let enter = session.handle(.enter)
+        XCTAssertEqual(enter.committed, ",")
+        XCTAssertTrue(enter.handled)
+
+        let spaced = InputSession(conversion: FakeConversion())
+        spaced.type("3")
+        spaced.press(.character(","))
+        let space = spaced.handle(.space)
+        XCTAssertEqual(space.committed, ",")
+        XCTAssertFalse(space.handled)
+
+        let deleted = InputSession(conversion: FakeConversion())
+        deleted.type("3")
+        deleted.press(.character(","))
+        let backspace = deleted.handle(.backspace)
+        XCTAssertTrue(backspace.handled)
+        XCTAssertEqual(backspace.committed, "")
+        XCTAssertNil(backspace.marked)
+
+        let clicked = InputSession(conversion: FakeConversion())
+        clicked.type("3")
+        clicked.press(.character(","))
+        XCTAssertEqual(clicked.commitAll().committed, ",")
+    }
+
+    // 数字の直後でなければ今までどおり 、
+    func testS76CommaNotAfterDigitIsTouten() {
+        XCTAssertEqual(session.handle(.character(",")).committed, "、")
     }
 
     func testS17HyphenExtendsReading() {

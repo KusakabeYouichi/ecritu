@@ -23,6 +23,8 @@ public final class InputSession {
         case empty
         case composing
         case selecting(Selection)
+        /// 数字の直後に打った , を未確定に置いている(39,800 の , か、1、2 の 、 かを次のキーで決める。handleDigitComma)
+        case digitComma
     }
 
     /// 自動確定: text がこの文字数を超えたら判定する。要る変換が求まっていなければ打鍵では待たず、
@@ -248,6 +250,49 @@ public final class InputSession {
             return handleComposing(key)
         case .selecting(let selection):
             return handleSelecting(key, selection)
+        case .digitComma:
+            return handleDigitComma(key)
+        }
+    }
+
+    /// 数字の直後の , を未確定に置いた後のキー(ユーザ指定 2026-12-12)。
+    /// - もう一度 , → 、(1、2 と打ちたいとき)
+    /// - 数字 → , のまま確定して数字を続ける(39,800)
+    /// - そのほかの字(かな・ラテン文字・記号)→ 、 を確定してその字を続ける(1,そして → 1、そして)
+    /// - Enter・Space・Tab・矢印など → 見えている , のまま確定(Space と Tab・矢印はそのまま通す)
+    /// - 削除 → , を消す
+    private func handleDigitComma(_ key: KeyInput) -> Bool {
+        func settle(_ text: String) {
+            state = .empty
+            commit(text)
+        }
+        switch key {
+        case .character(let character):
+            if character == "," {
+                settle("、")
+                return true
+            }
+            if character.isASCII, character.isNumber {
+                settle(",")
+                return handleEmpty(key)
+            }
+            settle("、")
+            return handleEmpty(key)
+        case .backspace:
+            state = .empty
+            return true
+        case .enter:
+            settle(",")
+            return true
+        case .space, .tab, .left, .right, .up, .down:
+            settle(",")
+            return handleEmpty(key)
+        case .escape, .toHiragana, .toKatakana, .toLatin, .switchToJapanese:
+            return true
+        case .switchToLatin:
+            settle(",")
+            mode = .latin
+            return true
         }
     }
 
@@ -266,6 +311,11 @@ public final class InputSession {
             if character == "-", !precedingEndsWithASCIIAlphanumeric {
                 composer.input(character)
                 state = .composing
+                return true
+            }
+            // 数字の直後の , は未確定に置き、次のキーで , か 、 かを決める(handleDigitComma)
+            if character == ",", symbolsPassAfterDigit, let last = precedingText.last, last.isASCII, last.isNumber {
+                state = .digitComma
                 return true
             }
             if let mapped = mappedSymbol(for: character, passAfterDigit: symbolsPassAfterDigit) {
@@ -534,6 +584,9 @@ public final class InputSession {
             settleRunForCommit()
             commit(displayedText())
             resetComposition()
+        case .digitComma:
+            state = .empty
+            commit(",")
         case .empty:
             break
         }
@@ -654,6 +707,9 @@ public final class InputSession {
         switch state {
         case .empty:
             return nil
+        case .digitComma:
+            add(",", .raw)
+            return MarkedText(segments: segments)
         case .composing:
             // ラテン文字の連なり(その前は確定済み)は、打ったとおりに見せる。Escape でも同じ
             if composer.runIsLatin, composer.textBeforeRun.isEmpty, displayOverride == .none || displayOverride == .typed {
@@ -738,7 +794,7 @@ public final class InputSession {
         // 入力を終えたら(削除で空にした・候補で全部確定した、も含む)止めるのをやめた印を捨てる
         switch state {
         case .composing, .selecting: break
-        case .empty: settledLive = nil
+        case .empty, .digitComma: settledLive = nil
         }
         shownHeldTail = false
         let marked = currentMarked(deferrable: true)
