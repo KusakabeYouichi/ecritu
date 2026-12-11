@@ -7,6 +7,12 @@
 中黒(ピノ・ノワール)と、ラテン文字の語の間の空白・ハイフン・ドット・アポストロフィ(Pinot Noir/Saint-Émilion/St. Julien)では切らない(3676)。
 --reading-overrides <plist>(複数可): écritu の語彙の 表記→読み で Sudachi の読みを上書きする。ラテン文字の部分はここに載っているものだけ読みが付く。
 Sudachi の読みが取れない形態素(未知語)を含む断片は捨てる。同じ断片は 1 回だけ。
+--keep-particle-led: 助詞・助動詞で始まる断片(と彼女は言った/の排気音が)を捨てずに残す(4106、ユーザ指定)。小説の地の文は
+  括弧の後ろが と で始まり、ラテン文字の語の後ろは助詞で始まるので、捨てると検査から漏れる。初期の動作(捨てる)は Wikipedia の
+  標本の切れ端(をサイボ/のせかいの)を外すためのもの
+--keep-kana-only: ひらがなだけの断片(そうだったのか)も残す(4106、ユーザ指定)。先頭がひらがなのままになるかの検査。読みは断片そのまま
+--split-latin: ラテン文字の語(CB750/W3/LP/T)で断片を切り、前後を別々の断片にする(4106、ユーザ指定)。キーボードでも
+  ラテン文字の面で打って確定してから続きをかなで打つ。語彙の上書きで読みが付く語(Pinot Noir)を検査したいときは付けない
 """
 import os
 import random
@@ -23,6 +29,8 @@ LATIN = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿŒœ]")
 # 数字では切らない(3800、ユーザ指定)。3か国 のような断片も検査に入れる。数字の間の小数点・桁区切りも切らない
 JA = re.compile(r"^[ぁ-ゖァ-ヺー々一-鿿・A-Za-zÀ-ÖØ-öø-ÿŒœ0-9 '’.,/\-]+$")
 DIGIT = re.compile(r"[0-9]")
+# ラテン文字の語(前後に付いた数字ごと。CB750/2000GT/W3)。--split-latin でここを切れ目にする
+LATIN_RUN = re.compile(r"[0-9.,]*[A-Za-zÀ-ÖØ-öø-ÿŒœ][0-9A-Za-zÀ-ÖØ-öø-ÿŒœ]*")
 DIGITS_ONLY = re.compile(r"^[0-9.,/]+$")
 DIGITS_WITH_UNIT = re.compile(r"^([0-9.,]+)([十百千万億兆]+)$")
 NUMERAL_UNIT_READINGS = {"十": "じゅう", "百": "ひゃく", "千": "せん", "万": "まん", "億": "おく", "兆": "ちょう"}
@@ -122,6 +130,9 @@ def main():
     max_len = 18
     sample_sentences = None
     override_files = []
+    keep_particle_led = False
+    keep_kana_only = False
+    split_latin = False
     rest = []
     i = 0
     while i < len(args):
@@ -135,6 +146,12 @@ def main():
             sample_sentences = int(args[i + 1]); i += 2
         elif args[i] == "--reading-overrides":
             override_files.append(args[i + 1]); i += 2
+        elif args[i] == "--keep-particle-led":
+            keep_particle_led = True; i += 1
+        elif args[i] == "--keep-kana-only":
+            keep_kana_only = True; i += 1
+        elif args[i] == "--split-latin":
+            split_latin = True; i += 1
         else:
             rest.append(args[i]); i += 1
     src, dst = rest
@@ -152,13 +169,23 @@ def main():
     rows = []
     skipped_oov = 0
     for sent_no, sent in enumerate(sentences):
-        for frag in split_fragments(sent):
+        fragments = split_fragments(sent)
+        if split_latin:
+            fragments = [piece.strip("・ ") for frag in fragments for piece in LATIN_RUN.split(frag)]
+        for frag in fragments:
             frag = frag.strip()
-            if not (3 <= len(frag) <= max_len) or not JA.match(frag) or not HAS_TARGET.search(frag):
+            if not (3 <= len(frag) <= max_len) or not JA.match(frag):
+                continue
+            kana_only = bool(HIRA.match(frag))
+            if not HAS_TARGET.search(frag) and not (keep_kana_only and kana_only):
                 continue
             if frag in seen:
                 continue
             seen.add(frag)
+            if kana_only:
+                # ひらがなだけの断片は読みも同じ(Sudachi を通すと擬音などの未知語で捨てられる)
+                rows.append((frag, frag, sent_no, "かなだけ"))
+                continue
             ok = True
             flags = set()
             morphemes = []  # (表層, 読み)。中黒は読みを持たない
@@ -191,7 +218,7 @@ def main():
                     ok = False
                     break
                 # 括弧などで切れた断片の頭が助詞・助動詞なら文の途中からの切れ端(をサイボ/のせかいの)。捨てる
-                if k == 0 and pos[0] in ("助詞", "助動詞"):
+                if k == 0 and pos[0] in ("助詞", "助動詞") and not keep_particle_led:
                     ok = False
                     break
                 if pos[1] == "固有名詞":
