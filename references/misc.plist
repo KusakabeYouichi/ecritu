@@ -418,6 +418,7 @@
 	<dict><key>phrase</key><string>抗アレルギー薬</string><key>shortcut</key><string>こうあれるぎーやく</string><key>pos</key><string>名詞</string></dict>	<!-- 抗アレルギー薬: 抗〜 の薬の名(4098) -->
 	<dict><key>phrase</key><string>抗ヒスタミン剤</string><key>shortcut</key><string>こうひすたみんざい</string><key>pos</key><string>名詞</string></dict>	<!-- 抗ヒスタミン剤: 抗〜 の薬の名(4098) -->
 	<dict><key>phrase</key><string>抗ヒスタミン薬</string><key>shortcut</key><string>こうひすたみんやく</string><key>pos</key><string>名詞</string></dict>	<!-- 抗ヒスタミン薬: 抗〜 の薬の名(4098) -->
+	<dict><key>phrase</key><string>公私混同</string><key>shortcut</key><string>こうしこんどう</string><key>pos</key><string>サ変名詞</string></dict>	<!-- 公私混同: 辞書に無く こうしこんどう が こうし近藤 だった(4101 の確認中に見つけた) -->
 	<dict><key>phrase</key><string>無線綴じ</string><key>shortcut</key><string>むせんとじ</string><key>pos</key><string>名詞</string></dict>	<!-- 無線綴じ: 製本の綴じ方。辞書に無く 組み合わせで 閉じ になることがあった(ユーザ指定 4089) -->
 	<dict><key>phrase</key><string>中綴じ</string><key>shortcut</key><string>なかとじ</string><key>pos</key><string>名詞</string></dict>	<!-- 中綴じ: 製本の綴じ方。辞書に無く 組み合わせで 閉じ になることがあった(ユーザ指定 4089) -->
 	<dict><key>phrase</key><string>平綴じ</string><key>shortcut</key><string>ひらとじ</string><key>pos</key><string>名詞</string></dict>	<!-- 平綴じ: 製本の綴じ方。辞書に無く 組み合わせで 閉じ になることがあった(ユーザ指定 4089) -->
