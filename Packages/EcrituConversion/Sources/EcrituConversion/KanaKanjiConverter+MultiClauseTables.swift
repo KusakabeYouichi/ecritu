@@ -623,6 +623,9 @@ extension KanaKanjiConverter {
         "ゆっくり", "もっと", "いろいろ", "どんどん", "のんびり", "さっさと", "ぐんぐん", "まっすぐ", "真っ直ぐ", "そのまま", "一気に", "いっきに",
     ]
     static let multiClauseTopicParticleAfterMannerAdverbPenalty = 2000
+    // 思い/想い(名詞)の直後のカタカナ語・漢字の名詞: 形容詞の 重い+名詞(おもいぶーつ が 思いブーツ、おもいがらすど が 思い硝子戸)。
+    // 重い荷物 は組が LM にあって出ていた。思い出/思い違い は 1 語なので掛からない(4105)
+    static let multiClauseOmoiNounBeforeKatakanaPenalty = 2000
     // が+あった…/あって… で、合う の連語(連語表の 時間が合う。3715)より存在の ある を先にする名詞。
     // 上の 2740 の指定(時間があった)が、後から足した連語表で 時間が合った に戻っていた(じかんがあったら が 時間が合ったら。4102)。
     // あう/あわない/あえば の形(時間が合えば)は連語表のまま
@@ -5067,6 +5070,8 @@ extension KanaKanjiConverter {
         // 小説の全文の検査(4105)。の+感じ(はんどるのかんじが が ハンドルの漢字が。の→漢字 は Wikipedia の記事で強い。語だけの かんじ は 感じ が先頭)、
         // いい+気分(いいきぶんだ が いい紀文だ)、熱い+湯/茶(あついゆ が 厚い湯)
         "の\t感じ": 1500, "な\t感じ": 1500, "いい\t気分": 3000,
+        "熱い\t湯": 2500, "熱い\tお湯": 2500, "熱い\t風呂": 2500, "熱い\tお茶": 2500, "熱い\t茶": 2500, "熱い\tコーヒー": 2500,
+        "熱い\tシャワー": 2500, "熱い\tスープ": 2500,
         "駆る\tいくつ": -4000, "狩る\tいくつ": -4000, "刈る\tいくつ": -4000, "駈る\tいくつ": -4000,
         "思い\tけど": -3000,
         // に+抵触(法律に抵触。ていしょく の 抵触 を文の中で下げたぶんを戻す。4085)
@@ -6226,6 +6231,8 @@ extension KanaKanjiConverter {
             for s in ["気", "き"] { add(s) }
             // サ変名詞+きのう(昨日/機能)、形容詞+方(ほう)(4102)
             for s in ["昨日", "きのう", "ほう"] { add(s) }
+            // 思い(おもい)+カタカナ語(4105)
+            for s in ["おもい"] { add(s) }
             for s in ["ある", "いう", "いち", "いって", "う", "お", "おそい", "か", "かち", "かん", "かんじ", "が", "きた", "くらい", "ぐらい", "こと", "ご", "ごと", "さ", "さん", "し", "した", "して", "します", "じん", "すぎ", "する", "そい", "そう", "た", "たい", "ため", "だ", "っけ", "であっても", "でも", "と", "な", "ない", "ないで", "なん", "に", "にも", "の", "のか", "は", "ひと", "ほうが", "ほうがいい", "ほしい", "まだ", "まち", "も", "もう", "や", "よう", "を", "ん", "ー", "一", "一手", "人", "位置", "価値", "化", "屋", "待ち", "感", "来た", "漢字", "産", "用", "様", "行って"] { add(s) }
             for s in KanaKanjiConverter.multiClauseAdverbKanjiAfterNounSurfaces.sorted() { add(s) }
             for s in KanaKanjiConverter.multiClausePredicateFollowingFunctionReadings.sorted() { add(s) }
@@ -6490,6 +6497,7 @@ extension KanaKanjiConverter {
         static let きのう = MultiClauseSymbols.id("きのう")
         static let 方 = MultiClauseSymbols.id("方")
         static let ほう = MultiClauseSymbols.id("ほう")
+        static let おもい = MultiClauseSymbols.id("おもい")
         static let 確率 = MultiClauseSymbols.id("確率")
         static let らん = MultiClauseSymbols.id("らん")
         static let せい = MultiClauseSymbols.id("せい")

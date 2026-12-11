@@ -4856,6 +4856,11 @@ extension KanaKanjiConverter {
             if surfaceID == SID.は, readingID == SID.は, !prevIsBOS, Self.multiClauseAdverbsNotTakingTopicParticle.contains(prev) {
                 penalty += Self.multiClauseTopicParticleAfterMannerAdverbPenalty
             }
+            // 思い/想い(名詞)の直後のカタカナ語は 重い+名詞(定数コメント参照。4105)
+            if prevReadingID == SID.おもい, prev == "思い" || prev == "想い", surface.count >= 2,
+                Self.isKatakanaString(surface) || (Self.isKanjiOnlyString(surface) && !isInflectionDerived) {
+                penalty += Self.multiClauseOmoiNounBeforeKatakanaPenalty
+            }
             // 形容詞の連体形+方(ほう)(定数コメント参照。4102)
             if surfaceID == SID.方, readingID == SID.ほう, prevIsDictionaryFormPredicate, prev.hasSuffix("い") {
                 base = min(base, Self.multiClauseHouAfterAdjectiveCost)
