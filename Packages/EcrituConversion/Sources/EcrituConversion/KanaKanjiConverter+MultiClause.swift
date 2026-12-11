@@ -2652,6 +2652,7 @@ extension KanaKanjiConverter {
                     hira == node.reading,
                     !(KanaKanjiSeedDictionary.seed[node.reading]?.contains(node.surface) ?? false),
                     !(KanaKanjiSeedDictionary.exactReadingOnlySeed[node.reading]?.contains(node.surface) ?? false),
+                    !Self.multiClauseKatakanaGivenNames.contains(node.surface),
                     !KanaKanjiConverter.katakanaRunsAreSeedProtected(node.surface) {
                     let kataUni = unigramCosts[node.surface]
                     let altUni = [unigramCosts[node.reading], spanBestKanjiUnigram[node.spanKey]]
@@ -7140,6 +7141,10 @@ extension KanaKanjiConverter {
                             || Self.multiClauseDurationAdverbsBeforeRunVerb.contains(beforeTopic.surface) {
                             cost += Self.multiClauseKnowVerbAfterNonNounTopicPenalty
                         }
+                    }
+                    // カタカナの名(ナミ)は姓の直後で立てる(定数コメント参照。4107)。敬称の直前は組の表
+                    if Self.multiClauseKatakanaGivenNames.contains(node.surface), personNameKindByNodeKey[prevNode.key] == "姓" {
+                        cost -= Self.multiClauseKatakanaGivenNameAfterFamilyNameBonus
                     }
                     // サ変名詞の直後の 昨日(きのう)は 機能 に譲る(定数コメント参照。4102)
                     if node.surfaceID == SID.昨日, node.readingID == SID.きのう, !prevNode.isKanaIdentity,
