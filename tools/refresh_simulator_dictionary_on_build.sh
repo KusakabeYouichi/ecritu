@@ -67,6 +67,11 @@ TMP_INFLECTIONS="$ROOT_DIR/tmp/kana_kanji_inflection_dictionary.json"
 TMP_COSTS="$ROOT_DIR/tmp/kana_kanji_word_costs.json"
 TMP_PERSON_NAMES="$ROOT_DIR/tmp/kana_kanji_person_names.json"
 TMP_PLACE_NAMES="$ROOT_DIR/tmp/kana_kanji_place_names.json"
+# 上限(1 つの読みに 24 件)を超えた分(こう の 抗 など。4099)。短い読みの分は sqlite の dictionary_overflow に入れ、
+# 落ちていた名詞(恒星/校歌/管)は本体へ戻す(4101。戻した一覧は tmp/kana_kanji_restored_nouns.tsv)
+TMP_OVERFLOW="$ROOT_DIR/tmp/kana_kanji_overflow.json"
+# 単漢字の面の表(tools/build_kanji_radical_index.py が Unihan から作る。部首の順)。音読みを候補の続きに使う(4100)
+REF_KANJI_READINGS_INDEX="$ROOT_DIR/KeyboardExtension/KanjiRadicalIndex.txt"
 REF_PERSON_NAMES_ADD="$ROOT_DIR/references/person_names_add.json"
 REF_PLACE_NAMES_ADD="$ROOT_DIR/references/place_names_add.json"
 TMP_WORD_LM="$ROOT_DIR/tmp/word_lm.json"
@@ -354,6 +359,7 @@ outputs = [
     root / "tmp" / "kana_kanji_word_costs.json",
     root / "tmp" / "kana_kanji_person_names.json",
     root / "tmp" / "kana_kanji_place_names.json",
+    root / "tmp" / "kana_kanji_overflow.json",
 ]
 
 if not inputs or any(not out.exists() for out in outputs):
@@ -420,6 +426,14 @@ needs_sqlite_regeneration() {
   fi
 
   if [[ -f "$TMP_PERSON_NAMES" && "$TMP_PERSON_NAMES" -nt "$TMP_SQLITE" ]]; then
+    return 0
+  fi
+
+  if [[ -f "$TMP_OVERFLOW" && "$TMP_OVERFLOW" -nt "$TMP_SQLITE" ]]; then
+    return 0
+  fi
+
+  if [[ -f "$REF_KANJI_READINGS_INDEX" && "$REF_KANJI_READINGS_INDEX" -nt "$TMP_SQLITE" ]]; then
     return 0
   fi
 
@@ -519,6 +533,16 @@ regenerate_sqlite_if_possible() {
     sqlite_args+=(--place-names-json "$TMP_PLACE_NAMES")
   fi
 
+  # 上限を超えた分(4099)。短い読みの候補の続きは 1 つの読みに 40 件まで(今までの 24 件と合わせて 64 件。ユーザ指定)
+  if [[ -f "$TMP_OVERFLOW" ]]; then
+    sqlite_args+=(--overflow-json "$TMP_OVERFLOW" --overflow-max-rows 40 --restored-list-output "$ROOT_DIR/tmp/kana_kanji_restored_nouns.tsv")
+  fi
+
+  # 単漢字の面の表(Unihan の音読み)。Sudachi に語として載っていない字(こう の 厚/構/購/酵)を候補の続きに足す(4100)
+  if [[ -f "$REF_KANJI_READINGS_INDEX" ]]; then
+    sqlite_args+=(--kanji-readings-index "$REF_KANJI_READINGS_INDEX")
+  fi
+
   # Sudachi に無い人名の補い(桃原(とうばる)=姓 等。敬称の前の人名優先が Sudachi 掲載の 当原 だけに効き
   # 桃原さん が負けていた。3112)。reading→candidate→姓/名 の JSON。misc.plist で登録した語(sqlite に載らない)にも
   # 印が付くよう、dictionary_entries に無くても入れる(3831)
@@ -589,6 +613,8 @@ if ((${#SUDACHI_CSV_FILES[@]} > 0)); then
       --output-costs "$TMP_COSTS"
       --output-person-names "$TMP_PERSON_NAMES"
       --output-place-names "$TMP_PLACE_NAMES"
+      --output-overflow "$TMP_OVERFLOW"
+      --overflow-max-reading-len 10
       --max-candidates 24
       --min-reading-len 1
       --max-reading-len 10

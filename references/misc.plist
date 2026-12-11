@@ -143,6 +143,15 @@
 	<dict><key>phrase</key><string>摂り忘れる</string><key>shortcut</key><string>とりわすれる</string><key>pos</key><string>一段</string></dict>
 	<dict><key>phrase</key><string>録り忘れる</string><key>shortcut</key><string>とりわすれる</string><key>pos</key><string>一段</string></dict>
 	<dict><key>phrase</key><string>採り忘れる</string><key>shortcut</key><string>とりわすれる</string><key>pos</key><string>一段</string></dict>
+	<dict><key>phrase</key><string>書き忘れる</string><key>shortcut</key><string>かきわすれる</string><key>pos</key><string>一段</string></dict>	<!-- 連用形+忘れる/終わる で辞書に無い語(かきわすれる が 火器忘れる、いいわすれました が いい忘れました、しめわすれた に 閉め忘れた が無い、かきおわる が 火器終わる だった。言い回しの検査 4103) -->
+	<dict><key>phrase</key><string>言い忘れる</string><key>shortcut</key><string>いいわすれる</string><key>pos</key><string>一段</string></dict>
+	<dict><key>phrase</key><string>閉め忘れる</string><key>shortcut</key><string>しめわすれる</string><key>pos</key><string>一段</string></dict>
+	<dict><key>phrase</key><string>入れ忘れる</string><key>shortcut</key><string>いれわすれる</string><key>pos</key><string>一段</string></dict>
+	<dict><key>phrase</key><string>消し忘れる</string><key>shortcut</key><string>けしわすれる</string><key>pos</key><string>一段</string></dict>
+	<dict><key>phrase</key><string>出し忘れる</string><key>shortcut</key><string>だしわすれる</string><key>pos</key><string>一段</string></dict>
+	<dict><key>phrase</key><string>買い忘れる</string><key>shortcut</key><string>かいわすれる</string><key>pos</key><string>一段</string></dict>
+	<dict><key>phrase</key><string>書き終わる</string><key>shortcut</key><string>かきおわる</string><key>pos</key><string>五段</string></dict>
+	<dict><key>phrase</key><string>言い終わる</string><key>shortcut</key><string>いいおわる</string><key>pos</key><string>五段</string></dict>
 	<dict><key>phrase</key><string>取り忘れ</string><key>shortcut</key><string>とりわすれ</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>撮り忘れ</string><key>shortcut</key><string>とりわすれ</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>見に来る</string><key>shortcut</key><string>みにくる</string><key>pos</key><string>カ変</string></dict>	<!-- 見に来る: みにきてました が 身に来てました だった(見 の連用形のノードが立たず 身→に が勝つ。ユーザ報告 3602) -->
@@ -409,6 +418,36 @@
 	<dict><key>phrase</key><string>タイポ</string><key>shortcut</key><string>たいぽ</string><key>pos</key><string>サ変名詞</string></dict>	<!-- タイポ(誤字): 辞書に無く、たいぽ→対ぽ/タイぽ、たいぽする→対ぽする になっていた。サ変名詞(タイポする/タイポした)(ユーザ報告 3622) -->
 	<dict><key>phrase</key><string>高精細</string><key>shortcut</key><string>こうせいさい</string><key>pos</key><string>形容動詞</string></dict>	<!-- 高精細(辞書に無かった。こうせいさい→構成際。ユーザ報告 3626)。〜な(高精細な画面)/〜に -->
 	<dict><key>phrase</key><string>肉厚</string><key>shortcut</key><string>にくあつ</string><key>pos</key><string>形容動詞</string></dict>	<!-- 肉厚(にくあつ): Sudachi は名詞だけで、にくあつな が 肉亜綱 だった。〜な(肉厚な果肉)/〜に(learningBOX 検査 3697 の確認表、ユーザ指摘) -->
+	<dict><key>phrase</key><string>爆速</string><key>shortcut</key><string>ばくそく</string><key>pos</key><string>形容動詞</string></dict>	<!-- 爆速(ばくそく): Sudachi(core/small)に無く、ばくそく が 場躯側、ばくそくで が 漠速で だった。俗に非常に速いこと。〜で(爆速で処理する)/〜な/〜に。ユーザ指定 4085 -->
+	<dict><key>phrase</key><string>ブリテン人</string><key>shortcut</key><string>ぶりてんじん</string><key>pos</key><string>名詞</string></dict>	<!-- ブリテン人: 辞書に無く ぶりてんじん が ぶり天神 だった(ユーザ指定 4087) -->
+	<dict><key>phrase</key><string>抗ウイルス</string><key>shortcut</key><string>こうういるす</string><key>pos</key><string>名詞</string></dict>	<!-- 抗ウイルス: 接頭辞 抗+カタカナ語。こうういるす が こうウイルス だった(ユーザ指定 4098) -->
+	<dict><key>phrase</key><string>抗ウイルス薬</string><key>shortcut</key><string>こうういるすやく</string><key>pos</key><string>名詞</string></dict>	<!-- 抗ウイルス薬: 接頭辞 抗+カタカナ語。こうういるす が こうウイルス だった(ユーザ指定 4098) -->
+	<dict><key>phrase</key><string>抗アレルギー</string><key>shortcut</key><string>こうあれるぎー</string><key>pos</key><string>名詞</string></dict>	<!-- 抗アレルギー: 接頭辞 抗+カタカナ語。こうういるす が こうウイルス だった(ユーザ指定 4098) -->
+	<dict><key>phrase</key><string>抗ヒスタミン</string><key>shortcut</key><string>こうひすたみん</string><key>pos</key><string>名詞</string></dict>	<!-- 抗ヒスタミン: 接頭辞 抗+カタカナ語。こうういるす が こうウイルス だった(ユーザ指定 4098) -->
+	<dict><key>phrase</key><string>抗アレルギー薬</string><key>shortcut</key><string>こうあれるぎーやく</string><key>pos</key><string>名詞</string></dict>	<!-- 抗アレルギー薬: 抗〜 の薬の名(4098) -->
+	<dict><key>phrase</key><string>抗ヒスタミン剤</string><key>shortcut</key><string>こうひすたみんざい</string><key>pos</key><string>名詞</string></dict>	<!-- 抗ヒスタミン剤: 抗〜 の薬の名(4098) -->
+	<dict><key>phrase</key><string>抗ヒスタミン薬</string><key>shortcut</key><string>こうひすたみんやく</string><key>pos</key><string>名詞</string></dict>	<!-- 抗ヒスタミン薬: 抗〜 の薬の名(4098) -->
+	<dict><key>phrase</key><string>公私混同</string><key>shortcut</key><string>こうしこんどう</string><key>pos</key><string>サ変名詞</string></dict>	<!-- 公私混同: 辞書に無く こうしこんどう が こうし近藤 だった(4101 の確認中に見つけた) -->
+	<dict><key>phrase</key><string>魚焼き</string><key>shortcut</key><string>さかなやき</string><key>pos</key><string>名詞</string></dict>	<!-- 魚焼き(魚焼きグリル/魚焼き器): 辞書に無く さかなやき が 魚や木 だった(ユーザ報告 4102) -->
+	<dict><key>phrase</key><string>一般則</string><key>shortcut</key><string>いっぱんそく</string><key>pos</key><string>名詞</string></dict>	<!-- 一般則: SudachiDict は 一般+則(接尾辞)に分けて持ち、1 語としては載っていない(経験則 は載っている)。いっぱんそく が 一般速/一般促 だった(ユーザ報告 4109) -->
+	<dict><key>phrase</key><string>灯台下暗し</string><key>shortcut</key><string>とうだいもとくらし</string><key>pos</key><string>名詞</string></dict>	<!-- 灯台下暗し/東大生: 辞書に無く とうだいもとくらし が 東大元暮らし、とうだいせい が 塔大井 だった(とうだい の並びの確認中に見つけた。4106) -->
+	<dict><key>phrase</key><string>東大生</string><key>shortcut</key><string>とうだいせい</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>かけ直す</string><key>shortcut</key><string>かけなおす</string><key>pos</key><string>五段</string></dict>	<!-- かけ直す: かけ直します を 掛け直します より先に(4106、ユーザ指定)。辞書は 掛け直す だけで、seed の かけ直す は活用しなかった -->
+	<dict><key>phrase</key><string>おかけ</string><key>shortcut</key><string>おかけ</string><key>pos</key><string>サ変名詞</string></dict>	<!-- おかけします(お手数をおかけします/ご迷惑をおかけしました)はかなを先頭に(お掛けします が先頭で、かなの形は候補に無かった。4106、ユーザ指定)。サ変の活用の形(おかけします/おかけしました/おかけして)を作るための登録 -->
+	<dict><key>phrase</key><string>排気音</string><key>shortcut</key><string>はいきおん</string><key>pos</key><string>名詞</string></dict>	<!-- 小説の全文の検査(4105)で辞書に無かった語: はいきおん が 廃棄オン、ちくまがわ が 筑摩側、らいとばん が ライト版、さいどすたんど が 再度スタンド、どらいぶいん が ドライブ居ん、あっというまに が アットいうまに -->
+	<dict><key>phrase</key><string>千曲川</string><key>shortcut</key><string>ちくまがわ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ライトバン</string><key>shortcut</key><string>らいとばん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>サイドスタンド</string><key>shortcut</key><string>さいどすたんど</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ドライブイン</string><key>shortcut</key><string>どらいぶいん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>あっという間</string><key>shortcut</key><string>あっというま</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>誠に</string><key>shortcut</key><string>まことに</string></dict>	<!-- 副詞 誠に。文の中では まこと(真 が先頭)+に に割れて まことにありがとうございます が 真にありがとうございます だった(語だけの まことに は 誠に が先頭。言い回しの検査 4103) -->
+	<dict><key>phrase</key><string>申し遅れる</string><key>shortcut</key><string>もうしおくれる</string><key>pos</key><string>一段</string></dict>	<!-- 申し遅れる: 辞書に無く もうしおくれましたが が 申し送れましたが だった(言い回しの検査 4103) -->
+	<dict><key>phrase</key><string>魚焼き器</string><key>shortcut</key><string>さかなやきき</string><key>pos</key><string>名詞</string></dict>	<!-- 魚焼き器: さかなやきき を 魚焼き器 に(ユーザ指定 4103) -->
+	<dict><key>phrase</key><string>無線綴じ</string><key>shortcut</key><string>むせんとじ</string><key>pos</key><string>名詞</string></dict>	<!-- 無線綴じ: 製本の綴じ方。辞書に無く 組み合わせで 閉じ になることがあった(ユーザ指定 4089) -->
+	<dict><key>phrase</key><string>中綴じ</string><key>shortcut</key><string>なかとじ</string><key>pos</key><string>名詞</string></dict>	<!-- 中綴じ: 製本の綴じ方。辞書に無く 組み合わせで 閉じ になることがあった(ユーザ指定 4089) -->
+	<dict><key>phrase</key><string>平綴じ</string><key>shortcut</key><string>ひらとじ</string><key>pos</key><string>名詞</string></dict>	<!-- 平綴じ: 製本の綴じ方。辞書に無く 組み合わせで 閉じ になることがあった(ユーザ指定 4089) -->
+	<dict><key>phrase</key><string>糸綴じ</string><key>shortcut</key><string>いととじ</string><key>pos</key><string>名詞</string></dict>	<!-- 糸綴じ: 製本の綴じ方。辞書に無く 組み合わせで 閉じ になることがあった(ユーザ指定 4089) -->
+	<dict><key>phrase</key><string>ホチキス綴じ</string><key>shortcut</key><string>ほちきすとじ</string><key>pos</key><string>名詞</string></dict>	<!-- ホチキス綴じ: 製本の綴じ方。辞書に無く 組み合わせで 閉じ になることがあった(ユーザ指定 4089) -->
 	<dict><key>phrase</key><string>宣材</string><key>shortcut</key><string>せんざい</string><key>supplyOnly</key><true/></dict>	<!-- 宣材(宣伝材料。宣材写真): 辞書に無かった(ユーザ報告 3629) -->
 	<dict><key>phrase</key><string>JASRAC</string><key>shortcut</key><string>じゃすらっく</string></dict>	<!-- JASRAC(日本音楽著作権協会): 辞書に ジャスラック だけで JASRAC が無かった(ユーザ報告 3629) -->
 	<dict><key>phrase</key><string>LINE</string><key>shortcut</key><string>らいん</string></dict>	<!-- LINE(メッセージアプリ): 辞書は ライン/らいん/羅允 だけだった。LINE を先頭、ライン を 2 番めに(ユーザ指定 3720) -->
@@ -1077,6 +1116,7 @@
 	<!-- ■ かなが正書の接続詞(Sudachi に単独エントリが無く人名等に負ける) -->
 	<dict><key>phrase</key><string>だが</string><key>shortcut</key><string>だが</string></dict>
 	<dict><key>phrase</key><string>なのに</string><key>shortcut</key><string>なのに</string></dict>
+	<dict><key>phrase</key><string>よねえ</string><key>shortcut</key><string>よねえ</string></dict>	<!-- よねえ: 断片として打つ文末(よね を伸ばした形)。かなを変換候補の先頭に残す根拠(余ねえ が先頭だった。ユーザ指定 4090) -->
 	<dict><key>phrase</key><string>なので</string><key>shortcut</key><string>なので</string></dict>
 	<!-- すべき(する+べき、かな): Sudachi に無く に+すべき が ニス+べき になっていた(ユーザ報告 3715) -->
 	<dict><key>phrase</key><string>すべき</string><key>shortcut</key><string>すべき</string></dict>

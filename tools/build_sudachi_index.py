@@ -441,8 +441,10 @@ def build_index(
     require_kanji_candidate: bool,
     candidate_policy: str,
     adjective_garu_allowlist: Dict[str, Set[str]],
+    overflow_max_reading_len: int = 0,
 ) -> Tuple[
-    Dict[str, List[str]], Dict[str, Dict[str, str]], Dict[str, Dict[str, List[str]]], Dict[str, Dict[str, int]], Dict[str, Dict[str, str]]
+    Dict[str, List[str]], Dict[str, Dict[str, str]], Dict[str, Dict[str, List[str]]], Dict[str, Dict[str, int]], Dict[str, Dict[str, str]],
+    Dict[str, Dict[str, str]], Dict[str, List[List[object]]]
 ]:
     counters: Dict[str, Dict[str, int]] = defaultdict(lambda: defaultdict(int))
     cost_stats: Dict[str, Dict[str, Dict[str, int]]] = defaultdict(
@@ -461,6 +463,11 @@ def build_index(
     person_kinds: Dict[str, Dict[str, Set[str]]] = defaultdict(lambda: defaultdict(set))
     # 地名(名詞,固有名詞,地名,国/一般)の印。読み→表層→{国,一般}。連文節で「地名+りょう は 領」等の判定に使う(3633)
     place_kinds: Dict[str, Dict[str, Set[str]]] = defaultdict(lambda: defaultdict(set))
+    # 上限を超えた分(短い読みの候補の続き。4099)を選ぶための品詞の印。読み→表層→{noun, affix, other}。
+    # 固有名詞の行しか無い表層は印が付かない
+    overflow_pos_marks: Dict[str, Dict[str, Set[str]]] = defaultdict(lambda: defaultdict(set))
+    surface_min_cost: Dict[str, int] = {}
+    noun_min_cost: Dict[str, Dict[str, int]] = defaultdict(dict)
 
     include_normalized = candidate_policy in (CANDIDATE_POLICY_NORMALIZED, CANDIDATE_POLICY_BOTH)
     include_surface = candidate_policy in (CANDIDATE_POLICY_SURFACE, CANDIDATE_POLICY_BOTH)
@@ -570,6 +577,14 @@ def build_index(
 
             counters[reading][candidate] += 1
 
+            row_pos2 = row[SUDACHI_POS_INDEX + 1].strip() if len(row) > SUDACHI_POS_INDEX + 1 else ""
+            if row_pos1 in ("接頭辞", "接尾辞"):
+                overflow_pos_marks[reading][candidate].add("affix")
+            elif row_pos1 == "名詞" and row_pos2 == "普通名詞":
+                overflow_pos_marks[reading][candidate].add("noun")
+            elif row_pos2 != "固有名詞":
+                overflow_pos_marks[reading][candidate].add("other")
+
             if (
                 len(row) > SUDACHI_POS_INDEX + 3
                 and row[SUDACHI_POS_INDEX + 1].strip() == "固有名詞"
@@ -603,6 +618,12 @@ def build_index(
                     connecting_min_cost[reading][candidate] = (
                         candidate_cost if prev is None else min(prev, candidate_cost)
                     )
+                    # 上限を超えた分を本体へ戻すかの判定用(4101): 表記ごとの全部の読みでの最安と、普通名詞の行だけの最安
+                    prev_surface = surface_min_cost.get(candidate)
+                    surface_min_cost[candidate] = candidate_cost if prev_surface is None else min(prev_surface, candidate_cost)
+                    if row_pos1 == "名詞" and row_pos2 == "普通名詞":
+                        prev_noun = noun_min_cost[reading].get(candidate)
+                        noun_min_cost[reading][candidate] = candidate_cost if prev_noun is None else min(prev_noun, candidate_cost)
 
             for source in sources:
                 source_counters[reading][candidate][source] += 1
@@ -612,6 +633,7 @@ def build_index(
                 class_counters[reading][candidate][inflection_class] += 1
 
     index: Dict[str, List[str]] = {}
+    overflow_index: Dict[str, List[List[object]]] = {}
     for reading, cand_counter in counters.items():
 
         def candidate_sort_key(item: Tuple[str, int]) -> Tuple[int, int, float, int, int, str]:
@@ -645,6 +667,34 @@ def build_index(
             per_reading_limit = min(max_candidates, single_reading_max_candidates)
 
         index[reading] = [cand for cand, _ in sorted_candidates[:per_reading_limit]]
+
+        # 短い読みは、上限を超えた分も別に残す(4099、ユーザ指定)。こう の 抗、かん の 艦/館 など、接頭辞・接尾辞で使う字が
+        # 上限(24 件、1 字の読みは 21 件)で落ちて候補に出なかった。本体(index)は変えず、続きは別の表に入れて
+        # 読み全体がその読みのときの候補の末尾にだけ出す(文の変換の部品にはしない)。
+        # ここでは超えた分を全部(本体と同じ順で)書き出し、品詞の印(affix=接頭辞・接尾辞の行がある、noun=普通名詞の行がある、
+        # other=そのほか、proper=固有名詞の行だけ)を付ける。どれを何件残すかは、語の頻度(単語 LM)を持っている
+        # build_kana_kanji_sqlite.py が決める(ここの順=Sudachi の行数と語コストの順では、興/講/皇 より 攷/黌/汞 が先になる)
+        if len(reading) <= overflow_max_reading_len and len(sorted_candidates) > per_reading_limit:
+            marks_by_candidate = overflow_pos_marks.get(reading, {})
+
+            # 1 語 = [表記, 出どころ, 品詞の印の一覧(空=固有名詞の行だけ), 普通名詞の行の語コスト(無ければ null),
+            #         この読みの語コスト(無ければ null), その表記の全部の読みでの最安の語コスト(無ければ null), 活用するか]
+            overflow_index[reading] = [
+                [
+                    cand,
+                    [
+                        tag
+                        for tag in (SOURCE_TAG_NORMALIZED, SOURCE_TAG_SURFACE)
+                        if source_counters[reading][cand].get(tag, 0) > 0
+                    ],
+                    sorted(marks_by_candidate.get(cand, ())),
+                    noun_min_cost.get(reading, {}).get(cand),
+                    connecting_min_cost.get(reading, {}).get(cand),
+                    surface_min_cost.get(cand),
+                    bool(class_counters.get(reading, {}).get(cand)),
+                ]
+                for cand, _ in sorted_candidates[per_reading_limit:]
+            ]
 
     # 連文節変換(案A)用: 出力候補ごとの Sudachi 語コスト(min)を書き出す。
     # コスト不明(参照/かな素通り等)は出力しない。
@@ -759,7 +809,7 @@ def build_index(
         if candidate_map:
             place_name_index[reading] = candidate_map
 
-    return index, inflection_index, candidate_source_index, cost_index, person_name_index, place_name_index
+    return index, inflection_index, candidate_source_index, cost_index, person_name_index, place_name_index, overflow_index
 
 
 def parse_args() -> argparse.Namespace:
@@ -845,6 +895,16 @@ def parse_args() -> argparse.Namespace:
         help="Maximum candidate length to keep for 1-character readings",
     )
     parser.add_argument(
+        "--output-overflow",
+        help="Optional output path for reading->[[candidate, [sourceTag], 品詞の印]] JSON(上限を超えた分。短い読みの候補の続き。4099)",
+    )
+    parser.add_argument(
+        "--overflow-max-reading-len",
+        type=int,
+        default=3,
+        help="上限を超えた分を残す読みの長さの上限",
+    )
+    parser.add_argument(
         "--include-non-japanese-candidates",
         action="store_true",
         help="Keep candidates that do not contain any Japanese script",
@@ -865,7 +925,7 @@ def main() -> int:
         print(f"No files matched: {args.input_glob}")
         return 1
 
-    index, inflection_index, candidate_source_index, cost_index, person_name_index, place_name_index = build_index(
+    index, inflection_index, candidate_source_index, cost_index, person_name_index, place_name_index, overflow_index = build_index(
         paths=paths,
         max_candidates=max(1, args.max_candidates),
         min_reading_len=max(1, args.min_reading_len),
@@ -877,7 +937,17 @@ def main() -> int:
         require_kanji_candidate=args.require_kanji_candidate,
         candidate_policy=args.candidate_policy,
         adjective_garu_allowlist=load_adjective_garu_allowlist(args.adjective_garu_allowlist),
+        overflow_max_reading_len=max(0, args.overflow_max_reading_len) if args.output_overflow else 0,
     )
+
+    if args.output_overflow:
+        os.makedirs(os.path.dirname(args.output_overflow) or ".", exist_ok=True)
+        with open(args.output_overflow, "w", encoding="utf-8") as f:
+            json.dump(overflow_index, f, ensure_ascii=False, sort_keys=True)
+        print(
+            f"wrote {len(overflow_index)} readings with overflow candidates "
+            f"({sum(len(v) for v in overflow_index.values())} rows) -> {args.output_overflow}"
+        )
 
     os.makedirs(os.path.dirname(args.output) or ".", exist_ok=True)
     with open(args.output, "w", encoding="utf-8") as f:

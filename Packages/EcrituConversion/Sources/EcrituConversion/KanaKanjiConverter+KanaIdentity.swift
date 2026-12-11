@@ -175,6 +175,11 @@ extension KanaKanjiConverter {
         if Self.kanaHarvestDemotedReadings.contains(normalized) {
             return false
         }
+        // になっ〜 は かな(に+なる)を先頭にする読み(niNatteKanaFirstOrdered と同じ)。になっちゃって/になっちゃった は
+        // 判定が立たず、表示の段でかなが末尾のチップに回って 担っちゃって が先頭だった(4090、ユーザ報告)
+        if normalized.hasPrefix("になっ") {
+            return keepKanaGround("L4090")
+        }
         // seed で漢字を先頭にした句のうち、後半が登録語のかな(なくなって)という根拠でかな先頭の判定が立ってしまう読み(3792)。
         // さんなくなって は さん亡くなって を先頭にする(ユーザ指定)。seed のある読み全体に広げると、かなを 2 番めに置いた seed
         // (あったが/いまだとまだ/どうかね など)の表示が変わるので(全テストで 16 件)、読みを挙げる

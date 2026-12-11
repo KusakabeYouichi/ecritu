@@ -1273,6 +1273,11 @@ extension KanaKanjiConverter {
             return multi
         }
         let singles = candidates(for: tail, limit: 6, systemCandidateMode: .surface)
+        // 付属語で始まる末尾(だと/だね/ですか)で、変換の先頭がかなそのものなら、かなのまま(8+さいだと が 歳打と だった。
+        // 下の「末尾が助詞の漢字の候補」が だと の候補の 打と を拾っていた。4092、ユーザ報告)
+        if singles.first == tail, Self.counterTailFunctionWordSuffixes.contains(where: { tail.hasPrefix($0) }) {
+            return tail
+        }
         if tail.count >= 2, let particle = tail.last, Self.counterTailParticleCharacters.contains(particle),
             let kept = singles.first(where: { $0.last == particle && $0 != tail }) {
             return kept

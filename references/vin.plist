@@ -9065,6 +9065,7 @@
 	<dict><key>phrase</key><string>キルシュ</string><key>shortcut</key><string>きるしゅ</string></dict>	<!-- Sudachiにもある -->
 	<dict><key>phrase</key><string>キルシュヴァッサー</string><key>shortcut</key><string>きるしゅゔぁっさー</string></dict>
 	<dict><key>phrase</key><string>クレーム・ド・カシス</string><key>shortcut</key><string>くれーむどかしす</string></dict>
+	<dict><key>phrase</key><string>Crème de Cassis</string><key>shortcut</key><string>くれーむどかしす</string></dict>
 	<dict><key>phrase</key><string>シュタインヘーガー</string><key>shortcut</key><string>しゅたいんへーがー</string></dict>
 	<dict><key>phrase</key><string>アペリティフ</string><key>shortcut</key><string>あぺりてぃふ</string></dict>	<!-- Sudachiにもある -->
 	<dict><key>phrase</key><string>オレンジ・ビターズ</string><key>shortcut</key><string>おれんじびたーず</string></dict>

@@ -21,6 +21,9 @@ final class KanaKanjiSQLiteIndex {
     private var selectCandidatesStatement: OpaquePointer?
     private var selectCandidatesBySourceStatement: OpaquePointer?
     private var selectCandidatesWithExactSourceStatement: OpaquePointer?
+    // 短い読みで辞書を作る段の上限を超えた分(dictionary_overflow。4099)
+    private var selectOverflowStatement: OpaquePointer?
+    private var selectOverflowBySourceStatement: OpaquePointer?
     private var selectInflectionStatement: OpaquePointer?
     private var selectWordCostStatement: OpaquePointer?
     private var selectPersonNameStatement: OpaquePointer?
@@ -40,6 +43,8 @@ final class KanaKanjiSQLiteIndex {
     private(set) var hasWordLMMetadata = false
     private(set) var hasCandidateMinWordCostMetadata = false
     private(set) var hasAnyEntries = false
+    // 読み → 上限で落ちていて辞書へ戻した名詞(restored_nouns。4101)。開いた後は変わらない
+    private(set) var restoredNounsByReading: [String: Set<String>] = [:]
 
     init?(databaseURL: URL) {
         var openedDatabase: OpaquePointer?
@@ -113,6 +118,30 @@ final class KanaKanjiSQLiteIndex {
             selectCandidatesWithExactSourceStatement = prepareStatement(
                 sql: "SELECT candidate FROM dictionary_entries WHERE reading = ?1 AND (sources & ?2) != 0 ORDER BY rank ASC"
             )
+        }
+
+        // 短い読み(3 かな以下)で、辞書を作る段の上限(24 件、1 字の読みは 21 件)を超えた分(4099)。
+        // 表が無い辞書では空を返す。出どころで絞るときは、記録なし(0)か指定のビットを持つ語だけ
+        if tableExists("dictionary_overflow") {
+            selectOverflowStatement = prepareStatement(
+                sql: "SELECT candidate FROM dictionary_overflow WHERE reading = ?1 ORDER BY rank ASC"
+            )
+            selectOverflowBySourceStatement = prepareStatement(
+                sql: "SELECT candidate FROM dictionary_overflow WHERE reading = ?1 AND (sources = 0 OR (sources & ?2) != 0) ORDER BY rank ASC"
+            )
+        }
+
+        // 上限で落ちていて辞書へ戻した名詞(恒星/校歌/管。4101)。数十行なので開くときに全部読む
+        if tableExists("restored_nouns"),
+            let statement = prepareStatement(sql: "SELECT reading, candidate FROM restored_nouns") {
+            while sqlite3_step(statement) == SQLITE_ROW {
+                guard let readingCString = sqlite3_column_text(statement, 0),
+                    let candidateCString = sqlite3_column_text(statement, 1) else {
+                    continue
+                }
+                restoredNounsByReading[String(cString: readingCString), default: []].insert(String(cString: candidateCString))
+            }
+            sqlite3_finalize(statement)
         }
 
         hasInflectionMetadata = tableExists("inflection_classes")
@@ -200,6 +229,14 @@ final class KanaKanjiSQLiteIndex {
             sqlite3_finalize(selectInflectionStatement)
         }
 
+        if let selectOverflowStatement {
+            sqlite3_finalize(selectOverflowStatement)
+        }
+
+        if let selectOverflowBySourceStatement {
+            sqlite3_finalize(selectOverflowBySourceStatement)
+        }
+
         if let selectWordCostStatement {
             sqlite3_finalize(selectWordCostStatement)
         }
@@ -241,6 +278,24 @@ final class KanaKanjiSQLiteIndex {
             }
 
             guard let statement = selectCandidatesStatement else {
+                return []
+            }
+
+            return fetchCandidates(reading: reading, source: nil, statement: statement)
+        }
+    }
+
+    // 短い読みで辞書を作る段の上限を超えた分(4099)。dictionary_entries の候補とは重ならない
+    func overflowCandidates(for reading: String, requiredSources: Set<String>?) -> [String] {
+        withQueryLock {
+            if let requiredSources,
+                requiredSources.count == 1,
+                let source = requiredSources.first,
+                let statement = selectOverflowBySourceStatement {
+                return fetchCandidates(reading: reading, source: source, statement: statement)
+            }
+
+            guard let statement = selectOverflowStatement else {
                 return []
             }
 

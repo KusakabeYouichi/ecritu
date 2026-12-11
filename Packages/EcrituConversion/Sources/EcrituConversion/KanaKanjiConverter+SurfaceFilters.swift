@@ -932,6 +932,10 @@ extension KanaKanjiConverter {
         "狀": .init("状", .itaiji), "戝": .init("財", .itaiji),
         "舩": .init("船", .itaiji),  // 汽舩→汽船(ユーザ指定 3654)
         "輛": .init("輌", .itaiji), "儛": .init("舞", .itaiji),  // 車輛→車輌、歌儛→歌舞(ユーザ指定 3687)
+        // 短い読みの候補の続き(4099)を出すようにして、表に無いのが見つかった字(かん の 觀/罐/刋、こう の 礦)。
+        // 名前で生きている字(舘ひろし/聰/堯/峯岸)は 人名で生きている異体字(初期設定は抑制しない)に入れる
+        "觀": .init("観", .kyujitai), "罐": .init("缶", .kyujitai), "刋": .init("刊", .itaiji), "礦": .init("鉱", .itaiji), "鄰": .init("隣", .itaiji),
+        "舘": .init("館", .personNameVariant), "聰": .init("聡", .personNameVariant), "堯": .init("尭", .personNameVariant), "峯": .init("峰", .personNameVariant),
         // 略字
         "仝": .init("同", .ryakuji), "卆": .init("卒", .ryakuji),
         "賎": .init("賤", .ryakuji),  // 貴賎→貴賤(賎 は 賤 の略字。ユーザ指定 3654)
