@@ -1097,6 +1097,11 @@ extension KanaKanjiConverter {
     }
 
     static func leadingSurfaceOrdered(reading: String, candidates: [String]) -> [String] {
+        // 擬態語の 〜っと+する が読みの全体のとき(はっとする/ぱっとしない/とろっとした)は かな を先頭にする(4111)。1 語の読みは
+        // 単文節の並びで出るので、法度する/パットしない/トロットした が先頭だった
+        if isOnomatopoeicTtoSuruReading(reading) {
+            return [reading] + candidates.filter { $0 != reading }
+        }
         // 手がかりは、頭が表の表記の最初の候補(単文節は 橋野ほうがいいね が先頭で、表の表記で始まる候補はその後ろにある。
         // 画面は単文節の先頭を連文節の 2 番めに差し込むので、単文節の先頭も揃えておく)
         guard let rule = leadingSurfaceOrdersByReadingPrefix.first(where: { reading.hasPrefix($0.readingPrefix) }),

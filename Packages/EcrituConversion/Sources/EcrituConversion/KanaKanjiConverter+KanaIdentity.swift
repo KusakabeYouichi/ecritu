@@ -573,6 +573,10 @@ extension KanaKanjiConverter {
                 }
             }
         }
+        // 擬態語の 〜っと+する の形(はっとする/ぱっとしない/からっとした)は かな が正書(4111)。根拠が無いと 法度する が先頭に見えた
+        if KanaKanjiConverter.isOnomatopoeicTtoSuruReading(normalized) {
+            return keepKanaGround("L4111")
+        }
         // かな正書の副詞(せめて 等=multiClauseKanaAdverbReadings)で始まる全かな句は、残りが
         // かな維持の根拠を持つか指示代名詞始まりなら維持(せめてこれぐらい。2513)。
         for adverb in KanaKanjiConverter.multiClauseKanaAdverbReadings

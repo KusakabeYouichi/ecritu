@@ -2301,9 +2301,80 @@ extension KanaKanjiConverter {
         // 会話の副詞(かな正書)。文の中では地名・まれな語・カタカナの語に取られていた(だいぶちがう が 大夫違う、ついこないだ が 追呼凪いだ、
         // ぎくしゃくせずに が 疑懼釈せずに、がらっとかわる が がラット変わる。そのまま はここに入れない(値段が 4000 に揃うと
         // したりせずにそのまま が した利せずにそのまま になった。そのままじっとしていた の Sonoma は組の減点で下げる)。
-        // 小説のひらがなだけの断片の検査 4111)
+        // 小説のひらがなだけの断片の検査 4111)。カタカナの語と同じ読みの擬態語(ほっと/ぐっと/ふらっと)は別の表
+        // (multiClauseOnomatopoeicTtoAdverbReadings)で、後ろに続く語を見て分ける
         "がらっと", "だいぶ", "こないだ", "ぎくしゃく", "くるりと", "とんでもない", "うるせえ"
     ]
+    // 擬態語の 〜っと のうち、同じ読みのカタカナの語が辞書にあるもの(ほっと/ホット、ぐっと/グット、ぱっと/パット、ふらっと/フラット)。
+    // 文の中ではカタカナの語が取っていた(ほっとしたら が ホットしたら、ぐっとくる が グット来る、ふっとおもいだす が フット思い出す、
+    // ふらっとたちよる が フラット立ち寄る、わっとなく が ワット無く。小説のひらがなだけの断片の検査 4111、ユーザ指摘: 一般的に防ぐ)。
+    // 出どころ: SudachiDict で品詞が 副詞 の かな Xっ/Xっと(ぐっ+と のように と を切り離して載る語が多く、そのままでは
+    // ぐっと のかなのノードが立たない)のうち、カタカナ Xット が辞書にある読み(67)。そこから次を外した
+    //   - カタカナの語のほうがずっとよく使われるもの(ポケット/メリット/ペット/スポット/スコット/ビット/ノット/ニット/バット/ポット/カット。
+    //     書き言葉の語彙表で名詞が副詞の 2.5 倍以上)と、商品名・音楽用語など(キュキュット/ガボット)
+    //   - かなが既に安く、今の値段で正しく出ているよく使う副詞(きっと/ずっと/ちょっと/もっと/やっと)
+    //   - 別の切り方とぶつかるもの(だっと=だ+っと、ぶっと=ぶっ飛ばす、ちっと)
+    //   - レースの用語とぶつかるもの(ぴっと: ピットイン)
+    // 決め方は後ろに続く語: 助詞なしで内容語(活用の語、漢字の語、かなの する の形)に続けば副詞として読み、かな を値引きして
+    // カタカナ を減点する(ふらっと立ち寄る/わっと泣く/ほっとしたら)。格助詞・の・な・断定・カタカナの語が続く形と文の終わりは
+    // 何も変えない(ホットな話題/パットを打つ/ワットの/ピットイン は今までどおり)。カタカナ+語 の組が LM にある形(ホット+100)、
+    // 数の直後(百ワット使う)、接尾の漢字 1 字(ワット数/フラット化)も変えない
+    static let multiClauseOnomatopoeicTtoAdverbReadings: Set<String> = [
+        "ぐっと", "さっと", "ざっと", "しゃっと", "しゅっと", "しれっと", "どっと", "はっと", "ぱっと", "ふっと", "ぷっと", "ほっと", "むっと", "わっと",
+        "かさっと", "からっと", "くらっと", "くりっと", "ぐらっと", "ぐりっと", "ごそっと", "すかっと", "すぱっと", "すらっと", "ずばっと", "とろっと",
+        "ふいっと", "ふらっと", "ぶらっと", "ぷらっと", "ぼろっと", "ぴちっと"
+    ]
+    // 気ままに動く様子の擬態語と、後ろにあれば副詞と読む手がかりの語(旅/旅行/どこか/出かける/立ち寄る/散歩/歩く/行く/出る/寄る/
+    // 入る/帰る/現れる/訪ねる/訪れる/やって来る/飲みに/遊びに/消える/いなくなる)。ユーザ指定 4111: 旅 といえば ふらっと
+    static let multiClauseWanderingTtoAdverbReadings: Set<String> = ["ふらっと", "ぶらっと", "ぷらっと"]
+    static let multiClauseWanderingCueReadings: [String] = [
+        "たび", "りょこう", "どこか", "でかけ", "たちよ", "さんぽ", "あるい", "あるく", "あるき", "いって", "いった", "いく", "いき", "でる", "でて", "でた",
+        "よる", "よって", "よった", "はいる", "はいっ", "かえる", "かえっ", "あらわれ", "たずね", "おとずれ", "やってく", "やってき", "のみに", "あそびに",
+        "きえ", "いなくな"
+    ]
+    // 擬態語の直後に来たら名詞(カタカナの語)として読む語: 格助詞・の・な・断定
+    static let multiClauseOnomatopoeicTtoNounFollowerSurfaces: Set<String> = [
+        "に", "を", "が", "へ", "で", "は", "も", "の", "な", "や", "から", "まで", "より", "だ", "です", "だった", "でした"
+    ]
+    // かな の値引き(述語の前だけ。辞書外の値段 8700 を かなの述語の底の近くまで下げる)と カタカナ の減点(内容語の前。
+    // 追加語彙の フラット(1500)が かな(8700)を下回らない幅)
+    static let multiClauseOnomatopoeicTtoAdverbBeforePredicateBonus = 5000
+    // かな の素の値段。辞書に かな が無い語(ぐっと/ふらっと)は辞書外の値段(8700)になり、カタカナを減点しても まれな漢字の語
+    // (ふっといきをはく の 布土、はっと の 法度 7185)に負けた。カタカナの語の素の値段(ホット 6600〜カラット 7078)よりは高くして、
+    // 助詞の前や文の終わりでは今までどおりカタカナが先に出るようにする
+    static let multiClauseOnomatopoeicTtoAdverbBaseCost = 7100
+    static let multiClauseOnomatopoeicTtoKatakanaBeforeContentWordPenalty = 7500
+    // カタカナの名詞に付く接尾の漢字 1 字(ワット数/フラット化/ドット絵)。この前では副詞として読まない
+    static let multiClauseSuffixLikeSingleKanji: Set<String> = [
+        "数", "化", "系", "式", "型", "用", "製", "級", "版", "台", "性", "的", "感", "風", "絵", "状", "時", "秒", "分", "個", "本", "面", "側", "部", "点"
+    ]
+    // 擬態語+する が読みの全体のとき(はっとする/ぱっとしない/とろっとした)に かな を先頭にする する の形
+    static let multiClauseOnomatopoeicSuruTails: Set<String> = [
+        "する", "した", "して", "しない", "します", "しました", "したら", "している", "してる", "していた", "してた", "すれば", "せず", "しなかった",
+        "しません", "するね", "するよ", "したね", "したよ", "しそう", "しちゃった", "しちゃう", "するの", "したの", "しないね", "しないよ", "しないで"
+    ]
+    // 読みの全体が 擬態語の 〜っと+する の形か
+    static func isOnomatopoeicTtoSuruReading(_ reading: String) -> Bool {
+        for headLength in 3...5 where reading.count > headLength {
+            let head = String(reading.prefix(headLength))
+            if head.hasSuffix("っと"), multiClauseOnomatopoeicTtoAdverbReadings.contains(head),
+                multiClauseOnomatopoeicSuruTails.contains(String(reading.dropFirst(headLength))) {
+                return true
+            }
+        }
+        return false
+    }
+    // かなの する の形(し/した/して/しない/します/したら/している/すれば/せず)。しか/しも/しかし は助詞・接続詞なので入れない
+    static func isKanaSuruForm(_ reading: String) -> Bool {
+        if reading == "し" || reading.hasPrefix("する") || reading.hasPrefix("すれ") || reading.hasPrefix("した") || reading.hasPrefix("して")
+            || reading.hasPrefix("せず") {
+            return true
+        }
+        guard reading.count >= 3 else { return false }
+        return reading.hasPrefix("しな") || reading.hasPrefix("しま") || reading.hasPrefix("しよ") || reading.hasPrefix("しち")
+            || reading.hasPrefix("しそ")
+    }
+    static let multiClauseNumeralTailCharacters: Set<Character> = Set("0123456789一二三四五六七八九十百千万億数何")
     // 文節先頭(直前=BOS)でのみ かな を優先する存在動詞の過去(あった=ある過去、いた=いる過去)。
     // あったんで→かな先頭にしつつ、気が/目が/サイズが+あった(prev≠BOS)は漢字 合った を守る。
     // いない/いなかった(存在の否定)も同じ(いないのかな が 以内のかな だった。3752、ユーザ報告)
@@ -5137,10 +5208,11 @@ extension KanaKanjiConverter {
         // 小説のひらがなだけの断片の検査(4111)。おなかすいた が お腹吹田、どういくの が 同生野、さきへいきなさい が 先平気な差異、
         // ついこないだ が 追呼凪いだ だった
         "お腹\t吹田": -5000, "おなか\t吹田": -5000, "腹\t吹田": -5000, "お腹\tすい": 1500,
-        "どう\t行": 3000,
+        "ぱっと\t見": 3000, "どっと\t疲れ": 3000, "ふらっと\t出かけ": 3000, "ふらっと\t出掛け": 3000,
+        "どう\t行": 3000, "わっと\t泣": 3000, "ざっと\t洗": 5000, "ざっと\t荒": -3000, "ざっと\t粗": -3000,
         // 地名の Sonoma(そのま)が そのまま を跨いでいた(そのままじっとしていた が Sonomaまじっとしていた。4111)。ま で始まる語の前だけ
         // 下げる(ソノマの各カウンティ/ナパでもソノマでも は変えない)
-        "Sonoma\tま": -5000, "ソノマ\tま": -5000, "へ\t行": 1500, "つい\tこないだ": 3000,
+        "Sonoma\tま": -5000, "ソノマ\tま": -5000, "ワット\t数": 4000, "へ\t行": 1500, "つい\tこないだ": 3000,
         // 視界 と同じ形の残り(4111): 洗った髪、音量で鳴る
         "洗った\t髪": 3000, "濡れた\t髪": 3000, "長い\t髪": 1500,
         // 電源+入る(でんげんはいれば が 電源はいれば。は+いれば(居る の仮定形のかな)に 510 負けていた。でんげんはいる は 電源入る。
@@ -6395,6 +6467,7 @@ extension KanaKanjiConverter {
             for s in KanaKanjiConverter.multiClauseInflectionDiscountConjunctiveParticles.sorted() { add(s) }
             for s in KanaKanjiConverter.multiClauseInstrumentNounSurfaces.sorted() { add(s) }
             for s in KanaKanjiConverter.multiClauseKanaAdverbReadings.sorted() { add(s) }
+            for s in KanaKanjiConverter.multiClauseOnomatopoeicTtoAdverbReadings.sorted() { add(s) }
             for s in KanaKanjiConverter.multiClauseKanaIdentityFloorExemptReadings.sorted() { add(s) }
             for s in KanaKanjiConverter.multiClauseKanaPredicateIdentities.sorted() { add(s) }
             for s in KanaKanjiConverter.multiClauseKanaSuruNegativeIdentities.sorted() { add(s) }
@@ -6716,6 +6789,7 @@ extension KanaKanjiConverter {
     static let multiClauseInflectionDiscountConjunctiveParticlesID = MultiClauseIDSet(multiClauseInflectionDiscountConjunctiveParticles)
     static let multiClauseInstrumentNounSurfacesID = MultiClauseIDSet(multiClauseInstrumentNounSurfaces)
     static let multiClauseKanaAdverbReadingsID = MultiClauseIDSet(multiClauseKanaAdverbReadings)
+    static let multiClauseOnomatopoeicTtoAdverbReadingsID = MultiClauseIDSet(multiClauseOnomatopoeicTtoAdverbReadings)
     static let multiClauseKanaIdentityFloorExemptReadingsID = MultiClauseIDSet(multiClauseKanaIdentityFloorExemptReadings)
     static let multiClauseKanaPredicateIdentitiesID = MultiClauseIDSet(multiClauseKanaPredicateIdentities)
     static let multiClauseKanaSuruNegativeIdentitiesID = MultiClauseIDSet(multiClauseKanaSuruNegativeIdentities)

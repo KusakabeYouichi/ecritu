@@ -2319,6 +2319,35 @@ extension KanaKanjiConverter {
                 //       blob(例: てんきです→天気です)を作り、正しい細分割(天気+です)を大域的に
                 //       上回って DP を歪めていた(はいい→配意 等)。活用形は (b2) の活用エンジン
                 //       供給(限定的・8700)で拾う。
+                // 擬態語の 〜っと(ぐっと/ふらっと)は、辞書に ぐっ+と と切り離して載っていて かな のノードが無い。カタカナの語(グット/フラット)
+                // しか立たないので、かな を足す(定数コメント参照。4111)
+                if len >= 3, len <= 5, chars[end - 1] == "と", chars[end - 2] == "っ",
+                    Self.multiClauseOnomatopoeicTtoAdverbReadings.contains(segmentReading),
+                    !surfaces.contains(where: { $0.surface == segmentReading }) {
+                    add(segmentReading, isDictWord: true, isCurated: false)
+                }
+                // 擬態語+する の形(ぱっとしない/からっとした)は、活用で作った語が カタカナ+する(パットしない)だけになる。擬態語+する が
+                // ふつうの形なので、かな に替える
+                if len >= 5 {
+                    for headLength in 3...5 where headLength < len
+                        && chars[start + headLength - 1] == "と" && chars[start + headLength - 2] == "っ" {
+                        let head = Self.spanString(chars, start..<(start + headLength))
+                        guard Self.multiClauseOnomatopoeicTtoAdverbReadings.contains(head),
+                            Self.isKanaSuruForm(Self.spanString(chars, (start + headLength)..<end)) else { continue }
+                        let katakanaHead = Self.hiraganaToKatakana(head)
+                        var rewritten: [(surface: String, isDictWord: Bool, isCurated: Bool, isInflectionDerived: Bool, wordCost: Int?, isDictionaryFormPredicate: Bool)] = []
+                        for entry in surfaces {
+                            var entry = entry
+                            if entry.isInflectionDerived, entry.surface.hasPrefix(katakanaHead) {
+                                entry.surface = head + entry.surface.dropFirst(katakanaHead.count)
+                            }
+                            if !rewritten.contains(where: { $0.surface == entry.surface }) {
+                                rewritten.append(entry)
+                            }
+                        }
+                        surfaces = rewritten
+                    }
+                }
                 if surfaces.isEmpty {
                     let passthrough: String
                     if readingLooksLikeLoanword(segmentReading),
@@ -4305,6 +4334,10 @@ extension KanaKanjiConverter {
                     || Self.multiClauseColloquialExplanatoryTailReadingsID.contains(readingID) {
                 base = min(base, Self.multiClauseKanaAdverbCost)
             }
+            // 同じ読みのカタカナの語がある擬態語の 〜っと の かな(定数コメント参照。4111)
+            if isKanaIdentity, Self.multiClauseOnomatopoeicTtoAdverbReadingsID.contains(readingID) {
+                base = min(base, Self.multiClauseOnomatopoeicTtoAdverbBaseCost)
+            }
             // オノマトペ「〜っと」(4〜5文字の全かな。ぱしゃっと/ばたっと/ふわっと 等)はかなが正書。
             // ぱ+シャット のような かな断片+カタカナ語 の合成に勝たせる。きっと/ずっと/もっと(3文字)
             // は文字数条件で対象外(既存の価格付けを尊重)。かな副詞が末尾に埋まった区間
@@ -5650,6 +5683,47 @@ extension KanaKanjiConverter {
                             node.isInflectionDerived, node.surface.first == "言",
                             backPointer[prevIdx] >= 0, nodes[backPointer[prevIdx]].surfaceID == SID.ね, nodes[backPointer[prevIdx]].isKanaIdentity {
                             cost -= Self.multiClauseSayAfterNeToBonus
+                        }
+                        // 同じ読みのカタカナの語がある擬態語の 〜っと(定数コメント参照。4111)。整数 ID の判定を先に。
+                        // 直後が助詞なしの内容語(活用の語・2 字以上か接尾でない漢字の語・かなの する の形)なら副詞として読む:
+                        // かな(ふらっと)を値引きし、カタカナ(フラット)は その組が LM に無ければ減点する。数の直後(百ワット使う)は単位
+                        if Self.multiClauseOnomatopoeicTtoAdverbReadingsID.contains(prevNode.readingID),
+                            prevNode.isKanaIdentity || Self.isKatakanaString(prevNode.surface) {
+                            // かな の値引きは述語の前だけ(漢字の名詞にも付けると わっと+数方+会 のような語の並びを呼び込んだ)
+                            // かなで書いた動詞(たちよる)は述語の印が無いので、同じ区間に述語のノードがあるかで見る
+                            // 活用で作った語のうち漢字で終わるもの(数方)は述語でない(わっとすうがたかい が わっと数方会 になった)
+                            // 気ままに動く様子の語(ふらっと/ぶらっと/ぷらっと)は、後ろに 旅・出かける・立ち寄る・どこか などの語があれば、
+                            // 直後が名詞やかなの語でも副詞として読む(ふらっと旅に出る/ふらっとどこかへ行ってしまう。ユーザ指定 4111)。
+                            // 直後が助詞・断定(フラットな道を行く)とカタカナの語(フラットケーブル)は除く
+                            let wanderingCueAhead = Self.multiClauseWanderingTtoAdverbReadings.contains(prevNode.reading)
+                                && !Self.multiClauseOnomatopoeicTtoNounFollowerSurfaces.contains(node.surface)
+                                && !Self.isKatakanaString(node.surface)
+                                && { () -> Bool in
+                                    let rest = Self.spanString(chars, node.start..<n)
+                                    return Self.multiClauseWanderingCueReadings.contains { rest.contains($0) }
+                                }()
+                            let followerIsPredicate = wanderingCueAhead
+                                || ((node.isInflectionDerived || node.isDictionaryFormPredicate)
+                                    && (node.surface.unicodeScalars.last.map { (0x3041...0x309F).contains($0.value) } ?? false))
+                                || (node.isKanaIdentity && Self.isKanaSuruForm(node.reading))
+                                || (node.isKanaIdentity && node.isDictWord && node.end - node.start >= 3
+                                    && nodesStartingAt[node.start].contains {
+                                        nodes[$0].end == node.end && (nodes[$0].isDictionaryFormPredicate || nodes[$0].isInflectionDerived)
+                                    })
+                            let followerIsContentWord = followerIsPredicate
+                                || (containsKanji(node.surface)
+                                    && !(node.surface.count == 1 && Self.multiClauseSuffixLikeSingleKanji.contains(node.surface)))
+                            if followerIsContentWord,
+                                !(backPointer[prevIdx] >= 0
+                                    && (nodes[backPointer[prevIdx]].surface.last.map { Self.multiClauseNumeralTailCharacters.contains($0) } ?? false)) {
+                                if prevNode.isKanaIdentity {
+                                    if followerIsPredicate {
+                                        cost -= Self.multiClauseOnomatopoeicTtoAdverbBeforePredicateBonus
+                                    }
+                                } else if bigramCostByIDPair[MultiClauseSymbols.pairKey(prevNode.surfaceID, node.surfaceID)] == nil {
+                                    cost += Self.multiClauseOnomatopoeicTtoKatakanaBeforeContentWordPenalty
+                                }
+                            }
                         }
                         // 述語の連体形+ほう は 方(定数コメント参照。3797)。整数 ID と長さの判定だけ
                         // 後ろが が の形(やめたほうがいい)は、かなの ほうがいい を先頭にしてある読みがあるので触らない
