@@ -4959,6 +4959,18 @@ extension KanaKanjiConverter {
                     : !Self.multiClauseTenthDayPrevTailCharacters.contains(prevTail) {
                 penalty += Self.multiClauseTenthDayAfterNounPenalty
             }
+            // 助詞でない語の直後の 那覇(定数コメント参照。4113)
+            if surface == "那覇", !prevIsBOS, prev.last != "県",
+                !(prevIsKanaIdentity && (Self.multiClauseCaseParticleSurfacesID.contains(prevID) || prevID == SID.の)) {
+                penalty += Self.multiClauseNahaAfterNonParticlePenalty
+            }
+            // 名詞の直後の 嵌まる/嵌る の活用の語(定数コメント参照。4113)
+            // 嵌まり は辞書の語(名詞)でもあるので活用の語に限らない。かな の代名詞(ぼく/わたし)の直後も名詞の直後と同じ
+            if !prevIsBOS, !prevIsInflectionDerived, reading.hasPrefix("はま"),
+                let head = surface.first, head == "嵌" || head == "塡" || head == "填",
+                !prevIsKanaIdentity || Self.multiClauseKanaPronounSurfaces.contains(prev) {
+                penalty += Self.multiClauseHamaruAfterNounPenalty
+            }
             // 一段の 連用形+まい(定数コメント参照。4112)。まい の手前が う段でない活用の語。〜てしまい(食べてしまい)は しまう の連用形なので除く
             if isInflectionDerived, !isKanaIdentity, surface.hasSuffix("まい"), reading.hasSuffix("まい"),
                 let beforeMai = reading.dropLast(2).last, beforeMai != "し", !Self.multiClauseGodanDictionaryFormTails.contains(beforeMai) {
@@ -7308,11 +7320,48 @@ extension KanaKanjiConverter {
                             cost += Self.multiClauseKnowVerbAfterNonNounTopicPenalty
                         }
                     }
+                    // 文の終わりの の+那覇(定数コメント参照。4113)
+                    if node.end == n, node.end - node.start == 2, node.surface == "那覇",
+                        prevNode.surfaceID == SID.の || prevNode.surfaceID == SID.は || prevNode.surface == "のは" {
+                        cost += Self.multiClauseNahaAfterNoAtEndPenalty
+                    }
+                    // 文の終わりの て形+以降(定数コメント参照。4113)
+                    if node.end == n, node.end - node.start == 3, node.surface == "以降", prevNode.isInflectionDerived,
+                        prevNode.surface.hasSuffix("て") || prevNode.surface.hasSuffix("で") {
+                        cost += Self.multiClauseIkouAfterTeFormAtEndPenalty
+                    }
+                    // 連用形+は+しない(定数コメント参照。4113)
+                    if node.end - node.start == 1, node.surfaceID == SID.は, node.isKanaIdentity,
+                        // 連用形は、活用の語か、漢字+い段・え段の かな で終わる語(行き/帰り。辞書では名詞)
+                        // 有り(ある の連用形の漢字)には付けない(かな の あり が先)
+                        (prevNode.isInflectionDerived && prevNode.surface != "有り") || prevNode.surface == "あり"
+                            || (containsKanji(prevNode.surface)
+                                && (prevNode.surface.last.map { Self.multiClausePpanashiPrevTailCharacters.contains($0) } ?? false)),
+                        node.end + 2 <= n, chars[node.end] == "し", node.end + 1 < n, chars[node.end + 1] == "な" || chars[node.end + 1] == "ま" {
+                        cost -= Self.multiClauseTopicBeforeSuruNegationAfterContinuativeBonus
+                    }
+                    // 姓(〜田)が 名詞+だ を吸う(定数コメント参照。4113)。位置と字の判定を先に
+                    if node.start > 0, node.end - node.start >= 2, chars[node.end - 1] == "だ",
+                        node.end == n || Self.multiClauseCopulaFollowerCharacters.contains(chars[node.end])
+                            || (chars[node.end] == "と" && node.end + 1 < n && chars[node.end + 1] == "い"),
+                        !node.isKanaIdentity, !node.isInflectionDerived, node.surface.hasSuffix("田"),
+                        // 姓の印が無い 〜田(瓦田)はまれな語だけ。お+姓(お金田)は接頭の合成
+                        personNameKindByNodeKey[node.key] == "姓" || node.surface.hasPrefix("お")
+                            || (unigramCosts[node.surface] ?? Int.max) >= Self.multiClauseParticleAbsorbingNameMinUnigram,
+                        !store.wordCosts(for: String(node.reading.dropLast())).isEmpty {
+                        cost += Self.multiClauseSurnameAbsorbingCopulaPenalty
+                    }
                     // の を語の字に吸い込んだまれな語(マリノ/万莉乃)+名詞(定数コメント参照。4108)
-                    if !node.isKanaIdentity, !node.isInflectionDerived,
-                        (node.surface.count == 1 && containsKanji(node.surface)) || (node.surface.count >= 2 && Self.isKatakanaString(node.surface)),
+                    // 4113: 2 字以上の漢字の名詞(まりのちゅうもん が マリノ注文)と、助詞でない 2 字以上の かな(マリノ+せり+か)の前も同じ
+                    if !node.isInflectionDerived,
+                        node.isKanaIdentity
+                            ? (node.end - node.start >= 2 && !Self.multiClauseCaseParticleSurfacesID.contains(node.surfaceID)
+                                && !Self.multiClauseCompoundParticles.contains(node.surface))
+                            : (containsKanji(node.surface) || (node.surface.count >= 2 && Self.isKatakanaString(node.surface))),
                         prevNode.reading.count >= 3, !prevNode.isKanaIdentity, prevNode.reading.hasSuffix("の"), !prevNode.surface.hasSuffix("の"),
-                        Self.isKatakanaString(prevNode.surface) || personNameKindByNodeKey[prevNode.key] == "名",
+                        // 4113: 姓(庭野/草野)も。にわのずっとおくに が 庭野ずっと奥に、くさのはえるまま が 草野生えるまま。敬称の前(草野さん)は除く
+                        !(node.isKanaIdentity && Self.multiClauseHonorificSuffixReadings.contains(node.reading)),
+                        Self.isKatakanaString(prevNode.surface) || personNameKindByNodeKey[prevNode.key] != nil,
                         (unigramCosts[prevNode.surface] ?? Int.max) >= Self.multiClauseParticleAbsorbingNameMinUnigram,
                         !store.wordCosts(for: String(prevNode.reading.dropLast())).isEmpty {
                         cost += Self.multiClauseParticleAbsorbingNameBeforeNounPenalty
