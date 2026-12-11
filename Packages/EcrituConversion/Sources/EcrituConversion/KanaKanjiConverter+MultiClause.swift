@@ -4852,6 +4852,10 @@ extension KanaKanjiConverter {
                 prevIsKanaIdentity, Self.multiClauseMitaiPrecedingParticleSurfacesID.contains(prevID) {
                 base = min(base, Self.multiClauseMitaiAuxiliaryCost)
             }
+            // 様子・程度の副詞の直後の助詞 は(定数コメント参照。4105)
+            if surfaceID == SID.は, readingID == SID.は, !prevIsBOS, Self.multiClauseAdverbsNotTakingTopicParticle.contains(prev) {
+                penalty += Self.multiClauseTopicParticleAfterMannerAdverbPenalty
+            }
             // 形容詞の連体形+方(ほう)(定数コメント参照。4102)
             if surfaceID == SID.方, readingID == SID.ほう, prevIsDictionaryFormPredicate, prev.hasSuffix("い") {
                 base = min(base, Self.multiClauseHouAfterAdjectiveCost)
