@@ -43,6 +43,8 @@ final class KanaKanjiSQLiteIndex {
     private(set) var hasWordLMMetadata = false
     private(set) var hasCandidateMinWordCostMetadata = false
     private(set) var hasAnyEntries = false
+    // 読み → 上限で落ちていて辞書へ戻した名詞(restored_nouns。4101)。開いた後は変わらない
+    private(set) var restoredNounsByReading: [String: Set<String>] = [:]
 
     init?(databaseURL: URL) {
         var openedDatabase: OpaquePointer?
@@ -127,6 +129,19 @@ final class KanaKanjiSQLiteIndex {
             selectOverflowBySourceStatement = prepareStatement(
                 sql: "SELECT candidate FROM dictionary_overflow WHERE reading = ?1 AND (sources = 0 OR (sources & ?2) != 0) ORDER BY rank ASC"
             )
+        }
+
+        // 上限で落ちていて辞書へ戻した名詞(恒星/校歌/管。4101)。数十行なので開くときに全部読む
+        if tableExists("restored_nouns"),
+            let statement = prepareStatement(sql: "SELECT reading, candidate FROM restored_nouns") {
+            while sqlite3_step(statement) == SQLITE_ROW {
+                guard let readingCString = sqlite3_column_text(statement, 0),
+                    let candidateCString = sqlite3_column_text(statement, 1) else {
+                    continue
+                }
+                restoredNounsByReading[String(cString: readingCString), default: []].insert(String(cString: candidateCString))
+            }
+            sqlite3_finalize(statement)
         }
 
         hasInflectionMetadata = tableExists("inflection_classes")

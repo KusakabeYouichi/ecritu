@@ -1303,6 +1303,8 @@ extension KanaKanjiConverter {
                 // 名詞の表記は縛らず、動詞側の表記選好だけを記録する。同じ動詞位置に複数の名詞区間が掛かるときは
                 // 先に処理される長い名詞(年間に 対 間に)と、上の個別指定の連語を優先する(既に記録があれば触らない)。
                 // 名詞の読みが長い辞書語の末尾に埋まっているとき(げんさく の さく、もじ の じ)は発火しない
+                // この区間が連語の名詞の位置のとき、表の名詞(下の辞書ノードの TopK から漏れても立てる。4101)
+                var objectVerbCollocationNounsForSpan: [String] = []
                 if end + 1 < n, let objectEntries = Self.multiClauseObjectVerbCollocations[segmentReading] {
                     let particle = chars[end]
                     // 助詞と動詞の間の様子の副詞 1 つは読み飛ばす(写真も きれいに 撮れて。定数コメント参照。3649)。
@@ -1335,6 +1337,7 @@ extension KanaKanjiConverter {
                                 objectVerbCollocationNounSurfaces.formUnion(hit.nouns)
                                 objectVerbCollocationVerbStarts.insert(verbStart)
                                 objectVerbCollocationRivalMaxEndByStart[verbStart] = verbStart + hit.matchedPrefix.count
+                                objectVerbCollocationNounsForSpan = hit.nouns
                             }
                         }
                     }
@@ -1625,6 +1628,15 @@ extension KanaKanjiConverter {
                             if let cost = costMap[surface] {
                                 add(surface, isDictWord: true, isCurated: false, wordCost: cost, isDictionaryFormPredicate: false)
                             }
+                        }
+                    }
+                    // 目的語+助詞+同音動詞の表の名詞の位置では、表の名詞も TopK から漏れても供給する(4101)。
+                    // 校歌(こうか wc 7404)/艦(かん 7983)/校章(こうしょう 7404)は同じ読みの語が多く、語コストの順の 14 語に入らず、
+                    // 連語(校歌を歌う/艦に乗る/校章を付ける)を表に足しても こうかをうたう が 効果を歌う のままだった
+                    for surface in objectVerbCollocationNounsForSpan
+                    where !suppressedByReading[segmentReading, default: []].contains(surface) {
+                        if let cost = costMap[surface] {
+                            add(surface, isDictWord: true, isCurated: false, wordCost: cost, isDictionaryFormPredicate: false)
                         }
                     }
                     // 目的語+助詞+同音動詞の表(3774)の動詞位置では、優先する表記の辞書形も TopK から漏れても供給する

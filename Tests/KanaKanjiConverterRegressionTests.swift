@@ -37591,7 +37591,7 @@ extension KanaKanjiConverterRegressionTests {
         converter.setScriptVariantSuppressionCategories(ScriptVariantSuppressionCategory.defaultEnabled)
         let suppressedTail = converter.overflowCandidates(for: "かん", systemCandidateMode: .surface)
         XCTAssertFalse(suppressedTail.contains("卷"), "\(suppressedTail)")
-        for surface in ["艦", "巻"] {
+        for surface in ["間", "巻"] {
             XCTAssertTrue(suppressedTail.contains(surface), "\(surface): \(suppressedTail)")
         }
         // 文の変換には続きの字が入らない(語幹の合成・連文節の部品にしない)
@@ -37618,8 +37618,15 @@ extension KanaKanjiConverterRegressionTests {
                 XCTAssertTrue(list.contains(surface), "\(reading) に \(surface) が無い: \(list)")
             }
         }
-        // よく使う字が前(こう は 光、かん は 間、し は 支)。熟語に使わない音読みの字と、まれな字は入らないか後ろ
-        XCTAssertEqual(tail("こう").first, "光")
+        // 並びは 名詞になるもの(興) → 接頭辞・接尾辞になるもの(光) → そのほか(構)。組の中はよく使う字が前(4101、ユーザ指定)。
+        // 熟語に使わない音読みの字と、まれな字は入らないか後ろ
+        let kou = tail("こう")
+        if let noun = kou.firstIndex(of: "興"), let affix = kou.firstIndex(of: "光"), let other = kou.firstIndex(of: "構") {
+            XCTAssertLessThan(noun, affix, "\(kou)")
+            XCTAssertLessThan(affix, other, "\(kou)")
+        } else {
+            XCTFail("こう の続きに 興/光/構 が無い: \(kou)")
+        }
         XCTAssertEqual(tail("かん").first, "間")
         for surface in ["岡", "尻", "虹", "桁", "岬"] {
             XCTAssertFalse(tail("こう").contains(surface), surface)
@@ -37630,6 +37637,51 @@ extension KanaKanjiConverterRegressionTests {
         // 今までの候補は変わらない(こう の先頭、4 かな以上の読みは空)
         XCTAssertEqual(converter.candidates(for: "こう", limit: 24, systemCandidateMode: .surface).first, "こう")
         XCTAssertEqual(tail("こうこう"), [])
+    }
+
+    /// 辞書を作る段の上限(1 つの読みに 24 件)で落ちていた名詞を辞書へ戻す(4101、ユーザ指定)。上限は Sudachi の行数と語コストの順で
+    /// 切っていて、使われる頻度を見ていなかったので、恒星(こうせい)/校歌(こうか)/公私(こうし)/鋼管(こうかん)や 1 字の 管/艦/項 が落ち、
+    /// 文の変換の部品に無かった(かんがつまる が 感が詰まる)。今までの語・seed・補助語彙の並びは変えず、その後ろに足す
+    func testRestoredNounsCutByCap4101() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        // 読み全体の候補に出る(今までの語の後ろ)
+        for (reading, surface) in [("こうせい", "恒星"), ("こうか", "校歌"), ("こうし", "公私"), ("こうかん", "鋼管"), ("こうしょう", "校章"),
+                                   ("かん", "管"), ("かん", "艦"), ("こう", "項")] {
+            let list = converter.candidates(for: reading, limit: 48, systemCandidateMode: .surface)
+            XCTAssertTrue(list.contains(surface), "\(reading) に \(surface) が無い: \(list)")
+        }
+        // 今までの先頭と、指定の並びは変わらない(こう の 23 番めは 科。戻した 項 はその後ろ)
+        let kou = converter.candidates(for: "こう", limit: 48, systemCandidateMode: .surface)
+        XCTAssertEqual(kou.first, "こう")
+        if let designatedIndex = kou.firstIndex(of: "科"), let restoredIndex = kou.firstIndex(of: "項") {
+            XCTAssertLessThan(designatedIndex, restoredIndex, "\(kou)")
+        } else {
+            XCTFail("こう に 科/項 が無い: \(kou)")
+        }
+        XCTAssertEqual(converter.candidates(for: "かん", limit: 24, systemCandidateMode: .surface).first, "缶")
+        XCTAssertEqual(converter.candidates(for: "こうせい", limit: 24, systemCandidateMode: .surface).first, "構成")
+        // 文の変換(連語表の名詞は、同じ読みの語が多くて部品の枠(14 語)から漏れても立てる)
+        for (reading, top) in [("かんがつまる", "管が詰まる"), ("かんにのる", "艦に乗る"), ("かんにのった", "艦に乗った"), ("こうかをうたう", "校歌を歌う"),
+                               ("こっかをうたう", "国歌を歌う"), ("ひがつく", "火が付く"), ("こうしこんどう", "公私混同"),
+                               // 今までどおり
+                               ("こうかがある", "効果がある"), ("こうかをあげる", "効果を上げる"), ("かんをあける", "缶を開ける"),
+                               ("がくせいそう", "学生層"), ("そうにならない", "層にならない"), ("とうがいう", "塔が言う")] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, top, reading)
+        }
+        XCTAssertTrue(leadingCandidates3879("こうしょうをつける").contains("校章を付ける"))
+    }
+
+    /// 戻した名詞は seed(KanaKanjiSeedDictionary.seed)に載せない。seed の語は語コストを持たない部品として文の変換の調整が済んでいて、
+    /// 語コストが付くと挙動が変わる(層 を戻すと がくせいそう が 学生そう になった)。戻した語に seed を足すときは、
+    /// tools/build_kana_kanji_sqlite.py の RESTORE_EXCLUDED_PAIRS にも足して辞書を作り直す
+    func testRestoredNounsAreNotSeedListed4101() throws {
+        try prepareRealLMDictionary()
+        for (reading, seeded) in KanaKanjiSeedDictionary.seed {
+            let restored = converter.store.restoredNouns(for: reading)
+            XCTAssertTrue(restored.isDisjoint(with: seeded), "\(reading): \(restored.intersection(seeded)) は seed にも戻した語にもある")
+        }
+        XCTAssertFalse(converter.store.restoredNouns(for: "こうせい").isEmpty)
     }
 
     /// 旧字体・異体字の表に無かった字(かん の 觀/罐 は 観/缶 の旧字体、刋 は 刊 の異体字)。候補の続き(4099)を出すようにして見つかった。

@@ -309,6 +309,8 @@ public final class KanaKanjiConverter {
         // 普通の語の 唐 を抜いた(全網)ので、合成をぎりぎり超える値にする。収穫帯(1030)より上。
         // 普通の語の並びは保ったまま、vin/ryukyu などの語を 名詞+や のような合成の後ろに埋もれさせない
         static let unpromotedSupplementalVocabulary = 1125
+        // 辞書を作る段の上限で落ちていて辞書へ戻した名詞(恒星/校歌/管。4101)。押し上げない補助語彙(1125)のすぐ下、合成より上
+        static let restoredNounDictionary = 1110
         static let politePrefix = 1100          // お/ご 丁寧接頭辞派生
         static let ordinalMeFallback = 1080     // 序数(〜つ目)
         static let numericUnitFallback = 1070   // 数値+単位
@@ -848,9 +850,15 @@ public final class KanaKanjiConverter {
                 return cost <= minCost
             })
         }()
+        // 上限で落ちていて辞書へ戻した名詞(恒星/校歌/管。4101)は、今までの語・seed・補助語彙の後ろの帯に置く
+        // (こう の指定の並び …耕/交/科 の 科(補助語彙 1125)の前に 項 が入った)。合成(1040〜1100)よりは前
+        let restoredNouns = store.restoredNouns(for: context.reading)
+        var restoredNounCandidates: [String] = []
         for candidate in context.systemCandidates {
             if promotesSupplemental, supplementalCandidates.contains(candidate) {
                 supplementalSystemCandidates.append(candidate)
+            } else if restoredNouns.contains(candidate), !seedExempt.contains(candidate) {
+                restoredNounCandidates.append(candidate)
             } else if let cost = wordCosts[candidate],
                 cost >= CandidateScore.harvestTierWordCostFloor,
                 !seedExempt.contains(candidate),
@@ -875,6 +883,7 @@ public final class KanaKanjiConverter {
         addCandidates(normalSystemCandidates, baseScore: CandidateScore.systemDictionary, to: &scores)
         addCandidates(unpromotedSupplementalCandidates, baseScore: CandidateScore.unpromotedSupplementalVocabulary, to: &scores)
         addCandidates(harvestTierCandidates, baseScore: CandidateScore.harvestTierDictionary, to: &scores)
+        addCandidates(restoredNounCandidates, baseScore: CandidateScore.restoredNounDictionary, to: &scores)
         addCandidates(context.userCandidates, baseScore: CandidateScore.ajoutVocabulary, to: &scores)
         addCandidates(context.learnedCandidates, baseScore: CandidateScore.learnedDictionary, to: &scores)
         // 完全一致専用候補(踊り字 等)。入力全体がこの読みと一致した単文節でのみ供給する。
@@ -1984,16 +1993,23 @@ public final class KanaKanjiConverter {
         for reading: String,
         mode: KanaKanjiCandidateSourceMode
     ) -> [String] {
-        let storeCandidates = store.systemCandidates(for: reading, mode: mode)
+        var storeCandidates = store.systemCandidates(for: reading, mode: mode)
         let seedCandidates = KanaKanjiSeedDictionary.seed[reading] ?? []
+        // 上限で落ちていて辞書へ戻した名詞(4101)は、seed の語の後ろへ回す(今までの語と seed の語の並び=点数を動かさない)
+        let restoredNouns = store.restoredNouns(for: reading)
+        var restoredCandidates: [String] = []
+        if !restoredNouns.isEmpty {
+            restoredCandidates = storeCandidates.filter { restoredNouns.contains($0) }
+            storeCandidates.removeAll { restoredNouns.contains($0) }
+        }
 
         let mergedCandidates: [String]
 
-        if storeCandidates.isEmpty {
+        if storeCandidates.isEmpty && restoredCandidates.isEmpty {
             mergedCandidates = seedCandidates
         } else {
             mergedCandidates = uniqueCandidates(
-                from: storeCandidates + seedCandidates
+                from: storeCandidates + seedCandidates + restoredCandidates
             )
         }
 

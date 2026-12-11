@@ -466,6 +466,8 @@ def build_index(
     # 上限を超えた分(短い読みの候補の続き。4099)を選ぶための品詞の印。読み→表層→{noun, affix, other}。
     # 固有名詞の行しか無い表層は印が付かない
     overflow_pos_marks: Dict[str, Dict[str, Set[str]]] = defaultdict(lambda: defaultdict(set))
+    surface_min_cost: Dict[str, int] = {}
+    noun_min_cost: Dict[str, Dict[str, int]] = defaultdict(dict)
 
     include_normalized = candidate_policy in (CANDIDATE_POLICY_NORMALIZED, CANDIDATE_POLICY_BOTH)
     include_surface = candidate_policy in (CANDIDATE_POLICY_SURFACE, CANDIDATE_POLICY_BOTH)
@@ -616,6 +618,12 @@ def build_index(
                     connecting_min_cost[reading][candidate] = (
                         candidate_cost if prev is None else min(prev, candidate_cost)
                     )
+                    # 上限を超えた分を本体へ戻すかの判定用(4101): 表記ごとの全部の読みでの最安と、普通名詞の行だけの最安
+                    prev_surface = surface_min_cost.get(candidate)
+                    surface_min_cost[candidate] = candidate_cost if prev_surface is None else min(prev_surface, candidate_cost)
+                    if row_pos1 == "名詞" and row_pos2 == "普通名詞":
+                        prev_noun = noun_min_cost[reading].get(candidate)
+                        noun_min_cost[reading][candidate] = candidate_cost if prev_noun is None else min(prev_noun, candidate_cost)
 
             for source in sources:
                 source_counters[reading][candidate][source] += 1
@@ -669,13 +677,8 @@ def build_index(
         if len(reading) <= overflow_max_reading_len and len(sorted_candidates) > per_reading_limit:
             marks_by_candidate = overflow_pos_marks.get(reading, {})
 
-            def overflow_mark(candidate: str) -> str:
-                marks = marks_by_candidate.get(candidate, ())
-                for mark in ("affix", "noun", "other"):
-                    if mark in marks:
-                        return mark
-                return "proper"
-
+            # 1 語 = [表記, 出どころ, 品詞の印の一覧(空=固有名詞の行だけ), 普通名詞の行の語コスト(無ければ null),
+            #         この読みの語コスト(無ければ null), その表記の全部の読みでの最安の語コスト(無ければ null), 活用するか]
             overflow_index[reading] = [
                 [
                     cand,
@@ -684,7 +687,11 @@ def build_index(
                         for tag in (SOURCE_TAG_NORMALIZED, SOURCE_TAG_SURFACE)
                         if source_counters[reading][cand].get(tag, 0) > 0
                     ],
-                    overflow_mark(cand),
+                    sorted(marks_by_candidate.get(cand, ())),
+                    noun_min_cost.get(reading, {}).get(cand),
+                    connecting_min_cost.get(reading, {}).get(cand),
+                    surface_min_cost.get(cand),
+                    bool(class_counters.get(reading, {}).get(cand)),
                 ]
                 for cand, _ in sorted_candidates[per_reading_limit:]
             ]

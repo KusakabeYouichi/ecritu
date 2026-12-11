@@ -18,7 +18,7 @@ import argparse
 import json
 import sqlite3
 from pathlib import Path
-from typing import Dict, Iterable, List, Set, Tuple
+from typing import FrozenSet, Dict, Iterable, List, Set, Tuple
 
 
 ALLOWED_SOURCES = {"normalized", "surface", "adjective-garu"}
@@ -122,6 +122,10 @@ def parse_args() -> argparse.Namespace:
             "単漢字の面の表(KeyboardExtension/KanjiRadicalIndex.txt)。Sudachi に語として載っていない字の音読みを "
             "dictionary_overflow に足すのに使う(4100)"
         ),
+    )
+    parser.add_argument(
+        "--restored-list-output",
+        help="上限で落ちていて本体へ戻した名詞の一覧(読み TAB 表記 TAB LM の頻度 TAB 語コスト)を書き出す先(確認用)",
     )
     parser.add_argument(
         "--overflow-max-rows",
@@ -303,6 +307,62 @@ KANJI_TABLE_MAX_READING_LEN = 3
 KANJI_USAGE_COST_CEILING = 8000
 
 
+# 上限(1 つの読みに 24 件、1 字の読みは 21 件)で落ちていた名詞を本体(dictionary_entries)へ戻す条件(4101、ユーザ指定)。
+# 上限は Sudachi の行数と語コストの順で切っていて、使われる頻度を見ていなかったので、恒星(こうせい)/校歌(こうか)/公私(こうし)/
+# 行程(こうてい)や、1 字の名詞の 管(かん)/艦(かん)/項(こう)が落ち、文の変換の部品に無かった(かんがつまる が 感が詰まる)。
+# 戻すのは、普通名詞の行があり、活用せず、漢字を含み、単語 LM に載っている語:
+#   - 2 字以上: LM の頻度がこの値より高く、この読みがその表記のいちばん安い読みであるもの
+#     (親子(しんし)/双子(そうし)のように、頻度が別の読み(おやこ/ふたご)のものである語は戻さない)
+RESTORE_WORD_MAX_UNIGRAM = 7500
+#   - 1 字: 普通名詞の行の語コストがこの値以下のもの(賞 6387/管 5937/項 6595/殻 7930/艦 7983。
+#     接尾辞としてだけ使う読み(光(こう)/刀(とう)/旗(き))や、まれな読み(間(けん)12413/妻(さい)10910)は戻さない)
+RESTORE_SINGLE_KANJI_MAX_NOUN_COST = 8000
+#     かつ LM の頻度がこの値より高いもの(語コストが一律の 7404 前後で入っているまれな字(坎/澗/稈/癸)を除く)
+RESTORE_SINGLE_KANJI_MAX_UNIGRAM = 6500
+
+
+# seed(KanaKanjiSeedDictionary.seed)でもう供給している語は戻さない。seed の語は語コストを持たない部品として文の変換の調整が
+# 済んでいて、語コストを付けると挙動が変わる(層(そう)を戻すと がくせいそう が 学生そう、そうにならない が そうにならない になった)。
+# 戻した語に seed を足したら、ここにも足す(テスト testRestoredNounsAreNotSeedListed4101 が食い違いを見つける)
+RESTORE_EXCLUDED_PAIRS = {
+    ("しょう", "賞"), ("そう", "層"), ("けん", "券"), ("けん", "兼"), ("か", "課"), ("し", "詩"), ("しん", "芯"),
+    ("こうし", "光子"), ("こうてい", "行程"),
+}
+
+
+def restored_noun_cost(
+    candidate: str,
+    marks: Set[str],
+    noun_cost,
+    reading_cost,
+    surface_min_cost,
+    inflecting: bool,
+    lm_unigram: Dict[str, int],
+):
+    """上限で落ちていた語を本体へ戻すなら、その語コストを返す(戻さないなら None)。"""
+    if "noun" not in marks or inflecting or candidate not in lm_unigram:
+        return None
+    if not any(ch >= "㐀" and not ("＀" <= ch <= "￯") for ch in candidate):
+        return None
+    if len(candidate) == 1:
+        if (
+            isinstance(noun_cost, int)
+            and noun_cost <= RESTORE_SINGLE_KANJI_MAX_NOUN_COST
+            and int(lm_unigram[candidate]) < RESTORE_SINGLE_KANJI_MAX_UNIGRAM
+            # その字のいちばん安い読みであること(父(とう)/火(か)/冬(とう)/松(しょう)は ちち/ひ/ふゆ/まつ のほうが安い。
+            # 戻すと とうがいう が 父が言う、かをきめる が 火を決める になった)
+            and isinstance(surface_min_cost, int)
+            and noun_cost <= surface_min_cost
+        ):
+            return noun_cost
+        return None
+    if int(lm_unigram[candidate]) >= RESTORE_WORD_MAX_UNIGRAM:
+        return None
+    if isinstance(reading_cost, int) and isinstance(surface_min_cost, int) and reading_cost <= surface_min_cost:
+        return reading_cost
+    return None
+
+
 def load_kanji_on_readings(path: Path) -> Tuple[Dict[str, List[str]], Set[str]]:
     """単漢字の面の表から、字 → 音読み(ひらがな)と、JIS 第 1 水準の字の集合を読む。
 
@@ -409,10 +469,11 @@ def build_sqlite(
     place_names_add: Dict[str, Dict[str, str]] = {},
     person_names_add: Dict[str, Dict[str, str]] = {},
     trailing_pairs: Set[Tuple[str, str]] = set(),
-    overflow: Dict[str, List[Tuple[str, List[str], str]]] = {},
+    overflow: Dict[str, List[Tuple[str, List[str], FrozenSet[str]]]] = {},
     overflow_max_rows: int = 40,
     kanji_on_readings: Dict[str, List[str]] = {},
     kanji_level1: Set[str] = set(),
+    restored_pairs: List[Tuple[str, str]] = [],
 ) -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     if output_path.exists():
@@ -452,6 +513,14 @@ def build_sqlite(
                 candidate TEXT NOT NULL,
                 sources INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY (reading, rank)
+            ) WITHOUT ROWID;
+
+            -- 上限で落ちていて dictionary_entries へ戻した名詞(恒星/校歌/管。4101)。dictionary_entries にも入っている。
+            -- 読み全体がその読みのときの候補では、今までの語・seed・補助語彙の後ろに並べるための印(実行時に全部読む。数十行)
+            CREATE TABLE restored_nouns (
+                reading TEXT NOT NULL,
+                candidate TEXT NOT NULL,
+                PRIMARY KEY (reading, candidate)
             ) WITHOUT ROWID;
 
             CREATE TABLE inflection_classes (
@@ -527,9 +596,8 @@ def build_sqlite(
         # 同じ読みで dictionary_entries にもう載っている語は入れない。残すのは 1 つの読みに overflow_max_rows 件まで。
         # 並びと選び方は、その読みでの使われ方(kanji_usage: その字をその音読みで読む 2 字の熟語の、頻度の重みつきの数)で決める。
         # 語の頻度(単語 LM)は表記ごとで読みを区別しないので、それだけだと こう で 神(かみ)/岡(おか)/尻(しり)が 光/校 より前に来る
-        #   0. その読みで熟語に使われている 1 字の漢字(使われ方の多い順)
-        #   1. そのほかの語で単語 LM に載っているもの(頻度の高い順)。固有名詞の行しか無い語はその後ろ
-        # 接頭辞・接尾辞の行がある字は、枠からあふれても必ず残す(こう の 抗、かん の 艦。これが候補に出ないという報告が発端)。
+        # 並びは 名詞になるもの → 接頭辞・接尾辞になるもの → そのほか(下の overflow_order。4101)。
+        # 接頭辞・接尾辞の行がある字は単語 LM に無くても残す(こう の 抗、かん の 艦。これが候補に出ないという報告が発端)。
         # 表から足すのは JIS 第 1 水準の字で、使われ方が KANJI_USAGE_MINIMUM 以上のものだけ(第 2 水準は旧字体が多い)。
         # LM が無いビルドでは使われ方を測れないので、Sudachi の分を元の順のまま先頭から入れる
         lm_unigram = (word_lm or {}).get("unigram", {})
@@ -541,36 +609,53 @@ def build_sqlite(
 
         overflow_rows: List[Tuple[str, int, str, int]] = []
         for reading in sorted(set(overflow.keys()) | set(table_pool.keys())):
+            # 続きを出すのは短い読みだけ(KanaKanjiConverter.overflowMaximumReadingLength と合わせる)
+            if len(reading) > KANJI_TABLE_MAX_READING_LEN:
+                continue
             present = dictionary_candidate_set.get(reading, set())
-            pool: List[Tuple[str, List[str], str]] = []
+            pool: List[Tuple[str, List[str], FrozenSet[str]]] = []
             seen: Set[str] = set()
-            for candidate, candidate_sources, mark in overflow.get(reading, []):
+            for candidate, candidate_sources, marks in overflow.get(reading, []):
                 if candidate in present or candidate in seen:
                     continue
                 seen.add(candidate)
-                pool.append((candidate, candidate_sources, mark))
+                pool.append((candidate, candidate_sources, marks))
             for kanji in table_pool.get(reading, []):
                 if kanji in present or kanji in seen:
                     continue
                 seen.add(kanji)
-                pool.append((kanji, [], "table"))
+                pool.append((kanji, [], frozenset({"table"})))
 
             if lm_unigram:
-                def overflow_order(entry: Tuple[str, List[str], str]) -> Tuple[int, float]:
+                # 並び(4101、ユーザ指定): 名詞になるもの → 接頭辞・接尾辞になるもの → そのほか。組の中は使われ方の多い順、
+                # 使われ方が同じなら語の頻度の高い順。その後ろに、熟語に使われていない 1 字、固有名詞の行しか無い語(印が空)
+                def overflow_order(entry: Tuple[str, List[str], FrozenSet[str]]) -> Tuple[int, float, float]:
                     usage = kanji_usage.get((entry[0], reading), 0.0)
-                    if usage >= KANJI_USAGE_MINIMUM:
-                        return (0, -usage)
-                    return (2 if entry[2] == "proper" else 1, float(lm_unigram.get(entry[0], 1 << 30)))
+                    marks = entry[2]
+                    # 1 字で、その読みで熟語に使われていない字(こう の 爻/亢/羹/糕/攷/黌)は、品詞の印が名詞や接尾辞でも後ろ
+                    # (Sudachi の品詞は 1 字の語では当てにならない。前に置くと 購/巧/拘 が 40 件の枠から落ちた)
+                    used = len(entry[0]) >= 2 or usage >= KANJI_USAGE_MINIMUM
+                    if not marks:
+                        group = 4
+                    elif not used:
+                        group = 3
+                    elif "noun" in marks:
+                        group = 0
+                    elif "affix" in marks:
+                        group = 1
+                    else:
+                        group = 2
+                    return (group, -usage, float(lm_unigram.get(entry[0], 1 << 30)))
 
-                def is_eligible(entry: Tuple[str, List[str], str]) -> bool:
-                    return entry[0] in lm_unigram or kanji_usage.get((entry[0], reading), 0.0) >= KANJI_USAGE_MINIMUM
+                def is_eligible(entry: Tuple[str, List[str], FrozenSet[str]]) -> bool:
+                    return (
+                        "affix" in entry[2]
+                        or entry[0] in lm_unigram
+                        or kanji_usage.get((entry[0], reading), 0.0) >= KANJI_USAGE_MINIMUM
+                    )
 
-                affixes = [entry for entry in pool if entry[2] == "affix"][:overflow_max_rows]
-                others = sorted(
-                    (entry for entry in pool if entry[2] != "affix" and is_eligible(entry)),
-                    key=overflow_order,  # 安定な並べ替え(同じ順位なら元の順)
-                )[: max(0, overflow_max_rows - len(affixes))]
-                kept = sorted(affixes + others, key=overflow_order)
+                # 安定な並べ替え(同じ順位なら元の順)
+                kept = sorted((entry for entry in pool if is_eligible(entry)), key=overflow_order)[:overflow_max_rows]
             else:
                 kept = pool[:overflow_max_rows]
 
@@ -581,6 +666,8 @@ def build_sqlite(
                         raise SystemExit(f"unknown candidate source {source!r} for overflow {reading}/{candidate}")
                     bits |= SOURCE_BITS[source]
                 overflow_rows.append((reading, rank, candidate, bits))
+        if restored_pairs:
+            conn.executemany("INSERT INTO restored_nouns(reading, candidate) VALUES (?, ?)", sorted(set(restored_pairs)))
         if overflow_rows:
             conn.executemany(
                 "INSERT INTO dictionary_overflow(reading, rank, candidate, sources) VALUES (?, ?, ?, ?)",
@@ -828,7 +915,8 @@ def main() -> int:
             raise FileNotFoundError(kanji_index_path)
         kanji_on_readings, kanji_level1 = load_kanji_on_readings(kanji_index_path)
 
-    overflow: Dict[str, List[Tuple[str, List[str], str]]] = {}
+    restored_pairs: List[Tuple[str, str]] = []
+    overflow: Dict[str, List[Tuple[str, List[str], FrozenSet[str]]]] = {}
     if args.overflow_json:
         overflow_path = Path(args.overflow_json)
         if not overflow_path.exists():
@@ -836,14 +924,41 @@ def main() -> int:
         raw_overflow = load_json(overflow_path)
         if not isinstance(raw_overflow, dict):
             raise ValueError(f"{overflow_path} must be an object")
+        lm_unigram = (word_lm or {}).get("unigram", {})
+        restored: List[Tuple[int, str, str, int, List[str]]] = []
         for reading, raw_entries in raw_overflow.items():
-            entries: List[Tuple[str, List[str], str]] = []
+            entries: List[Tuple[str, List[str], FrozenSet[str]]] = []
             for raw_entry in raw_entries:
-                candidate, candidate_sources, mark = raw_entry
-                if isinstance(candidate, str) and candidate.strip():
-                    entries.append((candidate.strip(), [s for s in candidate_sources if isinstance(s, str)], str(mark)))
+                candidate, candidate_sources, marks, noun_cost, reading_cost, surface_min_cost, inflecting = raw_entry
+                if not isinstance(candidate, str) or not candidate.strip():
+                    continue
+                candidate = candidate.strip()
+                tags = [s for s in candidate_sources if isinstance(s, str)]
+                entries.append((candidate, tags, frozenset(str(mark) for mark in marks)))
+                restored_cost = restored_noun_cost(
+                    candidate, set(marks), noun_cost, reading_cost, surface_min_cost, bool(inflecting), lm_unigram
+                )
+                if (
+                    restored_cost is not None
+                    and (reading, candidate) not in RESTORE_EXCLUDED_PAIRS
+                    and candidate not in vocab.get(reading, [])
+                ):
+                    restored.append((int(lm_unigram[candidate]), reading, candidate, restored_cost, tags))
             if entries:
                 overflow[reading] = entries
+        # 上限で落ちていた名詞を本体へ戻す(頻度の高い順に、今までの語の後ろの rank へ)。今までの並びは変えない
+        for _, reading, candidate, restored_cost, tags in sorted(restored):
+            vocab.setdefault(reading, []).append(candidate)
+            costs.setdefault(reading, {})[candidate] = restored_cost
+            if tags:
+                sources.setdefault(reading, {}).setdefault(candidate, set()).update(tags)
+        restored_pairs = [(reading, candidate) for _, reading, candidate, _, _ in restored]
+        print(f"restored_nouns={len(restored)}")
+        if args.restored_list_output:
+            Path(args.restored_list_output).write_text(
+                "".join(f"{reading}\t{candidate}\t{unigram}\t{cost}\n" for unigram, reading, candidate, cost, _ in sorted(restored)),
+                encoding="utf-8",
+            )
 
     build_sqlite(
         output_path=Path(args.output),
@@ -862,6 +977,7 @@ def main() -> int:
         overflow_max_rows=max(0, args.overflow_max_rows),
         kanji_on_readings=kanji_on_readings,
         kanji_level1=kanji_level1,
+        restored_pairs=restored_pairs,
     )
     return 0
 

@@ -331,6 +331,12 @@ public final class KanaKanjiStore {
         }
     }
 
+    // 辞書を作る段の上限(1 つの読みに 24 件)で落ちていて、辞書へ戻した名詞(恒星/校歌/管。sqlite の restored_nouns。4101)。
+    // 辞書の候補(systemCandidates)にも入っている。読み全体がその読みのときの候補で、今までの語の後ろに並べるのに使う
+    func restoredNouns(for reading: String) -> Set<String> {
+        sqliteIndexIfAvailable()?.restoredNounsByReading[reading] ?? []
+    }
+
     // 短い読みで辞書を作る段の上限を超えた分(sqlite の dictionary_overflow。4099)。systemCandidates には入らないので、
     // 文の変換の部品・語幹の合成・活用の基底には現れない。sqlite が開けないとき(JSON の予備)は空
     func overflowSystemCandidates(

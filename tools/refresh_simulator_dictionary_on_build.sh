@@ -67,7 +67,8 @@ TMP_INFLECTIONS="$ROOT_DIR/tmp/kana_kanji_inflection_dictionary.json"
 TMP_COSTS="$ROOT_DIR/tmp/kana_kanji_word_costs.json"
 TMP_PERSON_NAMES="$ROOT_DIR/tmp/kana_kanji_person_names.json"
 TMP_PLACE_NAMES="$ROOT_DIR/tmp/kana_kanji_place_names.json"
-# 短い読みで上限(24 件)を超えた分(こう の 抗 など。4099)。sqlite の dictionary_overflow に入れる
+# 上限(1 つの読みに 24 件)を超えた分(こう の 抗 など。4099)。短い読みの分は sqlite の dictionary_overflow に入れ、
+# 落ちていた名詞(恒星/校歌/管)は本体へ戻す(4101。戻した一覧は tmp/kana_kanji_restored_nouns.tsv)
 TMP_OVERFLOW="$ROOT_DIR/tmp/kana_kanji_overflow.json"
 # 単漢字の面の表(tools/build_kanji_radical_index.py が Unihan から作る。部首の順)。音読みを候補の続きに使う(4100)
 REF_KANJI_READINGS_INDEX="$ROOT_DIR/KeyboardExtension/KanjiRadicalIndex.txt"
@@ -532,9 +533,9 @@ regenerate_sqlite_if_possible() {
     sqlite_args+=(--place-names-json "$TMP_PLACE_NAMES")
   fi
 
-  # 短い読みで上限を超えた分(4099)。1 つの読みに 40 件まで(今までの 24 件と合わせて 64 件。ユーザ指定)
+  # 上限を超えた分(4099)。短い読みの候補の続きは 1 つの読みに 40 件まで(今までの 24 件と合わせて 64 件。ユーザ指定)
   if [[ -f "$TMP_OVERFLOW" ]]; then
-    sqlite_args+=(--overflow-json "$TMP_OVERFLOW" --overflow-max-rows 40)
+    sqlite_args+=(--overflow-json "$TMP_OVERFLOW" --overflow-max-rows 40 --restored-list-output "$ROOT_DIR/tmp/kana_kanji_restored_nouns.tsv")
   fi
 
   # 単漢字の面の表(Unihan の音読み)。Sudachi に語として載っていない字(こう の 厚/構/購/酵)を候補の続きに足す(4100)
@@ -613,7 +614,7 @@ if ((${#SUDACHI_CSV_FILES[@]} > 0)); then
       --output-person-names "$TMP_PERSON_NAMES"
       --output-place-names "$TMP_PLACE_NAMES"
       --output-overflow "$TMP_OVERFLOW"
-      --overflow-max-reading-len 3
+      --overflow-max-reading-len 10
       --max-candidates 24
       --min-reading-len 1
       --max-reading-len 10
