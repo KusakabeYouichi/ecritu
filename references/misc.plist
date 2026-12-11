@@ -429,6 +429,8 @@
 	<dict><key>phrase</key><string>抗ヒスタミン薬</string><key>shortcut</key><string>こうひすたみんやく</string><key>pos</key><string>名詞</string></dict>	<!-- 抗ヒスタミン薬: 抗〜 の薬の名(4098) -->
 	<dict><key>phrase</key><string>公私混同</string><key>shortcut</key><string>こうしこんどう</string><key>pos</key><string>サ変名詞</string></dict>	<!-- 公私混同: 辞書に無く こうしこんどう が こうし近藤 だった(4101 の確認中に見つけた) -->
 	<dict><key>phrase</key><string>魚焼き</string><key>shortcut</key><string>さかなやき</string><key>pos</key><string>名詞</string></dict>	<!-- 魚焼き(魚焼きグリル/魚焼き器): 辞書に無く さかなやき が 魚や木 だった(ユーザ報告 4102) -->
+	<dict><key>phrase</key><string>灯台下暗し</string><key>shortcut</key><string>とうだいもとくらし</string><key>pos</key><string>名詞</string></dict>	<!-- 灯台下暗し/東大生: 辞書に無く とうだいもとくらし が 東大元暮らし、とうだいせい が 塔大井 だった(とうだい の並びの確認中に見つけた。4106) -->
+	<dict><key>phrase</key><string>東大生</string><key>shortcut</key><string>とうだいせい</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>かけ直す</string><key>shortcut</key><string>かけなおす</string><key>pos</key><string>五段</string></dict>	<!-- かけ直す: かけ直します を 掛け直します より先に(4106、ユーザ指定)。辞書は 掛け直す だけで、seed の かけ直す は活用しなかった -->
 	<dict><key>phrase</key><string>おかけ</string><key>shortcut</key><string>おかけ</string><key>pos</key><string>サ変名詞</string></dict>	<!-- おかけします(お手数をおかけします/ご迷惑をおかけしました)はかなを先頭に(お掛けします が先頭で、かなの形は候補に無かった。4106、ユーザ指定)。サ変の活用の形(おかけします/おかけしました/おかけして)を作るための登録 -->
 	<dict><key>phrase</key><string>排気音</string><key>shortcut</key><string>はいきおん</string><key>pos</key><string>名詞</string></dict>	<!-- 小説の全文の検査(4105)で辞書に無かった語: はいきおん が 廃棄オン、ちくまがわ が 筑摩側、らいとばん が ライト版、さいどすたんど が 再度スタンド、どらいぶいん が ドライブ居ん、あっというまに が アットいうまに -->
