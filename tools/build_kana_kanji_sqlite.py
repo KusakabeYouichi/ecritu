@@ -117,6 +117,13 @@ def parse_args() -> argparse.Namespace:
         ),
     )
     parser.add_argument(
+        "--kanji-readings-index",
+        help=(
+            "単漢字の面の表(KeyboardExtension/KanjiRadicalIndex.txt)。Sudachi に語として載っていない字の音読みを "
+            "dictionary_overflow に足すのに使う(4100)"
+        ),
+    )
+    parser.add_argument(
         "--overflow-max-rows",
         type=int,
         default=40,
@@ -289,6 +296,106 @@ def merge_costs(paths: Iterable[Path]) -> Dict[str, Dict[str, int]]:
     return merged
 
 
+# 単漢字の面の表(KanjiRadicalIndex.txt)から足す字の条件(4100)
+KANJI_USAGE_MINIMUM = 1.0
+KANJI_TABLE_MAX_READING_LEN = 3
+# 熟語 1 語の重み: 単語 LM の unigram コストがこの値より安いぶんを 1000 で割る(購入 5,500 → 2.5、まれな語 7,800 → 0.2)
+KANJI_USAGE_COST_CEILING = 8000
+
+
+def load_kanji_on_readings(path: Path) -> Tuple[Dict[str, List[str]], Set[str]]:
+    """単漢字の面の表から、字 → 音読み(ひらがな)と、JIS 第 1 水準の字の集合を読む。
+
+    1 行 = 部首番号 TAB 部首内画数 TAB 字 TAB 区点 TAB 読み TAB 総画数。読みはカタカナが音、ひらがなが訓。
+    ッ で終わる音(合 の ガッ)は熟語の中の形なので除く
+    """
+    on_readings: Dict[str, List[str]] = {}
+    level1: Set[str] = set()
+    with path.open(encoding="utf-8") as handle:
+        for line in handle:
+            fields = line.rstrip("\n").split("\t")
+            if len(fields) < 5:
+                continue
+            kanji, kuten = fields[2], fields[3]
+            readings = []
+            for token in fields[4].split(" "):
+                if token and all("ァ" <= ch <= "ヶ" for ch in token) and not token.endswith("ッ"):
+                    readings.append("".join(chr(ord(ch) - 0x60) for ch in token))
+            if readings:
+                on_readings[kanji] = readings
+            if kuten[:1].isdigit() and int(kuten.split("-")[0]) <= 47:
+                level1.add(kanji)
+    return on_readings, level1
+
+
+_VOICED = dict(zip("かきくけこさしすせそたちつてとはひふへほ", "がぎぐげござじずぜぞだぢづでどばびぶべぼ"))
+_SEMI_VOICED = dict(zip("はひふへほ", "ぱぴぷぺぽ"))
+
+
+def kanji_on_reading_usage(
+    vocab: Dict[str, List[str]], on_readings: Dict[str, List[str]], lm_unigram: Dict[str, int]
+) -> Dict[Tuple[str, str], float]:
+    """(字, 音読み) → その字をその音読みで読む 2 字の熟語の、頻度の重みつきの数。
+
+    辞書の 2 字の語(単語 LM に載っているもの)の読みを、前の字の音+後ろの字の音 に割れるかで見る。
+    前の字は促音化(がく+こう→がっこう)、後ろの字は連濁・半濁音化(かい+しゃ→がいしゃ、はつ→ぱつ)も認めるが、
+    変化しない形で割れるときはそちらだけを数える(号 は ごう と こう の両方を持ち、番号 を こう の連濁に数えない)
+    """
+    usage: Dict[Tuple[str, str], float] = {}
+    if not on_readings:
+        return usage
+
+    def tail_forms(reading: str) -> List[Tuple[str, bool]]:
+        forms = [(reading, True)]
+        if len(reading) >= 2 and reading[-1] in "つくちき":
+            forms.append((reading[:-1] + "っ", False))
+        return forms
+
+    def head_forms(reading: str) -> List[Tuple[str, bool]]:
+        forms = [(reading, True)]
+        if reading[0] in _VOICED:
+            forms.append((_VOICED[reading[0]] + reading[1:], False))
+        if reading[0] in _SEMI_VOICED:
+            forms.append((_SEMI_VOICED[reading[0]] + reading[1:], False))
+        return forms
+
+    for word_reading, candidates in vocab.items():
+        for word in candidates:
+            if len(word) != 2:
+                continue
+            first, second = word[0], word[1]
+            if first not in on_readings or second not in on_readings:
+                continue
+            cost = lm_unigram.get(word)
+            if cost is None:
+                continue
+            weight = max(0, KANJI_USAGE_COST_CEILING - int(cost)) / 1000.0
+            if weight <= 0:
+                continue
+            matches: List[Tuple[int, str, str]] = []
+            for first_reading in on_readings[first]:
+                for first_form, first_exact in tail_forms(first_reading):
+                    if not word_reading.startswith(first_form):
+                        continue
+                    rest = word_reading[len(first_form):]
+                    for second_reading in on_readings[second]:
+                        for second_form, second_exact in head_forms(second_reading):
+                            if second_form == rest:
+                                matches.append((int(first_exact) + int(second_exact), first_reading, second_reading))
+            if not matches:
+                continue
+            best = max(match[0] for match in matches)
+            credited: Set[Tuple[str, str]] = set()
+            for exactness, first_reading, second_reading in matches:
+                if exactness == best:
+                    credited.add((first, first_reading))
+                    credited.add((second, second_reading))
+            for key in credited:
+                usage[key] = usage.get(key, 0.0) + weight
+    return usage
+
+
+
 def build_sqlite(
     output_path: Path,
     vocab: Dict[str, List[str]],
@@ -304,6 +411,8 @@ def build_sqlite(
     trailing_pairs: Set[Tuple[str, str]] = set(),
     overflow: Dict[str, List[Tuple[str, List[str], str]]] = {},
     overflow_max_rows: int = 40,
+    kanji_on_readings: Dict[str, List[str]] = {},
+    kanji_level1: Set[str] = set(),
 ) -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     if output_path.exists():
@@ -411,37 +520,57 @@ def build_sqlite(
                     bits |= SOURCE_BITS[source]
                 dictionary_rows.append((reading, rank, candidate, bits))
 
-        # 上限を超えた分。同じ読みで dictionary_entries にもう載っている語(補助語彙などで入ったもの)は入れない。
-        # 残すのは 1 つの読みに overflow_max_rows 件まで:
-        #   1. 接頭辞・接尾辞の行がある字は全部(こう の 抗、かん の 艦。これが候補に出ないという報告が発端)
-        #   2. 残りの枠は、単語 LM に載っている語を頻度の高い順に(載っていない語=コーパスに 1 度も出ない字は入れない。
-        #      Sudachi の行数と語コストの順のままだと、こう で 興/講/皇 より 攷/黌/汞 が先に入った)
-        # 並びは頻度の高い順(LM に無い接頭辞・接尾辞の字は最後)。LM が無いビルドでは元の順のまま先頭から。
-        # 固有名詞の行しか無い語は、選ぶときも並べるときも後ろ(LM の頻度は表記ごとで読みを区別しないので、
-        # こう で 神(かみ の頻度)/府中/国府 が 光/校 より前に来た)
+        # 短い読みの候補の続き(dictionary_overflow)。入れる語は 2 つの出どころから集める:
+        #   - Sudachi で上限(24 件、1 字の読みは 21 件)を超えた分(overflow。build_sudachi_index.py --output-overflow)
+        #   - 単漢字の面の表(KanjiRadicalIndex.txt、Unihan の音読み)。Sudachi に語として載っていない字
+        #     (こう の 厚/構/購/酵)はここからしか出ない(4100、ユーザ指定: 表は単漢字の面と共用する)
+        # 同じ読みで dictionary_entries にもう載っている語は入れない。残すのは 1 つの読みに overflow_max_rows 件まで。
+        # 並びと選び方は、その読みでの使われ方(kanji_usage: その字をその音読みで読む 2 字の熟語の、頻度の重みつきの数)で決める。
+        # 語の頻度(単語 LM)は表記ごとで読みを区別しないので、それだけだと こう で 神(かみ)/岡(おか)/尻(しり)が 光/校 より前に来る
+        #   0. その読みで熟語に使われている 1 字の漢字(使われ方の多い順)
+        #   1. そのほかの語で単語 LM に載っているもの(頻度の高い順)。固有名詞の行しか無い語はその後ろ
+        # 接頭辞・接尾辞の行がある字は、枠からあふれても必ず残す(こう の 抗、かん の 艦。これが候補に出ないという報告が発端)。
+        # 表から足すのは JIS 第 1 水準の字で、使われ方が KANJI_USAGE_MINIMUM 以上のものだけ(第 2 水準は旧字体が多い)。
+        # LM が無いビルドでは使われ方を測れないので、Sudachi の分を元の順のまま先頭から入れる
         lm_unigram = (word_lm or {}).get("unigram", {})
-
-        def overflow_order(entry: Tuple[str, List[str], str]) -> Tuple[int, int]:
-            return (1 if entry[2] == "proper" else 0, int(lm_unigram.get(entry[0], 1 << 30)))
+        kanji_usage = kanji_on_reading_usage(vocab, kanji_on_readings, lm_unigram) if lm_unigram else {}
+        table_pool: Dict[str, List[str]] = {}
+        for (kanji, reading), usage in sorted(kanji_usage.items(), key=lambda item: (-item[1], item[0])):
+            if usage >= KANJI_USAGE_MINIMUM and kanji in kanji_level1 and len(reading) <= KANJI_TABLE_MAX_READING_LEN:
+                table_pool.setdefault(reading, []).append(kanji)
 
         overflow_rows: List[Tuple[str, int, str, int]] = []
-        for reading in sorted(overflow.keys()):
+        for reading in sorted(set(overflow.keys()) | set(table_pool.keys())):
             present = dictionary_candidate_set.get(reading, set())
             pool: List[Tuple[str, List[str], str]] = []
             seen: Set[str] = set()
-            for candidate, candidate_sources, mark in overflow[reading]:
+            for candidate, candidate_sources, mark in overflow.get(reading, []):
                 if candidate in present or candidate in seen:
                     continue
                 seen.add(candidate)
                 pool.append((candidate, candidate_sources, mark))
+            for kanji in table_pool.get(reading, []):
+                if kanji in present or kanji in seen:
+                    continue
+                seen.add(kanji)
+                pool.append((kanji, [], "table"))
 
             if lm_unigram:
+                def overflow_order(entry: Tuple[str, List[str], str]) -> Tuple[int, float]:
+                    usage = kanji_usage.get((entry[0], reading), 0.0)
+                    if usage >= KANJI_USAGE_MINIMUM:
+                        return (0, -usage)
+                    return (2 if entry[2] == "proper" else 1, float(lm_unigram.get(entry[0], 1 << 30)))
+
+                def is_eligible(entry: Tuple[str, List[str], str]) -> bool:
+                    return entry[0] in lm_unigram or kanji_usage.get((entry[0], reading), 0.0) >= KANJI_USAGE_MINIMUM
+
                 affixes = [entry for entry in pool if entry[2] == "affix"][:overflow_max_rows]
-                attested = sorted(
-                    (entry for entry in pool if entry[2] != "affix" and entry[0] in lm_unigram),
-                    key=overflow_order,  # 安定な並べ替え(同じ頻度なら元の順)
+                others = sorted(
+                    (entry for entry in pool if entry[2] != "affix" and is_eligible(entry)),
+                    key=overflow_order,  # 安定な並べ替え(同じ順位なら元の順)
                 )[: max(0, overflow_max_rows - len(affixes))]
-                kept = sorted(affixes + attested, key=overflow_order)
+                kept = sorted(affixes + others, key=overflow_order)
             else:
                 kept = pool[:overflow_max_rows]
 
@@ -691,6 +820,14 @@ def main() -> int:
         for reading, candidates in merge_vocab(extra_vocab_paths).items()
     }
 
+    kanji_on_readings: Dict[str, List[str]] = {}
+    kanji_level1: Set[str] = set()
+    if args.kanji_readings_index:
+        kanji_index_path = Path(args.kanji_readings_index)
+        if not kanji_index_path.exists():
+            raise FileNotFoundError(kanji_index_path)
+        kanji_on_readings, kanji_level1 = load_kanji_on_readings(kanji_index_path)
+
     overflow: Dict[str, List[Tuple[str, List[str], str]]] = {}
     if args.overflow_json:
         overflow_path = Path(args.overflow_json)
@@ -723,6 +860,8 @@ def main() -> int:
         trailing_pairs=trailing_pairs,
         overflow=overflow,
         overflow_max_rows=max(0, args.overflow_max_rows),
+        kanji_on_readings=kanji_on_readings,
+        kanji_level1=kanji_level1,
     )
     return 0
 

@@ -37582,7 +37582,7 @@ extension KanaKanjiConverterRegressionTests {
         // こう の 抗(4098)は今までの候補の側。続きがある読みでも、先頭は変わらない
         XCTAssertTrue(converter.candidates(for: "こう", limit: 24, systemCandidateMode: .surface).contains("抗"))
         // 4 かな以上の読み・数字で始まる読み・カタカナで打った読み・続きの無い読みは空
-        for reading in ["こうこう", "しょうがっこう", "3こ", "コウ", "たべ", "あ"] {
+        for reading in ["こうこう", "しょうがっこう", "3こ", "コウ", "たべ", "ねこ"] {
             XCTAssertEqual(converter.overflowCandidates(for: reading, systemCandidateMode: .surface), [], reading)
         }
         // 設定の抑制は続きにも掛かる(旧字体・異体字: かん の 卷 は 巻 の旧字体)
@@ -37602,6 +37602,34 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(SupplementaryCandidateMerger.appendingOverflowTail(to: ["甲", "乙"], converterCandidates: ["甲", "乙", "丙"], overflowTail: [], totalLimit: 64), ["甲", "乙"])
         XCTAssertEqual(SupplementaryCandidateMerger.appendingOverflowTail(to: ["甲", "乙"], converterCandidates: ["甲", "乙", "丙"], overflowTail: ["丁", "甲"], totalLimit: 64), ["甲", "乙", "丙", "丁"])
         XCTAssertEqual(SupplementaryCandidateMerger.appendingOverflowTail(to: ["甲", "乙"], converterCandidates: ["甲", "乙", "丙"], overflowTail: ["丁"], totalLimit: 3), ["甲", "乙", "丙"])
+    }
+
+    /// 候補の続きに、単漢字の面の表(KanjiRadicalIndex.txt、Unihan の音読み)の字も足す(4100、ユーザ指定)。Sudachi に語として載っていない字
+    /// (こう の 厚/構/購/酵、かい の 介/灰/絵/街)は、続きの表にも無かった。選び方と並びは、その読みで熟語に使われている多さ
+    /// (こう の 岡/尻/虹 のように、音読みはあっても熟語に使わない字は入れない)。Sudachi で上限を超えていない読み(こん)にも足す
+    func testOverflowCandidatesFromKanjiTable4100() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func tail(_ reading: String) -> [String] { converter.overflowCandidates(for: reading, systemCandidateMode: .surface) }
+        for (reading, expected) in [("こう", ["厚", "構", "購", "酵", "郊", "貢", "巧", "拘"]), ("かい", ["介", "灰", "絵", "街", "械"]),
+                                    ("こん", ["魂", "墾", "恨"]), ("せい", ["誠", "請", "誓", "牲"]), ("し", ["止", "施", "至", "脂", "姉"])] {
+            let list = tail(reading)
+            for surface in expected {
+                XCTAssertTrue(list.contains(surface), "\(reading) に \(surface) が無い: \(list)")
+            }
+        }
+        // よく使う字が前(こう は 光、かん は 間、し は 支)。熟語に使わない音読みの字と、まれな字は入らないか後ろ
+        XCTAssertEqual(tail("こう").first, "光")
+        XCTAssertEqual(tail("かん").first, "間")
+        for surface in ["岡", "尻", "虹", "桁", "岬"] {
+            XCTAssertFalse(tail("こう").contains(surface), surface)
+        }
+        if let rare = tail("こう").firstIndex(of: "攷"), let common = tail("こう").firstIndex(of: "購") {
+            XCTAssertLessThan(common, rare)
+        }
+        // 今までの候補は変わらない(こう の先頭、4 かな以上の読みは空)
+        XCTAssertEqual(converter.candidates(for: "こう", limit: 24, systemCandidateMode: .surface).first, "こう")
+        XCTAssertEqual(tail("こうこう"), [])
     }
 
     /// 旧字体・異体字の表に無かった字(かん の 觀/罐 は 観/缶 の旧字体、刋 は 刊 の異体字)。候補の続き(4099)を出すようにして見つかった。

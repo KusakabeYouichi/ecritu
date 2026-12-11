@@ -69,6 +69,8 @@ TMP_PERSON_NAMES="$ROOT_DIR/tmp/kana_kanji_person_names.json"
 TMP_PLACE_NAMES="$ROOT_DIR/tmp/kana_kanji_place_names.json"
 # 短い読みで上限(24 件)を超えた分(こう の 抗 など。4099)。sqlite の dictionary_overflow に入れる
 TMP_OVERFLOW="$ROOT_DIR/tmp/kana_kanji_overflow.json"
+# 単漢字の面の表(tools/build_kanji_radical_index.py が Unihan から作る。部首の順)。音読みを候補の続きに使う(4100)
+REF_KANJI_READINGS_INDEX="$ROOT_DIR/KeyboardExtension/KanjiRadicalIndex.txt"
 REF_PERSON_NAMES_ADD="$ROOT_DIR/references/person_names_add.json"
 REF_PLACE_NAMES_ADD="$ROOT_DIR/references/place_names_add.json"
 TMP_WORD_LM="$ROOT_DIR/tmp/word_lm.json"
@@ -430,6 +432,10 @@ needs_sqlite_regeneration() {
     return 0
   fi
 
+  if [[ -f "$REF_KANJI_READINGS_INDEX" && "$REF_KANJI_READINGS_INDEX" -nt "$TMP_SQLITE" ]]; then
+    return 0
+  fi
+
   # 活用クラス(plist の pos)と追加語彙は、語彙 JSON の中身が変わらないまま更新される
   # ことがある(既存語に pos を足しただけの編集)。これらを判定に入れないと
   # inflection_classes が古いまま残り、サ変名詞を足しても「〜する」が出ない
@@ -529,6 +535,11 @@ regenerate_sqlite_if_possible() {
   # 短い読みで上限を超えた分(4099)。1 つの読みに 40 件まで(今までの 24 件と合わせて 64 件。ユーザ指定)
   if [[ -f "$TMP_OVERFLOW" ]]; then
     sqlite_args+=(--overflow-json "$TMP_OVERFLOW" --overflow-max-rows 40)
+  fi
+
+  # 単漢字の面の表(Unihan の音読み)。Sudachi に語として載っていない字(こう の 厚/構/購/酵)を候補の続きに足す(4100)
+  if [[ -f "$REF_KANJI_READINGS_INDEX" ]]; then
+    sqlite_args+=(--kanji-readings-index "$REF_KANJI_READINGS_INDEX")
   fi
 
   # Sudachi に無い人名の補い(桃原(とうばる)=姓 等。敬称の前の人名優先が Sudachi 掲載の 当原 だけに効き
