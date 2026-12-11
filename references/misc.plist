@@ -9,6 +9,9 @@
 	<!-- ■ 活用の供給(pos付きで辞書形を登録し、活用形をエンジンに作らせる) -->
 	<dict><key>phrase</key><string>気になる</string><key>shortcut</key><string>きになる</string><key>pos</key><string>五段</string></dict>
 	<dict><key>phrase</key><string>気にする</string><key>shortcut</key><string>きにする</string><key>pos</key><string>サ変名詞</string></dict>
+	<dict><key>phrase</key><string>元も子もない</string><key>shortcut</key><string>もともこもない</string><key>pos</key><string>形容詞</string></dict>	<!-- 元も子もない: 辞書に 1 語で無く(語だけなら 元+も+子+も+ない の合成で出ていた)、しんだらもともこもないし が 死んだら+も+智子+も+ない+し だった(4113、ユーザ報告) -->
+	<dict><key>phrase</key><string>一段落</string><key>shortcut</key><string>ひとだんらく</string><key>pos</key><string>サ変名詞</string></dict>	<!-- 一段落/ひと段落(ひとだんらく): 本来の読みは いちだんらく だが ひとだんらく もよく使われる。辞書に無く、ひとだんらく が 人段落/ヒト段落/他人段落 だった(4113、ユーザ指定)。並びは seed(一段落、ひと段落) -->
+	<dict><key>phrase</key><string>ひと段落</string><key>shortcut</key><string>ひとだんらく</string><key>pos</key><string>サ変名詞</string></dict>
 	<dict><key>phrase</key><string>はにかむ</string><key>shortcut</key><string>はにかむ</string><key>pos</key><string>五段</string></dict>	<!-- はにかむ/はだける: 活用の形が ハニかんだ/ハダけた しか出なかった(とてもはにかんだような が とてもハニかんだような、まえをはだけた が 前をハダけた。小説の全文の検査 4112)。かな が正書 -->
 	<dict><key>phrase</key><string>はだける</string><key>shortcut</key><string>はだける</string><key>pos</key><string>一段</string></dict>
 	<dict><key>phrase</key><string>失くす</string><key>shortcut</key><string>なくす</string><key>pos</key><string>五段</string></dict>	<!-- 失くす: Sudachi に語(rank 4)はあるが活用クラスが無く 失くし/失くして が作られない。はいるきなくした の変種に 入る気失くした が出なかった(ユーザ報告 3537)。た形の並びは seed なくした(失くした 先頭)のまま -->
@@ -492,6 +495,12 @@
 	<dict><key>phrase</key><string>やらない</string><key>shortcut</key><string>やらない</string></dict>
 	<dict><key>phrase</key><string>やれば</string><key>shortcut</key><string>やれば</string></dict>
 	<dict><key>phrase</key><string>してろ</string><key>shortcut</key><string>してろ</string></dict>	<!-- してろ: 〜していろ の縮約の命令(じっとしてろ)。してる と同じく かな の語として立てる。じっとしてろ が じっとしテロ だった(4111) -->
+	<dict><key>phrase</key><string>あれっきり</string><key>shortcut</key><string>あれっきり</string></dict>	<!-- あれっきり/これっきり/それっきり: 辞書に 1 語で無く、あれっきりだった が あれっき李だった(1 字の姓 李 が語の終わりの り を取る)。小説の検査の一覧(4113、ユーザ指定) -->
+	<dict><key>phrase</key><string>これっきり</string><key>shortcut</key><string>これっきり</string></dict>
+	<dict><key>phrase</key><string>それっきり</string><key>shortcut</key><string>それっきり</string></dict>
+	<dict><key>phrase</key><string>カンカン照り</string><key>shortcut</key><string>かんかんでり</string></dict>	<!-- カンカン照り: 辞書に 1 語で無く、かんかんでりだ が カンカンデリダ(4113) -->
+	<dict><key>phrase</key><string>出たとこ勝負</string><key>shortcut</key><string>でたとこしょうぶ</string></dict>	<!-- 出たとこ勝負: 辞書に 1 語で無く、でたとこしょうぶ が 出たと小勝負(4113) -->
+	<dict><key>phrase</key><string>ミーヨ</string><key>shortcut</key><string>みーよ</string></dict>	<!-- ミーヨ: 人名(愛称)。辞書に無く、みーよは が ミー余波、みーよがいう が ミー世が言う だった(4113、ユーザ指定)。人名の区分は references/person_names_add.json -->
 	<dict><key>phrase</key><string>知らん顔</string><key>shortcut</key><string>しらんかお</string></dict>	<!-- 知らん顔: 辞書に 1 語で無く、しらんかおで が し+ラン科+お+で だった(小説の全文の検査 4112) -->
 	<dict><key>phrase</key><string>ある日</string><key>shortcut</key><string>あるひ</string></dict>	<!-- ある日: 辞書に 1 語で無く、あるひ の候補が アルヒ、あるひ だけだった(小説の全文の検査 4112) -->
 	<dict><key>phrase</key><string>してる</string><key>shortcut</key><string>してる</string></dict>	<!-- してる: 進行形のかな正書。して が LM 未収録で弱く、してるな→して+ルナ(uni6239)に区切りを取られる -->
