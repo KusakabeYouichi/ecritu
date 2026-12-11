@@ -429,6 +429,12 @@
 	<dict><key>phrase</key><string>抗ヒスタミン薬</string><key>shortcut</key><string>こうひすたみんやく</string><key>pos</key><string>名詞</string></dict>	<!-- 抗ヒスタミン薬: 抗〜 の薬の名(4098) -->
 	<dict><key>phrase</key><string>公私混同</string><key>shortcut</key><string>こうしこんどう</string><key>pos</key><string>サ変名詞</string></dict>	<!-- 公私混同: 辞書に無く こうしこんどう が こうし近藤 だった(4101 の確認中に見つけた) -->
 	<dict><key>phrase</key><string>魚焼き</string><key>shortcut</key><string>さかなやき</string><key>pos</key><string>名詞</string></dict>	<!-- 魚焼き(魚焼きグリル/魚焼き器): 辞書に無く さかなやき が 魚や木 だった(ユーザ報告 4102) -->
+	<dict><key>phrase</key><string>排気音</string><key>shortcut</key><string>はいきおん</string><key>pos</key><string>名詞</string></dict>	<!-- 小説の全文の検査(4105)で辞書に無かった語: はいきおん が 廃棄オン、ちくまがわ が 筑摩側、らいとばん が ライト版、さいどすたんど が 再度スタンド、どらいぶいん が ドライブ居ん、あっというまに が アットいうまに -->
+	<dict><key>phrase</key><string>千曲川</string><key>shortcut</key><string>ちくまがわ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ライトバン</string><key>shortcut</key><string>らいとばん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>サイドスタンド</string><key>shortcut</key><string>さいどすたんど</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ドライブイン</string><key>shortcut</key><string>どらいぶいん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>あっという間</string><key>shortcut</key><string>あっというま</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>誠に</string><key>shortcut</key><string>まことに</string></dict>	<!-- 副詞 誠に。文の中では まこと(真 が先頭)+に に割れて まことにありがとうございます が 真にありがとうございます だった(語だけの まことに は 誠に が先頭。言い回しの検査 4103) -->
 	<dict><key>phrase</key><string>申し遅れる</string><key>shortcut</key><string>もうしおくれる</string><key>pos</key><string>一段</string></dict>	<!-- 申し遅れる: 辞書に無く もうしおくれましたが が 申し送れましたが だった(言い回しの検査 4103) -->
 	<dict><key>phrase</key><string>魚焼き器</string><key>shortcut</key><string>さかなやきき</string><key>pos</key><string>名詞</string></dict>	<!-- 魚焼き器: さかなやきき を 魚焼き器 に(ユーザ指定 4103) -->
