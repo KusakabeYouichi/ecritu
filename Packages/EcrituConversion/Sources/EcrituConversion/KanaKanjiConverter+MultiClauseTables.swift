@@ -4434,6 +4434,9 @@ extension KanaKanjiConverter {
     // サ変動詞の 〜する(活用の 1 語)の直後の と(会話すると/確認すると)。条件の と として最もよくある形なのに、会話する→と が
     // 2599 で、でかい(登録語の床)+羽+すると(同)に 234 負けていた(定数は 形容詞+方 と同じ水準。4107、ユーザ報告)
     static let multiClauseToAfterSuruVerbCost = 1500
+    // 五段の意志形+っと(読もっと/書こっと/帰ろっと)の っと の直前のかな(お段)。この形の活用の語は文の終わりでだけ立てる
+    // (MultiClause.swift の isMidSentenceVolitionalTto。4110)。一段の よっと(食べよっと。2534)は今までどおり
+    static let multiClauseVolitionalTtoStemTails: Set<Character> = ["お", "こ", "ご", "そ", "と", "の", "ぼ", "も", "ろ"]
     // かな あった(ある の過去)は 会った/合った/遭った より先(3715、ユーザ指定: せっていあった→設定会った だった。一般則)。
     // 派生の た形は同点(供給順で 会った が先)なので、かな側に小さく加点して同点を割る。に→会った のような観測 bigram は残る
     static let multiClauseKanaAttaTieBreakBonus = 300
