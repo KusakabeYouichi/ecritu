@@ -1099,7 +1099,9 @@ extension KanaKanjiConverter {
     static func leadingSurfaceOrdered(reading: String, candidates: [String]) -> [String] {
         // 擬態語の 〜っと+する が読みの全体のとき(はっとする/ぱっとしない/とろっとした)は かな を先頭にする(4111)。1 語の読みは
         // 単文節の並びで出るので、法度する/パットしない/トロットした が先頭だった
-        if isOnomatopoeicTtoSuruReading(reading) {
+        // 語だけの 〜っと(ぐっと/ぱっと/ふっと/わっと/ほっと/ふらっと)も かな を先頭にして、カタカナ(グット/パット/フット)は
+        // その後ろ(4112、ユーザ指定。文の中だけ かな で、語だけで打つと カタカナ が先頭だった)
+        if isOnomatopoeicTtoSuruReading(reading) || multiClauseOnomatopoeicTtoAdverbReadings.contains(reading) {
             return [reading] + candidates.filter { $0 != reading }
         }
         // 手がかりは、頭が表の表記の最初の候補(単文節は 橋野ほうがいいね が先頭で、表の表記で始まる候補はその後ろにある。

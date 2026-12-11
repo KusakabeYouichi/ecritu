@@ -577,6 +577,10 @@ extension KanaKanjiConverter {
         if KanaKanjiConverter.isOnomatopoeicTtoSuruReading(normalized) {
             return keepKanaGround("L4111")
         }
+        // 語だけの 擬態語の 〜っと(ぐっと/ぱっと/ほっと)も かな が先頭(4112、ユーザ指定)
+        if KanaKanjiConverter.multiClauseOnomatopoeicTtoAdverbReadings.contains(normalized) {
+            return keepKanaGround("L4112")
+        }
         // かな正書の副詞(せめて 等=multiClauseKanaAdverbReadings)で始まる全かな句は、残りが
         // かな維持の根拠を持つか指示代名詞始まりなら維持(せめてこれぐらい。2513)。
         for adverb in KanaKanjiConverter.multiClauseKanaAdverbReadings

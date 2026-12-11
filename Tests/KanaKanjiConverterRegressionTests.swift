@@ -20994,7 +20994,8 @@ extension KanaKanjiConverterRegressionTests {
             ("しぶおんぷ", "四分音符", ["♩"]),
             ("はちぶおんぷ", "八分音符", ["♪", "♫"]),
             ("じゅうろくぶおんぷ", "十六分音符", ["♬"]),
-            ("ふらっと", "フラット", ["♭"]),
+            // 4112: 語だけの ふらっと は かな の擬態語が先頭、フラット はその次(ユーザ指定。testOnomatopoeicTtoSingleWordsAndSplitReadings4112)
+            ("ふらっと", "ふらっと", ["フラット", "♭"]),
             ("なちゅらる", "ナチュラル", ["♮"]),
             ("しゃーぷ", "シャープ", ["♯"]),
             ("とおんきごう", "ト音記号", ["\u{1D11E}"]),
@@ -38053,6 +38054,32 @@ extension KanaKanjiConverterRegressionTests {
             let list = leadingCandidates3879(reading)
             XCTAssertEqual(list.first, top, "\(reading): \(list.prefix(6))")
         }
+    /// 擬態語の 〜っと(4112): 語だけでも かな が先頭(ユーザ指定)、助詞+別の語 に割れていた読み、〜っとする/〜っとした が候補なしだった読み
+    func testOnomatopoeicTtoSingleWordsAndSplitReadings4112() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        // 語だけ: かな が先頭、カタカナ がその次
+        for (reading, second) in [
+            ("ぐっと", "グット"), ("ぱっと", "パット"), ("ふっと", "フット"), ("わっと", "ワット"), ("ほっと", "ホット"), ("はっと", "ハット"),
+            ("どっと", "ドット"), ("ふらっと", "フラット"),
+        ] {
+            let single = converter.candidates(for: reading, limit: 10, systemCandidateMode: .surface)
+            XCTAssertEqual(Array(single.prefix(2)), [reading, second], "\(reading): \(single.prefix(6))")
+            XCTAssertTrue(converter.shouldKeepKanaIdentityLeading(for: reading), reading)
+        }
+        for (reading, expected) in [
+            ("にこっとわらう", ["にこっと笑う"]), ("がばっとおきる", ["がばっと起きる"]), ("どきっとする", ["どきっとする"]), ("どきっとさせる", ["どきっとさせる"]),
+            ("しゃきっとする", ["しゃきっとする"]), ("ひやっとした", ["ひやっとした"]), ("ちょろっとみる", ["ちょろっと見る"]),
+            ("びびっときた", ["びびっと来た"]), ("もちっとした", ["もちっとした"]), ("ぼやっとしている", ["ぼやっとしている"]),
+            ("びくっとする", ["びくっとする"]), ("むすっとした", ["むすっとした"]), ("きりっとした", ["きりっとした"]),
+            // 助詞+語 のふつうの文は変えない
+            ("いぬがばっとをくわえる", ["犬がバットを加える"]), ("かれがばっとをふる", ["彼がバットを振る"]),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
     }
 
     /// ユーザ報告 4107: でかいわすると がかなのまま、ながいきなのに が 長い気なのに、どんなないようでしたか がかなのまま(数字の後ろでも)

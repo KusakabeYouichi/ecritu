@@ -8410,6 +8410,14 @@ extension KanaKanjiConverter {
                         ? nodes[pathIndices[pos - 1]].isInflectionDerived
                         : false,
                     prevReading: pos > 0 ? nodes[pathIndices[pos - 1]].reading : nil,
+            // 擬態語の 〜っと+する の形(びくっとする/むすっとした/きりっとした)を選んだ全かなは、かなが正書(4112)。辞書の副詞 Xっ の
+            // 527 読みのうち約 380 読みで 〜っとする/〜っとした が候補なしだった
+            && !{ () -> Bool in
+                let head = nodes[pathIndices[0]]
+                guard head.start == 0, head.isKanaIdentity, (3...5).contains(head.end), head.end < n,
+                    chars[head.end - 1] == "と", chars[head.end - 2] == "っ" else { return false }
+                return Self.isKanaSuruForm(Self.spanString(chars, head.end..<n))
+            }()
                     isShortCuratedFragment: nodeFlags.isShortCuratedFragment,
                     isPhraseCrossedFromPrevStart: pos > 0
                         ? (nodeFlags.crossedCommonWordStarts?.contains(nodes[pathIndices[pos - 1]].start) ?? false)
