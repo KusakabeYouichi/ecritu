@@ -429,6 +429,7 @@
 	<dict><key>phrase</key><string>抗ヒスタミン薬</string><key>shortcut</key><string>こうひすたみんやく</string><key>pos</key><string>名詞</string></dict>	<!-- 抗ヒスタミン薬: 抗〜 の薬の名(4098) -->
 	<dict><key>phrase</key><string>公私混同</string><key>shortcut</key><string>こうしこんどう</string><key>pos</key><string>サ変名詞</string></dict>	<!-- 公私混同: 辞書に無く こうしこんどう が こうし近藤 だった(4101 の確認中に見つけた) -->
 	<dict><key>phrase</key><string>魚焼き</string><key>shortcut</key><string>さかなやき</string><key>pos</key><string>名詞</string></dict>	<!-- 魚焼き(魚焼きグリル/魚焼き器): 辞書に無く さかなやき が 魚や木 だった(ユーザ報告 4102) -->
+	<dict><key>phrase</key><string>少なからず</string><key>shortcut</key><string>すくなからず</string></dict>	<!-- 副詞 少なからず: 辞書に 1 語で無く すくなからずおどろいた が 宿儺刈らず驚いた だった(小説のひらがなだけの断片の検査 4111) -->
 	<dict><key>phrase</key><string>一般則</string><key>shortcut</key><string>いっぱんそく</string><key>pos</key><string>名詞</string></dict>	<!-- 一般則: SudachiDict は 一般+則(接尾辞)に分けて持ち、1 語としては載っていない(経験則 は載っている)。いっぱんそく が 一般速/一般促 だった(ユーザ報告 4109) -->
 	<dict><key>phrase</key><string>灯台下暗し</string><key>shortcut</key><string>とうだいもとくらし</string><key>pos</key><string>名詞</string></dict>	<!-- 灯台下暗し/東大生: 辞書に無く とうだいもとくらし が 東大元暮らし、とうだいせい が 塔大井 だった(とうだい の並びの確認中に見つけた。4106) -->
 	<dict><key>phrase</key><string>東大生</string><key>shortcut</key><string>とうだいせい</string><key>pos</key><string>名詞</string></dict>
@@ -488,6 +489,7 @@
 	<dict><key>phrase</key><string>やろう</string><key>shortcut</key><string>やろう</string></dict>
 	<dict><key>phrase</key><string>やらない</string><key>shortcut</key><string>やらない</string></dict>
 	<dict><key>phrase</key><string>やれば</string><key>shortcut</key><string>やれば</string></dict>
+	<dict><key>phrase</key><string>してろ</string><key>shortcut</key><string>してろ</string></dict>	<!-- してろ: 〜していろ の縮約の命令(じっとしてろ)。してる と同じく かな の語として立てる。じっとしてろ が じっとしテロ だった(4111) -->
 	<dict><key>phrase</key><string>してる</string><key>shortcut</key><string>してる</string></dict>	<!-- してる: 進行形のかな正書。して が LM 未収録で弱く、してるな→して+ルナ(uni6239)に区切りを取られる -->
 	<dict><key>phrase</key><string>那覇</string><key>shortcut</key><string>なは</string></dict>	<!-- 那覇(なは): 沖縄県都。unigram 6411 が高めで な+波 断片や全かなに負ける (なはでは→なはでは、なはではこれです→な波では)。curated で区切りを勝たせる -->	<!-- Sudachiにもある -->
 	<dict><key>phrase</key><string>なってる</string><key>shortcut</key><string>なってる</string></dict>	<!-- なってる(なる+てる縮約、かな正書): 基底列挙で 綯う(レア)経由の 綯ってる が先行し、ことになってる→ことに綯ってる/成ってる が先頭化するため curated 供給 -->
