@@ -38053,6 +38053,22 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 小説の検査の残り(4118): 枯れ葉(彼はが)、交差点、来いよ、ホーンを鳴らし、潮の香り、視界全体、期待に胸、自信たっぷり、エンジンが熱い
+    func testNovelAuditKanjiChoices4118() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("かれはが", ["枯れ葉が"]), ("かれはは", ["枯れ葉は"]), ("かれははとんでいく", ["枯れ葉は飛んでいく"]), ("かれはがいちまい", ["枯れ葉が一枚"]),
+            ("かれはがくせいだ", ["彼は学生だ"]), ("かれはとても", ["彼はとても"]), ("かれはのんびり", ["彼はのんびり"]),
+            ("こうさてん", ["交差点"]), ("こいよ", ["来いよ"]), ("ほーんをなんどもならし", ["ホーンを何度もならし"]),
+            ("しおのかおりが", ["潮の香りが"]), ("しかいぜんたいが", ["視界全体が"]), ("きたいにむねがときめく", ["期待に胸がときめく"]),
+            ("じしんたっぷりに", ["自信たっぷりに"]), ("まだえんじんがあつい", ["まだエンジンが熱い"]), ("きょうとはあついでしょ", ["京都は暑いでしょ"]),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
     /// ユーザ指定 4118: かなで打った時刻は前後の手がかりで判断する(あさのはちじから が 朝の8次から だった)
     func testKanaHourWithContextCues4118() throws {
         try prepareRealLMDictionary()

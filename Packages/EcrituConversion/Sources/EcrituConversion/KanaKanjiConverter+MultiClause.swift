@@ -5793,6 +5793,12 @@ extension KanaKanjiConverter {
                                 }
                             }
                         }
+                        // 彼は の直後の 助詞 1 字(定数コメント参照。4118)
+                        if node.isKanaIdentity, node.end - node.start == 1, Self.multiClauseParticlesNotAfterTopicHa.contains(node.surface),
+                            prevNode.surface == "彼は" || (prevNode.surfaceID == SID.は && prevNode.isKanaIdentity && prevNode.end - prevNode.start == 1
+                                && backPointer[prevIdx] >= 0 && nodes[backPointer[prevIdx]].surface == "彼") {
+                            cost += Self.multiClauseParticleAfterKarehaPenalty
+                        }
                         // 辞書形+禁止の な(+よ)(定数コメント参照。4118)
                         if node.surfaceID == SID.な, node.isKanaIdentity, node.end - node.start == 1,
                             node.end == n || chars[node.end] == "よ" || chars[node.end] == "ー" || chars[node.end] == "あ",
