@@ -2326,6 +2326,34 @@ extension KanaKanjiConverter {
                     !surfaces.contains(where: { $0.surface == segmentReading }) {
                     add(segmentReading, isDictWord: true, isCurated: false)
                 }
+                // 文の終わりの動詞の連用形(枯れ葉を踏み/腰を浮かし/恋人を捨て。中止法で終わる断片)。格助詞 を/に の直後で、
+                // 入力の終わりまでの区間だけ、読み+ます の活用から ます を外した形を足す(定数コメント参照。4120)
+                if end == n, start >= 2, len >= 2, len <= 4, chars[start - 1] == "を" || chars[start - 1] == "に",
+                    let last = chars[end - 1] as Character?, Self.iVowelKanaBeforeRu.contains(last) || Self.eVowelKanaBeforeRu.contains(last),
+                    // 辞書に かな の語や送り仮名の付いた語(入り/下り/おり/またがり)が既にある区間は足さない(這入り/跨がり が先頭に来た)
+                    !surfaces.contains(where: { $0.isDictWord && !$0.isInflectionDerived && ($0.wordCost ?? Int.max) < Self.multiClauseSentenceFinalContinuativeBlockingWordCost
+                        && ($0.surface == segmentReading
+                        || ($0.surface.last == last && containsKanji($0.surface))) }) {
+                    let polite = inflectionCandidates(
+                        for: segmentReading + "ます",
+                        ajoutVocabulary: manualAjoutVocabulary,
+                        initialAjoutVocabulary: initialAjoutVocabulary,
+                        systemCandidateMode: systemCandidateMode,
+                        limit: Self.multiClauseSentenceFinalContinuativeTopK
+                    )
+                    // 漢字の数が同じなら送り仮名の多い形(押し込み/振り向き)を先に(活用の候補は 押込み/振向き が先に来ることがある)。
+                    // 漢字の少ない形(押しこみ)は後ろ
+                    func kanjiCount(_ s: String) -> Int { s.filter { containsKanji(String($0)) }.count }
+                    for form in polite.enumerated().sorted(by: {
+                        (kanjiCount($0.element), $0.element.count, -$0.offset) > (kanjiCount($1.element), $1.element.count, -$1.offset)
+                    }).map(\.element)
+                    where form.hasSuffix("ます") {
+                        let stem = String(form.dropLast(2))
+                        if stem.count >= 2, containsKanji(stem), !surfaces.contains(where: { $0.surface == stem }) {
+                            add(stem, isDictWord: false, isCurated: false, isInflectionDerived: true)
+                        }
+                    }
+                }
                 // かなで打った時刻(はちじから/くじまで/あさのしちじ)。前後に時刻の手がかりがあるときだけ N時 のノードを足す(定数コメント参照。4118)
                 if len >= 2, len <= 6, let hour = Self.multiClauseKanaHourSurfacesByReading[segmentReading],
                     !surfaces.contains(where: { $0.surface == hour }) {
@@ -5798,6 +5826,10 @@ extension KanaKanjiConverter {
                             prevNode.surface == "彼は" || (prevNode.surfaceID == SID.は && prevNode.isKanaIdentity && prevNode.end - prevNode.start == 1
                                 && backPointer[prevIdx] >= 0 && nodes[backPointer[prevIdx]].surface == "彼") {
                             cost += Self.multiClauseParticleAfterKarehaPenalty
+                        }
+                        // 引用の って(待ってって/しろって)の後ろの いった は 言った(待ってって行った だった。4120)。持って+いった の て形は対象外
+                        if node.surface.hasPrefix("言っ"), Self.multiClauseQuotativeTteEndings.contains(where: { prevNode.surface.hasSuffix($0) }) {
+                            cost -= Self.multiClauseQuotativeTteSayBonus
                         }
                         // 辞書形+禁止の な(+よ)(定数コメント参照。4118)
                         if node.surfaceID == SID.な, node.isKanaIdentity, node.end - node.start == 1,

@@ -1608,6 +1608,8 @@ public final class KanaKanjiConverter {
     // ときだけ落とす(2987、小分類の設定化は 2991)。標準字体版が無い固有名詞(和氣あず未/
     // 國場組/守禮門、魚香肉絲 等)や、ユーザが明示した語(追加語彙/学習/seed/補助語彙)、
     // 人名(Sudachi の姓/名)は対象外。小分類は scriptVariantSuppressionCategories で制御
+    static let seedScriptVariantsFollowingSettingReadings: Set<String> = ["もとのもくあみ"]
+
     private func applyScriptVariantSurfaceSuppression(
         _ context: CandidateGenerationContext,
         to scores: inout [String: Int]
@@ -1623,7 +1625,14 @@ public final class KanaKanjiConverter {
             return
         }
         var exempt = context.userCandidateSet.union(context.learnedCandidates)
-        exempt.formUnion(KanaKanjiSeedDictionary.seed[context.reading] ?? [])
+        // 名指しの読み(元の木阿弥/元の木阿彌)は、seed が並べた旧字体の側も設定に従う(4120、ユーザ指定)。ほかの seed の旧字体
+        // (萬/漫畫 などユーザ指定で並べたもの)は今までどおり設定の対象外
+        let seedForms = KanaKanjiSeedDictionary.seed[context.reading] ?? []
+        exempt.formUnion(seedForms.filter { form in
+            guard Self.seedScriptVariantsFollowingSettingReadings.contains(context.reading),
+                let standard = Self.standardizedScriptVariantSurface(form, categories: categories), standard != form else { return true }
+            return !seedForms.contains(standard)
+        })
         exempt.formUnion(KanaKanjiSeedDictionary.exactReadingOnlySeed[context.reading] ?? [])
         exempt.formUnion(store.loadSupplementalSystemDictionary().candidates(for: context.reading))
         // 部首名から供給する字形(せい→齊 等)は旧字体でも字そのものが目的なので落とさない
