@@ -4605,7 +4605,7 @@ extension KanaKanjiConverter {
     static let multiClauseSingleKanaVariantDeltaPenalty = 4000
     static let multiClauseNaCopulaAsNamePenalty = 4000
     static let multiClauseKanaEchoExemptWordReadings: Set<String> = ["まし"]
-    static let multiClauseAjoutSwallowedParticles: Set<Character> = Set("はがをにのもへでと")
+    static let multiClauseAjoutSwallowedParticles: Set<Character> = Set("はがをも")
     static let multiClauseAjoutSwallowedStemMaxWordCost = 7000
     // この値より安い辞書の語(入り/おり/またがり)がある区間には足さない。高い語(人名の ふみ、まれな 捩り)は妨げにしない
     static let multiClauseSentenceFinalContinuativeBlockingWordCost = 8500
@@ -4613,7 +4613,8 @@ extension KanaKanjiConverter {
     static let multiClauseQuotativeTteEndings: [String] = ["てって", "でって", "ろって", "れって"]
     static let multiClauseQuotativeTteSayBonus = 1500
     // 後ろが に だけでは時刻にしない読み(よく使う同音の語がある: 惨事に/十字に/虹に/一時に/二次に)。ほかの読み(はちじに/ろくじに/ごじに)は に でも時刻
-    static let multiClauseKanaHourCollidingReadings: Set<String> = ["さんじ", "じゅうじ", "にじ", "いちじ", "きゅうじ"]
+    // くじ(籤)/れいじ(例示)も(4121 のレビュー)。ごじ(誤字)は入れない: 入れると ごじにおきる が ゴジに起きる(カタカナの語)になる
+    static let multiClauseKanaHourCollidingReadings: Set<String> = ["さんじ", "じゅうじ", "にじ", "いちじ", "きゅうじ", "くじ", "れいじ"]
     // 動詞の辞書形+禁止の な(+よ/ー/あ)で終わる文(飛ばすなよ/走るな)。とばすなよ が と+バス+な+よ だった(飛ばす→な の組が LM に薄い。4118)
     static let multiClauseProhibitiveNaAfterDictionaryFormBonus = 2000
     // 彼は(1 語の seed、または 彼+は)の直後に 助詞 1 字 は来ない(かれはが/かれはは/かれはとの が 彼はが/彼はは/彼はとの だった。枯れ葉 の読み。
