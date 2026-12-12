@@ -5857,7 +5857,10 @@ extension KanaKanjiConverter {
                             }
                         }
                         // 彼は の直後の 助詞 1 字(定数コメント参照。4118)
-                        if node.isKanaIdentity, node.end - node.start == 1, Self.multiClauseParticlesNotAfterTopicHa.contains(node.surface),
+                        // 助詞から始まる連語の になって/になる も同じ(かれはになって が 彼はになって だった。4124)
+                        if node.isKanaIdentity,
+                            (node.end - node.start == 1 && Self.multiClauseParticlesNotAfterTopicHa.contains(node.surface))
+                                || node.surface.hasPrefix("にな"),
                             prevNode.surface == "彼は" || (prevNode.surfaceID == SID.は && prevNode.isKanaIdentity && prevNode.end - prevNode.start == 1
                                 && backPointer[prevIdx] >= 0 && nodes[backPointer[prevIdx]].surface == "彼") {
                             cost += Self.multiClauseParticleAfterKarehaPenalty
@@ -5871,6 +5874,12 @@ extension KanaKanjiConverter {
                         if prevNode.surface.hasSuffix("って"), node.surface.hasPrefix("言っ"),
                             Self.multiClauseQuotativeTteEndings.contains(where: { prevNode.surface.hasSuffix($0) }) {
                             cost -= Self.multiClauseQuotativeTteSayBonus
+                        }
+                        // 文頭の かな さ 1 字(感動詞)の直後が かな の語でないとき、さ が 先/咲き/崎 の頭を割る
+                        // (さきをはしった が さ+気を+は+知った、さあいこう が さ+愛好 だった。4124)。さ、/さー は対象外
+                        if node.start == 1, prevNode.surfaceID == SID.さ, prevNode.isKanaIdentity, prevNode.start == 0,
+                            chars[1] != "、", chars[1] != "ー", containsKanji(node.surface) {
+                            cost += Self.multiClauseSentenceInitialSaSplitPenalty
                         }
                         // 命令形+引用の と+言っ(そうしろと言った/やめろと言った)。そうしろといった が そう+白+といった だった(4123、ユーザ報告)
                         if node.surface.hasPrefix("言"), prevNode.surface == "と",

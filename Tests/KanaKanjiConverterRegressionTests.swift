@@ -38227,6 +38227,25 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(kaitotte.prefix(2)), ["買い取ってくれる", "買取ってくれる"], "\(kaitotte.prefix(6))")
     }
 
+    /// 小説の検査 4124: 区切りの誤り(稀な語・人名が かな の語の並びを呑む、文頭の さ が語を割る、彼は+になって)
+    func testNovelAuditSegmentationErrors4124() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("まっしろだ", ["真っ白だ"]), ("とくちょうだ", ["特徴だ"]), ("ごくろうさん", ["ご苦労さん"]), ("ぼくのうでは", ["僕の腕は"]),
+            ("かんかんてりだ", ["カンカン照りだ"]), ("さきをはしった", ["先を走った"]), ("ほおだけが", ["頬だけが"]),
+            ("かささして", ["傘さして"]), ("おくるわ", ["送るわ"]), ("ことしはいやよ", ["今年はいやよ"]),
+            ("ふくのうえから", ["服の上から"]), ("まつうちに", ["待つうちに"]), ("かれはになって", ["枯れ葉になって"]),
+            ("はがきにかき", ["葉書に書き"]), ("こくびをかしげ", ["小首を傾げ"]), ("さあいこう", ["さあ行こう"]),
+            // 変えない: 長蛇の列/李さん/支配
+            ("ちょうだのれつ", ["長蛇の列"]), ("しはい", ["支配"]),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading): \(list.prefix(6))")
+        }
+        XCTAssertFalse(leadingCandidates3879("のせてって").first?.contains("照") ?? true)
+    }
+
     /// ユーザ指定 4118: かなで打った時刻は前後の手がかりで判断する(あさのはちじから が 朝の8次から だった)
     func testKanaHourWithContextCues4118() throws {
         try prepareRealLMDictionary()
