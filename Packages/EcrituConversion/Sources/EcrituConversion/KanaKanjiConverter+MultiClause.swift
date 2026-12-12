@@ -1426,6 +1426,18 @@ extension KanaKanjiConverter {
                             ? inflectionTopK * 2
                             : inflectionTopK * 2 + Self.multiClauseSeededInflectionExtraFetch
                     )
+                    // 関西の縮約形(書いとって/描いとって = 書いておって)で取得枠が埋まると、標準形(買い取って)が取得から漏れる。
+                    // 縮約形でない形が topK に足りないときだけ広く取り直す(かいとってくれる が 書いとってくれる だった。4123、ユーザ報告)
+                    if seedOrder == nil, inflected.count >= inflectionTopK * 2,
+                        inflected.filter({ $0 != segmentReading && !Self.isKansaiTeOruContractionSurface($0) }).count < inflectionTopK {
+                        inflected = inflectionCandidates(
+                            for: segmentReading,
+                            ajoutVocabulary: manualAjoutVocabulary,
+                            initialAjoutVocabulary: initialAjoutVocabulary,
+                            systemCandidateMode: systemCandidateMode,
+                            limit: inflectionTopK * 2 + Self.multiClauseSeededInflectionExtraFetch
+                        )
+                    }
                     // 形容詞+がる(寒がって/ありがたがって。許可リスト references/adjective_garu_allowlist.json の語)も
                     // 1 ノードで供給する。単文節だけが作っていて、連文節では ありが+違って/サム+勝手 に割れていた
                     // (3717、ユーザ報告)。許可リストの表記(ありがたい は かな)が正書なので先頭に置く(かな識別の供給条件)
@@ -5859,6 +5871,23 @@ extension KanaKanjiConverter {
                         if prevNode.surface.hasSuffix("って"), node.surface.hasPrefix("言っ"),
                             Self.multiClauseQuotativeTteEndings.contains(where: { prevNode.surface.hasSuffix($0) }) {
                             cost -= Self.multiClauseQuotativeTteSayBonus
+                        }
+                        // 命令形+引用の と+言っ(そうしろと言った/やめろと言った)。そうしろといった が そう+白+といった だった(4123、ユーザ報告)
+                        if node.surface.hasPrefix("言"), prevNode.surface == "と",
+                            backPointer[prevIdx] >= 0,
+                            case let before = nodes[backPointer[prevIdx]].surface, before.hasSuffix("ろ"),
+                            before.count >= 3 || containsKanji(before) {
+                            cost -= Self.multiClauseQuotativeTteSayBonus
+                        }
+                        // い形容詞の終止形+断定の だ(文の終わり、+よ/ね)は成り立たない(ふかいだ が 深いだ だった。不快だ。4123)
+                        if node.surfaceID == SID.だ, node.end - node.start == 1,
+                            node.end == n || chars[node.end] == "よ" || chars[node.end] == "ね",
+                            prevNode.isDictionaryFormPredicate, !prevNode.isInflectionDerived, prevNode.surface.hasSuffix("い"),
+                            !Self.multiClauseNaAdjectiveEndingInI.contains(where: { prevNode.surface.hasSuffix($0) }),
+                            // 辞書の活用の区分が い形容詞の語だけ(名詞の お祝い/お手伝い は お祝いだ が正しい)
+                            store.systemInflectionMetadata(for: Self.spanString(chars, prevNode.start..<prevNode.end))
+                                .classMap[prevNode.surface] == InflectionClass.adjectiveI {
+                            cost += Self.multiClauseAdjectiveBeforeCopulaPenalty
                         }
                         // 辞書形+禁止の な(+よ)(定数コメント参照。4118)
                         if node.surfaceID == SID.な, node.isKanaIdentity, node.end - node.start == 1,

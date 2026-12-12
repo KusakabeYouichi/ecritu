@@ -38202,6 +38202,31 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// ユーザ報告 4123: 命令形+と+言った(そうしろといった が そう白といった)、事故による+さんじ は 惨事
+    func testImperativeQuoteAndSanjiAfterJiko4123() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("そうしろといった", ["そうしろと言った"]), ("そうしろっていった", ["そうしろって言った"]),
+            ("やめろといった", ["やめろと言った"]), ("みろといった", ["見ろと言った"]),
+            ("じこによるさんじは", ["事故による惨事は"]), ("じこのさんじ", ["事故の惨事"]),
+            // 命令形でない語+と+いった、単独の さんじ は変えない
+            ("しろといった", ["白といった"]), ("いろといった", ["色といった"]), ("さんじ", ["参事"]),
+            // い形容詞+だ は成り立たない(ふかいだ が 深いだ)。だろう/だけ/形容動詞 は変えない
+            ("ふかいだ", ["不快だ"]), ("たかいだろう", ["高いだろう"]), ("たかいだけ", ["高いだけ"]), ("きれいだ", ["綺麗だ"]),
+            // 関西の縮約形(書いとって)が取得枠を埋めて 買い取って が連文節に立たなかった(かいとってくれる が 書いとってくれる)
+            ("かいとってくれる", ["買い取ってくれる"]), ("かいとってもらう", ["買い取ってもらう"]), ("かれをだましとった", ["彼を騙し取った"]),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading): \(list.prefix(6))")
+        }
+        // 保守的初期設定(本則の直後に許容形)では 買取ってくれる が 2 番め
+        converter.setInflectionalKanaVariantPreference(.conservative)
+        defer { converter.setInflectionalKanaVariantPreference(.default) }
+        let kaitotte = converter.multiClauseCandidates(for: "かいとってくれる", systemCandidateMode: .surface)
+        XCTAssertEqual(Array(kaitotte.prefix(2)), ["買い取ってくれる", "買取ってくれる"], "\(kaitotte.prefix(6))")
+    }
+
     /// ユーザ指定 4118: かなで打った時刻は前後の手がかりで判断する(あさのはちじから が 朝の8次から だった)
     func testKanaHourWithContextCues4118() throws {
         try prepareRealLMDictionary()
