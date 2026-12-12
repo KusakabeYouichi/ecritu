@@ -979,6 +979,8 @@
 	<dict><key>phrase</key><string>廃める</string><key>shortcut</key><string>やめる</string></dict>
 	<dict><key>phrase</key><string>罷める</string><key>shortcut</key><string>やめる</string></dict>
 	<dict><key>phrase</key><string>退める</string><key>shortcut</key><string>やめる</string></dict>
+	<dict><key>phrase</key><string>熄む</string><key>shortcut</key><string>やむ</string></dict>	<!-- 熄む(やむ): 火が消える意のまれな表記。已む を抑制すると もうやめだ が もう熄めだ になった(4116)。やむ 単独のときだけ末尾に再供給 -->
+	<dict><key>phrase</key><string>已む</string><key>shortcut</key><string>やむ</string></dict>	<!-- 已む(やむ): 已める と同じく現代文で使わない表記。活用の 已め(命令形・仮定形)が、打つ途中の くるまやめな/たばこやめな で 車已めな/タバコ已めな になっていた(4116、ユーザ報告)。やむ 単独のときだけ末尾に再供給 -->
 	<dict><key>phrase</key><string>キッパ</string><key>shortcut</key><string>きっぱ</string></dict>	<!-- キッパ(ユダヤ教徒の小さな帽子)。語コスト 2148 と異常に安く、つきっぱなし が つキッパなし だった(ユーザ報告 3661)。きっぱ 単独のときだけ末尾に再供給 -->
 	<dict><key>phrase</key><string>樫琥良</string><key>shortcut</key><string>かっこいい</string></dict>	<!-- 樫琥良(泡盛の銘柄、ryukyu): もっとかっこいい が もっと樫琥良 になっていた。かっこいい 単独のときだけ末尾に再供給(ユーザ指定 3743) -->
 	<dict><key>phrase</key><string>イル</string><key>shortcut</key><string>いる</string></dict>	<!-- exactReadingOnlySeed との二段構え(抑制→完全一致時のみ末尾再供給)。クラス抑制(強調/交ぜ書き)からは免除される -->
