@@ -36523,7 +36523,7 @@ extension KanaKanjiConverterRegressionTests {
             ("しっとかなきゃ", "知っとかなきゃ"), ("しっとかなくちゃ", "知っとかなくちゃ"), ("しっておかなきゃ", "知っておかなきゃ"),
             ("みとかなきゃ", "見とかなきゃ"), ("きめとかなきゃ", "決めとかなきゃ"), ("かくにんしとかなきゃ", "確認しとかなきゃ"),
             ("しっとかない", "知っとかない"),
-            ("まぐろのさしみ", "まぐろの刺し身"), ("まぐろのあかみ", "まぐろの赤身"), ("じゃこのつくだに", "じゃこの佃煮"),
+            ("まぐろのさしみ", "まぐろの刺身"), ("まぐろのあかみ", "まぐろの赤身"), ("じゃこのつくだに", "じゃこの佃煮"),
         ] {
             let list = leadingCandidates3879(reading)
             XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
@@ -38062,6 +38062,31 @@ extension KanaKanjiConverterRegressionTests {
             let list = leadingCandidates3879(reading)
             XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading): \(list.prefix(6))")
         }
+    }
+
+    /// ユーザ指摘 4120: 1 かなの区間(字/時/地)にも別の候補を作る(おおきなじで で 字 が 1 つも出なかった)、なのかな、刺身、
+    /// 追加語彙が助詞を飲み込む形(さらのいろは)、まし、手巻き寿司
+    func testSingleKanaVariantsAndUserReports4120() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("おおきなじで", ["大きな字で"]), ("しろいじ", ["白い字"]), ("ぷらすちっくのじ", ["プラスチックの字"]), ("しろいぷらすちっくのじで", ["白いプラスチックの字で"]),
+            ("きをきる", ["木を切る"]), ("かがとぶ", ["蚊が飛ぶ"]), ("かにさされた", ["蚊に刺された"]), ("もうしこみじ", ["申し込み時"]),
+            ("ひがのぼる", ["日が昇る"]), ("そのひ", ["その日"]), ("ちがでる", ["血が出る"]), ("じをかく", ["字を書く"]),
+            ("たいぷなのかな", ["タイプなのかな"]), ("たいぷなのか", ["タイプなのか"]), ("すきなのかな", ["好きなのかな"]), ("なのはな", ["菜の花"]),
+            ("さしみ", ["刺身", "刺し身"]), ("さしみをたべる", ["刺身を食べる"]), ("いかのさしみ", ["イカの刺身"]),
+            ("さらのいろは", ["皿の色は"]), ("このいろはすき", ["この色は好き"]),
+            ("ずいぶんましですよ", ["ずいぶんましですよ"]), ("こっちのほうがましだ", ["こっちの方がましだ"]), ("ないよりはましだ", ["ないよりはましだ"]),
+            ("ちからをまし", ["力を増し"]), ("ましかくの", ["真四角の"]), ("しゅうにゅうがました", ["収入が増した"]),
+            ("てまきずし", ["手巻き寿司"]), ("はしったほうが", ["走ったほうが"]), ("まことにありがとうございます", ["誠にありがとうございます"]),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading): \(list.prefix(6))")
+        }
+        // 1 かなの区間の別の候補が出る(並びは 2 かな以上の差し替えより後ろ)
+        XCTAssertTrue(leadingCandidates3879("おおきなじで").contains("大きな時で"))
+        XCTAssertTrue(leadingCandidates3879("めがでる").contains("目が出る"))
+        XCTAssertTrue(converter.candidates(for: "いろは", limit: 12, systemCandidateMode: .surface).contains("五六八"))
     }
 
     /// ユーザ指摘 4120(小説の検査の『数字』): 二十七(廿七 でなく)、号線だ、小川敬一、ひとり/ふたり は かな、ナミひとり

@@ -109,11 +109,13 @@ extension KanaKanjiConverter {
         "入口", "出口", "締切", "振込", "手続", "晴", "曇",
         // 和装で固定した語(告示外)。振り袖/留め袖/打ち掛け の許容形と見て、初期設定で 振袖/留袖/打掛 が出なかった
         // (references/kimono.plist に登録しても消えていた。3876、ユーザ指定)
-        "振袖", "留袖", "打掛"
+        "振袖", "留袖", "打掛",
+        // 料理名で固定した語(告示外)。刺し身 の許容形と見て、初期設定で 刺身 が消えていた(4120、ユーザ指定: 焼鳥 と同じく 刺身 を先に)
+        "刺身"
     ]
     // 振袖/留袖/打掛 も活用しない名詞。振袖を着る が 振り袖を着る の許容形と見られ、表示側の 2 回目の適用で
     // 振り袖を着る が前に出ていた(3884、ユーザ報告。設定が 名詞化=本則を先に の端末だけ)
-    private static let inflectionalKanaNounOnlyFixedShortForms: [String] = ["入口", "出口", "振袖", "留袖", "打掛"]
+    private static let inflectionalKanaNounOnlyFixedShortForms: [String] = ["入口", "出口", "振袖", "留袖", "打掛", "刺身"]
     private static let inflectionalKanaSuruConjugationHeads: [String] = [
         "する", "した", "して", "しな", "しま", "しよ", "しろ", "しそ", "しち", "しと", "すれ", "され", "させ", "せず"
     ]

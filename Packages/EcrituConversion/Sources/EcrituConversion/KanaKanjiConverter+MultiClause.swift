@@ -1009,15 +1009,27 @@ extension KanaKanjiConverter {
                 //     追加語彙はユーザ明示登録なので装飾フィルタも免除(あ・うん 等の実在固有名)。
                 // 語を補うためだけの登録(plist の supplyOnly。香信=こうしん)は床を与えず、辞書語として LM で競わせる。
                 // 床があると 契約の更新 が 契約の香信 になっていた(ユーザ報告)
+                // 追加語彙の読みが よく使う語+助詞 と同じ(いろは=色+は)で、読み全体でない区間では床を与えない(LM で競わせる)。
+                // さらのいろは が 皿の五六八 で、色は が 店名(五六八)に食われていた(4120、ユーザ報告)。読み全体の いろは は今までどおり
+                let ajoutSwallowsParticle: Bool = {
+                    guard segmentReading.count >= 3, start > 0 || end < n, let last = segmentReading.last,
+                        Self.multiClauseAjoutSwallowedParticles.contains(last) else { return false }
+                    let stemCosts = store.wordCosts(for: String(segmentReading.dropLast()))
+                    return stemCosts.contains { containsKanji($0.key) && $0.value < Self.multiClauseAjoutSwallowedStemMaxWordCost }
+                }()
                 for surface in initialAjoutVocabulary[segmentReading] ?? [] {
+                    // 表記も助詞で終わる登録(方が/誠に)は 語+助詞 の登録そのものなので対象外
                     let isSupplyOnly = SupplyOnlyVocabularyTable.contains(reading: segmentReading, surface: surface)
+                        || (ajoutSwallowsParticle && surface.last != segmentReading.last)
                     add(surface, isDictWord: true, isCurated: !isSupplyOnly, exemptDecorative: true)
                 }
                 // 手動追加語彙(アプリの語彙管理から登録)も同格の curated として列挙する
                 // (従来は連文節に載らない既存ギャップだった)。supplyOnly は語の性質なので、同じ語がこちらから入っても床を与えない
                 // (回帰テストは同梱の語をこちらへ入れる)
                 for surface in manualAjoutVocabulary[segmentReading] ?? [] {
+                    // 表記も助詞で終わる登録(方が/誠に)は 語+助詞 の登録そのものなので対象外
                     let isSupplyOnly = SupplyOnlyVocabularyTable.contains(reading: segmentReading, surface: surface)
+                        || (ajoutSwallowsParticle && surface.last != segmentReading.last)
                     add(surface, isDictWord: true, isCurated: !isSupplyOnly, exemptDecorative: true)
                 }
                 // 読み全体に一致する学習語彙は格子に載せない(3240)。載せると床 1500 の 1 ノードが最良になり、連文節は
@@ -5827,6 +5839,11 @@ extension KanaKanjiConverter {
                                 && backPointer[prevIdx] >= 0 && nodes[backPointer[prevIdx]].surface == "彼") {
                             cost += Self.multiClauseParticleAfterKarehaPenalty
                         }
+                        // 断定の な+の(なのか/なのかな/なので/なのに)を 名+の にしない(たいぷなのかな が タイプ名のかな だった。4120、ユーザ報告)
+                        if node.surface == "名", node.end - node.start == 1, node.end + 1 < n, chars[node.end] == "の",
+                            "かでにだよね".contains(chars[node.end + 1]) {
+                            cost += Self.multiClauseNaCopulaAsNamePenalty
+                        }
                         // 引用の って(待ってって/しろって)の後ろの いった は 言った(待ってって行った だった。4120)。持って+いった の て形は対象外
                         if node.surface.hasPrefix("言っ"), Self.multiClauseQuotativeTteEndings.contains(where: { prevNode.surface.hasSuffix($0) }) {
                             cost -= Self.multiClauseQuotativeTteSayBonus
@@ -8475,6 +8492,8 @@ extension KanaKanjiConverter {
         let allNodesAreDictWordsEffective = allNodesAreDictWords && !nonOrthographicKanaContent
         let suppressAllKanaBest = joined == normalized
             && !pathIndices.contains(where: { nodes[$0].isCurated })
+            // かなが正書の語(比較の まし)を含む全かなは素通りではない(ずいぶんましですよ が捨てられ ずいぶんマシですよ が先頭だった。4120)
+            && !pathIndices.contains(where: { nodes[$0].isKanaIdentity && Self.multiClauseKanaEchoExemptWordReadings.contains(nodes[$0].reading) })
             && !lastIsKanaFinalParticleEffective
             && !allNodesAreDictWordsEffective
             // 文頭が する の意向形 しよう の全かな(しようか/しようねといった)は素通りでなく、かなが正書(3805。しようか が捨てられ
@@ -8536,7 +8555,7 @@ extension KanaKanjiConverter {
 
         // --- 7. Nベスト風バリアント: 最良経路の1文節だけを同区間の別表層に差し替えた変種を
         //        コスト差の小さい順に付ける。bigram が拮抗する読み(しかくとらないと→
-        //        視覚/資格/四角…)で第2候補以降を提示するため。1文字区間(助詞等)は対象外。
+        //        視覚/資格/四角…)で第2候補以降を提示するため。1文字区間は、最良が漢字 1 字の語のときだけ対象(助詞等の かな は対象外。4120)。
         Self.multiClausePhaseProbe?("代替経路")
         var variants: [(delta: Int, order: Int, position: Int, joined: String)] = []
         // 1 文節差し替えの記録(差し替え先の表層)。複数文節の組み合わせ変種(3567)の材料
@@ -8546,7 +8565,9 @@ extension KanaKanjiConverter {
         var variantOrder = 0
         for (pos, nodeIdx) in pathIndices.enumerated() {
             let chosen = nodes[nodeIdx]
-            guard chosen.reading.count >= 2 else {
+            // 1 かなの区間は助詞などの かな を除くため対象外にしていたが、漢字 1 字の名詞(字/時/地、目/芽、木/気)まで外れ、
+            // おおきなじで が 大きな時で で 字 が候補に 1 つも出なかった(4120、ユーザ指摘)。最良経路が漢字 1 字の語のときは差し替える
+            guard chosen.reading.count >= 2 || (!chosen.isKanaIdentity && containsKanji(chosen.surface)) else {
                 continue
             }
             let prevSurface = pos > 0 ? nodes[pathIndices[pos - 1]].surface : Self.multiClauseBOSMarker
@@ -9071,7 +9092,10 @@ extension KanaKanjiConverter {
                     adjacentCollocationRivalVariants.append((delta, variantJoined))
                     continue
                 }
-                variants.append((delta, variantOrder, pos, variantJoined))
+                // 1 かなの区間の差し替え(字/時/地)は、並びだけ 2 かな以上の区間の差し替えより後ろへ(上限の判定は元の差分で。4120)。
+                // 先に並ぶと 火が通り過ぎる/申込時 のような送り仮名・表記の違いが押し出された
+                let orderedDelta = chosen.reading.count == 1 ? delta + Self.multiClauseSingleKanaVariantDeltaPenalty : delta
+                variants.append((orderedDelta, variantOrder, pos, variantJoined))
                 positionalAlternatives[variantJoined] = (delta, pos, alt.surface)
                 variantOrder += 1
             }
