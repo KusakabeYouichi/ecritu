@@ -495,6 +495,7 @@
 	<dict><key>phrase</key><string>やらない</string><key>shortcut</key><string>やらない</string></dict>
 	<dict><key>phrase</key><string>やれば</string><key>shortcut</key><string>やれば</string></dict>
 	<dict><key>phrase</key><string>してろ</string><key>shortcut</key><string>してろ</string></dict>	<!-- してろ: 〜していろ の縮約の命令(じっとしてろ)。してる と同じく かな の語として立てる。じっとしてろ が じっとしテロ だった(4111) -->
+	<dict><key>phrase</key><string>手巻き寿司</string><key>shortcut</key><string>てまきずし</string></dict>	<!-- 手巻き寿司: 辞書に 1 語で無く、文頭の かな の て(LM で助詞として安い)+巻き寿司 が勝って て巻き寿司 だった(4120、ユーザ報告) -->
 	<dict><key>phrase</key><string>そうこうするうちに</string><key>shortcut</key><string>そうこうするうちに</string></dict>	<!-- そうこうするうちに(慣用句、かな正書): 走行する+うちに の全部かなの結果が捨てられて候補なしだった(小説の検査 4118) -->
 	<dict><key>phrase</key><string>あれっきり</string><key>shortcut</key><string>あれっきり</string></dict>	<!-- あれっきり/これっきり/それっきり: 辞書に 1 語で無く、あれっきりだった が あれっき李だった(1 字の姓 李 が語の終わりの り を取る)。小説の検査の一覧(4113、ユーザ指定) -->
 	<dict><key>phrase</key><string>これっきり</string><key>shortcut</key><string>これっきり</string></dict>
