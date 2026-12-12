@@ -274,6 +274,10 @@ final class KeyboardViewController: UIInputViewController {
     var lastTextProxyEditAt: CFAbsoluteTime = 0
     // 追跡中の表示の時刻。出し直された後に、前の表示ぶんの記録を残さないための照合用(scheduleAttachStateFollowUp)
     var attachStateFollowUpAppearedAt: CFAbsoluteTime = 0
+    #if DEBUG
+    // 表示された時点で、同じプロセスの別の個体(前のアプリのキーボード)がまだ表示中だったか(recordAttachOutcome。4114)
+    var attachOverlapAtAppear = false
+    #endif
     let externalTextChangeDetectionWindow: CFTimeInterval = 0.35
     // 空白キーの長押しのトラックパッド(c10)。始めた時点の文脈の上でカーソル位置を持つ。nil=トラックパッドでない
     var spaceTrackpadSession: SpaceTrackpadCursorSession?
@@ -1148,6 +1152,10 @@ final class KeyboardViewController: UIInputViewController {
         MainThreadStallMonitor.start()
         activateRawTouchRegistrations()
         recordFullAccessConfirmationIfNeeded()
+        #if DEBUG
+        // 前のアプリの個体がまだ表示中のうちに表示されたか(取り付けを拒まれる条件の、拡張の側の映り。recordAttachOutcome。4114)
+        attachOverlapAtAppear = Self.liveControllerCensus.allObjects.contains { $0 !== self && $0.viewIfLoaded?.window != nil }
+        #endif
         scheduleVisibleStateCheckAfterAppear()
         // ホスト接続が確立した後に地球儀キーの要否を 1 回だけ読む(定義コメント参照。2824)。変わっていれば再描画
         let needsSwitchKey = needsInputModeSwitchKey
@@ -2424,7 +2432,50 @@ final class KeyboardViewController: UIInputViewController {
                 critical: true, file: #fileID, line: #line, function: #function
             )
         }
+        #if DEBUG
+        // 取り付けの結果の記録(recordAttachOutcome)。表示の 10 秒後と 60 秒後に、まだ同じ表示のままなら残す。
+        // 60 秒後は解放済みの個体もあるので view を読み込ませない(viewIfLoaded)。窓口(文脈・hasText)は読まない(4086)
+        let overlapped = attachOverlapAtAppear
+        for (delay, label) in [(9.0, "10秒後"), (59.0, "60秒後")] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                guard let self, self.attachStateFollowUpAppearedAt == appearedAt,
+                    let window = self.viewIfLoaded?.window else { return }
+                self.recordAttachOutcome(
+                    label: label, overlapped: overlapped, hasInput: self.lastTextProxyEditAt > appearedAt, isKey: window.isKeyWindow
+                )
+            }
+        }
+        #endif
     }
+
+    #if DEBUG
+    // 取り付けの結果の記録(4114、調査用。挙動は変えない)。キーボードが出るべきなのに出ない件(iOS の調停役が Rejecting attach のあと
+    // やり直さない。11-23/11-24/12-04/12-05/12-12)で、12-12 に止まった個体は『前のアプリ(Spotlight)の個体がまだ表示中のうちに
+    // 表示された』重なりがあった(0.6 秒後に前の個体が消えた)。11-24 も同じ。この重なりが目印になるかを確かめる:
+    // 重なりの有無 × その後に打鍵(この個体からの編集)があったか を、表示の 10 秒後・60 秒後に数える。診断ログは 1 分ほどしか
+    // 残らないので、数は共有設定に別に持つ。重なりがあった回と key=false の回は 1 行ずつ残す(最大 200 行)。
+    // 打った文字・文脈は書かない(有無だけ)。開発ビルドだけ
+    static let attachOutcomeStatsKey = "keyboardAttachOutcomeStats"
+    static let attachOutcomeRecordsKey = "keyboardAttachOutcomeRecords"
+
+    private func recordAttachOutcome(label: String, overlapped: Bool, hasInput: Bool, isKey: Bool) {
+        guard let sharedDefaults else { return }
+        var stats = sharedDefaults.dictionary(forKey: Self.attachOutcomeStatsKey) as? [String: Int] ?? [:]
+        stats["\(label) 重なり=\(overlapped ? "あり" : "なし") 打鍵=\(hasInput ? "あり" : "なし")", default: 0] += 1
+        sharedDefaults.set(stats, forKey: Self.attachOutcomeStatsKey)
+        guard overlapped || !isKey else { return }
+        var records = sharedDefaults.stringArray(forKey: Self.attachOutcomeRecordsKey) ?? []
+        let version = (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String) ?? "?"
+        records.append(
+            "\(Self.diagnosticsTimestampFormatter.string(from: Date())) 版=\(version) \(label) 重なり=\(overlapped ? "あり" : "なし")"
+                + " key=\(isKey) 打鍵=\(hasInput ? "あり" : "なし") 個体=\(diagnosticsState.diagnosticsControllerID.prefix(8))"
+        )
+        if records.count > 200 {
+            records.removeFirst(records.count - 200)
+        }
+        sharedDefaults.set(records, forKey: Self.attachOutcomeRecordsKey)
+    }
+    #endif
 
     private func prepareKeyboardVisualForTransition() {
         view.alpha = 1
