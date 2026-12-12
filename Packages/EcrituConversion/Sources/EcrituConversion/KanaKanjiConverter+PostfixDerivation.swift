@@ -4,6 +4,8 @@ import Foundation
 // お/ご 丁寧接頭辞ファミリの派生。
 extension KanaKanjiConverter {
     static let politePrefixPassthroughPrefixes: [String] = ["お", "ご"]
+    // 読みの末尾がこれなら、それを除いた読みが用言かも確かめる(おくるわ → おくる。4125)
+    static let politePrefixSentenceFinalParticles: Set<Character> = ["わ", "よ", "ね", "な", "ぞ", "さ", "か"]
     // お/ご+語幹 の合成で、語幹の LM unigram がこれより高い(=珍しい)か無いときは作らない(3395)。
     // 料理 4934 / 酒 5387 / 稽古 6455 は残り、良吏 8139・綾里(LM なし)・料り(LM なし)は落ちる。LM の無い辞書(テストの小辞書)では判定しない
     static let politePrefixStemMaxUnigramCost = 7500

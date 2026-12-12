@@ -2309,6 +2309,17 @@ extension KanaKanjiConverter {
         guard stemReading.count >= 2, containsKanji(stemSurface) else {
             return false
         }
+        // 読み(終助詞を 1 字除いた読みも)が用言の終止形なら、お は接頭辞でなく用言の頭(おくるわ は 送るわ。
+        // 単文節の お郭 が先頭に上がっていた。4125、ユーザ報告)
+        var predicateReadings = [reading]
+        if let last = reading.last, Self.politePrefixSentenceFinalParticles.contains(last) {
+            predicateReadings.append(String(reading.dropLast()))
+        }
+        if predicateReadings.contains(where: { candidateReading in
+            inflectionMetadata(for: candidateReading).classMap.values.contains { $0 != InflectionClass.suru }
+        }) {
+            return false
+        }
         let ajoutVocabulary = store.ajoutVocabulary()
         let initialAjoutVocabulary = store.initialAjoutVocabulary()
         // 全読みが辞書語(お土産 等)なら派生ではなく通常の辞書語同士の勝負に任せる

@@ -38244,6 +38244,13 @@ extension KanaKanjiConverterRegressionTests {
             XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading): \(list.prefix(6))")
         }
         XCTAssertFalse(leadingCandidates3879("のせてって").first?.contains("照") ?? true)
+        // 4125(ユーザ報告): カンカン照り の読みは かんかんでり。表示の段で単文節の お郭(お+郭)を 送るわ より上げない
+        for (reading, expected) in [("かんかんでり", ["カンカン照り"]), ("かんかんでりだ", ["カンカン照りだ"])] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading): \(list.prefix(6))")
+        }
+        XCTAssertFalse(converter.shouldPromoteSingleBestAboveMultiClause(reading: "おくるわ", singleBest: "お郭"))
+        XCTAssertTrue(converter.shouldPromoteSingleBestAboveMultiClause(reading: "おちかく", singleBest: "お近く"))
     }
 
     /// ユーザ指定 4118: かなで打った時刻は前後の手がかりで判断する(あさのはちじから が 朝の8次から だった)
