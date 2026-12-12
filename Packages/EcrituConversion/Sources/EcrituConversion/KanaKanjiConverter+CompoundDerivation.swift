@@ -1365,6 +1365,12 @@ extension KanaKanjiConverter {
         // 助数詞ではないが数字の直後なら先頭に来るべき語(定数コメント参照。3185)
         boosted += (Self.digitContextPreferredSurfacesByReading[reading] ?? [])
             .filter { !boosted.contains($0) && !suppressedCandidates.contains($0) }
+        // 序数の つめ(3+つめ)。助詞が付いた形(4+つめにしか。3789)は下で作るが、つめ だけのときは 爪/詰め が先頭だった(4113、ユーザ報告)。
+        // X.13(め/目 の先後)に従い、『ひらがなが先』なら つめ、つ目 の順
+        if reading == "つめ", tsuCounterAllowed {
+            boosted += (ordinalMeKanaFirst ? ["つめ", "つ目"] : ["つ目", "つめ"])
+                .filter { !boosted.contains($0) && !suppressedCandidates.contains($0) }
+        }
         // 〜つ(数え)+動詞(4+つかうか→4つ買うか/4つ買うだけで。3604、ユーザ報告)。読みの先頭 つか が助数詞 束(つか)や
         // 使う/遣う の語として先に立つので、数字直後では つ+末尾の変換形(買うか)を先頭に供給する。末尾は 3 かな以上・
         // 変換形が漢字で始まるものだけ(つ+くる 等の短い末尾や、つ+かな のままの形は対象外)

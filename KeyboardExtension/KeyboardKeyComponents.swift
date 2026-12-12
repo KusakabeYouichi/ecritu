@@ -179,161 +179,6 @@ enum RawTouchDownReach {
     }
 }
 
-// 削除キーの判断の記録(3968)。テスターから「削除キーが時々まったく効かなくなる」と報告があり、コードを読んでも
-// 効かなくなり続ける経路が見つからなかったので、どの経路で受け、何を理由に捨てたかを残す。TestFlight から入れた版
-// (アプリが共有設定 deleteKeyTraceEnabled に書く)とデバッグ版だけで動く。App Store 版は何も書かない
-// (ガイドライン 4.4.2。appendKeyboardDiagnosticsLog のコメント参照)。打った文字・入力欄の中身は入れない。
-// 時刻・経路の名前・判断・真偽・小さな数だけ。メインスレッドだけで使う
-// 4012: TestFlight の版かどうかはレシートの名前(sandboxReceipt)で見ているが、App Store の審査の環境も同じ名前になる。
-// 審査や App Store 版で動かないよう、デバッグ版と出荷前診断を入れた版(ECRITU_PRERELEASE_DIAGNOSTICS=1。TestFlight 配布用)だけに
-// コンパイルする。提出用(=0)では isEnabled が常に false で、記録も共有設定への書き込みも起きない
-enum DeleteKeyTrace {
-    static let capacity = 120
-    // 共有設定へ書く間隔の下限(秒)。打鍵ごとに書かない
-    static let persistInterval: TimeInterval = 2
-    #if DEBUG || ECRITU_PRERELEASE_DIAGNOSTICS
-    static var isEnabled = false
-    #else
-    static var isEnabled: Bool {
-        get { false }
-        set {}
-    }
-    #endif
-    // 新しい行ほど後ろ。capacity を超えたら古い行から捨てる
-    private(set) static var lines: [String] = []
-    // 共有設定へ書く処理(KeyboardViewController が設定する)
-    static var onPersist: (([String]) -> Void)?
-    private static var lastPersistAt: TimeInterval = -.infinity
-    private static var hasUnpersistedLines = false
-    private static var isTrailingPersistScheduled = false
-
-    private static let timestampFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "HH:mm:ss.SSS"
-        return formatter
-    }()
-
-    // 共有設定に残っている行で置き換える(表示のたび。アプリの[消す]で消した後に古い行を書き戻さないため)
-    static func replaceLines(with stored: [String]) {
-        lines = Array(stored.suffix(capacity))
-        hasUnpersistedLines = false
-    }
-
-    static func record(_ event: @autoclosure () -> String, now: Date = Date()) {
-        guard isEnabled else {
-            return
-        }
-        lines.append(timestampFormatter.string(from: now) + " " + event())
-        if lines.count > capacity {
-            lines.removeFirst(lines.count - capacity)
-        }
-        hasUnpersistedLines = true
-        let nowSeconds = now.timeIntervalSinceReferenceDate
-        // 時計が戻ったとき(nowSeconds < lastPersistAt)も書く。待つと戻った分だけ書かれなくなる
-        if nowSeconds - lastPersistAt >= persistInterval || nowSeconds < lastPersistAt {
-            persist(at: nowSeconds)
-            return
-        }
-        // 間隔の内側で記録した行は、間隔が明けたら 1 回まとめて書く(続けて記録が来なくても残す)
-        guard !isTrailingPersistScheduled else {
-            return
-        }
-        isTrailingPersistScheduled = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + persistInterval) {
-            isTrailingPersistScheduled = false
-            persistNow()
-        }
-    }
-
-    static func persistNow() {
-        guard hasUnpersistedLines else {
-            return
-        }
-        persist(at: Date().timeIntervalSinceReferenceDate)
-    }
-
-    private static func persist(at nowSeconds: TimeInterval) {
-        lastPersistAt = nowSeconds
-        hasUnpersistedLines = false
-        onPersist?(lines)
-    }
-
-    // テスト用: 状態を初めに戻す
-    static func resetForTesting() {
-        isEnabled = false
-        lines = []
-        onPersist = nil
-        lastPersistAt = -.infinity
-        hasUnpersistedLines = false
-    }
-}
-
-// 画面の処理(メインスレッド)の詰まりの記録(3988)。テスターから「急に重くなると削除が効かなくなり、軽くなると直る」と
-// 報告があり、重くなった時刻を削除キーの判断と突き合わせたい。裏のキューから 0.1 秒ごとにメインへ合図を送り、届くまでに
-// stallThreshold 以上かかったら、遅れとそのときの footprint を削除キーの記録(DeleteKeyTrace)に 1 行足す。
-// 合図は 1 つずつしか送らないので、長く詰まっても 1 行(遅れはその長さ)。削除キーの記録が動く版(TestFlight・デバッグ)
-// だけで、キーボードの表示中だけ動く。打った文字は扱わない
-enum MainThreadStallMonitor {
-    static let probeInterval: TimeInterval = 0.1
-    static let stallThreshold: TimeInterval = 0.25
-    private static let probeQueue = DispatchQueue(label: "ecritu.mainThreadStallProbe", qos: .utility)
-    // メインだけで触る
-    private static var timer: DispatchSourceTimer?
-    // probeQueue だけで触る
-    private static var isProbeInFlight = false
-
-    static var isRunning: Bool {
-        timer != nil
-    }
-
-    // メインから呼ぶ。動いていれば何もしない
-    static func start() {
-        guard DeleteKeyTrace.isEnabled, timer == nil else {
-            return
-        }
-        let source = DispatchSource.makeTimerSource(queue: probeQueue)
-        source.schedule(deadline: .now() + probeInterval, repeating: probeInterval, leeway: .milliseconds(20))
-        source.setEventHandler {
-            sendProbe()
-        }
-        source.resume()
-        timer = source
-    }
-
-    // メインから呼ぶ
-    static func stop() {
-        timer?.cancel()
-        timer = nil
-    }
-
-    // 記録の 1 行(テストで形を固定する)
-    static func stallLine(delayMs: Int, footprintMB: Double?) -> String {
-        "重い 画面の処理が \(delayMs)ms 止まった fp=" + (footprintMB.map { String(format: "%.1fMB", $0) } ?? "?")
-    }
-
-    private static func sendProbe() {
-        guard !isProbeInFlight else {
-            return
-        }
-        isProbeInFlight = true
-        let postedAt = CFAbsoluteTimeGetCurrent()
-        DispatchQueue.main.async {
-            let delay = CFAbsoluteTimeGetCurrent() - postedAt
-            probeQueue.async {
-                isProbeInFlight = false
-            }
-            guard delay >= stallThreshold, DeleteKeyTrace.isEnabled else {
-                return
-            }
-            DeleteKeyTrace.record(stallLine(
-                delayMs: Int((delay * 1000).rounded()),
-                footprintMB: MemoryForensics.currentPhysFootprintMB()
-            ))
-        }
-    }
-}
-
 // 生タッチ駆動の対象キーだけ、枠の登録(onGeometryChange)と合図の購読を付ける(3525)。keyID が nil なら何も足さない
 private struct RawTouchDownKeyModifier: ViewModifier {
     let keyID: String?
@@ -441,17 +286,12 @@ struct ActionKeyButton: View {
     var backgroundColorOverride: Color? = nil
     // キー左下隅の小さな注記(メモリ警告回数 等)。
     var cornerBadgeText: String? = nil
-    // 調査用ログ(削除キーの 1 文字め 3524): リピートするキーの 1 回めの実行で、触れてから届くまでと実行の時間を
-    // 1 行流すときの見出し(面の名前)。nil なら流さない。DEBUG だけで読む。原因判明後に外す
-    var touchProbeLabel: String? = nil
     // 生タッチ駆動(RawTouchLongPress 3525): リピートするキーの 1 回めの実行と連続の予約を、SwiftUI の判定を
     // 待たず面の認識器が見た touch から始める。縦画面の下半分ではシステム操作の門番が touch を約 0.75 秒
     // 握るので、AZERTY の削除キーだけ 1 文字めと連続削除の出だしが遅れていた(実測 3524)。nil なら従来どおり
     var rawTouchKeyID: String? = nil
     // 生タッチで枠の上へ拾う幅(3923。RawTouchDownReach 参照)
     var rawTouchTopReach: CGFloat = RawTouchDownReach.neighborSide
-    // 削除キーの判断の記録(DeleteKeyTrace 3968)の行の頭に付ける名前。削除キーだけが渡す。nil なら記録しない
-    var traceLabel: String? = nil
     let action: () -> Void
     // 生タッチ側で 1 回めを実行した時刻。遅れて届く SwiftUI のドラッグ判定はこの時刻から 1 秒以内なら同じ接触とみなす
     @State private var lastRawPressAt: CFAbsoluteTime = 0
@@ -604,20 +444,15 @@ struct ActionKeyButton: View {
                                 rawHandledLatestTouch: rawHandledLatest
                             )
                             dragRouteDecision = sameContact ? 1 : 2
-                            trace(sameContact ? "SwiftUI 同じ接触→見送り"
-                                : "SwiftUI 別の接触" + (rawPressKeyID != rawTouchKeyID ? " 生タッチの先=\(rawPressKeyID ?? "なし")" : ""))
                         }
                         if dragRouteDecision == 1 {
                             return
                         }
                     }
 
-                    beginRepeatingActionIfNeeded(touchTime: value.time, route: "SwiftUI")
+                    beginRepeatingActionIfNeeded()
                 }
                 .onEnded { _ in
-                    if repeatsWhileHolding {
-                        trace("SwiftUI 離した")
-                    }
                     dragRouteDecision = 0
                     repeatDragEndedAt = CFAbsoluteTimeGetCurrent()
                     cancelRepeatingActionStart()
@@ -633,7 +468,6 @@ struct ActionKeyButton: View {
             guard !active, repeatsWhileHolding else {
                 return
             }
-            trace("SwiftUI 接触終わり")
             dragRouteDecision = 0
             // onEnded と同じ更新で届くことがあるので、次の周回で片づける
             DispatchQueue.main.async {
@@ -641,29 +475,13 @@ struct ActionKeyButton: View {
                 stopRepeatingAction()
             }
         }
-        .onAppear {
-            trace("表示")
-        }
         .onDisappear {
-            trace("消去")
             cancelPendingSingleTapAction()
             lastImmediateSingleTapAt = nil
             cancelRepeatingActionStart()
             stopRepeatingAction()
         }
         .frame(width: fixedWidth)
-    }
-
-    // 削除キーの判断の記録(3968)。traceLabel が無いキーと、記録しない版では文字列を作らない
-    private func trace(_ event: @autoclosure () -> String) {
-        guard DeleteKeyTrace.isEnabled, let traceLabel else {
-            return
-        }
-        DeleteKeyTrace.record(traceLabel + " " + event())
-    }
-
-    private static func milliseconds(_ seconds: CFTimeInterval) -> Int {
-        Int((seconds * 1000).rounded())
     }
 
     private func handleTapAction() {
@@ -721,14 +539,11 @@ struct ActionKeyButton: View {
         switch event.kind {
         case .press:
             guard isEnabled else {
-                trace("生タッチ 押下 無効")
                 return
             }
-            trace("生タッチ 押下")
             lastRawPressAt = CFAbsoluteTimeGetCurrent()
-            beginRepeatingActionIfNeeded(touchTime: nil, route: "生タッチ")
+            beginRepeatingActionIfNeeded()
         case .end, .cancel:
-            trace(event.kind == .end ? "生タッチ 離した" : "生タッチ 取り消し")
             repeatDragEndedAt = CFAbsoluteTimeGetCurrent()
             cancelRepeatingActionStart()
             stopRepeatingAction()
@@ -737,11 +552,9 @@ struct ActionKeyButton: View {
         }
     }
 
-    // touchTime は SwiftUI のドラッグ判定が届いたときの指が触れた時刻(配送遅れの計測用)。生タッチ側からは nil
-    private func beginRepeatingActionIfNeeded(touchTime: Date?, route: String) {
+    private func beginRepeatingActionIfNeeded() {
         guard repeatTimer == nil,
                 repeatStartWorkItem == nil else {
-            trace("捨てた 予約あり timer=\(repeatTimer == nil ? 0 : 1) work=\(repeatStartWorkItem == nil ? 0 : 1) 経路=\(route)")
             return
         }
 
@@ -752,39 +565,9 @@ struct ActionKeyButton: View {
         repeatDragBeganAt = now
         // ボタン判定が先に実行済み(配送の遅れで順序が逆転)なら、このタッチはもう離れているので実行もリピート予約もしない
         if now - repeatSingleActionAt < Self.repeatDuplicateActionWindow {
-            let elapsedMs = Self.milliseconds(now - repeatSingleActionAt)
-            trace("捨てた 重複窓 \(elapsedMs)ms 経路=\(route)" + (elapsedMs < 0 ? " 時計が戻った" : ""))
             return
         }
-        trace("実行 経路=\(route)")
         repeatSingleActionAt = now
-        #if DEBUG
-        // 調査用ログ(削除キーの 1 文字め 3524): 配送遅れ = 指が触れた時刻(value.time、稼働時間基準)と届いた時刻の差。
-        // 生タッチから = 面の認識器が見た直近の touch 開始からの差(門番に握られていなければ配送遅れとほぼ同じ)。
-        // 実行 = action() にかかった時間(かな面は未確定文字列の処理が乗る)。原因判明後に外す
-        if let touchProbeLabel {
-            let uptime = RawTouchLongPress.uptimeNow()
-            let deliveryMs = touchTime.map { Int(((uptime - $0.timeIntervalSinceReferenceDate) * 1000).rounded()) } ?? 0
-            let rawMs = KeyboardStuckTouchDiagnostics.rawTouchBeganUptime.map { Int(((uptime - $0) * 1000).rounded()) } ?? -1
-            let fingerY = KeyboardStuckTouchDiagnostics.rawTouchBeganPoint?.y ?? -1
-            let actionStartedAt = CFAbsoluteTimeGetCurrent()
-            action()
-            let actionMs = Int(((CFAbsoluteTimeGetCurrent() - actionStartedAt) * 1000).rounded())
-            KeyboardStuckTouchDiagnostics.onTouchForensics?(
-                "削除キー計測 面=\(touchProbeLabel) 経路=\(route) 配送遅れ=\(deliveryMs)ms 生タッチから=\(rawMs)ms 実行=\(actionMs)ms"
-                    // 3945 からウインドウの座標(枠と同じ)。3944 までは面の上端からで、縦画面では枠より 17 小さく出ていた
-                    + String(format: " 指y=%.0f(ウインドウの上端から)", fingerY)
-                    + (route == "SwiftUI"
-                        ? String(format: " 生タッチ見送り=%@ 指x=%.0f 枠=%@",
-                            RawTouchLongPress.lastBeganSkipReason.isEmpty ? "なし" : RawTouchLongPress.lastBeganSkipReason,
-                            KeyboardStuckTouchDiagnostics.rawTouchBeganPoint?.x ?? -1,
-                            rawTouchKeyID.flatMap { RawTouchLongPress.registeredFrame(for: $0) }.map { NSCoder.string(for: $0) } ?? "未登録")
-                        : "")
-            )
-            scheduleRepeatingActionStartIfNeeded()
-            return
-        }
-        #endif
         action()
         scheduleRepeatingActionStartIfNeeded()
     }
@@ -794,7 +577,6 @@ struct ActionKeyButton: View {
     private func handleRepeatKeyButtonAction() {
         didTriggerLongPress = false
         guard isEnabled else {
-            trace("ボタン 無効")
             return
         }
         let now = CFAbsoluteTimeGetCurrent()
@@ -805,16 +587,11 @@ struct ActionKeyButton: View {
             dragEndedAt: repeatDragEndedAt,
             isRepeatPending: isRepeatPending
         ) {
-            trace("ボタン 見送り 触れてから=\(Self.milliseconds(now - repeatDragBeganAt))ms"
-                + " 離してから=\(Self.milliseconds(now - repeatDragEndedAt))ms 予約=\(isRepeatPending ? 1 : 0)")
             return
         }
         if now - repeatSingleActionAt < Self.repeatDuplicateActionWindow {
-            let elapsedMs = Self.milliseconds(now - repeatSingleActionAt)
-            trace("ボタン 捨てた 重複窓 \(elapsedMs)ms" + (elapsedMs < 0 ? " 時計が戻った" : ""))
             return
         }
-        trace("ボタン 実行")
         repeatSingleActionAt = now
         action()
     }

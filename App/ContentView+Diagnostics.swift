@@ -389,15 +389,6 @@ extension ContentView {
                 sections.append("(定型行\(omitted)件を省略 — 全文は詳細コピー)")
             }
         }
-        // 削除キーの判断の記録(3968)も添える。別の画面([削除キーの記録(テスト版)])にしか無いと、テスターが
-        // 診断ログだけを送ってきて肝心の記録が届かない(ユーザ指定 3987)。中身は時刻・経路・判断・真偽だけで、打った文字は無い
-        sections.append("--- 削除キーの記録 ---")
-        let deleteKeyTraceLines = Self.sharedDefaults?.stringArray(forKey: SettingsKeys.deleteKeyTraceLines) ?? []
-        if deleteKeyTraceLines.isEmpty {
-            sections.append("(記録なし)")
-        } else {
-            sections.append(contentsOf: deleteKeyTraceLines)
-        }
         // footprint の高水位(4002)。診断ログは約 10 分で流れるので、50MB 以上の最大の更新はここに直近 40 行を残す
         sections.append("--- メモリの高水位 ---")
         let footprintPeakLines = Self.sharedDefaults?.stringArray(forKey: SettingsKeys.footprintPeakLines) ?? []
