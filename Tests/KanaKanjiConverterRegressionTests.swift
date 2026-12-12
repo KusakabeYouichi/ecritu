@@ -36802,6 +36802,19 @@ extension KanaKanjiConverterRegressionTests {
                     let multi = converter.multiClauseCandidates(for: parts[1], systemCandidateMode: .surface, precedingCharacter: parts[0].last, precedingText: parts[0])
                     let single = converter.candidates(for: parts[1], limit: 8, systemCandidateMode: .surface)
                     print("PROBE4041 \(item): multi=\(multi.prefix(8)) single=\(single.prefix(8))")
+                    // キーボードの表示と同じ順で、め選好→助数詞+付属語→数字の直後の並べ替え を通した先頭(4117)
+                    let merged = multi + single.filter { !multi.contains($0) }
+                    let boosted = KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                        KanaKanjiConverter.counterKanaTailPromotedCandidates(
+                            converter.applyMeSuffixPreferences(reading: parts[1], to: merged), reading: parts[1]
+                        ),
+                        reading: parts[1], precedingCharacter: parts[0].last,
+                        suppressedCandidates: converter.store.suppressedCandidatesByReading()[parts[1]] ?? [],
+                        ordinalMeKanaFirst: true,
+                        tailConversion: { [converter] in converter.counterTailConversion($0) },
+                        isCommonWord: { [converter] in converter.isCommonWordForCounterBlock($0) }
+                    )
+                    print("PROBE4041 \(item): boosted=\(boosted.prefix(8))")
                 } else {
                     // keepKana=表示の段でかなを変換候補の列に残す根拠があるか(無いと末尾のチップへ回る。4090)
                     let keepsKana = converter.shouldKeepKanaIdentityLeading(for: item)
@@ -38038,6 +38051,49 @@ extension KanaKanjiConverterRegressionTests {
             let list = leadingCandidates3879(reading)
             XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading): \(list.prefix(6))")
         }
+    }
+
+    /// ユーザ報告 4117: のうちわけが、9+けんのまま、10+けんめ、どっと(ドウッと/堂ッと/動音)、ぐーぐるすげー、3+つめは
+    func testUserReports4117() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("のうちわけが", ["の内訳が"]), ("のうちわけを", ["の内訳を"]), ("のうちわけ", ["の内訳"]), ("のうちわけは", ["の内訳は"]),
+            ("うちのうちわけが", ["うちの内訳が"]), ("ぐーぐるすげー", ["Googleすげー"]), ("いっしょうけんめい", ["一生懸命"]),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading): \(list.prefix(6))")
+        }
+        let dotto = converter.candidates(for: "どっと", limit: 24, systemCandidateMode: .surface)
+        XCTAssertEqual(Array(dotto.prefix(2)), ["どっと", "ドット"], "\(dotto)")
+        XCTAssertFalse(dotto.contains("ドウッと") || dotto.contains("堂ッと") || dotto.contains("動音"), "\(dotto)")
+        let kenme = converter.candidates(for: "けんめ", limit: 24, systemCandidateMode: .surface)
+        XCTAssertEqual(kenme.first, "件目", "\(kenme)")
+        XCTAssertFalse(kenme.contains("ケン目") || kenme.contains("ケンめ"), "\(kenme)")
+        // 数字の直後(キーボードの表示と同じ並べ替え)
+        func boosted(_ reading: String, after digit: Character) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface, precedingCharacter: digit, precedingText: String(digit))
+            let single = converter.candidates(for: reading, limit: 8, systemCandidateMode: .surface)
+            return KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                KanaKanjiConverter.counterKanaTailPromotedCandidates(
+                    converter.applyMeSuffixPreferences(reading: reading, to: multi + single.filter { !multi.contains($0) }), reading: reading
+                ),
+                reading: reading, precedingCharacter: digit,
+                suppressedCandidates: converter.store.suppressedCandidatesByReading()[reading] ?? [],
+                ordinalMeKanaFirst: true,
+                tailConversion: { [converter] in converter.counterTailConversion($0) },
+                isCommonWord: { [converter] in converter.isCommonWordForCounterBlock($0) }
+            )
+        }
+        XCTAssertEqual(boosted("けんのまま", after: "9").first, "件のまま")
+        XCTAssertFalse(boosted("けんのまま", after: "9").contains("件のママ"))
+        XCTAssertEqual(boosted("けんのまち", after: "9").first, "件の町")
+        XCTAssertEqual(boosted("けんめ", after: "0").first, "件目")
+        for particle in ["", "は", "が", "の", "に"] {
+            XCTAssertEqual(Array(boosted("つめ" + particle, after: "3").prefix(2)), ["つめ" + particle, "つ目" + particle], particle)
+        }
+        // 0 で終わる数(10+つめは)は つ を助数詞と見ない
+        XCTAssertFalse(boosted("つめは", after: "0").contains("つ目は"))
     }
 
     /// ユーザ報告 4116: やめなよ を打つ途中の くるまやめな/たばこやめな が 車已めな/タバコ已めな だった(已める を抑制した後も、

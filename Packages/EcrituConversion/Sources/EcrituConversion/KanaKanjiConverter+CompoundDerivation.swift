@@ -1265,7 +1265,13 @@ extension KanaKanjiConverter {
             // 短い活用形(きそい=競い)は単文節に無いことがあるので、連文節を短い読みでも試す
             let converted = multiClauseCandidates(for: rest, systemCandidateMode: .surface, minReadingCountOverride: 2).first
                 ?? candidates(for: rest, limit: 6, systemCandidateMode: .surface).first
+            // 変換の先頭がカタカナだけ(まま→ママ)で、かな の形が辞書の語なら かな のまま(9+けんのまま が 件のママ だった。4117、
+            // ユーザ報告)。カタカナの語しか無い読み(2+いはせれさ=位はセレサ。3810)は変換した形のまま
             if let converted, converted != rest {
+                let isKatakanaOnly = converted.allSatisfy({ ("ァ"..."ヺ").contains($0) || $0 == "ー" })
+                if isKatakanaOnly, store.wordCosts(for: rest)[rest] != nil {
+                    return String(particle) + rest
+                }
                 return String(particle) + converted
             }
         }
@@ -1367,8 +1373,11 @@ extension KanaKanjiConverter {
             .filter { !boosted.contains($0) && !suppressedCandidates.contains($0) }
         // 序数の つめ(3+つめ)。助詞が付いた形(4+つめにしか。3789)は下で作るが、つめ だけのときは 爪/詰め が先頭だった(4113、ユーザ報告)。
         // X.13(め/目 の先後)に従い、『ひらがなが先』なら つめ、つ目 の順
-        if reading == "つめ", tsuCounterAllowed {
-            boosted += (ordinalMeKanaFirst ? ["つめ", "つ目"] : ["つ目", "つめ"])
+        // 助詞が付いた形(3+つめは/つめが/つめの)も同じ。爪は/詰めは が先頭だった(読みが 3 字で、下の つ+末尾 の供給は 4 字から。4117、ユーザ報告)
+        if reading.hasPrefix("つめ"), tsuCounterAllowed, reading.count <= 4,
+            reading.dropFirst(2).allSatisfy({ Self.counterTailParticleCharacters.contains($0) }) {
+            let particles = String(reading.dropFirst(2))
+            boosted += (ordinalMeKanaFirst ? ["つめ", "つ目"] : ["つ目", "つめ"]).map { $0 + particles }
                 .filter { !boosted.contains($0) && !suppressedCandidates.contains($0) }
         }
         // 〜つ(数え)+動詞(4+つかうか→4つ買うか/4つ買うだけで。3604、ユーザ報告)。読みの先頭 つか が助数詞 束(つか)や
