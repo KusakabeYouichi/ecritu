@@ -38053,6 +38053,44 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// ユーザ指定 4118: かなで打った時刻は前後の手がかりで判断する(あさのはちじから が 朝の8次から だった)
+    func testKanaHourWithContextCues4118() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("あさのはちじから", ["朝の8時から"]), ("はちじから", ["8時から"]), ("くじまで", ["9時まで"]), ("しちじはん", ["7時半"]),
+            ("よじはんごろ", ["4時半ごろ"]), ("あさのはちじに", ["朝の8時に"]), ("ごごさんじ", ["午後3時"]), ("けさろくじに", ["今朝6時に"]),
+            ("ごぜんれいじ", ["午前0時"]), ("じゅうにじまで", ["12時まで"]), ("にじから", ["2時から"]), ("おれはろくじにおわった", ["おれは6時に終わった"]),
+            ("ごじにおきる", ["5時に起きる"]), ("くじにねる", ["9時に寝る"]), ("はちじはんに", ["8時半に"]),
+            ("よるのじゅういちじすぎ", ["夜の11時過ぎ"]), ("じゅうじからはちじ", ["10時から8時"]), ("いちじかんもしないうちに", ["一時間もしないうちに"]),
+            ("じゅういちじからきゅうじ", ["11時から9時"]),
+            // 手がかりが無い・同音のよく使う語があるものは変えない
+            ("じゅうじ", ["十字"]), ("さんじにあう", ["惨事に遭う"]), ("じゅうじにねる", ["十字に寝る"]), ("にじにかかる", ["虹にかかる"]),
+            ("いちじてきに", ["一時的に"]), ("じゅうじか", ["十字架"]), ("いちじ", ["一時"]),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading): \(list.prefix(6))")
+        }
+        // きゅうじ は 後ろが に だけでは時刻にしない(給仕/球児)
+        XCTAssertFalse(leadingCandidates3879("きゅうじにでる").first?.hasPrefix("9時") ?? true)
+    }
+
+    /// 4112 の残り(4118): とばすなよ が とバスなよ、しらなかった/こどもがないている が かな 先頭、そうこうするうちに が候補なし
+    func testLeftoversFrom4112_4118() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("とばすなよ", ["飛ばすなよ"]), ("とばすな", ["飛ばすな"]), ("はしるなよ", ["走るなよ"]), ("いくなよ", ["行くなよ"]),
+            ("だれにもいうなよ", ["誰にも言うなよ"]), ("すきなよる", ["好きな夜"]), ("あるなら", ["あるなら"]),
+            ("しらなかった", ["知らなかった"]), ("しらない", ["知らない"]),
+            ("こどもがないている", ["子供が泣いている"]), ("ないた", ["泣いた", "鳴いた"]),
+            ("そうこうするうちに", ["そうこうするうちに"]),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
     /// ユーザ報告 4117: のうちわけが、9+けんのまま、10+けんめ、どっと(ドウッと/堂ッと/動音)、ぐーぐるすげー、3+つめは
     func testUserReports4117() throws {
         try prepareRealLMDictionary()

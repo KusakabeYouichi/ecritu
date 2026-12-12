@@ -2326,6 +2326,19 @@ extension KanaKanjiConverter {
                     !surfaces.contains(where: { $0.surface == segmentReading }) {
                     add(segmentReading, isDictWord: true, isCurated: false)
                 }
+                // かなで打った時刻(はちじから/くじまで/あさのしちじ)。前後に時刻の手がかりがあるときだけ N時 のノードを足す(定数コメント参照。4118)
+                if len >= 2, len <= 6, let hour = Self.multiClauseKanaHourSurfacesByReading[segmentReading],
+                    !surfaces.contains(where: { $0.surface == hour }) {
+                    let before = Self.spanString(chars, max(0, start - 5)..<start)
+                    let after = Self.spanString(chars, end..<min(n, end + 4))
+                    let beforeCue = Self.multiClauseKanaHourBeforeCues.contains { before.hasSuffix($0) }
+                    let afterCue = Self.multiClauseKanaHourAfterCues.contains { after.hasPrefix($0) }
+                        || (beforeCue && (after.isEmpty || after.hasPrefix("に") || after.hasPrefix("の") || after.hasPrefix("は")))
+                        || (after.hasPrefix("に") && !Self.multiClauseKanaHourCollidingReadings.contains(segmentReading))
+                    if afterCue || (beforeCue && after.isEmpty) {
+                        add(hour, isDictWord: true, isCurated: false)
+                    }
+                }
                 // 擬態語+する の形(ぱっとしない/からっとした)は、活用で作った語が カタカナ+する(パットしない)だけになる。擬態語+する が
                 // ふつうの形なので、かな に替える
                 if len >= 5 {
@@ -4335,6 +4348,15 @@ extension KanaKanjiConverter {
                 base = min(base, Self.multiClauseKanaAdverbCost)
             }
             // 同じ読みのカタカナの語がある擬態語の 〜っと の かな(定数コメント参照。4111)
+            // かなで打った時刻のノード(定数コメント参照。4118)。手がかりのあるときだけ立てるので、値段を常用語の水準に
+            if !isKanaIdentity, surface.hasSuffix("時"), Self.multiClauseKanaHourSurfacesByReading[reading] == surface {
+                base = min(base, Self.multiClauseKanaHourCost)
+            }
+            // 時刻の直後の はん は 半(7時半/4時半ごろ。7時藩 だった。4118)
+            // 過ぎ(11時過ぎ。11時杉 だった)も同じ
+            if surface == "半" && reading == "はん" || surface == "過ぎ" && reading == "すぎ", prev.hasSuffix("時") {
+                base = min(base, Self.multiClauseKanaHourCost)
+            }
             if isKanaIdentity, Self.multiClauseOnomatopoeicTtoAdverbReadingsID.contains(readingID) {
                 base = min(base, Self.multiClauseOnomatopoeicTtoAdverbBaseCost)
             }
@@ -5770,6 +5792,12 @@ extension KanaKanjiConverter {
                                     cost += Self.multiClauseOnomatopoeicTtoKatakanaBeforeContentWordPenalty
                                 }
                             }
+                        }
+                        // 辞書形+禁止の な(+よ)(定数コメント参照。4118)
+                        if node.surfaceID == SID.な, node.isKanaIdentity, node.end - node.start == 1,
+                            node.end == n || chars[node.end] == "よ" || chars[node.end] == "ー" || chars[node.end] == "あ",
+                            prevNode.isDictionaryFormPredicate, !prevNode.isKanaIdentity, containsKanji(prevNode.surface) {
+                            cost -= Self.multiClauseProhibitiveNaAfterDictionaryFormBonus
                         }
                         // 文の終わりの 終助詞 さ が 差 になる(定数コメント参照。4112)。位置と長さの判定を先に
                         if node.end == n, node.end - node.start == 1, prevNode.isKanaIdentity, node.surface == "差" {

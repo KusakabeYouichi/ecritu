@@ -4573,6 +4573,26 @@ extension KanaKanjiConverter {
     // 名+は の組に加点すると ぞうのはなはながい が 像のは名は長い(3784)になったので、文の終わりの 那覇 を下げる
     static let multiClauseNahaAfterNoAtEndPenalty = 3500
     static let multiClauseHamaruAfterNounPenalty = 3000
+    // かなで打った時刻(4118、ユーザ指定: 文脈で判断)。あさのはちじから が 朝の8次から だった(時 は数字を確定した直後だけ助数詞)。
+    // 前後に時刻の手がかりがあるときだけ N時 のノードを足す: 後ろが から/まで/半/過ぎ/ごろ/ちょうど/前、または前が 朝の/夜の/午前/午後/
+    // 明日の など(このときは後ろが に/の/は/文の終わりでも)。手がかりの無い じゅうじ(十字)/さんじ(惨事)/はちじ(八字)は変えない
+    static let multiClauseKanaHourSurfacesByReading: [String: String] = [
+        "れいじ": "0時", "いちじ": "1時", "にじ": "2時", "さんじ": "3時", "よじ": "4時", "ごじ": "5時", "ろくじ": "6時", "しちじ": "7時",
+        "はちじ": "8時", "くじ": "9時", "きゅうじ": "9時", "じゅうじ": "10時", "じゅういちじ": "11時", "じゅうにじ": "12時",
+    ]
+    // かん(時間)は入れない: いちじかん/さんじかん は 1 語の 一時間/三時間(1時感 になった)
+    static let multiClauseKanaHourAfterCues: [String] = ["から", "まで", "はん", "すぎ", "ごろ", "ころ", "ちょうど", "まえ"]
+    static let multiClauseKanaHourBeforeCues: [String] = [
+        "あさの", "よるの", "ひるの", "ゆうがたの", "ごぜん", "ごご", "あしたの", "あすの", "きょうの", "まいあさ", "まいばん", "まいにち",
+        "よなかの", "しんやの", "あさ", "よる", "ゆうがた", "けさ", "こんや",
+        // 時刻から時刻まで(10時から8時)の 2 つめ
+        "から",
+    ]
+    static let multiClauseKanaHourCost = 3000
+    // 後ろが に だけでは時刻にしない読み(よく使う同音の語がある: 惨事に/十字に/虹に/一時に/二次に)。ほかの読み(はちじに/ろくじに/ごじに)は に でも時刻
+    static let multiClauseKanaHourCollidingReadings: Set<String> = ["さんじ", "じゅうじ", "にじ", "いちじ", "きゅうじ"]
+    // 動詞の辞書形+禁止の な(+よ/ー/あ)で終わる文(飛ばすなよ/走るな)。とばすなよ が と+バス+な+よ だった(飛ばす→な の組が LM に薄い。4118)
+    static let multiClauseProhibitiveNaAfterDictionaryFormBonus = 2000
     static let multiClauseKanaPronounSurfaces: Set<String> = ["ぼく", "わたし", "あたし", "おれ", "きみ", "かれ", "あなた", "これ", "それ", "あれ"]
     static let multiClauseVowelStemNegativeConjecturePenalty = 2500
     static let multiClauseGodanDictionaryFormTails: Set<Character> = ["う", "く", "ぐ", "す", "つ", "ぬ", "ぶ", "む", "る"]
