@@ -1333,14 +1333,17 @@ public final class KanaKanjiConverter {
             reading: context.reading,
             suppressedByReading: context.suppressedCandidatesByReadingForDeinflection
         )
-        for candidate in Array(scores.keys) where isDeinflectedSuppressed(
+        // 完全一致で末尾に再供給した語(上の二段構え)は、別の抑制語の活用形と同じ形でも落とさない(4116)。已む(やむ)を抑制すると、
+        // その可能形と同じ形の 已める が、やめる の再供給から消えていた
+        let resuppliedExactOnly = Set(KanaKanjiSeedDictionary.exactReadingOnlySeed[context.reading] ?? [])
+        for candidate in Array(scores.keys) where !resuppliedExactOnly.contains(candidate) && (isDeinflectedSuppressed(
             candidate: candidate,
             probes: deinflectionProbes
         ) || isComposedSuppressed(
             candidate: candidate,
             reading: context.reading,
             suppressedByReading: context.suppressedCandidatesByReading
-        ) {
+        )) {
             scores.removeValue(forKey: candidate)
         }
 

@@ -38040,6 +38040,36 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// ユーザ報告 4116: やめなよ を打つ途中の くるまやめな/たばこやめな が 車已めな/タバコ已めな だった(已める を抑制した後も、
+    /// 別の動詞 已む(やむ)の命令形・仮定形の 已め が立っていた)。已む/熄む も抑制し、やめな は かな で立てる
+    func testYamenaWhileTypingHasNoArchaicKanji4116() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("くるまやめな", ["車やめな"]), ("たばこやめな", ["タバコやめな"]), ("しごとやめな", ["仕事やめな"]), ("もうやめな", ["もうやめな"]),
+            ("くるまやめなよ", ["車やめなよ"]), ("あめがやむ", ["雨が止む", "雨がやむ"]), ("あめがやんだ", ["雨が止んだ", "雨がやんだ"]), ("こころがやんだ", ["心がやんだ", "心が病んだ"]),
+            ("やめなさい", ["やめなさい", "止めなさい", "辞めなさい"]),
+            // 名詞の やめ は かな が先(已む/熄む を抑制すると もう熄めだ/もう八女だ/毛や目だ と移っていった)
+            ("もうやめだ", ["もうやめだ", "もう止めだ"]), ("やめにした", ["やめにした", "止めにした"]), ("もうやめ", ["もうやめ", "もう止め"]),
+            ("きょうはやめだ", ["今日はやめだ"]), ("やめしにいく", ["八女市に行く"]), ("ふくおかけんやめし", ["福岡県八女市"]),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading): \(list.prefix(6))")
+        }
+        for reading in ["くるまやめな", "たばこやめな", "やめな", "やめ", "やめば", "やんだ", "やまない", "やめなよ", "やめない", "もうやめだ", "やめにした"] {
+            let shown = leadingCandidates3879(reading) + converter.candidates(for: reading, limit: 24, systemCandidateMode: .surface)
+            XCTAssertFalse(shown.contains { $0.contains("已") || $0.contains("熄") }, "\(reading): \(shown)")
+        }
+        // 語だけの やめな は かな、止めな の順。やむ 単独のときだけ 已む が末尾に残る
+        let yamena = converter.candidates(for: "やめな", limit: 10, systemCandidateMode: .surface)
+        XCTAssertEqual(Array(yamena.prefix(2)), ["やめな", "止めな"], "\(yamena)")
+        let yamu = converter.candidates(for: "やむ", limit: 12, systemCandidateMode: .surface)
+        XCTAssertEqual(Array(yamu.prefix(2)), ["やむ", "止む"], "\(yamu)")
+        XCTAssertTrue(yamu.contains("已む") && yamu.contains("熄む"), "\(yamu)")
+        let yameda = converter.candidates(for: "やめだ", limit: 10, systemCandidateMode: .surface)
+        XCTAssertEqual(Array(yameda.prefix(2)), ["やめだ", "止めだ"], "\(yameda)")
+    }
+
     /// ユーザ報告 4113: ひとだんらく、おみやげでもってって、くるまやめなよ(已める)、しんだらもともこもないし、3+つめ、はすべて
     func testUserReports4113() throws {
         try prepareRealLMDictionary()
