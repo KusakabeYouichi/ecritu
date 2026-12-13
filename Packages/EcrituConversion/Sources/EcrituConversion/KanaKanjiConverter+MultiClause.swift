@@ -5921,12 +5921,6 @@ extension KanaKanjiConverter {
                         if node.surface.hasPrefix("気"), prevNode.isKanaIdentity, prevNode.surface == "あ" {
                             cost += Self.multiClauseKiAfterInterjectionAPenalty
                         }
-                        // 連用形の名詞(開き/突っ込み)の直後の きみ は 気味(ひらききみに が 開き君に、つっこみきみになる が
-                        // 突っ込み君になる だった。4127)。名前+君(田中君)は前が漢字だけなので対象外
-                        if node.surface == "君", prevNode.surface.count >= 2, let prevLast = prevNode.surface.last,
-                            Self.multiClauseRenyouNounEndings.contains(prevLast), containsKanji(prevNode.surface) {
-                            cost += Self.multiClauseKimiAfterRenyouNounPenalty
-                        }
                         // 意向形+か の直後に 格助詞 が/に/を は来ない(ろうかに が 足ろう+か+に、のろうかが が 乗ろう+か+が で
                         // 廊下 を割っていた。4127)
                         if node.isKanaIdentity, node.end - node.start == 1,
