@@ -5921,6 +5921,24 @@ extension KanaKanjiConverter {
                         if node.surface.hasPrefix("気"), prevNode.isKanaIdentity, prevNode.surface == "あ" {
                             cost += Self.multiClauseKiAfterInterjectionAPenalty
                         }
+                        // 打つ の命令形 うて(伐て/打て/撃て)の直後に漢字の語や格助詞は来ない(もうてちょうを が も+伐て+長、うてき が 伐て+気、
+                        // もうてがない が も+伐て+が。4129)
+                        if prevNode.isInflectionDerived, prevNode.reading == "うて", let first = node.surface.unicodeScalars.first,
+                            (0x4E00...0x9FFF).contains(first.value)
+                                || (node.isKanaIdentity && Self.multiClauseImperativeBannedTailParticles.contains(node.surface.first!)) {
+                            cost += Self.multiClauseKanjiAfterImperativeUtePenalty
+                        }
+                        // 意向形(〜う/〜よう)の直後に を は来ない(だこうをやめ が 抱こう+を。蛇行 を割っていた。4129)
+                        if node.isKanaIdentity, node.surface == "を", prevNode.isInflectionDerived, !prevNode.isKanaIdentity,
+                            prevNode.reading.hasSuffix("う"), prevNode.surface.hasSuffix("う") {
+                            cost += Self.multiClauseWoAfterVolitionalPenalty
+                        }
+                        // 過去の た の直後に 言え(命令形・仮定形)は来ない(すんでいたいえなのだ が 住んでいた+言え+な。家 を割っていた。4129)。
+                        // 言った言わない は前が 言 で始まるので除く
+                        if node.isInflectionDerived, node.surface.hasPrefix("言え"), prevNode.isInflectionDerived,
+                            prevNode.surface.hasSuffix("た"), !prevNode.surface.hasPrefix("言") {
+                            cost += Self.multiClauseIeAfterPastPenalty
+                        }
                         // 意向形+か の直後に 格助詞 が/に/を は来ない(ろうかに が 足ろう+か+に、のろうかが が 乗ろう+か+が で
                         // 廊下 を割っていた。4127)
                         if node.isKanaIdentity, node.end - node.start == 1,
