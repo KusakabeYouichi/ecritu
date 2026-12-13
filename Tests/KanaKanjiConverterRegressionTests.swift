@@ -38309,6 +38309,9 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertNotEqual(converter.multiClauseCandidates(for: "わからない", systemCandidateMode: .surface).first, "分からない")
         // 意向形+か+が は 廊下 の側(老化 との同音の順は問わない)
         XCTAssertTrue(leadingCandidates3879("なんぼんものろうかが").first?.hasPrefix("何本もの") ?? false)
+        // イコール で = 、ノットイコール で ≠ が出る(4128、ユーザ報告)
+        XCTAssertTrue(converter.candidates(for: "いこーる", limit: 8, systemCandidateMode: .surface).contains("="))
+        XCTAssertTrue(converter.candidates(for: "のっといこーる", limit: 8, systemCandidateMode: .surface).contains("≠"))
     }
 
     /// ユーザ指定 4126: 最良の全かなを捨てて変種も上限で落ち、変換の候補が 1 つも無かった(ぼくたちはした)
