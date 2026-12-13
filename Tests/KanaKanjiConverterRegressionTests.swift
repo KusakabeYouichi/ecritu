@@ -38303,6 +38303,9 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertTrue(leadingCandidates3879("ゆそういんがたっぷりいるときでも").first?.hasPrefix("輸送員が") ?? false)
         // 名前+君 は変えない(前が漢字だけ)
         XCTAssertTrue(["田中くんは", "田中君は"].contains(leadingCandidates3879("たなかくんは").first ?? ""))
+        // 単文節に候補がある読みでは候補なしの救済を使わない(実機で わからない が 分からない 先頭だった。キーボードと同じく単文節→連文節の順)
+        _ = converter.candidates(for: "わからない", limit: 36, systemCandidateMode: .surface)
+        XCTAssertNotEqual(converter.multiClauseCandidates(for: "わからない", systemCandidateMode: .surface).first, "分からない")
         // 意向形+か+が は 廊下 の側(老化 との同音の順は問わない)
         XCTAssertTrue(leadingCandidates3879("なんぼんものろうかが").first?.hasPrefix("何本もの") ?? false)
     }
@@ -38311,7 +38314,9 @@ extension KanaKanjiConverterRegressionTests {
     func testEmptyMultiClauseResultFallsBackToWiderVariants4126() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
-        let list = converter.multiClauseCandidates(for: "ぼくたちはした", systemCandidateMode: .surface)
+        // 救済はキーボードの候補ゼロ救済(単文節も連文節も空のときの短い読みでの呼び直し)でだけ働く(4127)
+        XCTAssertEqual(converter.multiClauseCandidates(for: "ぼくたちはした", systemCandidateMode: .surface), [])
+        let list = leadingCandidates3879("ぼくたちはした")
         XCTAssertEqual(list.first, "僕たちはした", "\(list)")
         // よく+よん… は 読ん…(よく呼んだら だった。ユーザ指定)
         XCTAssertEqual(leadingCandidates3879("よくよんだら").first, "よく読んだら")

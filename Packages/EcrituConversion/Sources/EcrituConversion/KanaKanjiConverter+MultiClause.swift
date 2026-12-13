@@ -9464,9 +9464,11 @@ extension KanaKanjiConverter {
         // 最良の全かなを捨て、変種も上限で全部落ちて列が空になったときは、上限の 2 倍までの変種を出す
         // (ぼくたちはした: 僕たちはした が差 7252 で落ち、変換の候補が 1 つも無かった。4126、ユーザ指定)。列があるときは変えない。
         // 並びは 差し替えた表記のその読みの単文節での順位 → 左の文節 → 差。差だけだと たち の 3 位の 質 が先頭だった(ぼく質はした)
-        // 単文節に候補があるとき(わからない)は、表示の段がそれを出すので使わない(わから無い が先頭になった)
-        if results.isEmpty, suppressAllKanaBest, !emptyResultFallbackVariants.isEmpty,
-            candidates(for: normalized, limit: 1, systemCandidateMode: systemCandidateMode).isEmpty {
+        // 単文節に候補があるとき(わからない)は、表示の段がそれを出すので使わない(わから無い が先頭になった)。
+        // 使うのは、単文節も連文節も空のときにキーボードが短い読みで呼び直す候補ゼロ救済(minReadingCountOverride)の呼び出しだけ。
+        // 以前は単文節を 1 件だけ引いて空かどうかを見ていたが、実機では わからない で救済が働き、分からない が先頭になった
+        // (4126 の実機確認、ユーザ報告。4127)
+        if results.isEmpty, suppressAllKanaBest, !emptyResultFallbackVariants.isEmpty, minReadingCountOverride != nil {
             var rankByReadingSurface = [String: Int]()
             for entry in emptyResultFallbackVariants where rankByReadingSurface[entry.reading + "\t" + entry.surface] == nil {
                 let list = candidates(for: entry.reading, limit: 24, systemCandidateMode: systemCandidateMode)
