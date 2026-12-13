@@ -59,6 +59,8 @@ extension KanaKanjiConverter {
         "当て", "割れ", "降り", "下り", "落ち", "浴び", "滲み", "酬い", "重な", "合え", "少ね"
     ]
     static let inflectionalKanaVowelStemStemKana: Set<Character> = Set("えけげせぜてでねへべぺめれ")
+    // 漢字+し で終わる副詞。後ろの語の送り仮名の省略を複合語の後部要素と取り違えない(少し曲っていた。4127)
+    static let inflectionalKanaAdverbsBeforeStem: Set<String> = ["少し", "暫し"]
     static let inflectionalKanaStemLongVariantTriples: Set<String> = ["明かる"]
     static let inflectionalKanaListedStemPairs: Set<String> = inflectionalKanaTsusoku1LongVariantPairs.union(inflectionalKanaTsusoku2ShortVariantPairs)
         .union(inflectionalKanaStemShortVariantExtraPairs).union(inflectionalKanaStemLongVariantExtraPairs)
@@ -232,8 +234,13 @@ extension KanaKanjiConverter {
                 // 組み合せ/組合せ が消えていた)。省かれたかなの漢字の前に、同じ語の別の漢字(送り仮名 1 字を挟んでもよい)があるとき
                 let kanjiIndex = removed[0] - 1
                 // 下一段の語幹のかな(取り上げる/取り上る、押し込める/押し込る)を省いた形は許容でなく誤りなので、複合語でも出さない
+                // 前が副詞(少し/暫し)や形容詞の連用形(早く/よく)のときは別の語なので複合語でない(少し曲っていた が 複合語の
+                // 設定で 2 番めに出ていた。4127、ユーザ報告)
+                let isAdverbBefore = kanjiIndex >= 2 && isHiragana(long[kanjiIndex - 1])
+                    && (long[kanjiIndex - 1] == "く"
+                        || inflectionalKanaAdverbsBeforeStem.contains(String(long[(kanjiIndex - 2)..<kanjiIndex])))
                 let isCompoundRear = !inflectionalKanaVowelStemStemKana.contains(long[removed[0]])
-                    && kanjiIndex >= 1 && (isKanji(long[kanjiIndex - 1])
+                    && kanjiIndex >= 1 && !isAdverbBefore && (isKanji(long[kanjiIndex - 1])
                     || (kanjiIndex >= 2 && isHiragana(long[kanjiIndex - 1]) && isKanji(long[kanjiIndex - 2])))
                 return InflectionalKanaVariantRelation(
                     standard: longString, variant: shortString, group: isCompoundRear ? .compoundFront : .stemInternal)

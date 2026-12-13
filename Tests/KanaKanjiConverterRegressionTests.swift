@@ -33965,6 +33965,10 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(C.inflectionalKanaVariantRelation("合わせる", "合せる")?.group, .stemInternal)
         // 下一段の語幹のかなを省いた形は複合語でも許容にしない
         XCTAssertEqual(C.inflectionalKanaVariantRelation("取り上げる", "取り上る")?.group, .stemInternal)
+        // 前が副詞・形容詞の連用形のときは別の語なので語幹の中(少し曲っていた が 複合語の設定で出ていた。4127、ユーザ報告)
+        XCTAssertEqual(C.inflectionalKanaVariantRelation("少し曲がっていた", "少し曲っていた")?.group, .stemInternal)
+        XCTAssertEqual(C.inflectionalKanaVariantRelation("早く上がった", "早く上った")?.group, .stemInternal)
+        XCTAssertEqual(C.inflectionalKanaVariantRelation("話し合わせ", "話し合せ")?.group, .compoundFront)
         // 複合語は 本則を先に の設定で 2 番め以降に出る
         converter.setInflectionalKanaVariantPreference(.conservative)
         let kumi = converter.candidates(for: "くみあわせ", limit: 12, systemCandidateMode: .surface)
