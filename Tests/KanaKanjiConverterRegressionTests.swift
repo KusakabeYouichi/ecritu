@@ -38281,6 +38281,31 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(leadingCandidates3879("ごろはいい").first?.contains("廃位") ?? true)
     }
 
+    /// 小説の検査の『区切りが違う』その5 と、ユーザ指定の けいぶる/いかのご/てんこう/とゆう/ごふん(4131)
+    func testNovelAuditSegmentationErrors4131() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("けいぶる", "ケイブル"), ("けいぶるの", "ケイブルの"), ("いかのご", "以下の語"), ("いかのごを", "以下の語を"),
+            ("ぜんにっぽんきゅうそうというかいしゃが", "全日本急送という会社が"), ("みしらぬまちのなつまつり", "見知らぬ町の夏祭り"),
+            ("れいねんにないすずしさだと", "例年にない涼しさだと"), ("ふとかなしくなって", "ふと悲しくなって"), ("のえいもじが", "の英文字が"),
+            ("きたへにげる", "北へ逃げる"), ("おれのだ", "俺のだ"), ("しだいにうえへあがってくる", "次第に上へ上がってくる"),
+            ("たてにながいへやをむこうまであるき", "縦に長い部屋を向こうまで歩き"),
+            ("いっぽんのきによせて", "一本の木に寄せて"), ("ふるいみんかのうらに", "古い民家の裏に"), ("がっこうって", "学校って"),
+            ("はるさきにはきけるな", "春先には聴けるな"), ("たかいぶろっくへいでとりかこまれた", "高いブロック塀で取り囲まれた"), ("ましじめは", "増し締めは"),
+            ("てすりでかこまれたたかいすぺーす", "手摺で囲まれた高いスペース"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+        XCTAssertEqual(Array(converter.candidates(for: "てんこう", limit: 18, systemCandidateMode: .surface)),
+                       ["天候", "転校", "転向", "天功", "天后", "転航", "天高", "天罡", "天虹", "天行", "天光", "天工", "天香", "天幸", "天江", "天宏", "天孝", "天恍"])
+        XCTAssertEqual(converter.candidates(for: "とゆう", limit: 3, systemCandidateMode: .surface).first, "と言う")
+        XCTAssertEqual(converter.candidates(for: "ごふん", limit: 3, systemCandidateMode: .surface).first, "5分")
+        XCTAssertFalse(leadingCandidates3879("きのさんがなんぼんも").first?.contains("紀埜") ?? true)
+        XCTAssertTrue(leadingCandidates3879("とうわくぎみにいうまりに").first?.hasPrefix("当惑気味に") ?? false)
+    }
+
     /// 小説の検査の『区切りが違う』その4(4129)。言語モデルに無い常用語の登録(misc)と、前の語と組まない並びの減点
     func testNovelAuditSegmentationErrors4129() throws {
         try prepareRealLMDictionary()

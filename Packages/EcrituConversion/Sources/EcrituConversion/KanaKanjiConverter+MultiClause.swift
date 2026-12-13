@@ -5933,6 +5933,11 @@ extension KanaKanjiConverter {
                             prevNode.reading.hasSuffix("う"), prevNode.surface.hasSuffix("う") {
                             cost += Self.multiClauseWoAfterVolitionalPenalty
                         }
+                        // 過去の た の直後に へ は来ない(きたへにげる が 来た+へ。北 を割っていた。4131)
+                        if node.isKanaIdentity, node.surface == "へ", prevNode.isInflectionDerived, !prevNode.isKanaIdentity,
+                            prevNode.surface.hasSuffix("た") || prevNode.surface.hasSuffix("だ") {
+                            cost += Self.multiClauseIeAfterPastPenalty
+                        }
                         // 過去の た の直後に 言え(命令形・仮定形)は来ない(すんでいたいえなのだ が 住んでいた+言え+な。家 を割っていた。4129)。
                         // 言った言わない は前が 言 で始まるので除く
                         if node.isInflectionDerived, node.surface.hasPrefix("言え"), prevNode.isInflectionDerived,
