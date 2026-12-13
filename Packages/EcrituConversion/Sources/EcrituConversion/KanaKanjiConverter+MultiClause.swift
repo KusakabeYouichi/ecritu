@@ -1359,6 +1359,16 @@ extension KanaKanjiConverter {
                                 break
                             }
                         }
+                        // 入力が動詞の頭の途中で終わるとき(かぜがふき の ふき: 表の頭は ふきま/ふきた…の 3 字)は、残りが頭の
+                        // 1 字手前まで一致すれば引く(風が付記 だった。小説の検査 4125)。1 字だけの残りは引かない
+                        if objectHit == nil, rest.count >= 2 {
+                            for entry in objectEntries where entry.particle == particle {
+                                if entry.prefixes.contains(where: { $0.count == rest.count + 1 && $0.hasPrefix(rest) }) {
+                                    objectHit = (entry.heads, rest, entry.nouns)
+                                    break
+                                }
+                            }
+                        }
                         if let hit = objectHit {
                             let embeddedInLongerWord = (max(0, start - Self.multiClauseObjectVerbNounEmbedLookback)..<start)
                                 .contains(where: { longerStart in
