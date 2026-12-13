@@ -97,7 +97,9 @@ extension KeyboardRootView {
             tapExtensionBlockedKeyFrame: candidateChipTapExtensionBlockedKeyFrame,
             onSelectConversionCandidate: onSelectConversionCandidate,
             onComposingTextCommitTap: handleComposingTextCommitTap,
-            onComposingTextCommitLongPress: handleComposingTextCommitLongPress
+            onComposingTextCommitLongPress: handleComposingTextCommitLongPress,
+            katakanaChipText: katakanaChipText,
+            onKatakanaChipTap: handleKatakanaChipTap
         )
     }
 

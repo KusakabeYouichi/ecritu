@@ -161,6 +161,23 @@ extension KeyboardRootView {
         inputState.cancelLatinModeSwitchSecondTapWindow()
     }
 
+    // カタカナのチップに出す文字列(出さないときは nil。判定は共通の KatakanaCandidateChip。4127)。
+    // 括弧で囲む入力のときは出さない(かなのチップの (かな) と並べると何を確定するのか分かりにくい)
+    var katakanaChipText: String? {
+        guard canTapComposingTextToCommit, !showsParenthesesWrapper else {
+            return nil
+        }
+        return KatakanaCandidateChip.katakana(forReading: composingText, candidates: conversionCandidates)
+    }
+
+    func handleKatakanaChipTap() {
+        guard katakanaChipText != nil else {
+            return
+        }
+        cancelPendingKatakanaCommit()
+        onCommitKatakanaChip()
+    }
+
     func handleComposingTextCommitTap() {
         guard canTapComposingTextToCommit else {
             return

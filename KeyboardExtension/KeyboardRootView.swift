@@ -16,6 +16,8 @@ struct KeyboardRootView: View {
     let onSelectConversionCandidate: (Int) -> Void
     let onCommitComposingText: () -> Void
     let onCommitComposingTextAsKatakana: () -> Void
+    // カタカナのチップのタップ(カタカナで確定し、追加語彙に入れる。4127)
+    let onCommitKatakanaChip: () -> Void
     let onUpgradeRecentKanaCommitToKatakana: () -> Bool
     // 第2引数は調査用ログ(記号面切替 2838): 切替の引き金とサブモード。原因判明後に外す
     let onInputModeChanged: (KeyboardInputMode, String) -> Void
@@ -1738,6 +1740,7 @@ struct KeyboardRootView: View {
         onSelectConversionCandidate: { _ in },
         onCommitComposingText: {},
         onCommitComposingTextAsKatakana: {},
+        onCommitKatakanaChip: {},
         onUpgradeRecentKanaCommitToKatakana: { false },
         onInputModeChanged: { _, _ in },
         showsNextKeyboardKey: true,

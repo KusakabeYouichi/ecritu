@@ -1357,6 +1357,33 @@ public final class KanaKanjiStore {
         withCacheLock { cachedShortcutVocabulary = nil }
     }
 
+    /// 追加語彙に 1 語足し、自分で登録した語の記録にも入れる(カタカナのチップのタップ。4127)。
+    /// 形式はアプリの追加語彙の画面と同じ(読み→表記の一覧の JSON)。すでにあれば何もしない。足したら true
+    @discardableResult
+    public func addUserRegisteredAjoutEntry(reading: String, surface: String) -> Bool {
+        guard !reading.isEmpty, !surface.isEmpty, let defaults else {
+            return false
+        }
+        var vocabulary = SeededVocabularyMigration.loadEntries(defaults: defaults, key: KanaKanjiStorageKeys.ajoutVocabulary)
+        guard vocabulary[reading]?.contains(surface) != true else {
+            return false
+        }
+        vocabulary[reading, default: []].append(surface)
+        var registered = SeededVocabularyMigration.loadEntries(
+            defaults: defaults, key: KanaKanjiStorageKeys.userRegisteredAjoutVocabulary)
+        if registered[reading]?.contains(surface) != true {
+            registered[reading, default: []].append(surface)
+        }
+        guard let encodedVocabulary = try? JSONEncoder().encode(vocabulary),
+            let encodedRegistered = try? JSONEncoder().encode(registered) else {
+            return false
+        }
+        defaults.set(encodedVocabulary, forKey: KanaKanjiStorageKeys.ajoutVocabulary)
+        defaults.set(encodedRegistered, forKey: KanaKanjiStorageKeys.userRegisteredAjoutVocabulary)
+        withCacheLock { cachedAjoutVocabulary = nil }
+        return true
+    }
+
     /// iOS のユーザ辞書で読みが ☻ の単語をショートカット語彙の先頭へ足す(3244)。
     /// すでにある単語は元の位置のまま(先頭へ動かさない)。足した件数を返す。
     @discardableResult
