@@ -1267,7 +1267,8 @@
 	        <dict><key>phrase</key><string>モノレイル</string><key>shortcut</key><string>ものれいる</string></dict>
 	        <dict><key>phrase</key><string>シュガー・ベイブ</string><key>shortcut</key><string>しゅがーべいぶ</string></dict>
 	<!--既存<dict><key>phrase</key><string>グラデイション</string><key>shortcut</key><string>ぐらでいしょん</string></dict> -->
-	<!--既存<dict><key>phrase</key><string>ケイブル</string><key>shortcut</key><string>けいぶる</string></dict> -->
+	<!-- ケイブル: 辞書に既存として外していたが、けいぶる が 系ブル になっていた(4131、ユーザ指定: ケイブル を先頭に) -->
+	<dict><key>phrase</key><string>ケイブル</string><key>shortcut</key><string>けいぶる</string></dict>
 	        <dict><key>phrase</key><string>アプリケイション</string><key>shortcut</key><string>あぷりけいしょん</string></dict>
 	        <dict><key>phrase</key><string>ネイム</string><key>shortcut</key><string>ねいむ</string></dict>	<!-- ユーザ指定 3252 -->
 	        <dict><key>phrase</key><string>フルネイム</string><key>shortcut</key><string>ふるねいむ</string></dict>
@@ -1418,10 +1419,19 @@
 	<dict><key>phrase</key><string>見知らぬ</string><key>shortcut</key><string>みしらぬ</string></dict>
 	<dict><key>phrase</key><string>野戦用</string><key>shortcut</key><string>やせんよう</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>嗜好調査</string><key>shortcut</key><string>しこうちょうさ</string><key>pos</key><string>名詞</string></dict>
+	<!-- 急送(給そう)、残光(あ隈山港)、英文字(能栄文字)、増し締め(間4次目)、どうのこうの(銅の河野)、ブロック塀(ブロック折いで)(4131) -->
+	<dict><key>phrase</key><string>急送</string><key>shortcut</key><string>きゅうそう</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>残光</string><key>shortcut</key><string>ざんこう</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>英文字</string><key>shortcut</key><string>えいもじ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>増し締め</string><key>shortcut</key><string>ましじめ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>どうのこうの</string><key>shortcut</key><string>どうのこうの</string></dict>
+	<dict><key>phrase</key><string>ブロック塀</string><key>shortcut</key><string>ぶろっくへい</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ブロック塀</string><key>shortcut</key><string>ぶろっくべい</string><key>pos</key><string>名詞</string></dict>
 	<!-- 人んち(日とんち)、輸送員(輸送いんだ)、地鳴り(地なり)(4129) -->
 	<dict><key>phrase</key><string>人んち</string><key>shortcut</key><string>ひとんち</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>輸送員</string><key>shortcut</key><string>ゆそういん</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>地鳴り</string><key>shortcut</key><string>じなり</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>PASMO</string><key>shortcut</key><string>ぱすも</string><key>pos</key><string>名詞</string></dict>
 
 </array>
 </plist>
