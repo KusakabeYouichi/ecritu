@@ -9922,6 +9922,8 @@
 	<dict><key>phrase</key><string>飲酒時</string><key>shortcut</key><string>いんしゅじ</string></dict>
 	<dict><key>phrase</key><string>合成樹脂</string><key>shortcut</key><string>ごうせいじゅし</string></dict>
 	<dict><key>phrase</key><string>小樽</string><key>shortcut</key><string>こだる</string></dict>
+	<dict><key>phrase</key><string>ティル・ブション</string><key>shortcut</key><string>てぃるぶしょん</string></dict>
+	<dict><key>phrase</key><string>tire bouchon</string><key>shortcut</key><string>てぃるぶしょん</string></dict>
 
 	<!-- ■ 概念 -->
 	<dict><key>phrase</key><string>Turangawaewae</string><key>shortcut</key><string>とぅらんがわえわえ</string></dict>
