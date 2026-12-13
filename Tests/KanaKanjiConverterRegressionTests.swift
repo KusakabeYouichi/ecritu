@@ -38281,6 +38281,32 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(leadingCandidates3879("ごろはいい").first?.contains("廃位") ?? true)
     }
 
+    /// 4127: 小説の検査の区切りの誤りを型でまとめて直す(〜員/意向形+か+格助詞/連用形+君/助詞+以内/あ+気、
+    /// 同音語の 漢字・現行・誓文・因果・交叉点、seed の 明くる日・来たまえ)
+    func testNovelAuditSegmentationErrors4127() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("かんぱんいんにきいてみた", "甲板員に聞いてみた"), ("かいしゃいんが", "会社員が"), ("いんがかんけい", "因果関係"),
+            ("めんしたろうかに", "面した廊下に"), ("どうしようかと", "どうしようかと"), ("いこうかな", "行こうかな"),
+            ("いいかんじに", "いい感じに"), ("かんじをだして", "感じを出して"), ("かんじのよみ", "漢字の読み"), ("かんじをかく", "漢字を書く"),
+            ("げんこうのゆそう", "原稿の輸送"), ("せいもんのまえに", "正門の前に"), ("あくるひ", "明くる日"), ("きたまえ", "来たまえ"),
+            ("こうさてんを", "交差点を"), ("あおにかわったばかりのこうさてんを", "青に変わったばかりの交差点を"),
+            ("させるこえだ", "させる声だ"), ("いちまいのかれはだ", "一枚の枯れ葉だ"), ("ひらききみに", "開き気味に"),
+            ("あらいばに", "洗い場に"), ("くるまのいないどうろ", "車のいない道路"), ("みっかいないに", "3日以内に"),
+            ("あきがはやい", "秋が早い"), ("あきになる", "秋になる"), ("したごころが", "下心が"), ("さわだが", "沢田が"),
+            ("やせんじゃけっと", "野戦ジャケット"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+        XCTAssertTrue(leadingCandidates3879("ゆそういんがたっぷりいるときでも").first?.hasPrefix("輸送員が") ?? false)
+        // 名前+君 は変えない(前が漢字だけ)
+        XCTAssertTrue(["田中くんは", "田中君は"].contains(leadingCandidates3879("たなかくんは").first ?? ""))
+        // 意向形+か+が は 廊下 の側(老化 との同音の順は問わない)
+        XCTAssertTrue(leadingCandidates3879("なんぼんものろうかが").first?.hasPrefix("何本もの") ?? false)
+    }
+
     /// ユーザ指定 4126: 最良の全かなを捨てて変種も上限で落ち、変換の候補が 1 つも無かった(ぼくたちはした)
     func testEmptyMultiClauseResultFallsBackToWiderVariants4126() throws {
         try prepareRealLMDictionary()

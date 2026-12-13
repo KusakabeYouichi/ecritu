@@ -5773,7 +5773,9 @@ extension KanaKanjiConverter {
                         if node.surfaceID == SID.か || node.surfaceID == SID.かな, node.isKanaIdentity,
                             prevNode.isInflectionDerived || prevNode.surfaceID == SID.しよう,
                             node.start >= 2, chars[node.start - 1] == "う",
-                            chars[node.start - 2] == "よ" || Self.multiClauseVolitionalOColumn.contains(chars[node.start - 2]) {
+                            chars[node.start - 2] == "よ" || Self.multiClauseVolitionalOColumn.contains(chars[node.start - 2]),
+                            // 後ろが が/を/に のときは 廊下 等の語の一部(せんせいはろうかに が 先生貼ろうか煮…。4127)
+                            node.end >= n || !Self.multiClauseCaseParticlesNotAfterVolitionalKa.contains(String(chars[node.end])) {
                             cost -= Self.multiClauseKaAfterVolitionalBonus
                             if node.start == 3, prevNode.surfaceID == SID.しよう {
                                 cost -= Self.multiClauseKaAfterInitialShiyouExtraBonus
@@ -5908,6 +5910,32 @@ extension KanaKanjiConverter {
                         if prevNode.isInflectionDerived, prevNode.surface.hasSuffix("ば"), node.isKanaIdentity,
                             node.end - node.start == 1, Self.multiClauseCaseParticlesNotAfterConditional.contains(node.surface) {
                             cost += Self.multiClauseCaseParticleAfterConditionalPenalty
+                        }
+                        // 助詞の直後の いない は 以内 でない(くるまのいないどうろ が 車の以内道路、ひとのいないほどう が
+                        // 人の以内歩道 だった。以内 は数量の後ろ。4127)
+                        if node.surface == "以内", prevNode.isKanaIdentity,
+                            Self.multiClauseParticlesBeforeNonIinai.contains(prevNode.surface) {
+                            cost += Self.multiClauseIinaiAfterParticlePenalty
+                        }
+                        // 感動詞の あ の直後の 気(気が早い 等の句も。あきがはやい が あ+気が早い、あきが が あ気が。秋/空き/飽き を割っていた。4127)
+                        if node.surface.hasPrefix("気"), prevNode.isKanaIdentity, prevNode.surface == "あ" {
+                            cost += Self.multiClauseKiAfterInterjectionAPenalty
+                        }
+                        // 連用形の名詞(開き/突っ込み)の直後の きみ は 気味(ひらききみに が 開き君に、つっこみきみになる が
+                        // 突っ込み君になる だった。4127)。名前+君(田中君)は前が漢字だけなので対象外
+                        if node.surface == "君", prevNode.surface.count >= 2, let prevLast = prevNode.surface.last,
+                            Self.multiClauseRenyouNounEndings.contains(prevLast), containsKanji(prevNode.surface) {
+                            cost += Self.multiClauseKimiAfterRenyouNounPenalty
+                        }
+                        // 意向形+か の直後に 格助詞 が/に/を は来ない(ろうかに が 足ろう+か+に、のろうかが が 乗ろう+か+が で
+                        // 廊下 を割っていた。4127)
+                        if node.isKanaIdentity, node.end - node.start == 1,
+                            Self.multiClauseCaseParticlesNotAfterVolitionalKa.contains(node.surface),
+                            prevNode.isKanaIdentity, prevNode.surface == "か", backPointer[prevIdx] >= 0 {
+                            let prevPrev = nodes[backPointer[prevIdx]]
+                            if prevPrev.isInflectionDerived, prevPrev.surface.hasSuffix("う") {
+                                cost += Self.multiClauseCaseParticleAfterConditionalPenalty
+                            }
                         }
                         // 文頭の かな さ 1 字(感動詞)の直後が かな の語でないとき、さ が 先/咲き/崎 の頭を割る
                         // (さきをはしった が さ+気を+は+知った、さあいこう が さ+愛好 だった。4124)。さ、/さー は対象外
