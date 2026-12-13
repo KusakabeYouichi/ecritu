@@ -1385,6 +1385,43 @@
 	<dict><key>phrase</key><string>人感センサー</string><key>shortcut</key><string>じんかんせんさー</string><key>pos</key><string>名詞</string></dict>
 	<!-- 持ち込み料: もちこみりょう が 持ち込み量/漁/領/寮 だった(ユーザ指定 3810) -->
 	<dict><key>phrase</key><string>持ち込み料</string><key>shortcut</key><string>もちこみりょう</string><key>pos</key><string>名詞</string></dict>
+	<!-- 小説の検査の『区切りが違う』から(4129)。言語モデルに無いか高すぎて、細かく割れた経路に負けていた常用語。
+	     晴天(塞いてん)、汽笛(来て気)、吐き気(は聞け)、毛糸(系と)、血相(決そう)、股間(放かん)、雨滴(伐て気)、太腿(負ともも)、化粧っ気(毛署うっけ)、
+	     応接間(応接まだ)、蚕棚(解雇だな)、下腹(した原)、防音室(防音し角)、抑揚(よく用)、破滅型(破滅がた)、回転域(回転行き)、
+	     人工湖(人口この)、急制動(旧聖堂)、内定書(ないて遺書)、子供服(子供吹く)、六速(六祖く)、イカ焼き(イカや気)、
+	     診療船(診療せん)、文房具屋(文房具や)、履物屋(履き物夜)、見知らぬ(身しらぬ)、野戦用(や専用)、嗜好調査(し好調さ) -->
+	<dict><key>phrase</key><string>晴天</string><key>shortcut</key><string>せいてん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>汽笛</string><key>shortcut</key><string>きてき</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>吐き気</string><key>shortcut</key><string>はきけ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>毛糸</string><key>shortcut</key><string>けいと</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>雨滴</string><key>shortcut</key><string>うてき</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>太腿</string><key>shortcut</key><string>ふともも</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>血相</string><key>shortcut</key><string>けっそう</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>股間</string><key>shortcut</key><string>こかん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>化粧っ気</string><key>shortcut</key><string>けしょうっけ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>応接間</string><key>shortcut</key><string>おうせつま</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>蚕棚</string><key>shortcut</key><string>かいこだな</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>下腹</string><key>shortcut</key><string>したはら</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>防音室</string><key>shortcut</key><string>ぼうおんしつ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>抑揚</string><key>shortcut</key><string>よくよう</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>破滅型</string><key>shortcut</key><string>はめつがた</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>回転域</string><key>shortcut</key><string>かいてんいき</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>人工湖</string><key>shortcut</key><string>じんこうこ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>急制動</string><key>shortcut</key><string>きゅうせいどう</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>内定書</string><key>shortcut</key><string>ないていしょ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>子供服</string><key>shortcut</key><string>こどもふく</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>六速</string><key>shortcut</key><string>ろくそく</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>イカ焼き</string><key>shortcut</key><string>いかやき</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>診療船</string><key>shortcut</key><string>しんりょうせん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>文房具屋</string><key>shortcut</key><string>ぶんぼうぐや</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>履物屋</string><key>shortcut</key><string>はきものや</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>見知らぬ</string><key>shortcut</key><string>みしらぬ</string></dict>
+	<dict><key>phrase</key><string>野戦用</string><key>shortcut</key><string>やせんよう</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>嗜好調査</string><key>shortcut</key><string>しこうちょうさ</string><key>pos</key><string>名詞</string></dict>
+	<!-- 人んち(日とんち)、輸送員(輸送いんだ)、地鳴り(地なり)(4129) -->
+	<dict><key>phrase</key><string>人んち</string><key>shortcut</key><string>ひとんち</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>輸送員</string><key>shortcut</key><string>ゆそういん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>地鳴り</string><key>shortcut</key><string>じなり</string><key>pos</key><string>名詞</string></dict>
 
 </array>
 </plist>
