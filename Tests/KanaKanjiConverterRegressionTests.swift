@@ -38253,6 +38253,30 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertTrue(converter.shouldPromoteSingleBestAboveMultiClause(reading: "おちかく", singleBest: "お近く"))
     }
 
+    /// 小説の検査 4125: 区切りの誤り(連用形で終わる入力で連語の表が引けない、稀な語が呑む、坂/錨/雷鳴/木戸/肩 の連語)
+    func testNovelAuditSegmentationErrors4125() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("かぜがふき", ["風が吹き"]), ("かぜがふいた", ["風が吹いた"]), ("さかをくだっていった", ["坂を下っていった"]),
+            ("さかをのぼっていった", ["坂を上っていった"]), ("らいめいがとどろき", ["雷鳴が轟き"]), ("おもいきどをあけ", ["重い木戸を開け"]),
+            ("かたをいからせ", ["肩を怒らせ"]), ("きれいなこえだ", ["きれいな声だ"]), ("ふゆみのこえだ", ["冬美の声だ"]),
+            ("いたみのなかで", ["痛みの中で"]), ("ぼくのりょうめに", ["僕の両目に"]), ("すこしまがっていた", ["少し曲がっていた"]),
+            ("ゆうしょくのあと", ["夕食の後"]), ("なつはやがておわり", ["夏はやがて終わり"]),
+            // 変えない: 小枝を折る/声だ/怒りを覚えた
+            ("こえだをおる", ["小枝を折る"]), ("こえだ", ["声だ"]), ("いかりをおぼえた", ["怒りを覚えた"]),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading): \(list.prefix(6))")
+        }
+        let sandou = leadingCandidates3879("さんどうをのぼり").first ?? ""
+        XCTAssertTrue(sandou.hasPrefix("山道") || sandou.hasPrefix("参道"), sandou)
+        let ikari = leadingCandidates3879("いかりをおろしていた").first ?? ""
+        XCTAssertTrue(ikari.hasPrefix("錨") || ikari.hasPrefix("碇"), ikari)
+        XCTAssertFalse(leadingCandidates3879("ひがさしている").first?.hasPrefix("日傘") ?? true)
+        XCTAssertFalse(leadingCandidates3879("ごろはいい").first?.contains("廃位") ?? true)
+    }
+
     /// ユーザ指定 4118: かなで打った時刻は前後の手がかりで判断する(あさのはちじから が 朝の8次から だった)
     func testKanaHourWithContextCues4118() throws {
         try prepareRealLMDictionary()
