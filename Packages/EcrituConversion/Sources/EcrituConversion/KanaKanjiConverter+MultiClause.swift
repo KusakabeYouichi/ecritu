@@ -1467,6 +1467,25 @@ extension KanaKanjiConverter {
                         if !seeded.isEmpty {
                             inflected = seeded + inflected.filter { !seedSet.contains($0) }
                         }
+                    } else if let (baseLength, baseSeed) = suruBaseSeed(of: segmentReading) {
+                        // サ変名詞+する の活用形(ちょうこうできます/ちょうこうしていた)は、語幹の読みの seed の順で取る。辞書の順のままだと
+                        // 調光(辞書の後ろ)の形が取得枠に入らず、こべつにちょうこうできます が 個別に聴講できます だった(4126、ユーザ報告)
+                        let wide = inflectionCandidates(
+                            for: segmentReading,
+                            ajoutVocabulary: manualAjoutVocabulary,
+                            initialAjoutVocabulary: initialAjoutVocabulary,
+                            systemCandidateMode: systemCandidateMode,
+                            limit: inflectionTopK * 2 + Self.multiClauseSeededInflectionExtraFetch
+                        )
+                        func seedRank(_ surface: String) -> Int {
+                            baseSeed.firstIndex(where: { stem in
+                                surface.hasPrefix(stem) && surface.count - stem.count == segmentReading.count - baseLength
+                            }) ?? Int.max
+                        }
+                        inflected = wide.enumerated().sorted { lhs, rhs in
+                            let (lhsRank, rhsRank) = (seedRank(lhs.element), seedRank(rhs.element))
+                            return lhsRank != rhsRank ? lhsRank < rhsRank : lhs.offset < rhs.offset
+                        }.map(\.element)
                     }
                     withStateLock {
                         if multiClauseInflectionCache.count >= multiClauseInflectionCacheLimit {
@@ -5885,6 +5904,11 @@ extension KanaKanjiConverter {
                             Self.multiClauseQuotativeTteEndings.contains(where: { prevNode.surface.hasSuffix($0) }) {
                             cost -= Self.multiClauseQuotativeTteSayBonus
                         }
+                        // 活用の仮定形(〜ば)の直後に 格助詞 を/が は来ない(かえばをこうかんする が 買えばを交換する だった。4126)
+                        if prevNode.isInflectionDerived, prevNode.surface.hasSuffix("ば"), node.isKanaIdentity,
+                            node.end - node.start == 1, Self.multiClauseCaseParticlesNotAfterConditional.contains(node.surface) {
+                            cost += Self.multiClauseCaseParticleAfterConditionalPenalty
+                        }
                         // 文頭の かな さ 1 字(感動詞)の直後が かな の語でないとき、さ が 先/咲き/崎 の頭を割る
                         // (さきをはしった が さ+気を+は+知った、さあいこう が さ+愛好 だった。4124)。さ、/さー は対象外
                         if node.start == 1, prevNode.surfaceID == SID.さ, prevNode.isKanaIdentity, prevNode.start == 0,
@@ -8620,6 +8644,8 @@ extension KanaKanjiConverter {
         //        視覚/資格/四角…)で第2候補以降を提示するため。1文字区間は、最良が漢字 1 字の語のときだけ対象(助詞等の かな は対象外。4120)。
         Self.multiClausePhaseProbe?("代替経路")
         var variants: [(delta: Int, order: Int, position: Int, joined: String)] = []
+        // 最良の全かなを捨てるとき、上限で落とした変種(上限の 2 倍まで)を控える。列が空になったときだけ使う(4126)
+        var emptyResultFallbackVariants: [(delta: Int, position: Int, reading: String, surface: String, joined: String)] = []
         // 1 かなの区間の差し替えの位置(散らしの 1 巡めでは取らない。4121 のレビュー)
         var singleKanaVariantPositions = Set<Int>()
         // 1 文節差し替えの記録(差し替え先の表層)。複数文節の組み合わせ変種(3567)の材料
@@ -9116,6 +9142,10 @@ extension KanaKanjiConverter {
                     && alt.surface == alt.reading
                     && shouldKeepKanaIdentityLeading(for: normalized)
                 guard delta <= variantMaxDelta || isSanctionedFullKanaVariant else {
+                    if suppressAllKanaBest, variantJoined != normalized,
+                        delta <= variantMaxDelta * Self.multiClauseEmptyResultFallbackDeltaFactor {
+                        emptyResultFallbackVariants.append((delta, pos, alt.reading, alt.surface, variantJoined))
+                    }
                     #if DEBUG
                     if traceEnabled {
                         print("MULTITRACE variantdrop[\(normalized)] \(variantJoined) delta=\(delta) max=\(variantMaxDelta) p\(pos)")
@@ -9402,6 +9432,34 @@ extension KanaKanjiConverter {
         // 一致するケースをすり抜けていた(2628)。
         if let directSuppressed = suppressedByReading[normalized], !directSuppressed.isEmpty {
             results.removeAll { directSuppressed.contains($0) }
+        }
+        // 最良の全かなを捨て、変種も上限で全部落ちて列が空になったときは、上限の 2 倍までの変種を出す
+        // (ぼくたちはした: 僕たちはした が差 7252 で落ち、変換の候補が 1 つも無かった。4126、ユーザ指定)。列があるときは変えない。
+        // 並びは 差し替えた表記のその読みの単文節での順位 → 左の文節 → 差。差だけだと たち の 3 位の 質 が先頭だった(ぼく質はした)
+        // 単文節に候補があるとき(わからない)は、表示の段がそれを出すので使わない(わから無い が先頭になった)
+        if results.isEmpty, suppressAllKanaBest, !emptyResultFallbackVariants.isEmpty,
+            candidates(for: normalized, limit: 1, systemCandidateMode: systemCandidateMode).isEmpty {
+            var rankByReadingSurface = [String: Int]()
+            for entry in emptyResultFallbackVariants where rankByReadingSurface[entry.reading + "\t" + entry.surface] == nil {
+                let list = candidates(for: entry.reading, limit: 24, systemCandidateMode: systemCandidateMode)
+                rankByReadingSurface[entry.reading + "\t" + entry.surface] = list.firstIndex(of: entry.surface) ?? Int.max
+            }
+            let ordered = emptyResultFallbackVariants.sorted { lhs, rhs in
+                let lhsRank = rankByReadingSurface[lhs.reading + "\t" + lhs.surface] ?? Int.max
+                let rhsRank = rankByReadingSurface[rhs.reading + "\t" + rhs.surface] ?? Int.max
+                if lhsRank != rhsRank { return lhsRank < rhsRank }
+                if lhs.position != rhs.position { return lhs.position < rhs.position }
+                return lhs.delta < rhs.delta
+            }
+            var seen = Set<String>()
+            for entry in ordered
+            where seen.insert(entry.joined).inserted
+                && !(suppressedByReading[normalized]?.contains(entry.joined) ?? false) {
+                results.append(entry.joined)
+                if results.count >= Self.multiClauseVariantLimit {
+                    break
+                }
+            }
         }
         // 旧仮名遣い(ゐゑヰヱ 等)の抑制は単文節と同じく連文節にも適用する(ぐらゐかなー 等)。
         // 助数詞「か」の表記(数か国対応/数か月前)は設定順に並べ直す(区切りは変えない。2816)

@@ -1061,6 +1061,8 @@ extension KanaKanjiConverter {
     // 助数詞ではないが、数字の直後では先頭に来るべき語(ユーザー指定 3185)。
     // 1かいそう→1階層(既定では 回想 が先頭)。助数詞の表に入れると 第1階層/何階層 の複合生成に
     // 波及するので別表にする
+    // 数量+中(10件中/10本中)の 中 の読み(4126)
+    static let digitContextCounterAmongSuffix = "ちゅう"
     // 数量+後(1年後)の直後に付く助詞(1年後に/3日後には)。この組だけ かなのまま足す
     static let counterAfterParticleTails: Set<String> = [
         "に", "は", "も", "の", "で", "と", "が", "を", "から", "まで", "より", "には", "でも", "とは", "にも", "では", "には",
@@ -1421,6 +1423,20 @@ extension KanaKanjiConverter {
             guard Self.counterAfterParticleTails.contains(tail) else { continue }
             boosted += afterSurfaces.map { $0 + tail }
                 .filter { !boosted.contains($0) && !suppressedCandidates.contains($0) }
+        }
+        // 数量+中(10件中/10本中/10軒中/10枚中。4126、ユーザ指定)。助数詞の読み+ちゅう(+助詞)なら、助数詞+中 を前に置く。
+        // 10+けんちゅう が 建中/絹紬/検注… で、件 だけなら先頭なのに 中 が付くと出なかった。長い助数詞の読みを先に
+        // と(斗)は助詞と同音なので対象外(上の 斗 の扱いと同じ)
+        if let chuRange = reading.range(of: Self.digitContextCounterAmongSuffix) {
+            let counterReading = String(reading[..<chuRange.lowerBound])
+            let rest = String(reading[chuRange.upperBound...])
+            if !counterReading.isEmpty, counterReading != "と", counterReading != "つ" || tsuCounterAllowed,
+                rest.isEmpty || Self.counterAfterParticleTails.contains(rest) {
+                let surfaces = (Self.digitBoostCounterSurfaces(for: counterReading) ?? [])
+                    + (Self.supplementalCounterSurfacesByReading[counterReading] ?? [])
+                boosted += surfaces.map { $0 + "中" + rest }
+                    .filter { !boosted.contains($0) && !suppressedCandidates.contains($0) }
+            }
         }
         if var counterSurfaces = Self.digitBoostCounterSurfaces(for: reading) {
             // 序数の 〜め(1段め/3個め)は X.13(め/目 の先後)に従う。『ひらがなが先』なら 〜目 の前に 〜め を置く

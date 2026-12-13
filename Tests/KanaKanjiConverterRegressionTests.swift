@@ -38277,6 +38277,59 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(leadingCandidates3879("ごろはいい").first?.contains("廃位") ?? true)
     }
 
+    /// ユーザ指定 4126: 最良の全かなを捨てて変種も上限で落ち、変換の候補が 1 つも無かった(ぼくたちはした)
+    func testEmptyMultiClauseResultFallsBackToWiderVariants4126() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let list = converter.multiClauseCandidates(for: "ぼくたちはした", systemCandidateMode: .surface)
+        XCTAssertEqual(list.first, "僕たちはした", "\(list)")
+        // よく+よん… は 読ん…(よく呼んだら だった。ユーザ指定)
+        XCTAssertEqual(leadingCandidates3879("よくよんだら").first, "よく読んだら")
+        XCTAssertEqual(leadingCandidates3879("よんだら").first, "読んだら")
+        // 名詞の後の かえば+いい は 買えば、仮定形+を は作らない(ユーザ指定)
+        XCTAssertEqual(leadingCandidates3879("ほれいざいかえばいいだけ").first, "保冷剤買えばいいだけ")
+        XCTAssertEqual(leadingCandidates3879("かえばいいだけ").first, "買えばいいだけ")
+        XCTAssertEqual(leadingCandidates3879("かえばをこうかんする").first, "替え刃を交換する")
+        XCTAssertEqual(leadingCandidates3879("いけばのはなし").prefix(2).contains("行けばの話"), true)
+        // ちょうこう の並び(ユーザ指定)
+        XCTAssertEqual(Array(converter.candidates(for: "ちょうこう", limit: 24, systemCandidateMode: .surface).prefix(12)),
+                       ["兆候", "徴候", "調光", "聴講", "長考", "朝貢", "超硬", "調香", "彫工", "聴香", "釣行", "長江"])
+        // 追加語彙の 調光する の語幹はサ変(ユーザ報告)。名詞の位置は変えない
+        for (reading, expected) in [
+            ("こべつにちょうこうできます", ["個別に調光できます"]), ("じゅぎょうをちょうこうする", ["授業を聴講する"]),
+            ("びょうきのちょうこう", ["病気の兆候"]), ("ちょうこうきがあると", ["調光器があると"]),
+            ("むかしながらの", ["昔ながらの", "むかしながらの"]), ("もそうでした", ["もそうでした"]), ("もどし", ["戻し"]),
+            ("しこみや", ["仕込みや"]), ("はれるので", ["晴れるので", "貼れるので", "張れるので", "腫れるので"]),
+            ("かべにはれる", ["壁に貼れる"]), ("あしがはれる", ["足が腫れる"]), ("そらがはれる", ["空が晴れる"]),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
+    /// ユーザ指定 4126: 数字の直後の 助数詞+ちゅう は 助数詞+中(10+けんちゅう が 建中 だった)
+    func testDigitCounterAmongChu4126() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("けんちゅう", "件中"), ("ほんちゅう", "本中"), ("まいちゅう", "枚中"), ("にんちゅう", "人中"),
+            ("かいちゅう", "回中"), ("けんちゅうの", "件中の"),
+        ] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface, precedingCharacter: "0", precedingText: "10")
+            let single = converter.candidates(for: reading, limit: 8, systemCandidateMode: .surface)
+            let merged = multi + single.filter { !multi.contains($0) }
+            let boosted = KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                KanaKanjiConverter.counterKanaTailPromotedCandidates(converter.applyMeSuffixPreferences(reading: reading, to: merged), reading: reading),
+                reading: reading, precedingCharacter: "0",
+                suppressedCandidates: converter.store.suppressedCandidatesByReading()[reading] ?? [],
+                ordinalMeKanaFirst: true,
+                tailConversion: { [converter] in converter.counterTailConversion($0) },
+                isCommonWord: { [converter] in converter.isCommonWordForCounterBlock($0) }
+            )
+            XCTAssertEqual(boosted.first, expected, "\(reading): \(boosted.prefix(6))")
+        }
+    }
+
     /// ユーザ指定 4118: かなで打った時刻は前後の手がかりで判断する(あさのはちじから が 朝の8次から だった)
     func testKanaHourWithContextCues4118() throws {
         try prepareRealLMDictionary()

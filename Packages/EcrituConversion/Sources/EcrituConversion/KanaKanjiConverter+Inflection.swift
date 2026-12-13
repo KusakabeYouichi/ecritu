@@ -509,7 +509,12 @@ extension KanaKanjiConverter {
         // のような追加語彙由来サ変名詞の活用が導出できず、し→市 等の誤分割だけが残っていた。
         // 暴発は inferredSahen 側のゲート(isLikelySuruVerbPhraseStem 等)で抑えられており、
         // そもそも該当読み(Xしてる)を打った時しか発動しない。
-        let initialCandidatesForBase = Set(initialAjoutVocabulary[baseReading] ?? [])
+        // 追加語彙の 〜する(調光する)の語幹(調光)も、語幹の読み(ちょうこう)のサ変の語として扱う。語幹を名詞として登録すると
+        // 名詞の位置(病気の調光)でも強くなりすぎる。こべつにちょうこうできます が 個別に聴講できます だった(4126、ユーザ報告)
+        let suruPhraseStems = rule.allowedClasses == .suru
+            ? ((initialAjoutVocabulary[baseReading + "する"] ?? []) + (ajoutVocabulary[baseReading + "する"] ?? [])).compactMap { $0.hasSuffix("する") ? String($0.dropLast(2)) : nil }.filter { !$0.isEmpty && !containsHiragana($0) }
+            : []
+        let initialCandidatesForBase = Set(initialAjoutVocabulary[baseReading] ?? []).union(suruPhraseStems)
         let initialOrUserCandidateSet = Set(
             combinedUserCandidates(
                 for: baseReading,
@@ -543,7 +548,9 @@ extension KanaKanjiConverter {
                 userCandidateSet: initialOrUserCandidateSet
             )
 
+            // 追加語彙の 〜する の語幹は、同じ読みに辞書のサ変名詞(聴講)があってもサ変(推論の hasSuruNoun の門を通らない)
             let inflectionClass = resolvedClass
+                ?? (suruPhraseStems.contains(candidate) ? InflectionClass.suru : nil)
                 ?? inferredSuruVerbInflectionClass(
                     for: candidate,
                     baseReading: baseReading,

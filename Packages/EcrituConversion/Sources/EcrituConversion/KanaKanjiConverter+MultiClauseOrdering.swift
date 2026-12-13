@@ -1459,6 +1459,22 @@ extension KanaKanjiConverter {
         singleClauseOnlySeedReadings.contains(reading) ? nil : KanaKanjiSeedDictionary.seed[reading]
     }
 
+    // サ変名詞+する の活用形の読み(ちょうこう+できます)なら、語幹の読みの長さと語幹の seed を返す(4126)。
+    // 語幹の読みにサ変の語が辞書にあるときだけ。長い語幹を先に試す
+    static let suruInflectionTailHeads: [String] = ["でき", "し", "さ", "す", "せ"]
+    func suruBaseSeed(of reading: String) -> (Int, [String])? {
+        guard reading.count >= 4 else { return nil }
+        for baseLength in stride(from: reading.count - 1, through: 2, by: -1) {
+            let base = String(reading.prefix(baseLength))
+            let tail = reading.dropFirst(baseLength)
+            guard Self.suruInflectionTailHeads.contains(where: { tail.hasPrefix($0) }),
+                let seed = Self.multiClauseSeed(base),
+                inflectionMetadata(for: base).classMap.values.contains(InflectionClass.suru) else { continue }
+            return (baseLength, seed)
+        }
+        return nil
+    }
+
     // 先頭と表記だけが違う候補(ひらがな↔カタカナ。正解はまるき葡萄酒です/正解はマルキ葡萄酒です)を 2 番目に上げる。
     // 別の語に替えた候補(政界は…/静海は…)より、同じ語の別の書き方の方が欲しいはず(ユーザ指定 3716)。
     // 違う所が先頭ではひらがな、候補では 3 字以上のカタカナのときだけ。2 番目がすでに表記違いや固定の組なら触らない
