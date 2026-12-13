@@ -39,6 +39,7 @@
 	<dict><key>phrase</key><string>心配する</string><key>shortcut</key><string>しんぱいする</string><key>pos</key><string>サ変名詞</string></dict>
 	<dict><key>phrase</key><string>発明する</string><key>shortcut</key><string>はつめいする</string><key>pos</key><string>サ変名詞</string></dict>	<!-- 発明する: Sudachi の品詞が サ変形状詞可能 で suru に入らず(build_sudachi_index は サ変可能 だけを見る)、はつめいされてて→発明されて手 だった(ユーザ報告 3778)。心配する と同じメタデータ穴 -->	<!-- 心配する: Sudachi収穫の inflection_classes が しんぱい に 親拝/進拝 だけを suru 登録し 心配 が未登録(メタデータ穴)。エンジンの推論防御により 心配しなくて 等が導出されず 親拝しなくて が先頭化する。句登録で活用供給 -->
 	<dict><key>phrase</key><string>光合成する</string><key>shortcut</key><string>こうごうせいする</string><key>pos</key><string>サ変名詞</string></dict>	<!-- 光合成する: Sudachi の 光合成 は 普通名詞,一般 で サ変の印が無く、しょくぶつがこうごうせいし が 植物が皇后静止 だった(ユーザ報告 3695)。発明する と同じメタデータ穴 -->
+	<dict><key>phrase</key><string>調光する</string><key>shortcut</key><string>ちょうこうする</string><key>pos</key><string>サ変名詞</string></dict>	<!-- 調光する: 辞書の 調光 に サ変の印が無く(語 LM にも無い)、こべつにちょうこうできます が 個別に朝貢できます だった(4126、ユーザ報告)。発明する と同じメタデータ穴 -->
 	<!-- サ変形状詞可能(Sudachi の品詞)の語の サ変(3780、ユーザ判定)。build_sudachi_index は サ変可能 だけを suru にするので、安心する/邪魔する 等の活用が作られなかった。する で使わない語(膨大/妥当/適当 等)は除く -->
 	<dict><key>phrase</key><string>安心する</string><key>shortcut</key><string>あんしんする</string><key>pos</key><string>サ変名詞</string></dict>
 	<dict><key>phrase</key><string>安定する</string><key>shortcut</key><string>あんていする</string><key>pos</key><string>サ変名詞</string></dict>
@@ -496,6 +497,7 @@
 	<dict><key>phrase</key><string>やれば</string><key>shortcut</key><string>やれば</string></dict>
 	<dict><key>phrase</key><string>してろ</string><key>shortcut</key><string>してろ</string></dict>	<!-- してろ: 〜していろ の縮約の命令(じっとしてろ)。してる と同じく かな の語として立てる。じっとしてろ が じっとしテロ だった(4111) -->
 	<dict><key>phrase</key><string>手巻き寿司</string><key>shortcut</key><string>てまきずし</string></dict>	<!-- 手巻き寿司: 辞書に 1 語で無く、文頭の かな の て(LM で助詞として安い)+巻き寿司 が勝って て巻き寿司 だった(4120、ユーザ報告) -->
+	<dict><key>phrase</key><string>昔ながら</string><key>shortcut</key><string>むかしながら</string></dict>	<!-- 昔ながら: 辞書に 1 語で無く、むかしながらの が 向かしながらの/無化しながらの(動詞 向かす/無化する の連用形+ながら)だった(4126、ユーザ報告) -->
 	<dict><key>phrase</key><string>そうこうするうちに</string><key>shortcut</key><string>そうこうするうちに</string></dict>	<!-- そうこうするうちに(慣用句、かな正書): 走行する+うちに の全部かなの結果が捨てられて候補なしだった(小説の検査 4118) -->
 	<dict><key>phrase</key><string>あれっきり</string><key>shortcut</key><string>あれっきり</string></dict>	<!-- あれっきり/これっきり/それっきり: 辞書に 1 語で無く、あれっきりだった が あれっき李だった(1 字の姓 李 が語の終わりの り を取る)。小説の検査の一覧(4113、ユーザ指定) -->
 	<dict><key>phrase</key><string>これっきり</string><key>shortcut</key><string>これっきり</string></dict>
