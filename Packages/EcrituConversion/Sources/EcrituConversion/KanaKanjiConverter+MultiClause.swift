@@ -5970,6 +5970,11 @@ extension KanaKanjiConverter {
                             node.surface == "代" || node.surface == "大" || node.surface == "第" {
                             cost += 5000
                         }
+                        // もう+一+台 に割ると表示が 一台 になる。seed の もう1台(算用数字が先。4135、ユーザ指定)を通す
+                        if node.surface == "台", prevNode.surface == "一", prevNode.reading == "いち", previousOfPrev >= 0,
+                            nodes[previousOfPrev].surface == "もう" {
+                            cost += 1000
+                        }
                         // 方角の語+の の後ろの ほう は 方(ぼくのうしろのほうに が うしろの法。4133、ユーザ指摘)
                         if node.surface == "法", prevNode.isKanaIdentity, prevNode.surface == "の", previousOfPrev >= 0,
                             Self.multiClauseDirectionNounsBeforeHou.contains(nodes[previousOfPrev].surface) {
