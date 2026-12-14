@@ -117,15 +117,22 @@ final class EcrituInputController: IMKInputController {
 
     // MARK: - 入力メニュー
 
-    /// 入力メニューに足す項目。IMK は項目の action をこのコントローラーへ送る(sender は項目を入れた辞書)ので target は置かない
+    /// 入力メニューに足す項目。IMK は項目の action をこのコントローラーへ送る(sender は項目を入れた辞書)ので target は置かない。
+    /// メニューはプロセスで 1 つ作って使い回す。IMK は打鍵や切り替えのたびに menu を問い合わせ(記録では数分で数百回)、
+    /// 以前は毎回作り直して返していた。問い合わせは来ているのに入力メニューに項目が出ないことがあり(12-14 の記録)、
+    /// 返した直後に手放される作り直しの NSMenu が原因の候補なので、ほかの入力メソッドと同じく持ち続けるものを返す
     override func menu() -> NSMenu! {
         traceMenu("menu", sender: client())
+        return Self.inputMenu
+    }
+
+    private static let inputMenu: NSMenu = {
         let menu = NSMenu()
         for item in InputMenuItem.allCases {
             menu.addItem(NSMenuItem(title: item.title, action: Selector(item.actionName), keyEquivalent: ""))
         }
         return menu
-    }
+    }()
 
     /// 調査用の記録: 何が呼ばれたか、受け持ち役の番号、入力欄のアプリ(bundle ID)
     private func traceMenu(_ event: String, sender: Any?) {
