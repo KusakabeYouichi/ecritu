@@ -2272,6 +2272,16 @@ extension KanaKanjiConverter {
                     let stem = upperIchidanBareContinuatives(for: segmentReading).first {
                     add(stem, isDictWord: true, isCurated: false, isInflectionDerived: true)
                 }
+                // (b4d'') 入力の終わりで、連語の表(ドア+を+閉める)が指す一段の語幹(閉め)を足す。しめ は辞書語(締め/〆)が
+                //      あるので一段の連用形を作らない決まり(vowelStemContinuativeNounBaseReadings のコメント)で、ドアをしめ が
+                //      ドアを染め だった(小説の検査 その9、4137)。表の頭が読み+る の一段動詞の語幹のときだけ
+                if end == n, len >= 2, let heads = collocationPreferredVerbSurfacePrefixesByStart[start] {
+                    let baseReading = segmentReading + "る"
+                    let classMap = inflectionMetadata(for: baseReading).classMap
+                    for head in heads where classMap[head + "る"] == InflectionClass.vowelStem {
+                        add(head, isDictWord: true, isCurated: false, isInflectionDerived: true)
+                    }
+                }
                 // (b4d') 同じ条件の五段の裸の連用形(その点を除き/手間を省き。4137、ユーザ報告: そのてんをのぞき に 除き が出ない)
                 if end == n, start > 0, len >= 2, len <= 4,
                     !Self.upperIchidanBareContinuativeMultiClauseExcludedReadings.contains(segmentReading),
