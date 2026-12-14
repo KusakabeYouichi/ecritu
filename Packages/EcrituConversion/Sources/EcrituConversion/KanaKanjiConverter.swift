@@ -360,6 +360,10 @@ public final class KanaKanjiConverter {
         static let harvestTierLMAttestedMaxUnigramCost = 7000
         // 完全一致専用候補(踊り字 等)。辞書語より下位に置き、末尾寄りに出す。
         static let exactReadingOnly = 300
+        // 完全一致専用候補のうち記号だけのもの(ほし→★、しかく→■)。かな接尾の合成(bfsPostfix 1040)の上に置く。
+        // 300 では ほし の 補し/帆し/歩偲 のような合成と収穫帯の名前が 24 件の枠を埋め、★/☆ が枠の外に出ていた(Mac 版で見つかった。ユーザ指定 2026-12-14)。
+        // 合成の 1 位より 1 点上では、並び順で 1 点ずつ下がる記号が合成と交互になった(やじるし の →、←、弥次るし、↑)ので、表の 1 行(最大 6 個)が収まる幅を空ける
+        static let exactReadingSymbol = bfsPostfix + 10
         // 候補の続き(辞書を作る段の上限を超えた分。overflowCandidates)。どの帯よりも下(受け身にならないサ変+される の 250 より下)
         static let overflowDictionary = 200
         // 外来語のカタカナ保護(辞書コスト基準)。SudachiDict のカタカナ強調収穫は元の語と
@@ -889,7 +893,9 @@ public final class KanaKanjiConverter {
         // 完全一致専用候補(踊り字 等)。入力全体がこの読みと一致した単文節でのみ供給する。
         // systemCandidates には入れていないので、語幹合成・連文節には現れない。
         if let exactOnly = KanaKanjiSeedDictionary.exactReadingOnlySeed[context.reading] {
-            addCandidates(exactOnly, baseScore: CandidateScore.exactReadingOnly, to: &scores)
+            let symbols = exactOnly.filter(Self.isSymbolOnlyExactReadingCandidate)
+            addCandidates(exactOnly.filter { !symbols.contains($0) }, baseScore: CandidateScore.exactReadingOnly, to: &scores)
+            addCandidates(symbols, baseScore: CandidateScore.exactReadingSymbol, to: &scores)
         }
         // 部首名の完全一致(くさかんむり→艹 等)は字形を末尾供給する(2565)。
         // 名前は bushu.plist 由来(2字以上のみ。の/に 等の1字名は一般語と衝突するため対象外)
@@ -1180,6 +1186,13 @@ public final class KanaKanjiConverter {
         )
 
         return inflectionDerivedCandidates
+    }
+
+    /// 完全一致専用候補が記号だけか(★、■、→、×、〃)。字・かな・数字を含むもの(々、ゝ、レアな名前)は含めない
+    static func isSymbolOnlyExactReadingCandidate(_ candidate: String) -> Bool {
+        !candidate.isEmpty && candidate.unicodeScalars.allSatisfy {
+            !CharacterSet.letters.contains($0) && !CharacterSet.decimalDigits.contains($0)
+        }
     }
 
     // ステージ3: ランキング補正(活用/学習/スクリプト種/単漢字seed)。
