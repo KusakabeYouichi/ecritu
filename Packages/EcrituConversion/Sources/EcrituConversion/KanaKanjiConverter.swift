@@ -103,6 +103,8 @@ public final class KanaKanjiConverter {
     // 止めているが、国旗(drapeaux の 🇫🇷 等は辞書に入っている)と学習した絵文字はここで止める。
     // 追加語彙(ショートカット)の絵文字はこの設定に関わらず出す
     var emojiCandidatesEnabled = true
+    // 記号・文字に紛れやすい絵文字のうち抑制する分(C.1 の 2 つのスイッチ、ConfusableEmojiGroup。4135)。追加語彙の絵文字は残す
+    var suppressedConfusableEmojis: Set<String> = []
     // め終わり読みの『め/目』選好(コンテナー設定。applyMeSuffixPreferences 参照)。
     // 序数(première…): true=漢字『目』を先に(既定。1973年内閣告示第2号 通則4 の表記)。
     // 形容詞語幹(un peu…): true=『目』形も出す(かな『め』が先)。既定はオフ(告示 付表の語1)。
@@ -192,6 +194,10 @@ public final class KanaKanjiConverter {
 
     public func setEmojiCandidatesEnabled(_ enabled: Bool) {
         updateSetting(\.emojiCandidatesEnabled, to: enabled)
+    }
+
+    public func setSuppressedConfusableEmojiGroups(_ groups: Set<ConfusableEmojiGroup>) {
+        updateSetting(\.suppressedConfusableEmojis, to: ConfusableEmojiGroup.suppressedEmojis(for: groups))
     }
 
     // 絵文字を含むか。国旗(地域指示記号)、絵文字表示が既定の字(🐱)、異体字セレクタ 16 付きの絵文字(☺︎ でなく ☺️)。
@@ -1399,6 +1405,14 @@ public final class KanaKanjiConverter {
         if !withStateLock({ emojiCandidatesEnabled }) {
             for candidate in Array(scores.keys)
             where Self.containsEmoji(candidate) && !context.userCandidateSet.contains(candidate) {
+                scores.removeValue(forKey: candidate)
+            }
+        }
+        // 記号・文字に紛れやすい絵文字の抑制(C.1、4135)。追加語彙(ショートカット)の絵文字は残す
+        let suppressedEmojis = withStateLock({ suppressedConfusableEmojis })
+        if !suppressedEmojis.isEmpty {
+            for candidate in Array(scores.keys)
+            where suppressedEmojis.contains(candidate) && !context.userCandidateSet.contains(candidate) {
                 scores.removeValue(forKey: candidate)
             }
         }

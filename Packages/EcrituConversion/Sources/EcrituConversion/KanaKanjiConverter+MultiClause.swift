@@ -353,6 +353,11 @@ extension KanaKanjiConverter {
         if !withStateLock({ emojiCandidatesEnabled }) {
             candidates.removeAll { Self.containsEmoji($0) }
         }
+        // 記号・文字に紛れやすい絵文字を含む連文節の候補も出さない(C.1、4135)
+        let suppressedEmojis = withStateLock({ suppressedConfusableEmojis })
+        if !suppressedEmojis.isEmpty {
+            candidates.removeAll { candidate in suppressedEmojis.contains(where: { candidate.contains($0) }) }
+        }
         // 読み全体を学習した表記(あいふぉんでゅお→iPhone Duo)は連文節でも先頭に(3692)。読み全体の学習語彙は
         // 格子に載せない(3240)ため、別の学習語彙を頭にした合成(iPhone(学習)+デュオ)が最良になり、候補欄の先頭
         // (連文節が先)が iPhoneデュオ になっていた(ユーザ報告)。かな識別(表記==読み)はかなチップに任せる

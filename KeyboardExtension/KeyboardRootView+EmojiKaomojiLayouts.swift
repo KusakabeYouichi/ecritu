@@ -139,6 +139,7 @@ extension KeyboardRootView {
     var emojiKeyboardView: some View {
         KeyboardRootEmojiKeyboardSectionView(
             selectedEmojiCategory: Bindable(inputState).selectedEmojiCategory,
+            suppressedEmojis: suppressedEmojis,
             keyboardRowSpacing: keyboardRowSpacing,
             emojiGridColumns: emojiGridColumns,
             emojiGridSpacing: emojiGridSpacing,

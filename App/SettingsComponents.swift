@@ -75,7 +75,8 @@ enum SettingsCardKeys {
         // X.13 は め/目 の 3 つのサブ項目(3790。それまで別の項目だった 形状名詞化 を取り込んだ)
         "X.13": [SettingsKeys.ordinalMeKanjiPreferred, SettingsKeys.formalNounMeKanaCandidatesEnabled,
                  SettingsKeys.adjectiveMeKanjiCandidatesEnabled],
-        "C.1": [SettingsKeys.emojiCandidateDisplayEnabled, SettingsKeys.kaomojiCandidateDisplayEnabled],
+        "C.1": [SettingsKeys.emojiCandidateDisplayEnabled, SettingsKeys.kaomojiCandidateDisplayEnabled,
+                SettingsKeys.lookalikeSymbolEmojisSuppressed, SettingsKeys.buttonCharacterEmojisSuppressed],
         "C.2": [SettingsKeys.contactCandidateDisplayMode],
         "C.3": [SettingsKeys.userDictionaryCandidateDisplayMode],
         "X.14": [SettingsKeys.numeralStylePreference]

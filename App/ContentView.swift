@@ -440,6 +440,18 @@ struct ContentView: View {
     private var kaomojiCandidateDisplayEnabled = true
 
     @AppStorage(
+        SettingsKeys.lookalikeSymbolEmojisSuppressed,
+        store: Self.sharedDefaults
+    )
+    private var lookalikeSymbolEmojisSuppressed = true
+
+    @AppStorage(
+        SettingsKeys.buttonCharacterEmojisSuppressed,
+        store: Self.sharedDefaults
+    )
+    private var buttonCharacterEmojisSuppressed = true
+
+    @AppStorage(
         SettingsKeys.historicalKanaCandidatesEnabled,
         store: Self.sharedDefaults
     )
@@ -758,6 +770,8 @@ struct ContentView: View {
             String(formalNounMeKanaCandidatesEnabled),
             String(suspendMemorySlimmingEnabled),
             String(kaomojiCandidateDisplayEnabled),
+            String(lookalikeSymbolEmojisSuppressed),
+            String(buttonCharacterEmojisSuppressed),
             String(historicalKanaCandidatesEnabled),
             String(iterationMarkCandidatesEnabled),
             katakanaEmphasisCandidateModeRawValue,
@@ -908,6 +922,8 @@ struct ContentView: View {
         group("候補の追加")
         bool(SettingsKeys.emojiCandidateDisplayEnabled, emojiCandidateDisplayEnabled, "emojis & les émoticônes: emoji 😀")
         bool(SettingsKeys.kaomojiCandidateDisplayEnabled, kaomojiCandidateDisplayEnabled, "emojis & les émoticônes: émoticône (^_^)")
+        bool(SettingsKeys.lookalikeSymbolEmojisSuppressed, lookalikeSymbolEmojisSuppressed, "emojis & les émoticônes: 記号に似た絵文字を出さない")
+        bool(SettingsKeys.buttonCharacterEmojisSuppressed, buttonCharacterEmojisSuppressed, "emojis & les émoticônes: 文字や矢印のボタンの絵文字を出さない")
         str(SettingsKeys.contactCandidateDisplayMode, contactCandidateDisplayModeRawValue, "iOSの連絡先の姓、名、会社名")
         str(SettingsKeys.userDictionaryCandidateDisplayMode, userDictionaryCandidateDisplayModeRawValue, "iOSのユーザ辞書の単語")
         bool(SettingsKeys.latinLexiconFrenchEnabled, latinLexiconFrenchEnabled, "欧文サジェスチョンの言語: français (フランス語)")
@@ -1384,7 +1400,9 @@ struct ContentView: View {
     private var candidateSourceSettingsCards: some View {
         EmojiKaomojiCandidateSettingsSection(
             enablesEmojiCandidates: $emojiCandidateDisplayEnabled,
-            enablesKaomojiCandidates: $kaomojiCandidateDisplayEnabled
+            enablesKaomojiCandidates: $kaomojiCandidateDisplayEnabled,
+            suppressesLookalikeSymbolEmojis: $lookalikeSymbolEmojisSuppressed,
+            suppressesButtonCharacterEmojis: $buttonCharacterEmojisSuppressed
         )
         .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("C.1"))
 
