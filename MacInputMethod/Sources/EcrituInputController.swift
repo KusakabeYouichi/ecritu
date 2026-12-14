@@ -1,6 +1,10 @@
 import AppKit
 import EcrituInput
 import InputMethodKit
+import os
+
+/// 入力メニューの項目が出ないことがある件(12-14)の調査用の記録。どの受け持ち役がいつ呼ばれたかだけを残し、打った内容は残さない。原因が分かったら外す
+private let menuTraceLog = Logger(subsystem: "jp.or.pleiades.merope.inputmethod.ecritu", category: "menu-trace")
 
 /// 入力欄(クライアント)ごとのコントローラー。キーを InputSession へ渡し、結果をクライアントと候補ウインドウへ反映する
 final class EcrituInputController: IMKInputController {
@@ -26,6 +30,11 @@ final class EcrituInputController: IMKInputController {
     private static let liveTailSettleDelay: TimeInterval = 0.35
     /// 止めた表示を返したときに掛けるタイマー。反映のたびに掛け直すか捨てる
     private var liveTailSettleTimer: Timer?
+
+    override init!(server: IMKServer!, delegate: Any!, client inputClient: Any!) {
+        super.init(server: server, delegate: delegate, client: inputClient)
+        traceMenu("init", sender: inputClient)
+    }
 
     override func recognizedEvents(_ sender: Any!) -> Int {
         let mask: NSEvent.EventTypeMask = [.keyDown, .leftMouseDown, .rightMouseDown]
@@ -80,11 +89,13 @@ final class EcrituInputController: IMKInputController {
 
     /// 入力ソースの切り替え(⌘Space など)のたびに止めて起こされるので、直前の文字列は入力欄から読み直す
     override func activateServer(_ sender: Any!) {
+        traceMenu("activate", sender: sender)
         session.contextLost(restoring: (sender as? IMKTextInput).flatMap(Self.textBeforeCursor(in:)))
         SymbolPaletteController.shared.noteActive(self)
     }
 
     override func deactivateServer(_ sender: Any!) {
+        traceMenu("deactivate", sender: sender)
         commitAndClose(sender)
         SymbolPaletteController.shared.forget(self)
     }
@@ -108,11 +119,19 @@ final class EcrituInputController: IMKInputController {
 
     /// 入力メニューに足す項目。IMK は項目の action をこのコントローラーへ送る(sender は項目を入れた辞書)ので target は置かない
     override func menu() -> NSMenu! {
+        traceMenu("menu", sender: client())
         let menu = NSMenu()
         for item in InputMenuItem.allCases {
             menu.addItem(NSMenuItem(title: item.title, action: Selector(item.actionName), keyEquivalent: ""))
         }
         return menu
+    }
+
+    /// 調査用の記録: 何が呼ばれたか、受け持ち役の番号、入力欄のアプリ(bundle ID)
+    private func traceMenu(_ event: String, sender: Any?) {
+        let controllerID = String(UInt(bitPattern: ObjectIdentifier(self).hashValue), radix: 16)
+        let app = (sender as? IMKTextInput)?.bundleIdentifier() ?? "(なし)"
+        menuTraceLog.notice("\(event, privacy: .public) controller=\(controllerID, privacy: .public) client=\(app, privacy: .public)")
     }
 
     /// 入力メニューの [学習をリセット…]。確かめてから、学習を消して変換のキャッシュを捨てる。変換の設定は残す
