@@ -5952,6 +5952,19 @@ extension KanaKanjiConverter {
                                 && (nodes[previousOfPrev].surface == "に" || nodes[previousOfPrev].surface == "と")) {
                             cost += Self.multiClauseIeAfterPastPenalty
                         }
+                        // なん+で は 理由の なんで(かな)。何(なん)+で に割らない(なんできたがわさん が 何で北川さん。なにで は読みが違う。4134、ユーザ指定)
+                        if node.isKanaIdentity, node.surface == "で", prevNode.surface == "何", prevNode.reading == "なん" {
+                            cost += Self.multiClauseKanaOrthodoxKanjiPenalty
+                        }
+                        // もう+いち… は数(もういちだい が もう一代。もう 1 台/もう 1 回。4134、ユーザ指定)
+                        if prevNode.surface == "もう", Self.multiClauseNonCounterIchiAfterMou.contains(node.surface) {
+                            cost += Self.multiClauseIeAfterPastPenalty
+                        }
+                        // 一+代/大/第 の 2 語に割れた形も(一 の後ろの 代 が安い)
+                        if prevNode.surface == "一", prevNode.reading == "いち", previousOfPrev >= 0, nodes[previousOfPrev].surface == "もう",
+                            node.surface == "代" || node.surface == "大" || node.surface == "第" {
+                            cost += 5000
+                        }
                         // 方角の語+の の後ろの ほう は 方(ぼくのうしろのほうに が うしろの法。4133、ユーザ指摘)
                         if node.surface == "法", prevNode.isKanaIdentity, prevNode.surface == "の", previousOfPrev >= 0,
                             Self.multiClauseDirectionNounsBeforeHou.contains(nodes[previousOfPrev].surface) {
