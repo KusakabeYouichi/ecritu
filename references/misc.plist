@@ -1461,6 +1461,10 @@
 	<dict><key>phrase</key><string>牛カツ</string><key>shortcut</key><string>ぎゅうかつ</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>生姜焼き</string><key>shortcut</key><string>しょうがやき</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>ミックスフライ</string><key>shortcut</key><string>みっくすふらい</string><key>pos</key><string>名詞</string></dict>
+	<!-- 人名(4135、ユーザ指定)。岳之 は辞書に たけゆき しか無い。名の区分は person_names_add.json -->
+	<dict><key>phrase</key><string>岳之</string><key>shortcut</key><string>たかゆき</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>法林岳之</string><key>shortcut</key><string>ほうりんたかゆき</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>山田祥平</string><key>shortcut</key><string>やまだしょうへい</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>PASMO</string><key>shortcut</key><string>ぱすも</string><key>pos</key><string>名詞</string></dict>
 
 </array>
