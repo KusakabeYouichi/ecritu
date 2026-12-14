@@ -1480,6 +1480,33 @@
 	<dict><key>phrase</key><string>綿ネル</string><key>shortcut</key><string>めんねる</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>もろに</string><key>shortcut</key><string>もろに</string></dict>
 	<dict><key>phrase</key><string>PASMO</string><key>shortcut</key><string>ぱすも</string><key>pos</key><string>名詞</string></dict>
+	<!-- 小説の検査の区切りの誤り その9(4137): ベンリイ(便利衣)、ゴグル(語グル)、ロクハン(六版)、五線ノート(五千ノート)、べた凪(下手な気)、富士五湖(富士五胡)、
+	     一速(位置速)、製材所(星座遺書)、吸気音(旧気温)、一回転(位置回転)、五階建て(誤解伊達)、三度目(酸度目)、二度目(荷止め)、
+	     おへそ(尾へそ)、どことなく(度ことなく)、訝しげ(イブかしげ)、危なげ(虻投げ)、澄み切る(巣見切る)、図式的(寿司汽笛) -->
+	<dict><key>phrase</key><string>ベンリイ</string><key>shortcut</key><string>べんりい</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ゴグル</string><key>shortcut</key><string>ごぐる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ロクハン</string><key>shortcut</key><string>ろくはん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>五線ノート</string><key>shortcut</key><string>ごせんのーと</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>べた凪</string><key>shortcut</key><string>べたなぎ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>富士五湖</string><key>shortcut</key><string>ふじごこ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>一速</string><key>shortcut</key><string>いちそく</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>製材所</string><key>shortcut</key><string>せいざいしょ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>吸気音</string><key>shortcut</key><string>きゅうきおん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>一回転</string><key>shortcut</key><string>いちかいてん</string><key>pos</key><string>サ変名詞</string></dict>
+	<dict><key>phrase</key><string>五階建て</string><key>shortcut</key><string>ごかいだて</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>三度目</string><key>shortcut</key><string>さんどめ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>二度目</string><key>shortcut</key><string>にどめ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>おへそ</string><key>shortcut</key><string>おへそ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>どことなく</string><key>shortcut</key><string>どことなく</string></dict>
+	<dict><key>phrase</key><string>訝しげ</string><key>shortcut</key><string>いぶかしげ</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>危なげ</string><key>shortcut</key><string>あぶなげ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>澄み切る</string><key>shortcut</key><string>すみきる</string><key>pos</key><string>五段</string></dict>
+	<dict><key>phrase</key><string>図式的</string><key>shortcut</key><string>ずしきてき</string><key>pos</key><string>形容動詞</string></dict>
+	<!-- 辞書にあるが文の中で負けるカタカナ語(白いせりか/対あ/七版/例版 だった。4137) -->
+	<dict><key>phrase</key><string>セリカ</string><key>shortcut</key><string>せりか</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>タイア</string><key>shortcut</key><string>たいあ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ナナハン</string><key>shortcut</key><string>ななはん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>レイバン</string><key>shortcut</key><string>れいばん</string><key>pos</key><string>名詞</string></dict>
 
 </array>
 </plist>
