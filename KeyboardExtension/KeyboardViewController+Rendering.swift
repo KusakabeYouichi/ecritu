@@ -520,6 +520,9 @@ extension KeyboardViewController {
             onCommitComposingTextAsKatakana: { [weak self] in
                 self?.handleCommitComposingTextAsKatakana()
             },
+            onCommitKatakanaChip: { [weak self] in
+                self?.handleCommitKatakanaChip()
+            },
             onUpgradeRecentKanaCommitToKatakana: { [weak self] in
                 guard let self else {
                     return false

@@ -77,6 +77,7 @@ func makeTestKeyboardRootView(
         onSelectConversionCandidate: { _ in },
         onCommitComposingText: {},
         onCommitComposingTextAsKatakana: {},
+        onCommitKatakanaChip: {},
         onUpgradeRecentKanaCommitToKatakana: { false },
         onInputModeChanged: onInputModeChanged,
         showsNextKeyboardKey: showsNextKeyboardKey,

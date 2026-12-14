@@ -378,6 +378,34 @@ extension KeyboardRootView {
         }
     }
 
+    // 横画面のカタカナのチップ(4127)。かなのチップの次の行。縦画面と同じく、全部カタカナの形が候補の列に無いときだけ
+    @ViewBuilder var landscapeTrailingKatakanaChip: some View {
+        if let katakanaChipText {
+            Button {
+                handleKatakanaChipTap()
+            } label: {
+                Text(katakanaChipText)
+                    .font(.system(size: candidateTextFontSize, weight: candidateTextFontWeight))
+                    .foregroundStyle(keyLabelColor.opacity(0.9))
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .modifier(LandscapeCandidateChip(fill: KeyboardThemePalette.candidateHeaderChipBackground))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(katakanaChipText)を確定")
+            .accessibilityHint("カタカナで確定して追加語彙に入れる")
+        }
+    }
+
+    @ViewBuilder var landscapeTrailingKatakanaChipRow: some View {
+        if katakanaChipText != nil {
+            HStack(spacing: Self.landscapeStateCapsuleSpacing) {
+                landscapeStateCapsuleSlot(showsCapsule: false)
+                landscapeTrailingKatakanaChip
+            }
+        }
+    }
+
     var landscapeKanaCandidateSidebar: some View {
         VStack(alignment: .leading, spacing: 4) {
             // tokushima(3211): 候補列の一番上を 1 行使って未確定を下線付きで出す(ScrollView 側が 1 行ぶん縮む)。
@@ -406,6 +434,7 @@ extension KeyboardRootView {
                     landscapeStateCapsuleSlot(showsCapsule: false)
                     landscapeTrailingKanaChip
                 }
+                landscapeTrailingKatakanaChipRow
                 if showsFullAccessNotice, composingText.isEmpty, !showsParenthesesWrapper {
                     fullAccessNoticeSidebarView
                 } else if !(showsParenthesesWrapper && composingText.isEmpty) {
@@ -433,6 +462,7 @@ extension KeyboardRootView {
                             landscapeStateCapsuleSlot(showsCapsule: false)
                             landscapeTrailingKanaChip
                         }
+                        landscapeTrailingKatakanaChipRow
                     }
                     .padding(.vertical, 0)
                 }
@@ -489,7 +519,7 @@ extension KeyboardRootView {
 
     // 広い横画面の候補欄の項目数(候補+末尾のかなチップ。3570)
     var landscapeKanaSidebarItemCount: Int {
-        conversionCandidates.count + (showsLandscapeTrailingKanaChip ? 1 : 0)
+        conversionCandidates.count + (showsLandscapeTrailingKanaChip ? 1 : 0) + (katakanaChipText != nil ? 1 : 0)
     }
 
     // 広い横画面の候補欄の 2 列(3570)。左列を上から下へ、続きを右列へ。行ごとに 1 つの ScrollView に入れて
@@ -510,7 +540,11 @@ extension KeyboardRootView {
                                     if let index, index < conversionCandidates.count {
                                         landscapeKanaCandidateButton(index: index, candidate: conversionCandidates[index])
                                     } else if index != nil {
-                                        landscapeTrailingKanaChip
+                                        if index == conversionCandidates.count, showsLandscapeTrailingKanaChip {
+                                            landscapeTrailingKanaChip
+                                        } else {
+                                            landscapeTrailingKatakanaChip
+                                        }
                                     } else {
                                         Color.clear
                                             .frame(maxWidth: .infinity)

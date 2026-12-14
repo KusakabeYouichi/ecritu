@@ -1024,8 +1024,9 @@ extension KanaKanjiConverter {
         // ユーザ指定 3885)。いる/いて も頭の並びを揃える
         // おくれない(送れない が先頭)と同じ並びを なく の形にも(おくれなく、おくれなくなった が 遅れなく だった。ユーザ指定 3892)
         ("おくれなく", ["送れなく", "遅れなく"]), ("おくれなかった", ["送れなかった", "遅れなかった"]),
-        ("ひとりいた", ["1人いた", "ひとりいた", "一人いた", "1人居た", "ひとり居た", "一人居た"]),
-        ("ひとりい", ["1人い", "ひとりい", "一人い"]),
+        // 単独の ひとり が かな 先頭になったので合わせる(4120、ユーザ指定)
+        ("ひとりいた", ["ひとりいた", "1人いた", "一人いた", "ひとり居た", "1人居た", "一人居た"]),
+        ("ひとりい", ["ひとりい", "1人い", "一人い"]),
     ] + ["も", "を", "が", "は", "の"].map { particle in
         // 文の頭の さんま+助詞 は魚(さんまもつかうけどな が 三間も使うけどな、三摩も使うけどな で 秋刀魚 が出なかった。
         // 単独の さんま はかなが先頭のまま。ユーザ指定 3886)
@@ -1456,6 +1457,22 @@ extension KanaKanjiConverter {
     static let singleClauseOnlySeedReadings: Set<String> = ["い", "こう"]
     static func multiClauseSeed(_ reading: String) -> [String]? {
         singleClauseOnlySeedReadings.contains(reading) ? nil : KanaKanjiSeedDictionary.seed[reading]
+    }
+
+    // サ変名詞+する の活用形の読み(ちょうこう+できます)なら、語幹の読みの長さと語幹の seed を返す(4126)。
+    // 語幹の読みにサ変の語が辞書にあるときだけ。長い語幹を先に試す
+    static let suruInflectionTailHeads: [String] = ["でき", "し", "さ", "す", "せ"]
+    func suruBaseSeed(of reading: String) -> (Int, [String])? {
+        guard reading.count >= 4 else { return nil }
+        for baseLength in stride(from: reading.count - 1, through: 2, by: -1) {
+            let base = String(reading.prefix(baseLength))
+            let tail = reading.dropFirst(baseLength)
+            guard Self.suruInflectionTailHeads.contains(where: { tail.hasPrefix($0) }),
+                let seed = Self.multiClauseSeed(base),
+                inflectionMetadata(for: base).classMap.values.contains(InflectionClass.suru) else { continue }
+            return (baseLength, seed)
+        }
+        return nil
     }
 
     // 先頭と表記だけが違う候補(ひらがな↔カタカナ。正解はまるき葡萄酒です/正解はマルキ葡萄酒です)を 2 番目に上げる。

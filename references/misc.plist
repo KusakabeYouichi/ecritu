@@ -39,6 +39,7 @@
 	<dict><key>phrase</key><string>心配する</string><key>shortcut</key><string>しんぱいする</string><key>pos</key><string>サ変名詞</string></dict>
 	<dict><key>phrase</key><string>発明する</string><key>shortcut</key><string>はつめいする</string><key>pos</key><string>サ変名詞</string></dict>	<!-- 発明する: Sudachi の品詞が サ変形状詞可能 で suru に入らず(build_sudachi_index は サ変可能 だけを見る)、はつめいされてて→発明されて手 だった(ユーザ報告 3778)。心配する と同じメタデータ穴 -->	<!-- 心配する: Sudachi収穫の inflection_classes が しんぱい に 親拝/進拝 だけを suru 登録し 心配 が未登録(メタデータ穴)。エンジンの推論防御により 心配しなくて 等が導出されず 親拝しなくて が先頭化する。句登録で活用供給 -->
 	<dict><key>phrase</key><string>光合成する</string><key>shortcut</key><string>こうごうせいする</string><key>pos</key><string>サ変名詞</string></dict>	<!-- 光合成する: Sudachi の 光合成 は 普通名詞,一般 で サ変の印が無く、しょくぶつがこうごうせいし が 植物が皇后静止 だった(ユーザ報告 3695)。発明する と同じメタデータ穴 -->
+	<dict><key>phrase</key><string>調光する</string><key>shortcut</key><string>ちょうこうする</string><key>pos</key><string>サ変名詞</string></dict>	<!-- 調光する: 辞書の 調光 に サ変の印が無く(語 LM にも無い)、こべつにちょうこうできます が 個別に朝貢できます だった(4126、ユーザ報告)。発明する と同じメタデータ穴 -->
 	<!-- サ変形状詞可能(Sudachi の品詞)の語の サ変(3780、ユーザ判定)。build_sudachi_index は サ変可能 だけを suru にするので、安心する/邪魔する 等の活用が作られなかった。する で使わない語(膨大/妥当/適当 等)は除く -->
 	<dict><key>phrase</key><string>安心する</string><key>shortcut</key><string>あんしんする</string><key>pos</key><string>サ変名詞</string></dict>
 	<dict><key>phrase</key><string>安定する</string><key>shortcut</key><string>あんていする</string><key>pos</key><string>サ変名詞</string></dict>
@@ -495,6 +496,9 @@
 	<dict><key>phrase</key><string>やらない</string><key>shortcut</key><string>やらない</string></dict>
 	<dict><key>phrase</key><string>やれば</string><key>shortcut</key><string>やれば</string></dict>
 	<dict><key>phrase</key><string>してろ</string><key>shortcut</key><string>してろ</string></dict>	<!-- してろ: 〜していろ の縮約の命令(じっとしてろ)。してる と同じく かな の語として立てる。じっとしてろ が じっとしテロ だった(4111) -->
+	<dict><key>phrase</key><string>手巻き寿司</string><key>shortcut</key><string>てまきずし</string></dict>	<!-- 手巻き寿司: 辞書に 1 語で無く、文頭の かな の て(LM で助詞として安い)+巻き寿司 が勝って て巻き寿司 だった(4120、ユーザ報告) -->
+	<dict><key>phrase</key><string>昔ながら</string><key>shortcut</key><string>むかしながら</string></dict>	<!-- 昔ながら: 辞書に 1 語で無く、むかしながらの が 向かしながらの/無化しながらの(動詞 向かす/無化する の連用形+ながら)だった(4126、ユーザ報告) -->
+	<dict><key>phrase</key><string>そうこうするうちに</string><key>shortcut</key><string>そうこうするうちに</string></dict>	<!-- そうこうするうちに(慣用句、かな正書): 走行する+うちに の全部かなの結果が捨てられて候補なしだった(小説の検査 4118) -->
 	<dict><key>phrase</key><string>あれっきり</string><key>shortcut</key><string>あれっきり</string></dict>	<!-- あれっきり/これっきり/それっきり: 辞書に 1 語で無く、あれっきりだった が あれっき李だった(1 字の姓 李 が語の終わりの り を取る)。小説の検査の一覧(4113、ユーザ指定) -->
 	<dict><key>phrase</key><string>これっきり</string><key>shortcut</key><string>これっきり</string></dict>
 	<dict><key>phrase</key><string>それっきり</string><key>shortcut</key><string>それっきり</string></dict>
@@ -1263,7 +1267,8 @@
 	        <dict><key>phrase</key><string>モノレイル</string><key>shortcut</key><string>ものれいる</string></dict>
 	        <dict><key>phrase</key><string>シュガー・ベイブ</string><key>shortcut</key><string>しゅがーべいぶ</string></dict>
 	<!--既存<dict><key>phrase</key><string>グラデイション</string><key>shortcut</key><string>ぐらでいしょん</string></dict> -->
-	<!--既存<dict><key>phrase</key><string>ケイブル</string><key>shortcut</key><string>けいぶる</string></dict> -->
+	<!-- ケイブル: 辞書に既存として外していたが、けいぶる が 系ブル になっていた(4131、ユーザ指定: ケイブル を先頭に) -->
+	<dict><key>phrase</key><string>ケイブル</string><key>shortcut</key><string>けいぶる</string></dict>
 	        <dict><key>phrase</key><string>アプリケイション</string><key>shortcut</key><string>あぷりけいしょん</string></dict>
 	        <dict><key>phrase</key><string>ネイム</string><key>shortcut</key><string>ねいむ</string></dict>	<!-- ユーザ指定 3252 -->
 	        <dict><key>phrase</key><string>フルネイム</string><key>shortcut</key><string>ふるねいむ</string></dict>
@@ -1381,6 +1386,69 @@
 	<dict><key>phrase</key><string>人感センサー</string><key>shortcut</key><string>じんかんせんさー</string><key>pos</key><string>名詞</string></dict>
 	<!-- 持ち込み料: もちこみりょう が 持ち込み量/漁/領/寮 だった(ユーザ指定 3810) -->
 	<dict><key>phrase</key><string>持ち込み料</string><key>shortcut</key><string>もちこみりょう</string><key>pos</key><string>名詞</string></dict>
+	<!-- 小説の検査の『区切りが違う』から(4129)。言語モデルに無いか高すぎて、細かく割れた経路に負けていた常用語。
+	     晴天(塞いてん)、汽笛(来て気)、吐き気(は聞け)、毛糸(系と)、血相(決そう)、股間(放かん)、雨滴(伐て気)、太腿(負ともも)、化粧っ気(毛署うっけ)、
+	     応接間(応接まだ)、蚕棚(解雇だな)、下腹(した原)、防音室(防音し角)、抑揚(よく用)、破滅型(破滅がた)、回転域(回転行き)、
+	     人工湖(人口この)、急制動(旧聖堂)、内定書(ないて遺書)、子供服(子供吹く)、六速(六祖く)、イカ焼き(イカや気)、
+	     診療船(診療せん)、文房具屋(文房具や)、履物屋(履き物夜)、見知らぬ(身しらぬ)、野戦用(や専用)、嗜好調査(し好調さ) -->
+	<dict><key>phrase</key><string>晴天</string><key>shortcut</key><string>せいてん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>汽笛</string><key>shortcut</key><string>きてき</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>吐き気</string><key>shortcut</key><string>はきけ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>毛糸</string><key>shortcut</key><string>けいと</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>雨滴</string><key>shortcut</key><string>うてき</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>太腿</string><key>shortcut</key><string>ふともも</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>血相</string><key>shortcut</key><string>けっそう</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>股間</string><key>shortcut</key><string>こかん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>化粧っ気</string><key>shortcut</key><string>けしょうっけ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>応接間</string><key>shortcut</key><string>おうせつま</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>蚕棚</string><key>shortcut</key><string>かいこだな</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>下腹</string><key>shortcut</key><string>したはら</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>防音室</string><key>shortcut</key><string>ぼうおんしつ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>抑揚</string><key>shortcut</key><string>よくよう</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>破滅型</string><key>shortcut</key><string>はめつがた</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>回転域</string><key>shortcut</key><string>かいてんいき</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>人工湖</string><key>shortcut</key><string>じんこうこ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>急制動</string><key>shortcut</key><string>きゅうせいどう</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>内定書</string><key>shortcut</key><string>ないていしょ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>子供服</string><key>shortcut</key><string>こどもふく</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>六速</string><key>shortcut</key><string>ろくそく</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>イカ焼き</string><key>shortcut</key><string>いかやき</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>診療船</string><key>shortcut</key><string>しんりょうせん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>文房具屋</string><key>shortcut</key><string>ぶんぼうぐや</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>履物屋</string><key>shortcut</key><string>はきものや</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>見知らぬ</string><key>shortcut</key><string>みしらぬ</string></dict>
+	<dict><key>phrase</key><string>野戦用</string><key>shortcut</key><string>やせんよう</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>嗜好調査</string><key>shortcut</key><string>しこうちょうさ</string><key>pos</key><string>名詞</string></dict>
+	<!-- 急送(給そう)、残光(あ隈山港)、英文字(能栄文字)、増し締め(間4次目)、どうのこうの(銅の河野)、ブロック塀(ブロック折いで)(4131) -->
+	<dict><key>phrase</key><string>急送</string><key>shortcut</key><string>きゅうそう</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>残光</string><key>shortcut</key><string>ざんこう</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>英文字</string><key>shortcut</key><string>えいもじ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>増し締め</string><key>shortcut</key><string>ましじめ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>どうのこうの</string><key>shortcut</key><string>どうのこうの</string></dict>
+	<dict><key>phrase</key><string>ブロック塀</string><key>shortcut</key><string>ぶろっくへい</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ブロック塀</string><key>shortcut</key><string>ぶろっくべい</string><key>pos</key><string>名詞</string></dict>
+	<!-- 人んち(日とんち)、輸送員(輸送いんだ)、地鳴り(地なり)(4129) -->
+	<dict><key>phrase</key><string>人んち</string><key>shortcut</key><string>ひとんち</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>輸送員</string><key>shortcut</key><string>ゆそういん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>地鳴り</string><key>shortcut</key><string>じなり</string><key>pos</key><string>名詞</string></dict>
+	<!-- やり得(やりどく。ひらがなの断片から推した読み やりえ で 槍え だった)、差出人(差し出しにん)、三速(酸素国)と 四速(いっそく・にそく・ごそく は 一足・二足・ご足労 とぶつかるので入れない)(4132、小説の検査) -->
+	<dict><key>phrase</key><string>やり得</string><key>shortcut</key><string>やりどく</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>差出人</string><key>shortcut</key><string>さしだしにん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>三速</string><key>shortcut</key><string>さんそく</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>四速</string><key>shortcut</key><string>よんそく</string><key>pos</key><string>名詞</string></dict>
+	<!-- 二足のわらじ(に速の草鞋。二足 を 1 語で入れると ぎあはにそく が 二足 になる)、二束三文(二足山門)(4132) -->
+	<dict><key>phrase</key><string>二足のわらじ</string><key>shortcut</key><string>にそくのわらじ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>二足の草鞋</string><key>shortcut</key><string>にそくのわらじ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>二束三文</string><key>shortcut</key><string>にそくさんもん</string><key>pos</key><string>名詞</string></dict>
+	<!-- 形容詞+からず は辞書に 1 語で無い(少なからず と同じ)。たかからずひくからず が たか刈らず引くから図、つよからず が つよ刈らず(4132) -->
+	<dict><key>phrase</key><string>高からず</string><key>shortcut</key><string>たかからず</string></dict>
+	<dict><key>phrase</key><string>低からず</string><key>shortcut</key><string>ひくからず</string></dict>
+	<dict><key>phrase</key><string>強からず</string><key>shortcut</key><string>つよからず</string></dict>
+	<dict><key>phrase</key><string>遠からず</string><key>shortcut</key><string>とおからず</string></dict>
+	<!-- 黒瓦(くろかわら が 黒河原 だった。4133、ユーザ指摘) -->
+	<dict><key>phrase</key><string>黒瓦</string><key>shortcut</key><string>くろかわら</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>黒瓦</string><key>shortcut</key><string>くろがわら</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>PASMO</string><key>shortcut</key><string>ぱすも</string><key>pos</key><string>名詞</string></dict>
 
 </array>
 </plist>

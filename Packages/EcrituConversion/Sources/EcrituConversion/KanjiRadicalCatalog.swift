@@ -3,7 +3,7 @@ import Foundation
 // 部首の位置カテゴリー(偏/旁/冠/脚/垂/繞/構/独立)と、その字形一覧。
 // 分類の源泉は references/bushu.plist(バンドル同梱)。1字形が複数カテゴリーに
 // 属してよく、位置を持たない部首は「独立」に入る(2444)。
-public enum RadicalPositionCategory: String, CaseIterable, Identifiable {
+public enum RadicalPositionCategory: String, CaseIterable, Identifiable, Sendable {
     // case の名前は位置を表す英語(3837 まではローマ字の hen/tsukuri/kanmuri/ashi/tare/nyou/kamae だった)。
     // 値(偏・旁…)は画面の題字と bushu.plist の区分に使うので変えない
     case leftSide = "偏"

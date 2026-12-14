@@ -59,6 +59,8 @@ extension KanaKanjiConverter {
         "当て", "割れ", "降り", "下り", "落ち", "浴び", "滲み", "酬い", "重な", "合え", "少ね"
     ]
     static let inflectionalKanaVowelStemStemKana: Set<Character> = Set("えけげせぜてでねへべぺめれ")
+    // 漢字+し で終わる副詞。後ろの語の送り仮名の省略を複合語の後部要素と取り違えない(少し曲っていた。4127)
+    static let inflectionalKanaAdverbsBeforeStem: Set<String> = ["少し", "暫し"]
     static let inflectionalKanaStemLongVariantTriples: Set<String> = ["明かる"]
     static let inflectionalKanaListedStemPairs: Set<String> = inflectionalKanaTsusoku1LongVariantPairs.union(inflectionalKanaTsusoku2ShortVariantPairs)
         .union(inflectionalKanaStemShortVariantExtraPairs).union(inflectionalKanaStemLongVariantExtraPairs)
@@ -109,11 +111,13 @@ extension KanaKanjiConverter {
         "入口", "出口", "締切", "振込", "手続", "晴", "曇",
         // 和装で固定した語(告示外)。振り袖/留め袖/打ち掛け の許容形と見て、初期設定で 振袖/留袖/打掛 が出なかった
         // (references/kimono.plist に登録しても消えていた。3876、ユーザ指定)
-        "振袖", "留袖", "打掛"
+        "振袖", "留袖", "打掛",
+        // 料理名で固定した語(告示外)。刺し身 の許容形と見て、初期設定で 刺身 が消えていた(4120、ユーザ指定: 焼鳥 と同じく 刺身 を先に)
+        "刺身"
     ]
     // 振袖/留袖/打掛 も活用しない名詞。振袖を着る が 振り袖を着る の許容形と見られ、表示側の 2 回目の適用で
     // 振り袖を着る が前に出ていた(3884、ユーザ報告。設定が 名詞化=本則を先に の端末だけ)
-    private static let inflectionalKanaNounOnlyFixedShortForms: [String] = ["入口", "出口", "振袖", "留袖", "打掛"]
+    private static let inflectionalKanaNounOnlyFixedShortForms: [String] = ["入口", "出口", "振袖", "留袖", "打掛", "刺身"]
     private static let inflectionalKanaSuruConjugationHeads: [String] = [
         "する", "した", "して", "しな", "しま", "しよ", "しろ", "しそ", "しち", "しと", "すれ", "され", "させ", "せず"
     ]
@@ -230,8 +234,13 @@ extension KanaKanjiConverter {
                 // 組み合せ/組合せ が消えていた)。省かれたかなの漢字の前に、同じ語の別の漢字(送り仮名 1 字を挟んでもよい)があるとき
                 let kanjiIndex = removed[0] - 1
                 // 下一段の語幹のかな(取り上げる/取り上る、押し込める/押し込る)を省いた形は許容でなく誤りなので、複合語でも出さない
+                // 前が副詞(少し/暫し)や形容詞の連用形(早く/よく)のときは別の語なので複合語でない(少し曲っていた が 複合語の
+                // 設定で 2 番めに出ていた。4127、ユーザ報告)
+                let isAdverbBefore = kanjiIndex >= 2 && isHiragana(long[kanjiIndex - 1])
+                    && (long[kanjiIndex - 1] == "く"
+                        || inflectionalKanaAdverbsBeforeStem.contains(String(long[(kanjiIndex - 2)..<kanjiIndex])))
                 let isCompoundRear = !inflectionalKanaVowelStemStemKana.contains(long[removed[0]])
-                    && kanjiIndex >= 1 && (isKanji(long[kanjiIndex - 1])
+                    && kanjiIndex >= 1 && !isAdverbBefore && (isKanji(long[kanjiIndex - 1])
                     || (kanjiIndex >= 2 && isHiragana(long[kanjiIndex - 1]) && isKanji(long[kanjiIndex - 2])))
                 return InflectionalKanaVariantRelation(
                     standard: longString, variant: shortString, group: isCompoundRear ? .compoundFront : .stemInternal)

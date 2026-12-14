@@ -6,7 +6,7 @@ import UIKit
 
 struct ContentView: View {
     static let sharedDefaults = UserDefaults(suiteName: SettingsKeys.appGroupID)
-    private static let editionUpdatedAtRaw: String = "20261212111134"
+    private static let editionUpdatedAtRaw: String = "20261214134128"
     static let diagnosticsTimestampFormatter: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -1832,10 +1832,12 @@ struct ContentView: View {
                 clearKeyboardDiagnosticsIfInstallChanged()
                 recordKeyboardExtensionRegistrationState()
                 loadKeyboardDiagnosticsState()
-                // 学習語彙は拡張が書く唯一の語彙リスト。起動時のスナップショットのままだと、
+                // 学習語彙は拡張が書く語彙リスト。起動時のスナップショットのままだと、
                 // アプリを背景に置いて打っている間の学習(ぴの→ピノ)が一覧に出ず「学習されていないのに
-                // 候補順が変わった」ように見える(ユーザ報告 3113)。追加/抑制はこのアプリしか書かないので対象外
+                // 候補順が変わった」ように見える(ユーザ報告 3113)。抑制はこのアプリしか書かないので対象外
                 loadLearnedDictionaryEntries()
+                // 追加語彙もカタカナのチップのタップで拡張が書く(4127)。読み直さないと一覧に出ない(ユーザ報告 4127)
+                loadAjoutVocabularyEntries()
                 // ショートカット語彙も拡張が書く(絵文字/顔文字の確定を先頭へ足す。3243)ので読み直す
                 loadShortcutDictionaryEntries()
                 // 設定アプリで連絡先の許可を取り消して戻ってきたら、対応表をその場で消す(3310)

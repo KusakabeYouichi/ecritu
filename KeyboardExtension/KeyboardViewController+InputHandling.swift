@@ -660,6 +660,20 @@ extension KeyboardViewController {
         refreshKeyboardStateForUserInitiatedAction(.commit)
     }
 
+    // カタカナのチップのタップ(4127)。カタカナで確定し、読み→カタカナを追加語彙に入れる(自分で登録した語として。
+    // 取り消しの表示や印は付けない。12-12 ユーザ決定)。次からは変換候補の列に並ぶのでチップは出なくなる
+    func handleCommitKatakanaChip() {
+        guard currentInputMode == .kana else {
+            return
+        }
+        let reading = activeConversion?.reading ?? (composingReading.isEmpty ? composingRawText : composingReading)
+        let katakana = katakanaCommittedText(from: activeConversion?.sourceText ?? composingRawText)
+        handleCommitComposingTextAsKatakana()
+        if kanaKanjiStore.addUserRegisteredAjoutEntry(reading: reading, surface: katakana) {
+            kanaKanjiConverter.clearSharedDataCaches()
+        }
+    }
+
     func handleCommitComposingTextAsKatakana() {
         reconcileHostCommittedMarkedTextIfNeeded(trigger: "commitKatakana")
         clearRecentKanaPlainCommitUpgradeContext()

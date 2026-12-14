@@ -89,6 +89,8 @@ extension KanaKanjiConverter {
         "てんぽ": ["店舗"],
         "ごう": ["号"],
         "ごうしゃ": ["号車"],
+        // 道路・鉄道の 号線(141号線/1号線)。表に無く、141+ごうせんだ が 号千田 だった(小説の検査 4120、ユーザ指摘)
+        "ごうせん": ["号線"],
         "せだい": ["世代"],
         // 段階(2段階認証)。表に無く、にだんかい が に+段階/団塊 だった(ユーザ報告 3755)
         "だんかい": ["段階"],
@@ -1059,6 +1061,8 @@ extension KanaKanjiConverter {
     // 助数詞ではないが、数字の直後では先頭に来るべき語(ユーザー指定 3185)。
     // 1かいそう→1階層(既定では 回想 が先頭)。助数詞の表に入れると 第1階層/何階層 の複合生成に
     // 波及するので別表にする
+    // 数量+中(10件中/10本中)の 中 の読み(4126)
+    static let digitContextCounterAmongSuffix = "ちゅう"
     // 数量+後(1年後)の直後に付く助詞(1年後に/3日後には)。この組だけ かなのまま足す
     static let counterAfterParticleTails: Set<String> = [
         "に", "は", "も", "の", "で", "と", "が", "を", "から", "まで", "より", "には", "でも", "とは", "にも", "では", "には",
@@ -1265,7 +1269,13 @@ extension KanaKanjiConverter {
             // 短い活用形(きそい=競い)は単文節に無いことがあるので、連文節を短い読みでも試す
             let converted = multiClauseCandidates(for: rest, systemCandidateMode: .surface, minReadingCountOverride: 2).first
                 ?? candidates(for: rest, limit: 6, systemCandidateMode: .surface).first
+            // 変換の先頭がカタカナだけ(まま→ママ)で、かな の形が辞書の語なら かな のまま(9+けんのまま が 件のママ だった。4117、
+            // ユーザ報告)。カタカナの語しか無い読み(2+いはせれさ=位はセレサ。3810)は変換した形のまま
             if let converted, converted != rest {
+                let isKatakanaOnly = converted.allSatisfy({ ("ァ"..."ヺ").contains($0) || $0 == "ー" })
+                if isKatakanaOnly, store.wordCosts(for: rest)[rest] != nil {
+                    return String(particle) + rest
+                }
                 return String(particle) + converted
             }
         }
@@ -1367,8 +1377,11 @@ extension KanaKanjiConverter {
             .filter { !boosted.contains($0) && !suppressedCandidates.contains($0) }
         // 序数の つめ(3+つめ)。助詞が付いた形(4+つめにしか。3789)は下で作るが、つめ だけのときは 爪/詰め が先頭だった(4113、ユーザ報告)。
         // X.13(め/目 の先後)に従い、『ひらがなが先』なら つめ、つ目 の順
-        if reading == "つめ", tsuCounterAllowed {
-            boosted += (ordinalMeKanaFirst ? ["つめ", "つ目"] : ["つ目", "つめ"])
+        // 助詞が付いた形(3+つめは/つめが/つめの)も同じ。爪は/詰めは が先頭だった(読みが 3 字で、下の つ+末尾 の供給は 4 字から。4117、ユーザ報告)
+        if reading.hasPrefix("つめ"), tsuCounterAllowed, reading.count <= 4,
+            reading.dropFirst(2).allSatisfy({ Self.counterTailParticleCharacters.contains($0) }) {
+            let particles = String(reading.dropFirst(2))
+            boosted += (ordinalMeKanaFirst ? ["つめ", "つ目"] : ["つ目", "つめ"]).map { $0 + particles }
                 .filter { !boosted.contains($0) && !suppressedCandidates.contains($0) }
         }
         // 〜つ(数え)+動詞(4+つかうか→4つ買うか/4つ買うだけで。3604、ユーザ報告)。読みの先頭 つか が助数詞 束(つか)や
@@ -1410,6 +1423,20 @@ extension KanaKanjiConverter {
             guard Self.counterAfterParticleTails.contains(tail) else { continue }
             boosted += afterSurfaces.map { $0 + tail }
                 .filter { !boosted.contains($0) && !suppressedCandidates.contains($0) }
+        }
+        // 数量+中(10件中/10本中/10軒中/10枚中。4126、ユーザ指定)。助数詞の読み+ちゅう(+助詞)なら、助数詞+中 を前に置く。
+        // 10+けんちゅう が 建中/絹紬/検注… で、件 だけなら先頭なのに 中 が付くと出なかった。長い助数詞の読みを先に
+        // と(斗)は助詞と同音なので対象外(上の 斗 の扱いと同じ)
+        if let chuRange = reading.range(of: Self.digitContextCounterAmongSuffix) {
+            let counterReading = String(reading[..<chuRange.lowerBound])
+            let rest = String(reading[chuRange.upperBound...])
+            if !counterReading.isEmpty, counterReading != "と", counterReading != "つ" || tsuCounterAllowed,
+                rest.isEmpty || Self.counterAfterParticleTails.contains(rest) {
+                let surfaces = (Self.digitBoostCounterSurfaces(for: counterReading) ?? [])
+                    + (Self.supplementalCounterSurfacesByReading[counterReading] ?? [])
+                boosted += surfaces.map { $0 + "中" + rest }
+                    .filter { !boosted.contains($0) && !suppressedCandidates.contains($0) }
+            }
         }
         if var counterSurfaces = Self.digitBoostCounterSurfaces(for: reading) {
             // 序数の 〜め(1段め/3個め)は X.13(め/目 の先後)に従う。『ひらがなが先』なら 〜目 の前に 〜め を置く
@@ -1543,7 +1570,8 @@ extension KanaKanjiConverter {
                 // 助数詞+活用語尾の断片(1どる→度る/°Cる)を作るだけで、読み全体の語(ドル/$)を
                 // 数字直後に押し下げていた(ユーザ報告 2778)
                 // 終助詞 よ も許す(3+かこくよ が 課こくよ だった。か国 を飛ばして短い助数詞 か(課)+こくよ に落ちていた。ユーザ報告 3695)
-                if tail.count == 1, !(tail.first.map { "もはがをにでとへのやかねよ".contains($0) } ?? false) {
+                // 断定の だ も許す(141+ごうせんだ が 号千田、2+かいだ が 課胃だ だった。号線/回 を飛ばして短い助数詞 号/か+続き に落ちていた。4120)
+                if tail.count == 1, !(tail.first.map { "もはがをにでとへのやかねよだ".contains($0) } ?? false) {
                     continue
                 }
                 // 助詞で始まる末尾(も/は/が/を/に/で/と…+述語)は「助数詞+助詞+文」の形。
@@ -2295,6 +2323,17 @@ extension KanaKanjiConverter {
         let stemReading = String(reading.dropFirst(prefix.count))
         let stemSurface = String(singleBest.dropFirst(prefix.count))
         guard stemReading.count >= 2, containsKanji(stemSurface) else {
+            return false
+        }
+        // 読み(終助詞を 1 字除いた読みも)が用言の終止形なら、お は接頭辞でなく用言の頭(おくるわ は 送るわ。
+        // 単文節の お郭 が先頭に上がっていた。4125、ユーザ報告)
+        var predicateReadings = [reading]
+        if let last = reading.last, Self.politePrefixSentenceFinalParticles.contains(last) {
+            predicateReadings.append(String(reading.dropLast()))
+        }
+        if predicateReadings.contains(where: { candidateReading in
+            inflectionMetadata(for: candidateReading).classMap.values.contains { $0 != InflectionClass.suru }
+        }) {
             return false
         }
         let ajoutVocabulary = store.ajoutVocabulary()

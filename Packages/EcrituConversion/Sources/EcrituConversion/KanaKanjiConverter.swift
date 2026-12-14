@@ -1346,14 +1346,18 @@ public final class KanaKanjiConverter {
             reading: context.reading,
             suppressedByReading: context.suppressedCandidatesByReadingForDeinflection
         )
-        for candidate in Array(scores.keys) where isDeinflectedSuppressed(
+        // 完全一致で末尾に再供給した語(上の二段構え)は、別の抑制語の活用形と同じ形でも落とさない(4116)。已む(やむ)を抑制すると、
+        // その可能形と同じ形の 已める が、やめる の再供給から消えていた
+        let resuppliedExactOnly = Set((KanaKanjiSeedDictionary.exactReadingOnlySeed[context.reading] ?? [])
+            .filter { context.suppressedCandidatesByReading[context.reading]?.contains($0) ?? false })
+        for candidate in Array(scores.keys) where !resuppliedExactOnly.contains(candidate) && (isDeinflectedSuppressed(
             candidate: candidate,
             probes: deinflectionProbes
         ) || isComposedSuppressed(
             candidate: candidate,
             reading: context.reading,
             suppressedByReading: context.suppressedCandidatesByReading
-        ) {
+        )) {
             scores.removeValue(forKey: candidate)
         }
 
@@ -1614,6 +1618,9 @@ public final class KanaKanjiConverter {
         }
     }
 
+    // seed が標準字体と旧字体を両方並べた読みのうち、旧字体の側も設定に従わせるもの(4120、ユーザ指定)
+    static let seedScriptVariantsFollowingSettingReadings: Set<String> = ["もとのもくあみ"]
+
     // 旧字体・異体字(氣持/會社/變更/仝じ/聯合 等)は、同じ読みに標準字体版の候補が実在する
     // ときだけ落とす(2987、小分類の設定化は 2991)。標準字体版が無い固有名詞(和氣あず未/
     // 國場組/守禮門、魚香肉絲 等)や、ユーザが明示した語(追加語彙/学習/seed/補助語彙)、
@@ -1633,7 +1640,14 @@ public final class KanaKanjiConverter {
             return
         }
         var exempt = context.userCandidateSet.union(context.learnedCandidates)
-        exempt.formUnion(KanaKanjiSeedDictionary.seed[context.reading] ?? [])
+        // 名指しの読み(元の木阿弥/元の木阿彌)は、seed が並べた旧字体の側も設定に従う(4120、ユーザ指定)。ほかの seed の旧字体
+        // (萬/漫畫 などユーザ指定で並べたもの)は今までどおり設定の対象外
+        let seedForms = KanaKanjiSeedDictionary.seed[context.reading] ?? []
+        exempt.formUnion(seedForms.filter { form in
+            guard Self.seedScriptVariantsFollowingSettingReadings.contains(context.reading),
+                let standard = Self.standardizedScriptVariantSurface(form, categories: categories), standard != form else { return true }
+            return !seedForms.contains(standard)
+        })
         exempt.formUnion(KanaKanjiSeedDictionary.exactReadingOnlySeed[context.reading] ?? [])
         exempt.formUnion(store.loadSupplementalSystemDictionary().candidates(for: context.reading))
         // 部首名から供給する字形(せい→齊 等)は旧字体でも字そのものが目的なので落とさない

@@ -205,3 +205,44 @@ final class SharedDefaultsReadFallbackTests: XCTestCase {
         XCTAssertTrue(logged.first?.contains("抑制語彙") ?? false, "\(logged)")
     }
 }
+
+// 4127(ユーザ指定): カタカナのチップ。全部カタカナの形が変換候補の列に無いときだけ出し、タップで追加語彙に入れる
+final class KatakanaCandidateChipTests: XCTestCase {
+    func testChipAppearsOnlyWhenKatakanaFormIsMissing() {
+        // 列に無い → 出す
+        XCTAssertEqual(KatakanaCandidateChip.katakana(forReading: "えくりちゅ", candidates: ["えくりちゅ"]), "エクリチュ")
+        // 列にある(候補欄に見えていなくても) → 出さない
+        XCTAssertNil(KatakanaCandidateChip.katakana(forReading: "ぱん", candidates: ["パン", "版", "判", "ぱん"]))
+        XCTAssertNil(KatakanaCandidateChip.katakana(forReading: "ぱん", candidates: ["版", "判", "犯", "班", "坂", "般", "藩", "ぱん", "パン"]))
+        // 8 字まで出し、9 字からは出さない
+        XCTAssertEqual(KatakanaCandidateChip.katakana(forReading: "あいうえおかきく", candidates: []), "アイウエオカキク")
+        XCTAssertNil(KatakanaCandidateChip.katakana(forReading: "あいうえおかきくけ", candidates: []))
+        // ひらがなを含まない(カタカナ・数字だけ)・空 → 出さない
+        XCTAssertNil(KatakanaCandidateChip.katakana(forReading: "テスト", candidates: []))
+        XCTAssertNil(KatakanaCandidateChip.katakana(forReading: "123", candidates: []))
+        XCTAssertNil(KatakanaCandidateChip.katakana(forReading: "", candidates: []))
+        // 長音や小書きもそのまま
+        XCTAssertEqual(KatakanaCandidateChip.katakana(forReading: "ぼーるぺん", candidates: ["ボール弁"]), "ボールペン")
+    }
+
+    func testTapRegistersToAjoutVocabularyAsUserRegistered() throws {
+        let suiteName = "KatakanaCandidateChipTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defaults.set(try JSONEncoder().encode(["てすとご": ["試験語"]]), forKey: KanaKanjiStorageKeys.ajoutVocabulary)
+        let store = KanaKanjiStore(appGroupID: suiteName)
+        XCTAssertEqual(store.ajoutVocabulary()["えくりちゅ"], nil)
+
+        XCTAssertTrue(store.addUserRegisteredAjoutEntry(reading: "えくりちゅ", surface: "エクリチュ"))
+        // 既存の語は残り、足した語はすぐ読める(キャッシュを捨てている)
+        XCTAssertEqual(store.ajoutVocabulary()["えくりちゅ"], ["エクリチュ"])
+        XCTAssertEqual(store.ajoutVocabulary()["てすとご"], ["試験語"])
+        // アプリの画面で『自分で登録した語』として出る記録
+        let registered = try JSONDecoder().decode([String: [String]].self,
+            from: try XCTUnwrap(defaults.data(forKey: "ÉcrituAjoutVocabUserRegistered")))
+        XCTAssertEqual(registered["えくりちゅ"], ["エクリチュ"])
+        // 2 回めは足さない
+        XCTAssertFalse(store.addUserRegisteredAjoutEntry(reading: "えくりちゅ", surface: "エクリチュ"))
+        XCTAssertEqual(store.ajoutVocabulary()["えくりちゅ"], ["エクリチュ"])
+    }
+}

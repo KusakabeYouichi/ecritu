@@ -1232,6 +1232,9 @@ extension KeyboardRootView {
         let onSelectConversionCandidate: (Int) -> Void
         let onComposingTextCommitTap: () -> Void
         let onComposingTextCommitLongPress: () -> Void
+        // カタカナのチップ(全部カタカナの形が候補の列に無いときだけ。4127)
+        var katakanaChipText: String? = nil
+        var onKatakanaChipTap: () -> Void = {}
 
         @ViewBuilder private var conversionCandidateChips: some View {
             if conversionCandidates.isEmpty {
@@ -1394,6 +1397,25 @@ extension KeyboardRootView {
                         }
                     } else if showsWrapperOnly {
                         composingKanaChip("()")
+                    }
+
+                    // カタカナのチップ(4127)。かなのチップの隣。タップでカタカナで確定し、追加語彙に入れる
+                    if let katakanaChipText {
+                        Button {
+                            onKatakanaChipTap()
+                        } label: {
+                            Text(katakanaChipText)
+                                .font(.system(size: candidateTextFontSize, weight: candidateTextFontWeight))
+                                .foregroundStyle(keyLabelColor)
+                                .lineLimit(1)
+                                .modifier(PortraitCandidateChip(
+                                    fill: KeyboardThemePalette.candidateHeaderChipBackground,
+                                    borderWidth: 1
+                                ))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("\(katakanaChipText)を確定")
+                        .accessibilityHint("カタカナで確定して追加語彙に入れる")
                     }
 
                 }

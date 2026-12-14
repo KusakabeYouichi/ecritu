@@ -2,6 +2,8 @@ import Foundation
 
 public enum KanaKanjiStorageKeys {
     static let ajoutVocabulary = "ÉcrituAjoutVocab"
+    // 追加語彙のうち自分で登録した語の記録(アプリの SettingsKeys.kanaKanjiUserRegisteredAjoutVocabulary と同じキー)
+    static let userRegisteredAjoutVocabulary = "ÉcrituAjoutVocabUserRegistered"
     static let learnedDictionary = "kanaKanjiLearnedVocabulary"
     static let shortcutVocabulary = "ÉcrituShortcutVocab"
     // iOS のユーザ辞書で読みが ☻ の単語をショートカット語彙へ取り込む予約(3244)。
