@@ -38307,20 +38307,66 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertTrue(leadingCandidates3879("すばやくてきかくにさんそくにしふと").first?.contains("三速に") ?? false)
     }
 
+    /// 小説の検査の『区切りが違う』その8(4136)
+    func testNovelAuditSegmentationErrors4136() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("かなりのいろけがある", "かなりの色気がある"), ("てづくりしたひくいだいのうえに", "手作りした低い台の上に"),
+            ("おどろくべきみのかるさだ", "驚くべき身の軽さだ"), ("はやくきたあきのかぜと", "早く来た秋の風と"),
+            ("のえいようぶんがいぶくろのなかを", "の栄養分が胃袋の中を"), ("あらいこきゅうとともに", "荒い呼吸とともに"),
+            ("みぎこしをしたたかにうちつけ", "右腰をしたたかに打ち付け"), ("まんなかのついたてのような", "真ん中の衝立のような"),
+            ("ほそっこいからだの", "細っこい体の"), ("どんつうとなってのうみそのあちこちに", "鈍痛となって脳みそのあちこちに"),
+            ("ぜんぽうへきっさきがつきでるよう", "前方へ切っ先が突き出るよう"), ("そうわぐちがぼくのくちと", "送話口がぼくの口と"),
+            ("めにえいじるすべてのものが", "目に映じるすべてのものが"), ("ごましおがしらのかんぱんいんが", "ごま塩頭の甲板員が"),
+            ("ひのみやぐらのあるくさのみちを", "火の見やぐらのある草の道を"), ("めんねるのしゃつに", "綿ネルのシャツに"),
+            ("いちだいいちだいのくるまのおとが", "一台一台の車の音が"), ("うちがわにぎょせんがなんせきも", "内側に漁船が何隻も"),
+            ("げんきをとりもどしてきた", "元気を取り戻してきた"), ("じゅうはっさいの", "18歳の"),
+            ("りょうてでもったしんけんをせなかのうしろにまわしている", "両手で持った真剣を背中のうしろに回している"),
+            ("ふゆのひとよんだほうがいいような", "冬の日と読んだ方がいいような"),
+            // 変えない: 可能性/人垣が
+            ("かのうせい", "可能性"), ("ひとがきが", "人垣が"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+        XCTAssertTrue(leadingCandidates3879("つっかけられたらもろにてんとうだ").first?.hasSuffix("もろに転倒だ") ?? false)
+        XCTAssertFalse(leadingCandidates3879("ひとがきれる").first?.hasPrefix("人垣") ?? true)
+    }
+
+    /// ユーザ指定(4136): 9+く は 区 が先、おや は単独で かな(おや+助詞 は 親)、そうていのだ は 想定、しょうへいさん は 翔平さん
+    func testUserReports4136() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(leadingCandidates3879("9く").first, "区")
+        XCTAssertEqual(Array(converter.candidates(for: "おや", limit: 3, systemCandidateMode: .surface)), ["おや", "親", "祖"])
+        for (reading, expected) in [
+            ("おやの", "親の"), ("おやが", "親が"), ("おやのかお", "親の顔"), ("そうていのだ", "想定のだ"), ("そうていのだみー", "想定のダミー"),
+            ("しょうへいさん", "翔平さん"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
     /// 人名(山田祥平/法林岳之、姓の直後の漢字の名)、かくしごと、きじ(4135、ユーザ指定)
     func testPersonNamesKakushigotoKiji4135() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
         for (reading, expected) in [
-            ("やまだしょうへい", "山田祥平"), ("ほうりんたかゆき", "法林岳之"), ("たかゆき", "岳之"), ("やまだしょうへいさん", "山田祥平さん"),
+            ("やまだしょうへい", "山田祥平"), ("ほうりんたかゆき", "法林岳之"), ("やまだしょうへいさん", "山田祥平さん"),
             ("まにゅあるかくしごと", "マニュアル書く仕事"), ("きじ", "記事"), ("きじをかく", "記事を書く"),
             // 変えない: 名でない語の並び
-            ("やまだかいぎ", "山田会議"), ("たなかせんせい", "田中先生"), ("しょうへい", "招聘"),
+            ("やまだかいぎ", "山田会議"), ("たなかせんせい", "田中先生"), ("こうしをしょうへいする", "講師を招聘する"),
         ] {
             let list = leadingCandidates3879(reading)
             XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
         }
         XCTAssertEqual(Array(converter.candidates(for: "かくしごと", limit: 2, systemCandidateMode: .surface)), ["隠し事", "書く仕事"])
+        XCTAssertEqual(Array(converter.candidates(for: "しょうへい", limit: 11, systemCandidateMode: .surface)),
+                       ["翔平", "祥平", "招聘", "将平", "将兵", "正平", "傷兵", "昌平", "昇平", "哨兵", "障蔽"])
+        XCTAssertEqual(Array(converter.candidates(for: "たかゆき", limit: 11, systemCandidateMode: .surface)),
+                       ["貴之", "隆行", "孝之", "隆之", "岳之", "孝幸", "高幸", "敬之", "貴幸", "崇之", "崇行"])
     }
 
     /// 記号・文字に紛れやすい絵文字の 2 グループ(C.1、4135、ユーザ指定)と、しどうちゅう(ユーザ指定)
