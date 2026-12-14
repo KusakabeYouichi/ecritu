@@ -38198,7 +38198,7 @@ extension KanaKanjiConverterRegressionTests {
         for (reading, expected) in [
             ("かれはが", ["枯れ葉が"]), ("かれはは", ["枯れ葉は"]), ("かれははとんでいく", ["枯れ葉は飛んでいく"]), ("かれはがいちまい", ["枯れ葉が一枚"]),
             ("かれはがくせいだ", ["彼は学生だ"]), ("かれはとても", ["彼はとても"]), ("かれはのんびり", ["彼はのんびり"]),
-            ("こうさてん", ["交差点"]), ("こいよ", ["来いよ"]), ("ほーんをなんどもならし", ["ホーンを何度もならし"]),
+            ("こうさてん", ["交差点"]), ("こいよ", ["来いよ"]), ("ほーんをなんどもならし", ["ホーンを何度も鳴らし"]),
             ("しおのかおりが", ["潮の香りが"]), ("しかいぜんたいが", ["視界全体が"]), ("きたいにむねがときめく", ["期待に胸がときめく"]),
             ("じしんたっぷりに", ["自信たっぷりに"]), ("まだえんじんがあつい", ["まだエンジンが熱い"]), ("きょうとはあついでしょ", ["京都は暑いでしょ"]),
         ] {
@@ -38343,6 +38343,24 @@ extension KanaKanjiConverterRegressionTests {
         for (reading, expected) in [
             ("おやの", "親の"), ("おやが", "親が"), ("おやのかお", "親の顔"), ("そうていのだ", "想定のだ"), ("そうていのだみー", "想定のダミー"),
             ("しょうへいさん", "翔平さん"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
+    /// 五段の裸の連用形(4137、ユーザ報告: そのてんをのぞき に その点を除き が出ない)。のぞき は 覗き が、はぶき は 羽吹 が辞書にあり、
+    /// 五段の連用形を作らない決まりに当たっていた。単文節は 2 番めに、連文節は入力の終わりの格助詞の直後に足す
+    func testGodanBareContinuative4137() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(Array(converter.candidates(for: "のぞき", limit: 2, systemCandidateMode: .surface)), ["覗き", "除き"])
+        XCTAssertTrue(converter.candidates(for: "はぶき", limit: 3, systemCandidateMode: .surface).contains("省き"))
+        for (reading, expected) in [
+            ("そのてんをのぞき", "その点を除き"), ("れいがいをのぞき", "例外を除き"), ("てまをはぶき", "手間を省き"),
+            // 穴/中/店+を+覗く は連語の表で 覗き(除き を足したら 穴を除き になった)
+            ("あなをのぞき", "穴を覗き"), ("なかをのぞき", "中を覗き"), ("みせをのぞき", "店を覗き"),
+            ("かぎあなをのぞきこむ", "鍵穴を覗き込む"), ("まどをのぞきこむと", "窓を覗き込むと"),
         ] {
             let list = leadingCandidates3879(reading)
             XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")

@@ -591,7 +591,10 @@ public final class KanaKanjiConverter {
         // 閉じ が候補から消えた(Mac 版で見つかった。ユーザ報告 2026-12-04)
         if !hasDigitPrefix {
             let suppressed = context.suppressedCandidatesByReading[normalizedReading] ?? []
-            let stems = upperIchidanBareContinuatives(for: normalizedReading)
+            // 五段(のぞき→除き/はぶき→省き。4137)は上一段の後ろに続けて、最もよく使う 1 語を見る
+            let ichidanStems = upperIchidanBareContinuatives(for: normalizedReading)
+            let godanForms = godanBareContinuatives(for: normalizedReading)
+            let stems = ichidanStems.first(where: { !suppressed.contains($0) }) != nil ? ichidanStems : godanForms
             // 最もよく使う動詞の連用形がもう出ていれば足さない(落ち/感じ/過ぎ)。綴じ は出ていても 閉じ が無ければ足す(とじ)
             if let stem = stems.first(where: { !suppressed.contains($0) }), !finalCandidates.contains(stem) {
                 let pinned = Set(context.userCandidates).union(context.learnedCandidates)

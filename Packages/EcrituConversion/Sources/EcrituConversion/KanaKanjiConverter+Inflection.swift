@@ -865,6 +865,62 @@ extension KanaKanjiConverter {
         .map(\.stem)
     }
 
+    // 五段の裸の連用形(4137、ユーザ報告: そのてんをのぞき に その点を除き が出ない)。五段の連用形は語幹 3 かな以上で、
+    // 読みに辞書語が無いときだけ作る決まり(consonantStemBareContinuativeMinimumStemLength のコメント)のため、
+    // 覗き が辞書にある のぞき では 除き が、羽吹 が辞書にある はぶき では 省き が 1 つも出なかった。
+    // 上一段と同じく、最もよく使う五段動詞 1 語の連用形を単文節の最終段で 2 番めに足し、連文節では入力の終わりの格助詞の直後だけ足す
+    static let godanContinuativeTailToBaseTail: [Character: (tail: String, inflectionClass: String)] = [
+        "い": ("う", InflectionClass.consonantStemU), "き": ("く", InflectionClass.consonantStemKu),
+        "ぎ": ("ぐ", InflectionClass.consonantStemGu), "し": ("す", InflectionClass.consonantStemSu),
+        "ち": ("つ", InflectionClass.consonantStemTsu), "に": ("ぬ", InflectionClass.consonantStemNu),
+        "び": ("ぶ", InflectionClass.consonantStemBu), "み": ("む", InflectionClass.consonantStemMu),
+        "り": ("る", InflectionClass.consonantStemRu),
+    ]
+    func godanBareContinuatives(for reading: String) -> [String] {
+        guard reading.count >= 2, let tail = reading.last, let mapping = Self.godanContinuativeTailToBaseTail[tail] else {
+            return []
+        }
+        let baseReading = String(reading.dropLast()) + mapping.tail
+        let classMap = inflectionMetadata(for: baseReading).classMap
+        guard !classMap.isEmpty else {
+            return []
+        }
+        let wordCosts = store.wordCosts(for: baseReading)
+        let verbs = systemCandidates(for: baseReading, mode: .surface).filter { verb in
+            guard classMap[verb] == mapping.inflectionClass, verb.hasSuffix(mapping.tail), verb.count >= 2,
+                let head = verb.unicodeScalars.first, (0x4E00...0x9FFF).contains(head.value),
+                let cost = wordCosts[verb], cost < CandidateScore.harvestTierWordCostFloor else {
+                return false
+            }
+            return true
+        }
+        // よく使う順は言語モデルの費用で決める(辞書の費用では 除く 9496 が 覗く 5626 より高い。言語モデルでは 除く 4881・覗く 7537)。
+        // 言語モデルに無い動詞は辞書の費用で後ろに並べる
+        let unigrams = store.wordLMUnigramCosts(for: verbs)
+        let forms = verbs.compactMap { verb -> (form: String, cost: Int)? in
+            guard let cost = unigrams[verb] ?? wordCosts[verb].map({ $0 + 100_000 }) else {
+                return nil
+            }
+            return (String(verb.dropLast()) + String(tail), cost)
+        }
+        .sorted { $0.cost < $1.cost }
+        .map(\.form)
+        // 足すのは、読みの辞書の候補に無く、連用形そのものが言語モデルにあって、辞書の候補のどれよりも安い形だけ。
+        // 条件なしでは かし→課し(6422、菓子 5889)/いい→言い/くらい→食らい/とき→解き/むき→剥き が割り込んだ(全網で 33 件)。
+        // 除き 5219 は 覗き 7590・のぞき 6896 より安い。省き は はぶき の辞書の候補(羽吹)に言語モデルの値が無いので足す
+        let dictionary = systemCandidates(for: reading, mode: .surface)
+        let dictionarySet = Set(dictionary)
+        let formUnigrams = store.wordLMUnigramCosts(for: forms)
+        // かなの読みそのもの(またがり 7216)も比べる相手に入れる(跨り 7590 が カワサキにまたがり に割り込んだ)
+        let floor = store.wordLMUnigramCosts(for: dictionary + [reading]).values.min() ?? Int.max
+        return forms.filter { form in
+            guard !dictionarySet.contains(form), let cost = formUnigrams[form] else {
+                return false
+            }
+            return cost < floor
+        }
+    }
+
     func adjectiveGaruMetadata(
         for reading: String
     ) -> (allowedCandidates: Set<String>, hasMetadata: Bool) {

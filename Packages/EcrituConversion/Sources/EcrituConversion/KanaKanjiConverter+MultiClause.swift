@@ -2272,6 +2272,14 @@ extension KanaKanjiConverter {
                     let stem = upperIchidanBareContinuatives(for: segmentReading).first {
                     add(stem, isDictWord: true, isCurated: false, isInflectionDerived: true)
                 }
+                // (b4d') 同じ条件の五段の裸の連用形(その点を除き/手間を省き。4137、ユーザ報告: そのてんをのぞき に 除き が出ない)
+                if end == n, start > 0, len >= 2, len <= 4,
+                    !Self.upperIchidanBareContinuativeMultiClauseExcludedReadings.contains(segmentReading),
+                    Self.multiClauseCaseParticleSurfaces.contains(String(chars[start - 1])),
+                    let form = godanBareContinuatives(for: segmentReading).first,
+                    !nodesStartingAt[start].contains(where: { nodes[$0].end == end && nodes[$0].surface == form }) {
+                    add(form, isDictWord: true, isCurated: false, isInflectionDerived: true)
+                }
 
                 // (b5) 連用形+に(目的: 食べに来る/飲みに行く)ノード。動詞の連用形は活用
                 //      エンジンの終点でないため 食べ 単独ノードが立たず、たべにきたとり→た部に…
