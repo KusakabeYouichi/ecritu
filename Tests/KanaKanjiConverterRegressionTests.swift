@@ -38281,6 +38281,31 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(leadingCandidates3879("ごろはいい").first?.contains("廃位") ?? true)
     }
 
+    /// 小説の検査の『区切りが違う』その6(4132)
+    func testNovelAuditSegmentationErrors4132() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("かんぺきにそういいきれるわけでもなかった", "完璧にそう言い切れるわけでもなかった"), ("やりえじゃねえか", "やり得じゃねえか"),
+            ("さしだしにんのなをみた", "差出人の名を見た"), ("たたみにすわったままのおがわが", "畳に座ったままの小川が"),
+            ("のりばにたくしーがつづけてはいってきた", "のりばにタクシーが続けて入ってきた"), ("とうきょうにあるかれのじっかは", "東京にある彼の実家は"),
+            ("たかからずひくからず", "高からず低からず"), ("ひとなつにいちどくらい", "ひと夏に一度くらい"), ("ひとがつほどまえから", "ひと月ほど前から"),
+            // 変えない: てはいけない/図に乗る/ご足労/二足のわらじ
+            ("たべてはいけない", "食べてはいけない"), ("ずにのる", "図に乗る"), ("ごそくろうおかけしますが", "ご足労おかけしますが"),
+            ("にそくさんもん", "二束三文"), ("ぎあはにそくのまま", "ギアは二速のまま"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+        // 区切りだけを見る(字の選びは問わない)
+        XCTAssertTrue(leadingCandidates3879("じこうさてんでうせつしてはいってくるくるまが").first?.contains("右折して入ってくる") ?? false)
+        XCTAssertTrue(leadingCandidates3879("みーよはかいだんのもとで").first?.contains("階段") ?? false)
+        XCTAssertTrue(leadingCandidates3879("りょうてをこしにあて").first?.hasPrefix("両手を腰に") ?? false)
+        XCTAssertTrue(leadingCandidates3879("つよからずやわらかすぎず").first?.hasPrefix("強からず") ?? false)
+        XCTAssertTrue(leadingCandidates3879("にそくのわらじ").first?.hasPrefix("二足の") ?? false)
+        XCTAssertTrue(leadingCandidates3879("すばやくてきかくにさんそくにしふと").first?.contains("三速に") ?? false)
+    }
+
     /// おおた/おおたさん の並び(4132、ユーザ指定。おおた は かな、おおたさん は 多田さん が先頭で、先頭が入れ替わっていた)
     func testOotaAndOotasanOrder4132() throws {
         try prepareRealLMDictionary()

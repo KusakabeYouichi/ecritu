@@ -5938,6 +5938,12 @@ extension KanaKanjiConverter {
                             prevNode.surface.hasSuffix("た") || prevNode.surface.hasSuffix("だ") {
                             cost += Self.multiClauseIeAfterPastPenalty
                         }
+                        // て/で形の直後の はいっ は 入っ(つづけてはいってきた が 続けて+は+行って、うせつしてはいってくる が 右折して+は+言って
+                        // だった。4132)。はいる/はいない は は+いる があるので いっ の形だけ
+                        if node.surface.hasPrefix("入っ"), node.reading.hasPrefix("はいっ"), !prevNode.isKanaIdentity, prevNode.surface.count >= 2,
+                            prevNode.surface.hasSuffix("て") || prevNode.surface.hasSuffix("で") {
+                            cost -= Self.multiClauseHairuAfterTeFormBonus
+                        }
                         // 過去の た の直後に 言え(命令形・仮定形)は来ない(すんでいたいえなのだ が 住んでいた+言え+な。家 を割っていた。4129)。
                         // 言った言わない は前が 言 で始まるので除く
                         if node.isInflectionDerived, node.surface.hasPrefix("言え"), prevNode.isInflectionDerived,
