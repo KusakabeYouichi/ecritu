@@ -1448,6 +1448,19 @@
 	<!-- 黒瓦(くろかわら が 黒河原 だった。4133、ユーザ指摘) -->
 	<dict><key>phrase</key><string>黒瓦</string><key>shortcut</key><string>くろかわら</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>黒瓦</string><key>shortcut</key><string>くろがわら</string><key>pos</key><string>名詞</string></dict>
+	<!-- 小説の検査の区切りの誤り その7(4134): 板の間(いたの間)、人垣(人が気が/人が帰臥)、酔いつぶれる(よい潰れる)。ガラス戸 は 硝子戸 の先頭を崩すので入れない -->
+	<dict><key>phrase</key><string>板の間</string><key>shortcut</key><string>いたのま</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>人垣</string><key>shortcut</key><string>ひとがき</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>酔いつぶれる</string><key>shortcut</key><string>よいつぶれる</string><key>pos</key><string>一段</string></dict>
+	<!-- 言語モデルに無い料理名(ひれかつていしょく が ひれ+かつて+移植 だった。4134、ユーザ報告) -->
+	<dict><key>phrase</key><string>ヒレカツ</string><key>shortcut</key><string>ひれかつ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ロースカツ</string><key>shortcut</key><string>ろーすかつ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>チキンカツ</string><key>shortcut</key><string>ちきんかつ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>メンチカツ</string><key>shortcut</key><string>めんちかつ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ハムカツ</string><key>shortcut</key><string>はむかつ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>牛カツ</string><key>shortcut</key><string>ぎゅうかつ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>生姜焼き</string><key>shortcut</key><string>しょうがやき</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ミックスフライ</string><key>shortcut</key><string>みっくすふらい</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>PASMO</string><key>shortcut</key><string>ぱすも</string><key>pos</key><string>名詞</string></dict>
 
 </array>
