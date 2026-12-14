@@ -38281,6 +38281,19 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(leadingCandidates3879("ごろはいい").first?.contains("廃位") ?? true)
     }
 
+    /// おおた/おおたさん の並び(4132、ユーザ指定。おおた は かな、おおたさん は 多田さん が先頭で、先頭が入れ替わっていた)
+    func testOotaAndOotasanOrder4132() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(Array(converter.candidates(for: "おおた", limit: 12, systemCandidateMode: .surface)),
+                       ["太田", "多田", "大田", "おおた", "大多", "王田", "巨田", "往田", "翁田", "応田", "大太", "大夛"])
+        XCTAssertEqual(Array(converter.candidates(for: "おおたさん", limit: 14, systemCandidateMode: .surface)),
+                       ["太田さん", "多田さん", "大田さん", "大田産", "太田産", "多田産", "大多産", "大多さん", "王田さん", "大太さん", "巨田さん", "往田さん", "翁田さん", "応田さん"])
+        XCTAssertEqual(leadingCandidates3879("おおた").first, "太田")
+        XCTAssertEqual(leadingCandidates3879("おおたさん").first, "太田さん")
+        XCTAssertEqual(leadingCandidates3879("おおたさんに").first, "太田さんに")
+    }
+
     /// 小説の検査の『区切りが違う』その5 と、ユーザ指定の けいぶる/いかのご/てんこう/とゆう/ごふん(4131)
     func testNovelAuditSegmentationErrors4131() throws {
         try prepareRealLMDictionary()
