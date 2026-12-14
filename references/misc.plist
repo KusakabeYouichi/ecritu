@@ -1431,6 +1431,20 @@
 	<dict><key>phrase</key><string>人んち</string><key>shortcut</key><string>ひとんち</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>輸送員</string><key>shortcut</key><string>ゆそういん</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>地鳴り</string><key>shortcut</key><string>じなり</string><key>pos</key><string>名詞</string></dict>
+	<!-- やり得(槍え)、差出人(差し出しにん)、三速(酸素国)と 四速(いっそく・にそく・ごそく は 一足・二足・ご足労 とぶつかるので入れない)(4132、小説の検査) -->
+	<dict><key>phrase</key><string>やり得</string><key>shortcut</key><string>やりえ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>差出人</string><key>shortcut</key><string>さしだしにん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>三速</string><key>shortcut</key><string>さんそく</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>四速</string><key>shortcut</key><string>よんそく</string><key>pos</key><string>名詞</string></dict>
+	<!-- 二足のわらじ(に速の草鞋。二足 を 1 語で入れると ぎあはにそく が 二足 になる)、二束三文(二足山門)(4132) -->
+	<dict><key>phrase</key><string>二足のわらじ</string><key>shortcut</key><string>にそくのわらじ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>二足の草鞋</string><key>shortcut</key><string>にそくのわらじ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>二束三文</string><key>shortcut</key><string>にそくさんもん</string><key>pos</key><string>名詞</string></dict>
+	<!-- 形容詞+からず は辞書に 1 語で無い(少なからず と同じ)。たかからずひくからず が たか刈らず引くから図、つよからず が つよ刈らず(4132) -->
+	<dict><key>phrase</key><string>高からず</string><key>shortcut</key><string>たかからず</string></dict>
+	<dict><key>phrase</key><string>低からず</string><key>shortcut</key><string>ひくからず</string></dict>
+	<dict><key>phrase</key><string>強からず</string><key>shortcut</key><string>つよからず</string></dict>
+	<dict><key>phrase</key><string>遠からず</string><key>shortcut</key><string>とおからず</string></dict>
 	<dict><key>phrase</key><string>PASMO</string><key>shortcut</key><string>ぱすも</string><key>pos</key><string>名詞</string></dict>
 
 </array>
