@@ -117,6 +117,20 @@ final class ConversionServiceTests: XCTestCase {
         XCTAssertTrue(candidates("とろっと").contains("トロット"))
     }
 
+    // 記号の読み(ほし→★、しかく→■)は、合成(補し/帆し/歩偲)や収穫帯の名前より前に出す。ほし の ★/☆ は 24 件の枠の外で
+    // 出ていなかった(ユーザ報告 2026-12-14)。辞書の語(星/干し/資格/四角)は記号より前のまま
+    func testSymbolReadingsComeBeforeCompositions() {
+        let hoshi = candidates("ほし")
+        XCTAssertEqual(hoshi.first, "星", "\(hoshi)")
+        XCTAssertLessThan(hoshi.firstIndex(of: "干し") ?? 99, hoshi.firstIndex(of: "★") ?? 99, "\(hoshi)")
+        XCTAssertLessThan(hoshi.firstIndex(of: "★") ?? 99, hoshi.firstIndex(of: "☆") ?? 99, "\(hoshi)")
+        XCTAssertLessThan(hoshi.firstIndex(of: "☆") ?? 99, hoshi.firstIndex(of: "補し") ?? 99, "\(hoshi)")
+        let shikaku = candidates("しかく")
+        XCTAssertEqual(shikaku.first, "資格", "\(shikaku)")
+        XCTAssertLessThan(shikaku.firstIndex(of: "四角") ?? 99, shikaku.firstIndex(of: "□") ?? 99, "\(shikaku)")
+        XCTAssertLessThan(shikaku.firstIndex(of: "■") ?? 99, shikaku.firstIndex(of: "芝鶴") ?? 99, "\(shikaku)")
+    }
+
     // 単独の うぃ(wi)も かな を先頭に、ウィ は残す(ライヴ変換で 打つたびに ウィ が出て目立った。ユーザ指定 2026-12-10)
     func testSingleWiIsKanaFirst() {
         let list = candidates("うぃ")
