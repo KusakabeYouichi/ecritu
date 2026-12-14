@@ -5944,6 +5944,19 @@ extension KanaKanjiConverter {
                             prevNode.surface.hasSuffix("て") || prevNode.surface.hasSuffix("で") {
                             cost -= Self.multiClauseHairuAfterTeFormBonus
                         }
+                        // 会えて/逢えて の直後の動詞は 副詞の あえて の方が多い(あえてもちかえらなかった が 会えて持ち帰らなかった。4133、
+                        // ユーザ指定)。前が に/と(きみにあえてはなせた)と、後ろが よかった/うれしい の類は 会えて のまま
+                        if node.isInflectionDerived, !node.isKanaIdentity, Self.multiClauseAeteVerbSurfaces.contains(prevNode.surface),
+                            !Self.multiClauseAfterAeteMeetingTails.contains(where: { node.surface.hasPrefix($0) }),
+                            !(previousOfPrev >= 0 && nodes[previousOfPrev].isKanaIdentity
+                                && (nodes[previousOfPrev].surface == "に" || nodes[previousOfPrev].surface == "と")) {
+                            cost += Self.multiClauseIeAfterPastPenalty
+                        }
+                        // 方角の語+の の後ろの ほう は 方(ぼくのうしろのほうに が うしろの法。4133、ユーザ指摘)
+                        if node.surface == "法", prevNode.isKanaIdentity, prevNode.surface == "の", previousOfPrev >= 0,
+                            Self.multiClauseDirectionNounsBeforeHou.contains(nodes[previousOfPrev].surface) {
+                            cost += Self.multiClauseIeAfterPastPenalty
+                        }
                         // 過去の た の直後に 言え(命令形・仮定形)は来ない(すんでいたいえなのだ が 住んでいた+言え+な。家 を割っていた。4129)。
                         // 言った言わない は前が 言 で始まるので除く
                         if node.isInflectionDerived, node.surface.hasPrefix("言え"), prevNode.isInflectionDerived,

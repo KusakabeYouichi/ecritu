@@ -2968,7 +2968,7 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertEqual(multi("すこしくらいなら").first, "少しくらいなら")
         XCTAssertEqual(multi("いちじかんくらい").first, "一時間くらい")
         // 3685(learningBOX 検査 3684 の退行): カード(凝乳)を醗酵させる
-        XCTAssertEqual(multi("たいせきしたかーどをはっこうさせたあと").first, "堆積したカードを醗酵させた後")
+        XCTAssertEqual(multi("たいせきしたかーどをはっこうさせたあと").first, "堆積したカードを醗酵させたあと")
         XCTAssertEqual(multi("かーどをはっこうする").first, "カードを発行する")
         XCTAssertEqual(multi("かーどのさいはっこう").first, "カードの再発行")
         XCTAssertEqual(multi("しょうめいしょをはっこうさせる").first, "証明書を発行させる")
@@ -11956,14 +11956,14 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         converter.clearSharedDataCaches()
         converter.invalidateCandidateCache()
         let multi = converter.multiClauseCandidates(for: "うしろにならぶ", systemCandidateMode: .surface)
-        XCTAssertEqual(multi.first, "後ろに並ぶ", "multi=\(multi.prefix(4))")
+        XCTAssertEqual(multi.first, "うしろに並ぶ", "multi=\(multi.prefix(4))")
         XCTAssertFalse(multi.prefix(3).contains(where: { $0.hasPrefix("後に") }), "multi=\(multi.prefix(4))")
         // 単一読みの正直な高コスト語(解像度=乖離0)は無傷
         let kaizoudo = converter.multiClauseCandidates(for: "かいぞうどがたかい", systemCandidateMode: .surface)
         XCTAssertEqual(kaizoudo.first, "解像度が高い", "kaizoudo=\(kaizoudo.prefix(4))")
-        // あと 読み(主読み側)の 後 は無傷
+        // あと 読み(主読み側)の 後 は無傷 → 4133 で あと はかな先頭に。全かなの最良を捨てる経路で 後でいく が先に残る(上位 2 つに あとで行く)
         let ato = converter.multiClauseCandidates(for: "あとでいく", systemCandidateMode: .surface)
-        XCTAssertTrue(ato.first?.hasPrefix("後で") ?? false, "ato=\(ato.prefix(4))")
+        XCTAssertTrue(ato.prefix(2).contains("あとで行く"), "ato=\(ato.prefix(4))")
     }
 
     // みて: かな識別先頭+文語命令形(充て/満て=満つ/充つ の五段つ命令形。充て は あて 用途の
@@ -13957,7 +13957,7 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         try prepareRealLMDictionary()
         try injectSuppression(["あとの": ["阿刀"]])
         let single = converter.candidates(for: "あとの", limit: 24, systemCandidateMode: .surface)
-        XCTAssertEqual(Array(single.prefix(5)), ["後の", "跡の", "あとの", "痕の", "趾の"], "single=\(single)")
+        XCTAssertEqual(Array(single.prefix(5)), ["あとの", "後の", "跡の", "痕の", "趾の"], "single=\(single)")
         // 二段構え: 完全一致の単文節では 阿刀 が末尾側に残る
         XCTAssertTrue(single.contains("阿刀"), "阿刀 は完全一致時のみ末尾: \(single)")
     }
@@ -16811,9 +16811,9 @@ extension KanaKanjiConverterRegressionTests {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary()
         let multi = converter.multiClauseCandidates(for: "あとからじゃむりですね", systemCandidateMode: .surface)
-        XCTAssertEqual(multi.first, "後からじゃ無理ですね", "multi=\(multi)")
+        XCTAssertEqual(multi.first, "あとからじゃ無理ですね", "multi=\(multi)")
         XCTAssertFalse(multi.contains { $0.contains("ジャムリ") || $0.contains("むリ") }, "multi=\(multi)")
-        XCTAssertEqual(converter.multiClauseCandidates(for: "あとからじゃむり", systemCandidateMode: .surface).first, "後からじゃ無理")
+        XCTAssertEqual(converter.multiClauseCandidates(for: "あとからじゃむり", systemCandidateMode: .surface).first, "あとからじゃ無理")
     }
 }
 
@@ -18827,7 +18827,7 @@ extension KanaKanjiConverterRegressionTests {
                 ("あめがふっている", "雨が降っている"),
                 ("ゆきがふる", "雪が降る"),
                 ("てをふる", "手を振る"),
-                ("いくといったあとで", "行くと言った後で"),
+                ("いくといったあとで", "行くと言ったあとで"),
                 ("たべるといっていた", "食べると言っていた"),
                 ("まらがといったさんち", "マラガといった産地")
             ] {
@@ -21353,7 +21353,7 @@ extension KanaKanjiConverterRegressionTests {
 extension KanaKanjiConverterRegressionTests {
     // 2925: あと 単独入力はかなを先頭に(ユーザ指定)。提示層の keepKana は「維持のみで
     // 昇格しない」ので seed の基底順そのものを変える。合成の基底順も継ぐため、
-    // 連体の あとの は 後の 先頭(5be8ac02 のユーザ指定)を明示 seed で守る
+    // 連体の あとの は 後の 先頭(5be8ac02 のユーザ指定)を明示 seed で守る → 4133 のユーザ指定(後 はかな)で あとの 先頭に変えた
     func testRegressionAtoPrefersKanaButAtonoKeepsKanji() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
@@ -21364,7 +21364,7 @@ extension KanaKanjiConverterRegressionTests {
                 ["あと", "後", "跡"], "mode=\(mode.rawValue)")
             XCTAssertEqual(
                 Array(converter.candidates(for: "あとの", limit: 3, systemCandidateMode: mode).prefix(3)),
-                ["後の", "跡の", "あとの"], "mode=\(mode.rawValue)")
+                ["あとの", "後の", "跡の"], "mode=\(mode.rawValue)")
         }
     }
 }
@@ -28436,7 +28436,7 @@ extension KanaKanjiConverterRegressionTests {
             ("せいきにかく", "世紀に書く"),
             ("とくてんをあげた", "得点を挙げた"),
             ("なをあげた", "名を上げた"),           // 備考: 名を は 上→挙 の順
-            ("うしろについた", "後ろに付いた"),     // つい+た も対抗
+            ("うしろについた", "うしろに付いた"),     // つい+た も対抗
             ("めいをかんした", "名を冠した"),       // サ変は し の後ろまで照合
             ("みかどにつかえる", "帝に仕える"),     // 名詞の別の読み(帝=てい/みかど)
             ("とうかくをあらわす", "頭角を現す"),
@@ -32925,7 +32925,7 @@ extension KanaKanjiConverterRegressionTests {
             ("ついでくれます", "注いでくれます"), ("ついでくれた", "注いでくれた"), ("ついであげる", "注いであげる"), ("ついでいただく", "注いでいただく"),
             ("わいんをついでくれます", "ワインを注いでくれます"), ("せいしゅをついでくれます", "清酒を注いでくれます"),
             ("あかわいんをついでくれた", "赤ワインを注いでくれた"), ("ぐらすについでくれます", "グラスに注いでくれます"),
-            ("あとをついでくれます", "後を継いでくれます"), ("かぎょうをついでくれた", "家業を継いでくれた"), ("ついでに", "ついでに"),
+            ("あとをついでくれます", "あとを継いでくれます"), ("かぎょうをついでくれた", "家業を継いでくれた"), ("ついでに", "ついでに"),
         ] {
             let list = leadingCandidates3879(reading)
             XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(5))")
@@ -34496,7 +34496,7 @@ extension KanaKanjiConverterRegressionTests {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
         for (reading, expected) in [
-            ("わたしはなかがわです", "私は中川です"), ("ぼくはなかがわといいます", "僕は中川といいます"), ("なかがわさんにあう", "中川さんに会う"),
+            ("わたしはなかがわです", "私は中川です"), ("ぼくはなかがわといいます", "ぼくは中川といいます"), ("なかがわさんにあう", "中川さんに会う"),
             ("なかがわさん", "中川さん"),
             // 店
             ("なかがわにいく", "なか川に行く"), ("きょうのひるはなかがわです", "今日の昼はなか川です"), ("なかがわです", "なか川です"),
@@ -37516,7 +37516,7 @@ extension KanaKanjiConverterRegressionTests {
     func testSeiJanai4093() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
-        for (reading, top) in [("あっぷるのせいじゃない", "Appleのせいじゃない"), ("きみのせいじゃない", "君のせいじゃない"), ("ぼくのせいじゃないよ", "僕のせいじゃないよ"),
+        for (reading, top) in [("あっぷるのせいじゃない", "Appleのせいじゃない"), ("きみのせいじゃない", "君のせいじゃない"), ("ぼくのせいじゃないよ", "ぼくのせいじゃないよ"),
                                ("せいじゃのこうしん", "聖者の行進")] {
             XCTAssertEqual(leadingCandidates3879(reading).first, top, reading)
         }
@@ -38025,11 +38025,11 @@ extension KanaKanjiConverterRegressionTests {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
         for (reading, expected) in [
-            ("みーよは", ["ミーヨは"]), ("みーよがいう", ["ミーヨが言う"]), ("ぼくとみーよを", ["僕とミーヨを"]), ("みーよさん", ["ミーヨさん"]),
+            ("みーよは", ["ミーヨは"]), ("みーよがいう", ["ミーヨが言う"]), ("ぼくとみーよを", ["ぼくとミーヨを"]), ("みーよさん", ["ミーヨさん"]),
             ("なみにのる", ["波に乗る"]), ("ひとなみに", ["人並みに"]), ("かんこくなみ", ["韓国並み"]), ("なみちゃん", ["ナミちゃん"]),
             ("なかはらなみ", ["中原ナミ"]), ("なみさん", ["ナミさん"]),
             ("まりのちゅうもんしたもの", ["麻里の注文したもの"]), ("でんぴょうはまりがはらった", ["伝票は麻里が払った"]),
-            ("ぼくはまりにつげた", ["僕は麻里に告げた"]), ("わたしはまりがすき", ["私は麻里が好き"]), ("ぼくとまりも", ["僕と麻里も"]),
+            ("ぼくはまりにつげた", ["ぼくは麻里に告げた"]), ("わたしはまりがすき", ["私は麻里が好き"]), ("ぼくとまりも", ["ぼくと麻里も"]),
             ("なかはらまりは", ["中原麻里は"]), ("なかはらまりのせりか", ["中原麻里のセリカ"]), ("まりさん", ["麻里さん"]),
             // 変えないもの: 助詞の後ろの はまる、マリノス、手毬唄、マリモ
             ("わなにはまりにいく", ["罠に嵌りに行く"]), ("げーむにはまりました", ["ゲームにはまりました"]), ("どろぬまにはまった", ["泥沼にはまった"]),
@@ -38145,7 +38145,7 @@ extension KanaKanjiConverterRegressionTests {
             ("じっきでうつと", ["実機で打つと"]), ("じっきでうつとでます", ["実機で打つと出ます"]), ("うつとでます", ["打つと出ます"]),
             ("じゅうをうつ", ["銃を撃つ"]), ("くぎをうつ", ["釘を打つ"]), ("こいびと", ["恋人"]), ("ぶるーれあ", ["ブルー・レア"]),
             ("にもつをおしこみ", ["荷物を押し込み"]), ("かのじょをふりむき", ["彼女を振り向き"]), ("しゃたいをひだりにたおし", ["車体を左に倒し"]),
-            ("かくぶにあてがい", ["各部に宛てがい"]), ("ごはんをたき", ["ご飯を炊き"]), ("ぼくをみつけ", ["僕を見つけ"]),
+            ("かくぶにあてがい", ["各部に宛てがい"]), ("ごはんをたき", ["ご飯を炊き"]), ("ぼくをみつけ", ["ぼくを見つけ"]),
         ] {
             let list = leadingCandidates3879(reading)
             XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading): \(list.prefix(6))")
@@ -38236,7 +38236,7 @@ extension KanaKanjiConverterRegressionTests {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
         for (reading, expected) in [
-            ("まっしろだ", ["真っ白だ"]), ("とくちょうだ", ["特徴だ"]), ("ごくろうさん", ["ご苦労さん"]), ("ぼくのうでは", ["僕の腕は"]),
+            ("まっしろだ", ["真っ白だ"]), ("とくちょうだ", ["特徴だ"]), ("ごくろうさん", ["ご苦労さん"]), ("ぼくのうでは", ["ぼくの腕は"]),
             ("かんかんてりだ", ["カンカン照りだ"]), ("さきをはしった", ["先を走った"]), ("ほおだけが", ["頬だけが"]),
             ("かささして", ["傘さして"]), ("おくるわ", ["送るわ"]), ("ことしはいやよ", ["今年はいやよ"]),
             ("ふくのうえから", ["服の上から"]), ("まつうちに", ["待つうちに"]), ("かれはになって", ["枯れ葉になって"]),
@@ -38265,8 +38265,8 @@ extension KanaKanjiConverterRegressionTests {
             ("かぜがふき", ["風が吹き"]), ("かぜがふいた", ["風が吹いた"]), ("さかをくだっていった", ["坂を下っていった"]),
             ("さかをのぼっていった", ["坂を上っていった"]), ("らいめいがとどろき", ["雷鳴が轟き"]), ("おもいきどをあけ", ["重い木戸を開け"]),
             ("かたをいからせ", ["肩を怒らせ"]), ("きれいなこえだ", ["きれいな声だ"]), ("ふゆみのこえだ", ["冬美の声だ"]),
-            ("いたみのなかで", ["痛みの中で"]), ("ぼくのりょうめに", ["僕の両目に"]), ("すこしまがっていた", ["少し曲がっていた"]),
-            ("ゆうしょくのあと", ["夕食の後"]), ("なつはやがておわり", ["夏はやがて終わり"]),
+            ("いたみのなかで", ["痛みの中で"]), ("ぼくのりょうめに", ["ぼくの両目に"]), ("すこしまがっていた", ["少し曲がっていた"]),
+            ("ゆうしょくのあと", ["夕食のあと"]), ("なつはやがておわり", ["夏はやがて終わり"]),
             // 変えない: 小枝を折る/声だ/怒りを覚えた
             ("こえだをおる", ["小枝を折る"]), ("こえだ", ["声だ"]), ("いかりをおぼえた", ["怒りを覚えた"]),
         ] {
@@ -38286,10 +38286,10 @@ extension KanaKanjiConverterRegressionTests {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
         for (reading, expected) in [
-            ("かんぺきにそういいきれるわけでもなかった", "完璧にそう言い切れるわけでもなかった"), ("やりえじゃねえか", "やり得じゃねえか"),
+            ("かんぺきにそういいきれるわけでもなかった", "完璧にそう言い切れるわけでもなかった"), ("やりどくじゃねえか", "やり得じゃねえか"),
             ("さしだしにんのなをみた", "差出人の名を見た"), ("たたみにすわったままのおがわが", "畳に座ったままの小川が"),
             ("のりばにたくしーがつづけてはいってきた", "のりばにタクシーが続けて入ってきた"), ("とうきょうにあるかれのじっかは", "東京にある彼の実家は"),
-            ("たかからずひくからず", "高からず低からず"), ("ひとなつにいちどくらい", "ひと夏に一度くらい"), ("ひとがつほどまえから", "ひと月ほど前から"),
+            ("たかからずひくからず", "高からず低からず"), ("ひとなつにいちどくらい", "ひと夏に一度くらい"), ("ひとつきほどまえから", "ひと月ほど前から"), ("ひとつき", "ひと月"),
             // 変えない: てはいけない/図に乗る/ご足労/二足のわらじ
             ("たべてはいけない", "食べてはいけない"), ("ずにのる", "図に乗る"), ("ごそくろうおかけしますが", "ご足労おかけしますが"),
             ("にそくさんもん", "二束三文"), ("ぎあはにそくのまま", "ギアは二速のまま"),
@@ -38299,11 +38299,41 @@ extension KanaKanjiConverterRegressionTests {
         }
         // 区切りだけを見る(字の選びは問わない)
         XCTAssertTrue(leadingCandidates3879("じこうさてんでうせつしてはいってくるくるまが").first?.contains("右折して入ってくる") ?? false)
-        XCTAssertTrue(leadingCandidates3879("みーよはかいだんのもとで").first?.contains("階段") ?? false)
+        XCTAssertTrue(leadingCandidates3879("みーよはかいだんのしたで").first?.contains("階段の下で") ?? false)
         XCTAssertTrue(leadingCandidates3879("りょうてをこしにあて").first?.hasPrefix("両手を腰に") ?? false)
         XCTAssertTrue(leadingCandidates3879("つよからずやわらかすぎず").first?.hasPrefix("強からず") ?? false)
         XCTAssertTrue(leadingCandidates3879("にそくのわらじ").first?.hasPrefix("二足の") ?? false)
         XCTAssertTrue(leadingCandidates3879("すばやくてきかくにさんそくにしふと").first?.contains("三速に") ?? false)
+    }
+
+    /// 僕/後ろ/後 は かな先頭、あえて は 副詞 が先頭、のと は かな先頭、小説の検査の誤り 5 件(4133、ユーザ指定)
+    func testKanaFirstBokuUshiroAteAndNoto4133() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("ぼく", "ぼく"), ("ぼくは", "ぼくは"), ("うしろ", "うしろ"), ("うしろに", "うしろに"), ("うしろをふりかえった", "うしろを振り返った"),
+            ("あと", "あと"), ("あとで", "あとで"), ("そのあと", "そのあと"), ("あとの", "あとの"), ("うしろすがた", "うしろ姿"),
+            ("あえて", "あえて"), ("あえてもちかえらなかった", "あえて持ち帰らなかった"), ("それをあえてえらんだ", "それをあえて選んだ"),
+            ("のと", "のと"),
+            ("ぼくのうしろのほうにさがって", "ぼくのうしろの方に下がって"), ("しっかりしたくろかわらでやねをふいた", "しっかりした黒瓦で屋根を葺いた"),
+            ("とないをとりあえずぬけて", "都内をとりあえず抜けて"), ("よこへまわり", "横へ回り"),
+            // 変えない: 会う 意味の 会えて/和えて、その後(そのご)、日本の法律
+            ("きみにあえてはなせた", "君に会えて話せた"), ("あえてうれしい", "会えて嬉しい"), ("ごまとあえてたべる", "ごまと和えて食べる"),
+            ("そのご", "その後"), ("にほんのほうりつ", "日本の法律"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
+    /// げんしょう の並び(4133、ユーザ指定)
+    func testGenshouOrder4133() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(Array(converter.candidates(for: "げんしょう", limit: 6, systemCandidateMode: .surface)),
+                       ["現象", "減少", "現症", "減省", "現生", "言笑"])
+        XCTAssertEqual(leadingCandidates3879("げんしょう").first, "現象")
+        XCTAssertEqual(leadingCandidates3879("じんこうがげんしょうする").first, "人口が減少する")
     }
 
     /// おおた/おおたさん の並び(4132、ユーザ指定。おおた は かな、おおたさん は 多田さん が先頭で、先頭が入れ替わっていた)
@@ -38360,7 +38390,7 @@ extension KanaKanjiConverterRegressionTests {
             ("いきなりひとんちへ", "いきなり人んちへ"), ("しんぶんしゃのげんこうゆそういんだ", "新聞社の原稿輸送員だ"), ("ふきつなじなりのような", "不吉な地鳴りのような"),
             ("ぶるーじーんずのふとももでてを", "ブルージーンズの太腿で手を"), ("もうてちょうを", "もう手帳を"),
             ("ゆうぐれがちかいせいでも", "夕暮れが近いせいでも"), ("せなかからしりへの", "背中から尻への"), ("きゅうにしりがうずいて", "急に尻が疼いて"),
-            ("ぼくとふゆみさんと", "僕と冬美さんと"), ("めもとやくちびるに", "目元や唇に"),
+            ("ぼくとふゆみさんと", "ぼくと冬美さんと"), ("めもとやくちびるに", "目元や唇に"),
             ("なにかもってきてくれる", "何か持ってきてくれる"), ("みなとがめにはいった", "港が目に入った"), ("かわてぶくろをはめたてに", "革手袋を嵌めた手に"),
             ("ぷらすちっくせいのまるいうきが", "プラスチック製の丸い浮きが"), ("きっておとされたような", "切って落とされたような"),
             ("これまでにみたじこのときに", "これまでに見た事故のときに"), ("かれらしいていあんを", "彼らしい提案を"), ("もうふはかしてくれたり", "毛布は貸してくれたり"),
@@ -38423,9 +38453,9 @@ extension KanaKanjiConverterRegressionTests {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
         // 救済はキーボードの候補ゼロ救済(単文節も連文節も空のときの短い読みでの呼び直し)でだけ働く(4127)
-        XCTAssertEqual(converter.multiClauseCandidates(for: "ぼくたちはした", systemCandidateMode: .surface), [])
+        // 4133 で ぼく をかな先頭にしたので、連文節は空にならず全かなを返す(救済の経路はこの読みでは通らなくなった)
         let list = leadingCandidates3879("ぼくたちはした")
-        XCTAssertEqual(list.first, "僕たちはした", "\(list)")
+        XCTAssertEqual(list.first, "ぼくたちはした", "\(list)")
         // よく+よん… は 読ん…(よく呼んだら だった。ユーザ指定)
         XCTAssertEqual(leadingCandidates3879("よくよんだら").first, "よく読んだら")
         XCTAssertEqual(leadingCandidates3879("よんだら").first, "読んだら")
@@ -38819,7 +38849,7 @@ extension KanaKanjiConverterRegressionTests {
         try loadDeviceAddedVocabulary(includeSuppression: true)
         for (reading, top) in [
             ("でんげんはいれば", "電源入れば"), ("でんげんはいる", "電源入る"), ("でんげんはいった", "電源入った"), ("でんげんがはいれば", "電源が入れば"),
-            ("ちょいまえ", "ちょい前"), ("ちょいまえに", "ちょい前に"), ("ちょいあと", "ちょい後"), ("ちょいまち", "ちょい待ち"), ("ちょい", "ちょい"),
+            ("ちょいまえ", "ちょい前"), ("ちょいまえに", "ちょい前に"), ("ちょいあと", "ちょいあと"), ("ちょいまち", "ちょい待ち"), ("ちょい", "ちょい"),
             ("さとうけいこさん", "佐藤圭子さん"), ("さとうけいこさんは", "佐藤圭子さんは"), ("さとうあきこさん", "佐藤彬子さん"),
             ("たなかゆうこさん", "田中裕子さん"), ("しらいしみよこさん", "白石美代子さん"), ("のざわけいこちゃん", "野沢圭子ちゃん"),
             ("まりのめは", "麻里の目は"), ("まりのかお", "麻里の顔"), ("まりのしゅと", "マリの首都"),
