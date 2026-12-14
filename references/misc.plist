@@ -1465,6 +1465,20 @@
 	<dict><key>phrase</key><string>岳之</string><key>shortcut</key><string>たかゆき</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>法林岳之</string><key>shortcut</key><string>ほうりんたかゆき</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>山田祥平</string><key>shortcut</key><string>やまだしょうへい</string><key>pos</key><string>名詞</string></dict>
+	<!-- 小説の検査の区切りの誤り その8(4136): 衝立(つい縦)、細っこい(保促呼衣)、脳みそ(の海そ)、切っ先(喫茶気)、送話口(総和口)、映じる(英字る)、
+	     ごま塩頭/甲板員(ゴマ塩が白の甲板因果)、火の見やぐら(火の宮倉)、綿ネル(面寝る)、もろに(も露に) -->
+	<dict><key>phrase</key><string>衝立</string><key>shortcut</key><string>ついたて</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>細っこい</string><key>shortcut</key><string>ほそっこい</string><key>pos</key><string>形容詞</string></dict>
+	<dict><key>phrase</key><string>脳みそ</string><key>shortcut</key><string>のうみそ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>切っ先</string><key>shortcut</key><string>きっさき</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>送話口</string><key>shortcut</key><string>そうわぐち</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>映じる</string><key>shortcut</key><string>えいじる</string><key>pos</key><string>一段</string></dict>
+	<dict><key>phrase</key><string>ごま塩頭</string><key>shortcut</key><string>ごましおあたま</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ごま塩頭</string><key>shortcut</key><string>ごましおがしら</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>甲板員</string><key>shortcut</key><string>かんぱんいん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>火の見やぐら</string><key>shortcut</key><string>ひのみやぐら</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>綿ネル</string><key>shortcut</key><string>めんねる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>もろに</string><key>shortcut</key><string>もろに</string></dict>
 	<dict><key>phrase</key><string>PASMO</string><key>shortcut</key><string>ぱすも</string><key>pos</key><string>名詞</string></dict>
 
 </array>
