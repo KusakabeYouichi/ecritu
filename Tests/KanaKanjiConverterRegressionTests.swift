@@ -36908,6 +36908,20 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(top("こうちゃをにだして", after: nil), "紅茶を煮出して")
     }
 
+    // わかるでしょうし が わかる+で+焼死、かりぎめ が 仮決め にならなかった(4138、ユーザ報告・指定)
+    func testWakaruDeshoushiAndKarigime4138() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(Array(leadingCandidates3879("わかるでしょうし").prefix(3)), ["分かるでしょうし", "わかるでしょうし", "判るでしょうし"])
+        XCTAssertEqual(Array(leadingCandidates3879("わかるだろうし").prefix(3)), ["分かるだろうし", "わかるだろうし", "判るだろうし"])
+        for (reading, expected) in [
+            ("できるでしょうし", "できるでしょうし"), ("かりぎめ", "仮決め"), ("かりぎめした", "仮決めした"), ("かりぎめのあんを", "仮決めの案を"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
     // 語を補うためだけの登録(supplyOnly の 香信/宣材)は連文節で優遇しない。単文節の候補には残る
     func testSupplyOnlyVocabularyGetsNoMultiClauseFloor() throws {
         try prepareRealLMDictionary()
