@@ -37036,6 +37036,24 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertTrue(fresh.candidates(for: "い", limit: 24, systemCandidateMode: .surface).contains("イ"))
     }
 
+    // ご報告(4142): おかしるい の並び、ふくようにする、おかいどくに、お店で買う、あとあとらく、こうにんしゃ
+    func testUserReports4142() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(Array(leadingCandidates3879("おかしるい").prefix(3)), ["お菓子類", "御菓子類", "お菓子ルイ"])
+        for (reading, expected) in [
+            ("ふくようにする", "拭くようにする"), ("ふくようにして", "拭くようにして"),
+            ("ふくようする", "服用する"), ("ふくようにさいして", "服用に際して"), ("くすりをふくようする", "薬を服用する"),
+            ("おかいどくに", "お買い得に"), ("あんごうをかいどくする", "暗号を解読する"),
+            ("おみせでかわないほうがいい", "お店で買わない方がいい"), ("ねこをかわないほうがいい", "猫を飼わない方がいい"),
+            ("あとあとらく", "あとあと楽"), ("あとあとらくです", "あとあと楽です"), ("こうにんしゃ", "後任者"),
+            ("いきましょう", "行きましょう"), ("たべましょう", "食べましょう"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
     /// 小説の検査の その11(4140)。区切りの候補が減ったので『別の漢字』も混ぜた。名詞+助詞+動詞は連語の表(凄み+を+利かせる/
     /// 目+を+伏せる/拳+で+突く/道+に+迷う/便箋+に+書く/カウンター+に+置く ほか、連用形で止まる形も)、2 語の割り込みは組の表
     func testNovelAuditSegmentationErrors4140() throws {
