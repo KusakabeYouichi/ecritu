@@ -36884,6 +36884,30 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertNil(KanaKanjiConverter.latinContextWord(in: "iPad。"))
     }
 
+    // 確定した語(漢字・カタカナ・ラテン文字)の直後は、数字の直後と同じく助詞から始まってよい(staging+にだしてください が
+    // staging煮出してください だった。4138、ユーザ報告)。直前が無い・句点の直後は今までどおり
+    func testParticleAfterCommittedWord4138() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func top(_ reading: String, after text: String?) -> String? {
+            converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface, precedingCharacter: text?.last, precedingText: text).first
+        }
+        XCTAssertEqual(top("にだしてください", after: "staging"), "に出してください")
+        XCTAssertEqual(top("にだしてください", after: "これは staging"), "に出してください")
+        XCTAssertEqual(top("にだしてください", after: "本番環境"), "に出してください")
+        XCTAssertEqual(top("にだしてください", after: "サーバー"), "に出してください")
+        XCTAssertEqual(top("にだしてください", after: nil), "煮出してください")
+        XCTAssertEqual(top("にだしてください", after: "お茶を。"), "煮出してください")
+        XCTAssertEqual(top("にだしてください", after: "1〜2分"), "煮出してください")
+        XCTAssertTrue(KanaKanjiConverter.isNounLikePrecedingCharacter("境"))
+        XCTAssertTrue(KanaKanjiConverter.isNounLikePrecedingCharacter("ー"))
+        XCTAssertFalse(KanaKanjiConverter.isNounLikePrecedingCharacter("を"))
+        XCTAssertFalse(KanaKanjiConverter.isNounLikePrecedingCharacter("。"))
+        // 目的語が読みの中にあれば 煮出す(連語の表と LM で決まる。直前の字の判定とは関係しない)
+        XCTAssertEqual(top("むぎちゃをにだし", after: nil), "麦茶を煮出し")
+        XCTAssertEqual(top("こうちゃをにだして", after: nil), "紅茶を煮出して")
+    }
+
     // 語を補うためだけの登録(supplyOnly の 香信/宣材)は連文節で優遇しない。単文節の候補には残る
     func testSupplyOnlyVocabularyGetsNoMultiClauseFloor() throws {
         try prepareRealLMDictionary()

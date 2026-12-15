@@ -282,6 +282,28 @@ extension KanaKanjiConverter {
         return String(word.reversed())
     }
 
+    /// 直前の確定済みの 1 字が、名詞の終わりになりやすい字(漢字・カタカナ・ラテン文字)か。読みが助詞から始まってよいかの判定に使う(4138)
+    /// 時間の単位(分/秒)は除く。1〜2分+にだしてください は 煮出して(時間+動詞 で助詞を挟まないことが多い。4138、ユーザ指摘)
+    public static func isNounLikePrecedingCharacter(_ character: Character) -> Bool {
+        if character == "分" || character == "秒" {
+            return false
+        }
+        if character.isASCII {
+            return character.isLetter
+        }
+        guard let scalar = character.unicodeScalars.first else {
+            return false
+        }
+        switch scalar.value {
+        case 0x4E00...0x9FFF, 0x3400...0x4DBF, 0x3005:   // 漢字・々
+            return true
+        case 0x30A1...0x30FA, 0x30FC:   // カタカナ・長音
+            return true
+        default:
+            return false
+        }
+    }
+
     // precedingCharacter: 入力欄で読みの直前にある確定済み文字(数字なら文頭の助数詞を持ち上げる。2887)
     // precedingText: 入力欄で読みの直前にある確定済みの文字列。末尾がラテン文字の語(Mac/iPad)なら、その語を文頭の代わりに
     // 置いて最初の語との bigram を効かせる(Mac→版、iPad→用。ラテン文字を確定してからかなを打つと 版では が ばんでは だった。
@@ -3303,7 +3325,12 @@ extension KanaKanjiConverter {
         // 確定済みの数字の直後は文頭でなく語の続きなので、助詞から始まるのが正しい(iPhone 11+も来年には。11+もらいねんにはあぶない が
         // 貰い年には危ない だった。4097、ユーザ報告)。文頭の助詞への減点 3 つ(文頭の裸の助詞 2000/辞書語を跨ぐ助詞 3500/文頭の値段)を
         // 掛けない。ただし読みの頭から活用した動詞が立つとき(3+はいった=入った)は今までどおり(は+行った にしない)
-        let digitLedParticleAllowed = digitPrefixed && !hasInflectionDerivedWordFromStart
+        // 確定済みの漢字・カタカナ・ラテン文字(名詞の終わりになりやすい字)の直後で、読みが格助詞(に/を/が/で/へ/と)から始まるときも同じ。
+        // 直前の語+格助詞 の形なので文頭ではない(staging+にだしてください が staging煮出してください だった。4138、ユーザ報告)。
+        // 頭から立つ活用の動詞(煮出して)があっても減点しない。は/も は外す(東京+はいった は 入った のまま)。ひらがな・句読点の直後は今までどおり
+        let nounLedCaseParticle: Bool = (precedingCharacter.map(Self.isNounLikePrecedingCharacter) ?? false)
+            && chars.first.map { Self.multiClauseCaseParticlesAfterCommittedNoun.contains($0) } ?? false
+        let digitLedParticleAllowed = (digitPrefixed && !hasInflectionDerivedWordFromStart) || nounLedCaseParticle
         func sentenceInitialParticleOverlapPenalty(for node: MultiClauseNode) -> Int {
             guard !digitLedParticleAllowed, hasScriptedDictWordFromStart, node.start == 0, node.isKanaIdentity,
                 Self.multiClauseBOSPenalizedParticles.contains(node.surface) else {
@@ -4791,6 +4818,11 @@ extension KanaKanjiConverter {
                 Self.multiClauseBOSPenalizedParticlesID.contains(surfaceID)
                     || Self.multiClauseBOSPenalizedFinalParticlesID.contains(surfaceID) {
                 penalty += Self.multiClauseBOSParticlePenalty
+            }
+            // 確定済みの名詞らしい語の直後の格助詞は、名詞→格助詞 の bigram の代わりに持ち上げる(上の nounLedCaseParticle 参照。4138)
+            if prevIsBOS, isKanaIdentity, nounLedCaseParticle, surface.count == 1,
+                let particle = surface.first, Self.multiClauseCaseParticlesAfterCommittedNoun.contains(particle) {
+                penalty -= Self.multiClauseCaseParticleAfterCommittedNounBonus
             }
             // 単独名詞になれない 1 字漢字(総/想 等)の直後に格助詞/の/文末は立たない(定数コメント参照。2841)
             // 終助詞クラスタ(かな/かも/よね…)の前も名詞の位置(同かな は文節として成り立たない。3068)
