@@ -36973,6 +36973,21 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(hairu.first, "入った", "\(hairu)")
     }
 
+    // あとなんぷんぐらいかかりますか が ぐらい+か+借りますか だった(4139、ユーザ指定)。程度の ぐらい/くらい の後は かかる。
+    // か+借りる そのもの(何か借りますか)は下げない
+    func testGuraiKakaru4139() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(Array(leadingCandidates3879("あとなんぷんぐらいかかりますか").prefix(2)), ["あと何分ぐらいかかりますか", "あと何分ぐらい掛かりますか"])
+        XCTAssertEqual(Array(leadingCandidates3879("あとなんぷんくらいかかりますか").prefix(2)), ["あと何分くらいかかりますか", "あと何分くらい掛かりますか"])
+        for (reading, expected) in [
+            ("どれぐらいかかる", "どれぐらいかかる"), ("なにかかりますか", "何か借りますか"), ("ほんをかりますか", "本を借りますか"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
     // 語を補うためだけの登録(supplyOnly の 香信/宣材)は連文節で優遇しない。単文節の候補には残る
     func testSupplyOnlyVocabularyGetsNoMultiClauseFloor() throws {
         try prepareRealLMDictionary()
