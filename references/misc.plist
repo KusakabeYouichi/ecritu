@@ -1514,6 +1514,8 @@
 	<dict><key>phrase</key><string>仮決め</string><key>shortcut</key><string>かりぎめ</string><key>pos</key><string>サ変名詞</string></dict>
 	<!-- 辞書にあるが文の中で負ける フルパス(それはふるぱすでどこ が 古パス/振るパス だった。4139、ユーザ報告) -->
 	<dict><key>phrase</key><string>フルパス</string><key>shortcut</key><string>ふるぱす</string><key>pos</key><string>名詞</string></dict>
+	<!-- 激詰め(げきづめ。激詰めする/激詰めされた。4143、ユーザ指定) -->
+	<dict><key>phrase</key><string>激詰め</string><key>shortcut</key><string>げきづめ</string><key>pos</key><string>サ変名詞</string></dict>
 
 </array>
 </plist>
