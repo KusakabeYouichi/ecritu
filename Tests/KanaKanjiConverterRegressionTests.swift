@@ -36936,6 +36936,18 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // わかる+でしょ/でしょう/だろう だけ かな が先頭で、わかる/わかるで/わかるでしょうし(分かる)と揺れた(4139、ユーザ指摘)
+    func testWakaruCopulaConsistency4139() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for reading in ["わかる", "わかるで", "わかるでしょ", "わかるでしょう", "わかるでしょうし", "わかるだろ", "わかるだろう", "わかるでしょうね", "わかるでしょうか"] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first.map { String($0.prefix(3)) }, "分かる", "\(reading): \(list.prefix(6))")
+        }
+        // 加点で わかるだろ の ほかの表記が消えない
+        XCTAssertTrue(leadingCandidates3879("わかるだろ").contains("わかるだろ"))
+    }
+
     // 語を補うためだけの登録(supplyOnly の 香信/宣材)は連文節で優遇しない。単文節の候補には残る
     func testSupplyOnlyVocabularyGetsNoMultiClauseFloor() throws {
         try prepareRealLMDictionary()
