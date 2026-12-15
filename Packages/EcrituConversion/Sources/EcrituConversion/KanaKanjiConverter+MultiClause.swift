@@ -3325,12 +3325,15 @@ extension KanaKanjiConverter {
         // 確定済みの数字の直後は文頭でなく語の続きなので、助詞から始まるのが正しい(iPhone 11+も来年には。11+もらいねんにはあぶない が
         // 貰い年には危ない だった。4097、ユーザ報告)。文頭の助詞への減点 3 つ(文頭の裸の助詞 2000/辞書語を跨ぐ助詞 3500/文頭の値段)を
         // 掛けない。ただし読みの頭から活用した動詞が立つとき(3+はいった=入った)は今までどおり(は+行った にしない)
-        // 確定済みの漢字・カタカナ・ラテン文字(名詞の終わりになりやすい字)の直後で、読みが格助詞(に/を/が/で/へ/と)から始まるときも同じ。
+        // 確定済みの漢字・カタカナ・ラテン文字(名詞の終わりになりやすい字)の直後で、読みが格助詞(に/を/が/で/へ/と/の)から始まるときも同じ。
         // 直前の語+格助詞 の形なので文頭ではない(staging+にだしてください が staging煮出してください だった。4138、ユーザ報告)。
-        // 頭から立つ活用の動詞(煮出して)があっても減点しない。は/も は外す(東京+はいった は 入った のまま)。ひらがな・句読点の直後は今までどおり
-        let nounLedCaseParticle: Bool = (precedingCharacter.map(Self.isNounLikePrecedingCharacter) ?? false)
+        // 頭から立つ活用の動詞(煮出して)があっても減点しない。ひらがな・句読点の直後は今までどおり。
+        // は/も(ほかの読みの頭も)は数字の直後と同じ条件で減点しない。頭から活用の動詞が立つときは今までどおり
+        // (東京+はいった は 入った のまま。foo/bar+はふるぱす が 屠るパス だった。4139、ユーザ報告)
+        let nounLikePreceding = precedingCharacter.map(Self.isNounLikePrecedingCharacter) ?? false
+        let nounLedCaseParticle: Bool = nounLikePreceding
             && chars.first.map { Self.multiClauseCaseParticlesAfterCommittedNoun.contains($0) } ?? false
-        let digitLedParticleAllowed = (digitPrefixed && !hasInflectionDerivedWordFromStart) || nounLedCaseParticle
+        let digitLedParticleAllowed = ((digitPrefixed || nounLikePreceding) && !hasInflectionDerivedWordFromStart) || nounLedCaseParticle
         func sentenceInitialParticleOverlapPenalty(for node: MultiClauseNode) -> Int {
             guard !digitLedParticleAllowed, hasScriptedDictWordFromStart, node.start == 0, node.isKanaIdentity,
                 Self.multiClauseBOSPenalizedParticles.contains(node.surface) else {

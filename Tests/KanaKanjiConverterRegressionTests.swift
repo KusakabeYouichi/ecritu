@@ -36956,6 +36956,23 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(leadingCandidates3879("ぜんぶかいきれない").first, "全部買い切れない")
     }
 
+    // staging+のだとわかるように が 野田と、foo/bar+はふるぱすでどこ が 屠るパス だった(4139、ユーザ報告)。
+    // 確定した語の直後の の を格助詞に加え、は/も は数字の直後と同じ条件で文頭の助詞として減点しない
+    func testNoAndHaAfterCommittedWord4139() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let afterLatin = converter.multiClauseCandidates(for: "のだとわかるように", systemCandidateMode: .surface, precedingCharacter: "g", precedingText: "staging")
+        XCTAssertEqual(afterLatin.first, "のだと分かるように", "\(afterLatin.prefix(6))")
+        let afterTokyo = converter.multiClauseCandidates(for: "のぼりのでんしゃ", systemCandidateMode: .surface, precedingCharacter: "京", precedingText: "東京")
+        XCTAssertEqual(afterTokyo.first, "上りの電車", "\(afterTokyo.prefix(6))")
+        // フルパス は文の中で 古+パス/振る+パス に負けていた。ラテン文字の直後の は も文頭の助詞として減点しない(屠るパス だった)
+        XCTAssertEqual(leadingCandidates3879("それはふるぱすでどこ").first, "それはフルパスでどこ")
+        let afterPath = converter.multiClauseCandidates(for: "はふるぱすでどこ", systemCandidateMode: .surface, precedingCharacter: "r", precedingText: "foo/bar")
+        XCTAssertEqual(afterPath.first, "はフルパスでどこ", "\(afterPath.prefix(6))")
+        let hairu = converter.candidates(for: "はいった", limit: 4, systemCandidateMode: .surface)
+        XCTAssertEqual(hairu.first, "入った", "\(hairu)")
+    }
+
     // 語を補うためだけの登録(supplyOnly の 香信/宣材)は連文節で優遇しない。単文節の候補には残る
     func testSupplyOnlyVocabularyGetsNoMultiClauseFloor() throws {
         try prepareRealLMDictionary()
