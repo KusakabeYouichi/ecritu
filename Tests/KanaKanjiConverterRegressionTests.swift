@@ -36948,6 +36948,14 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertTrue(leadingCandidates3879("わかるだろ").contains("わかるだろ"))
     }
 
+    // ぜんぶかいてください は 全部書いて→全部描いて の順(4139、ユーザ指定)
+    func testZenbuKaite4139() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(Array(leadingCandidates3879("ぜんぶかいてください").prefix(2)), ["全部書いてください", "全部描いてください"])
+        XCTAssertEqual(leadingCandidates3879("ぜんぶかいきれない").first, "全部買い切れない")
+    }
+
     // 語を補うためだけの登録(supplyOnly の 香信/宣材)は連文節で優遇しない。単文節の候補には残る
     func testSupplyOnlyVocabularyGetsNoMultiClauseFloor() throws {
         try prepareRealLMDictionary()
