@@ -36988,6 +36988,20 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // びーるなんて が 麦酒なんて(単独の びーる は ビール 先頭なのに逆転。名詞の直後の なんて の加点が漢字の名詞だけだった)。
+    // はらり は かな を先に(4140、ユーザ指摘・指定)
+    func testBeerNanteAndHarari4140() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("びーるなんて", "ビールなんて"), ("びーる", "ビール"), ("こーひーなんて", "コーヒーなんて"), ("さとうなんか", "佐藤なんか"),
+            ("びーるなんかのんでない", "ビールなんか飲んでない"), ("はらり", "はらり"), ("はらりと", "はらりと"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
     // 語を補うためだけの登録(supplyOnly の 香信/宣材)は連文節で優遇しない。単文節の候補には残る
     func testSupplyOnlyVocabularyGetsNoMultiClauseFloor() throws {
         try prepareRealLMDictionary()

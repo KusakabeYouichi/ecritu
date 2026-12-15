@@ -114,8 +114,10 @@ extension KanaKanjiConverter {
 
     // 名詞の直後の なんか/なんて(副助詞)の加減点(定数コメント参照。2888)。正の値は減点、負の値は加点。
     // DP と変種の差分の両方で使う(3743: 差分に無く、佐藤なんか の次に 佐藤南下/佐藤何課/佐藤軟化 が並んで さとう の兄弟 砂糖 が枠に入らなかった)
+    // カタカナの名詞(ビール)にも掛ける。漢字の名詞だけだと びーるなんて で 麦酒+なんて(加点あり)が ビール+なんて に勝ち、
+    // 単独の びーる(ビール 先頭)と逆転していた(4140、ユーザ指摘)
     func multiClauseNankaAfterNounCost(prev: MultiClauseNode, node: MultiClauseNode) -> Int {
-        guard !prev.isKanaIdentity, containsKanji(prev.surface),
+        guard !prev.isKanaIdentity, containsKanji(prev.surface) || Self.isAllKatakanaWord(prev.surface),
             !prev.isInflectionDerived, !prev.isDictionaryFormPredicate,
             let nankaReading = Self.multiClauseNankaAdverbialReadings.first(where: { node.reading.hasPrefix($0) }) else {
             return 0
@@ -129,6 +131,11 @@ extension KanaKanjiConverter {
             return Self.multiClauseNankaKanjiAfterNounPenalty
         }
         return 0
+    }
+
+    // 表記がカタカナ(と長音)だけの語か(ビール)。1 字だけのものは外す(助詞と紛れるカナ 1 字を名詞扱いしない)
+    static func isAllKatakanaWord(_ surface: String) -> Bool {
+        surface.count >= 2 && surface.allSatisfy { ("ァ"..."ヺ").contains($0) || $0 == "ー" }
     }
 
 
