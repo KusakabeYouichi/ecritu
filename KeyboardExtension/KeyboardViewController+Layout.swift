@@ -441,8 +441,9 @@ extension KeyboardViewController {
         let isLandscape = window.windowScene?.interfaceOrientation.isLandscape
             ?? (traitCollection.verticalSizeClass == .compact)
         guard !isLandscape else {
-            hostTopInsetCompensationResolved = true
-            // 横画面は補わない(viewDidLoad で縦と見なして入れた値を戻す)
+            // 横画面は補わない(viewDidLoad で縦と見なして入れた値を戻す)。判定済みにはしない: 横で出てから縦に回したとき、
+            // ここで判定済みにすると縦でも補正なし(244)のままになり、窓の上の 17pt にホストの本文が透けていた
+            // (メッセージで横→縦、実機ログ 2026-12-15 14:45。4140、ユーザ報告)。縦の最初のレイアウトで改めて判定する
             if hostTopInsetCompensation != 0 {
                 hostTopInsetCompensation = 0
                 hostTopConstraint?.constant = Self.hostTopOverlapForCompensation
