@@ -66,6 +66,9 @@ def conj_type(dform):
     # 失敗する のような 名詞+する は 1 語にならない。する の活用(サ行変格)で扱う(3570)
     if len(ms) == 2 and dform.endswith("する") and ms[1].dictionary_form() == "する":
         return ms[1].part_of_speech()[4]
+    # 利かせる のような 未然形+せる/させる も 1 語にならない。一段(下一段-サ行)で扱う(4140)
+    if len(ms) == 2 and ms[1].dictionary_form() in ("せる", "させる"):
+        return ms[1].part_of_speech()[4]
     return ""
 
 
