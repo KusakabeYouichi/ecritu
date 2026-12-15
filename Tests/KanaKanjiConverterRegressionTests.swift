@@ -37054,6 +37054,22 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 小説の検査の『別の切り方』その12(4142)。残りの多くは表記の好み(陽ざし/日差し)か、減点のたびに別の当て字が出るもの
+    func testNovelAuditSegmentationErrors4142() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("こきみのよいはーどなろっくが", "小気味のよいハードなロックが"), ("ぼくとうごとうしろになびいた", "木刀ごとうしろになびいた"),
+            ("ひえたくうきのなかで", "冷えた空気の中で"), ("ふかいいきづかいだ", "深い息遣いだ"), ("かしこーす", "貸しコース"), ("かどをまがり", "角を曲がり"),
+            ("おおきなふるいみんかのうらにあり", "大きな古い民家の裏にあり"), ("ふかくにも", "不覚にも"),
+            ("ふるいあすふぁるとほそうのきゅうどうはおわり", "古いアスファルト舗装の旧道は終わり"),
+            ("じどうしゃきょうしゅうじょのかしこーすへでかけていき", "自動車教習所の貸しコースへ出掛けて行き"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
     /// 小説の検査の その11(4140)。区切りの候補が減ったので『別の漢字』も混ぜた。名詞+助詞+動詞は連語の表(凄み+を+利かせる/
     /// 目+を+伏せる/拳+で+突く/道+に+迷う/便箋+に+書く/カウンター+に+置く ほか、連用形で止まる形も)、2 語の割り込みは組の表
     func testNovelAuditSegmentationErrors4140() throws {
