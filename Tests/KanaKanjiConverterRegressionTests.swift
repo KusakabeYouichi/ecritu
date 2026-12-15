@@ -36825,6 +36825,12 @@ extension KanaKanjiConverterRegressionTests {
             #if DEBUG
             if ProcessInfo.processInfo.environment["AUDIT_WINE"] != nil { converter.setWineTermPriorityEnabled(true) }
             #endif
+            // AUDIT_KATAKANA_EMPHASIS=suppress/demote でカタカナの強調の候補の設定を実機に合わせる(現代的初期設定は suppress。4141)
+            switch ProcessInfo.processInfo.environment["AUDIT_KATAKANA_EMPHASIS"] {
+            case "suppress": converter.setKatakanaEmphasisCandidateMode(.suppress)
+            case "demote": converter.setKatakanaEmphasisCandidateMode(.demote)
+            default: break
+            }
             for item in probe.split(separator: ",").map(String.init) {
                 // 「5|こうもく」は直前の文字 5 の後ろの こうもく(連文節が空なら単文節)
                 let parts = item.split(separator: "|", maxSplits: 1).map(String.init)
@@ -37000,6 +37006,18 @@ extension KanaKanjiConverterRegressionTests {
             let list = leadingCandidates3879(reading)
             XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
         }
+    }
+
+    // カタカナのチップで登録された 1 字の読み(い→イ)は、文の中では優遇しない(おかしるい が お菓子+る+イ だった。4141、ユーザ報告)。
+    // 単独の い の候補には残る
+    func testSingleKanaKatakanaRegistrationIsNotCheapFragment4141() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        KanaKanjiStore(appGroupID: defaultsSuiteName).addUserEntry(reading: "い", candidate: "イ")
+        let fresh = KanaKanjiConverter(store: KanaKanjiStore(appGroupID: defaultsSuiteName))
+        let multi = fresh.multiClauseCandidates(for: "おかしるい", systemCandidateMode: .surface)
+        XCTAssertFalse(multi.prefix(4).contains { $0.hasSuffix("るイ") }, "\(multi.prefix(6))")
+        XCTAssertTrue(fresh.candidates(for: "い", limit: 24, systemCandidateMode: .surface).contains("イ"))
     }
 
     /// 小説の検査の その11(4140)。区切りの候補が減ったので『別の漢字』も混ぜた。名詞+助詞+動詞は連語の表(凄み+を+利かせる/

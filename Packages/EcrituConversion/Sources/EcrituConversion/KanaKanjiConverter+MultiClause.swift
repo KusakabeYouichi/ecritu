@@ -1127,6 +1127,15 @@ extension KanaKanjiConverter {
                     add(surface, isDictWord: true, isCurated: true)
                 }
 
+                // 1 字の読みのカタカナ 1 字の登録語(い→イ。カタカナのチップのタップで登録されたもの)は、文の中では床を外す。
+                // 床があると安い部品になり、おかしるい が お菓子+る+イ に割れていた(4141、ユーザ報告)。単独の い の候補には残る
+                if segmentReading.count == 1 {
+                    for entry in surfaces where entry.isCurated && entry.surface.count == 1
+                        && entry.surface.unicodeScalars.allSatisfy({ (0x30A1...0x30FA).contains($0.value) }) {
+                        shortCuratedFragmentNodeKeys.insert("\(start)-\(end)-\(entry.surface)")
+                    }
+                }
+
                 // 短い追加語彙断片が同じ開始位置のより長い辞書語を分断するのを防ぐ。読み≤2モーラで
                 // curated を含み、[start, start+longer] (longer>len) に辞書語が実在する時だけ、その
                 // curated ノードを「断片」と印付けし、後段の transitionCost で床(1500)を外す。

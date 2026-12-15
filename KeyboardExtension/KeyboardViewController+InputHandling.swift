@@ -673,6 +673,11 @@ extension KeyboardViewController {
         let reading = activeConversion?.reading ?? (composingReading.isEmpty ? composingRawText : composingReading)
         let katakana = katakanaCommittedText(from: activeConversion?.sourceText ?? composingRawText)
         handleCommitComposingTextAsKatakana()
+        // 1 字の読み(い→イ)は登録しない。追加語彙は文の中で優遇されるので、1 字のカタカナが安い部品になり
+        // おかしるい が お菓子+る+イ に割れた(4141、ユーザ報告)。確定はカタカナのまま行なう
+        guard KanaTextNormalizer.normalizedReading(reading).count >= 2 else {
+            return
+        }
         if kanaKanjiStore.addUserRegisteredAjoutEntry(reading: reading, surface: katakana) {
             kanaKanjiConverter.clearSharedDataCaches()
         }
