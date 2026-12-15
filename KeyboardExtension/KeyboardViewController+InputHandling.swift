@@ -525,10 +525,13 @@ extension KeyboardViewController {
             }
 
             let selectedCandidate = conversion.candidates[index]
+            // 候補の列からかな(読みそのまま)を選ぶのも、かな候補チップのタップと同じ明示の選択なので、かなを学習する。
+            // 漢字で学習した後(さん→産)にかなを選んでも戻らなかった(4139、ユーザ報告)
             commitActiveConversion(
                 conversion,
                 committedText: selectedCandidate,
-                learn: true
+                learn: true,
+                learnKanaIdentity: true
             )
             refreshKeyboardStateAsync()
             return
@@ -555,7 +558,8 @@ extension KeyboardViewController {
             sourceText: effectiveComposingRawText,
             sourceReading: effectiveComposingReading,
             committedText: presentation.candidates[index],
-            learn: true
+            learn: true,
+            learnKanaIdentity: true  // 候補の列からかなを選んだときも学習する(上の activeConversion の分岐と同じ。4139)
         )
         refreshKeyboardStateAsync()
     }
@@ -1245,6 +1249,7 @@ extension KeyboardViewController {
         _ conversion: ActiveConversion,
         committedText: String,
         learn: Bool,
+        learnKanaIdentity: Bool = false,
         trailingText: String = ""
     ) {
         let committedTextForInsertion = wrappedCommittedTextIfNeeded(committedText) + trailingText
@@ -1261,7 +1266,8 @@ extension KeyboardViewController {
             !RelativeDateCandidates.isGeneratedCandidate(committedText, reading: conversion.reading) {
             learnedUndo = kanaKanjiConverter.learn(
                 reading: conversion.reading,
-                candidate: committedText
+                candidate: committedText,
+                allowKanaIdentity: learnKanaIdentity
             )
         }
 

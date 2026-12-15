@@ -8809,6 +8809,20 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertTrue(reloaded.hasLearnedKanaIdentity(for: "ちゃんと"))
     }
 
+    // さん を 産 で学習した後に、かなの さん を明示して選べば 1 回で先頭に戻る(4139、ユーザ報告)。
+    // キーボードは候補の列からかなを選んだときも allowKanaIdentity で学習する(以前はかな候補チップのタップだけだった)
+    func testKanaChoiceAfterKanjiLearningRestoresKanaLead4139() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        converter.learn(reading: "さん", candidate: "産")
+        XCTAssertEqual(leadingCandidates3879("さん").first, "産")
+        // かなを明示せずに確定(allowKanaIdentity なし)では学習しない
+        converter.learn(reading: "さん", candidate: "さん")
+        XCTAssertEqual(leadingCandidates3879("さん").first, "産")
+        converter.learn(reading: "さん", candidate: "さん", allowKanaIdentity: true)
+        XCTAssertEqual(Array(leadingCandidates3879("さん").prefix(2)), ["さん", "産"])
+    }
+
     func testRegressionInitialAjoutVocabularySuruVerbNounDerivesConjugations() {
         // 追加語彙(void.plist=initialAjoutVocabulary)のサ変名詞も活用推論の対象になる
         // (まかいぞうしてる→魔改造してる)。以前は手動追加分のみで、void 由来は
