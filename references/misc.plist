@@ -1507,6 +1507,11 @@
 	<dict><key>phrase</key><string>タイア</string><key>shortcut</key><string>たいあ</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>ナナハン</string><key>shortcut</key><string>ななはん</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>レイバン</string><key>shortcut</key><string>れいばん</string><key>pos</key><string>名詞</string></dict>
+	<!-- 小説の検査の区切りの誤り その10(4138)。リコピー(利コピー)、ハイゼット(はいゼット) -->
+	<dict><key>phrase</key><string>リコピー</string><key>shortcut</key><string>りこぴー</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ハイゼット</string><key>shortcut</key><string>はいぜっと</string><key>pos</key><string>名詞</string></dict>
+	<!-- 仮決め(かりぎめ が 仮決め にならなかった。4138、ユーザ報告) -->
+	<dict><key>phrase</key><string>仮決め</string><key>shortcut</key><string>かりぎめ</string><key>pos</key><string>サ変名詞</string></dict>
 
 </array>
 </plist>
