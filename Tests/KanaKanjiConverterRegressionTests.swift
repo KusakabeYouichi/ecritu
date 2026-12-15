@@ -37008,6 +37008,22 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // ご報告の 4 件(4141): ひし の並び、布+で+拭く、大は小を兼ねる、はるやつ(春+やつ)、かつのが(接続詞 かつ+の)
+    func testUserReports4141() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(Array(leadingCandidates3879("ひしで").prefix(5)), ["皮脂で", "秘史で", "菱で", "彼此で", "被子で"])
+        XCTAssertEqual(Array(leadingCandidates3879("はるやつを").prefix(2)), ["貼るやつを", "張るやつを"])
+        for (reading, expected) in [
+            ("しようごはせんようのぬのでふくようにしたほうがいい", "使用後は専用の布で拭くようにしたほうがいい"), ("ぬのでふく", "布で拭く"),
+            ("だいはしょうをかねる", "大は小を兼ねる"), ("はるやつをさがしたほうがいい", "貼るやつを探したほうがいい"), ("はるのやつ", "春のやつ"),
+            ("かつのが", "勝つのが"), ("かつのは", "勝つのは"), ("かつ", "勝つ"), ("かつての", "かつての"), ("おかしるい", "お菓子類"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
     // カタカナのチップで登録された 1 字の読み(い→イ)は、文の中では優遇しない(おかしるい が お菓子+る+イ だった。4141、ユーザ報告)。
     // 単独の い の候補には残る
     func testSingleKanaKatakanaRegistrationIsNotCheapFragment4141() throws {
