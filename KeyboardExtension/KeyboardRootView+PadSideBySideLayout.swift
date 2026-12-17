@@ -12,7 +12,7 @@ extension KeyboardRootView {
     }
 
     // body の型を増やさないよう、呼び元(keyboardMainContent)で AnyView に包む
-    // 列の並びと幅。キーの列と、候補欄の閉じるキーの位置(padActionColumnCenterX)で同じものを使う
+    // 列の並びと幅。キーの列と、候補欄の閉じるキーの位置(padDismissKeyCenterX)で同じものを使う
     var padColumnsAndWidths: (columns: [PadSideBySideLayout.Column], widths: [CGFloat]) {
         let columns = PadSideBySideLayout.columns(
             portraitOrderRawValue: padPortraitColumnOrderRawValue,
@@ -30,9 +30,9 @@ extension KeyboardRootView {
         return (columns, widths)
     }
 
-    var padActionColumnCenterX: CGFloat? {
+    var padDismissKeyCenterX: CGFloat? {
         let layout = padColumnsAndWidths
-        return PadSideBySideLayout.actionColumnCenterX(
+        return PadSideBySideLayout.dismissKeyCenterX(
             columns: layout.columns,
             widths: layout.widths,
             availableWidth: keyboardContainerWidth - keyboardHorizontalPadding * 2

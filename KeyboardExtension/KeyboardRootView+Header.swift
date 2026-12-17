@@ -67,10 +67,11 @@ extension KeyboardRootView {
             } else if usesPadSideBySideLayout {
                 // iPad の配列は、何も打っていないときの候補欄の右端に キーボードを閉じる キーを置く(キーの列に空きが無い。
                 // アイコンは純正の iPad キーボードの閉じるキーと同じ SF Symbol。4147、ユーザ指定)
-                // 削除・改行の列の真上に揃える(右端から 56pt の枠の中央だと、削除キーより約 16pt 右に浮いて見えた。4148、ユーザ指定)
+                // 削除・改行の列が右端にあったとしたらその列の中央、に置く(右端から 56pt の枠の中央だと、削除キーより約 16pt 右に浮いて見えた。4148)。
+                // P.1 で削除・改行の列を動かしても右端の同じ位置のまま(4151、ユーザ指定)
                 padDismissKeyboardButton
-                    .padding(.leading, max(0, (padActionColumnCenterX ?? 0) - Self.padDismissKeyboardButtonWidth / 2))
-                    .frame(maxWidth: .infinity, alignment: padActionColumnCenterX == nil ? .trailing : .leading)
+                    .padding(.leading, max(0, (padDismissKeyCenterX ?? 0) - Self.padDismissKeyboardButtonWidth / 2))
+                    .frame(maxWidth: .infinity, alignment: padDismissKeyCenterX == nil ? .trailing : .leading)
             } else {
                 Color.clear
                     .allowsHitTesting(false)

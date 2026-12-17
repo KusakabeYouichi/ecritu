@@ -1624,23 +1624,24 @@ extension KeyboardLayoutMetricsTests {
         XCTAssertNil(PadSideBySideLayout.kanaGuideOffsets(kanaLayoutMode: .threeByThreePlusWa, usesTypewriterLatinLayout: false))
         XCTAssertNil(PadSideBySideLayout.kanaGuideOffsets(kanaLayoutMode: .fiveByTwo, usesTypewriterLatinLayout: false))
 
-        // 候補欄の閉じるキーは削除・改行の列の真上(4148)。列の並びは中央寄せで、幅の切り捨ての余りは両端に半分ずつ。
-        // 幅 [100, 200, 50]・間 12・使える幅 400 → 並びの幅 374、左端 13、削除・改行の列は 13+100+12+200+12 から幅 50 → 中心 362
+        // 候補欄の閉じるキーは『削除・改行の列が右端にあったとしたら、その列の中央』(4148・4151)。
+        // 列の並びは中央寄せで、幅の切り捨ての余りは両端に半分ずつ。
+        // 幅 [100, 200, 50]・間 12・使える幅 400 → 並びの幅 374、右端 387、削除・改行の列の幅 50 → 中心 362(削除キーの真上)
         XCTAssertEqual(
-            PadSideBySideLayout.actionColumnCenterX(
+            PadSideBySideLayout.dismissKeyCenterX(
                 columns: [.panelSwitches, .latin, .actions], widths: [100, 200, 50], availableWidth: 400, gap: 12
             ),
             362
         )
-        // 削除・改行の列が左端に並べ替えられていても、その列の真上
+        // P.1 で削除・改行の列を左端へ移しても同じ 362(右端の列の中心 337 ではない)
         XCTAssertEqual(
-            PadSideBySideLayout.actionColumnCenterX(
+            PadSideBySideLayout.dismissKeyCenterX(
                 columns: [.actions, .latin, .panelSwitches], widths: [50, 200, 100], availableWidth: 400, gap: 12
             ),
-            38
+            362
         )
         XCTAssertNil(
-            PadSideBySideLayout.actionColumnCenterX(columns: [.kana, .latin], widths: [100, 200], availableWidth: 400)
+            PadSideBySideLayout.dismissKeyCenterX(columns: [.kana, .latin], widths: [100, 200], availableWidth: 400)
         )
 
         // 数字と記号の配列の上 3 段は iPhone の clavier と同じ行。3 段めは 左シフト+6 字+右シフト(iPad は削除に差し替えない)

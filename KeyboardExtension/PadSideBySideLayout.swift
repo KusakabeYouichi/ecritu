@@ -186,9 +186,11 @@ enum PadSideBySideLayout {
         return unitList.map { floor($0 * unitWidth) }
     }
 
-    // 削除・改行の列の中心の x(使える幅の左端から)。列の並びは中央寄せ(幅は切り捨てなので端に余りが出る)。
-    // 候補欄の閉じるキーをこの列の真上に揃える(4148、ユーザ指定)。列が無ければ nil
-    static func actionColumnCenterX(
+    // 閉じるキーの中心の x(使える幅の左端から)。『削除・改行の列が右端にあったとしたら、その列の中央』=
+    // 並びの右端から 削除・改行の列の幅の半分だけ内側。列の並びは中央寄せ(幅は切り捨てなので端に余りが出る)。
+    // 削除キーの真上に揃え(4148)、P.1 で削除・改行の列を右端以外へ移しても右端の同じ位置に置く(4151、ユーザ指定)。
+    // 削除・改行の列が無ければ nil
+    static func dismissKeyCenterX(
         columns: [Column],
         widths: [CGFloat],
         availableWidth: CGFloat,
@@ -198,9 +200,8 @@ enum PadSideBySideLayout {
             return nil
         }
         let total = widths.reduce(0, +) + gap * CGFloat(max(columns.count - 1, 0))
-        let start = (availableWidth - total) / 2
-        let before = widths[..<index].reduce(0, +) + gap * CGFloat(index)
-        return start + before + widths[index] / 2
+        let end = (availableWidth + total) / 2
+        return end - widths[index] / 2
     }
 
     // 数字の配列。clavier は横に 10 列で幅が足りないので、iPhone の横画面と同じく calculette で出す。
