@@ -1448,7 +1448,79 @@
 	<!-- 黒瓦(くろかわら が 黒河原 だった。4133、ユーザ指摘) -->
 	<dict><key>phrase</key><string>黒瓦</string><key>shortcut</key><string>くろかわら</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>黒瓦</string><key>shortcut</key><string>くろがわら</string><key>pos</key><string>名詞</string></dict>
+	<!-- 小説の検査の区切りの誤り その7(4134): 板の間(いたの間)、人垣(人が気が/人が帰臥)、酔いつぶれる(よい潰れる)。ガラス戸 は 硝子戸 の先頭を崩すので入れない -->
+	<dict><key>phrase</key><string>板の間</string><key>shortcut</key><string>いたのま</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>人垣</string><key>shortcut</key><string>ひとがき</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>酔いつぶれる</string><key>shortcut</key><string>よいつぶれる</string><key>pos</key><string>一段</string></dict>
+	<!-- 言語モデルに無い料理名(ひれかつていしょく が ひれ+かつて+移植 だった。4134、ユーザ報告) -->
+	<dict><key>phrase</key><string>ヒレカツ</string><key>shortcut</key><string>ひれかつ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ロースカツ</string><key>shortcut</key><string>ろーすかつ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>チキンカツ</string><key>shortcut</key><string>ちきんかつ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>メンチカツ</string><key>shortcut</key><string>めんちかつ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ハムカツ</string><key>shortcut</key><string>はむかつ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>牛カツ</string><key>shortcut</key><string>ぎゅうかつ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>生姜焼き</string><key>shortcut</key><string>しょうがやき</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ミックスフライ</string><key>shortcut</key><string>みっくすふらい</string><key>pos</key><string>名詞</string></dict>
+	<!-- 人名(4135、ユーザ指定)。岳之 は辞書に たけゆき しか無い。名の区分は person_names_add.json -->
+	<dict><key>phrase</key><string>岳之</string><key>shortcut</key><string>たかゆき</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>法林岳之</string><key>shortcut</key><string>ほうりんたかゆき</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>山田祥平</string><key>shortcut</key><string>やまだしょうへい</string><key>pos</key><string>名詞</string></dict>
+	<!-- 小説の検査の区切りの誤り その8(4136): 衝立(つい縦)、細っこい(保促呼衣)、脳みそ(の海そ)、切っ先(喫茶気)、送話口(総和口)、映じる(英字る)、
+	     ごま塩頭/甲板員(ゴマ塩が白の甲板因果)、火の見やぐら(火の宮倉)、綿ネル(面寝る)、もろに(も露に) -->
+	<dict><key>phrase</key><string>衝立</string><key>shortcut</key><string>ついたて</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>細っこい</string><key>shortcut</key><string>ほそっこい</string><key>pos</key><string>形容詞</string></dict>
+	<dict><key>phrase</key><string>脳みそ</string><key>shortcut</key><string>のうみそ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>切っ先</string><key>shortcut</key><string>きっさき</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>送話口</string><key>shortcut</key><string>そうわぐち</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>映じる</string><key>shortcut</key><string>えいじる</string><key>pos</key><string>一段</string></dict>
+	<dict><key>phrase</key><string>ごま塩頭</string><key>shortcut</key><string>ごましおあたま</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ごま塩頭</string><key>shortcut</key><string>ごましおがしら</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>甲板員</string><key>shortcut</key><string>かんぱんいん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>火の見やぐら</string><key>shortcut</key><string>ひのみやぐら</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>綿ネル</string><key>shortcut</key><string>めんねる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>もろに</string><key>shortcut</key><string>もろに</string></dict>
 	<dict><key>phrase</key><string>PASMO</string><key>shortcut</key><string>ぱすも</string><key>pos</key><string>名詞</string></dict>
+	<!-- 小説の検査の区切りの誤り その9(4137): ベンリイ(便利衣)、ゴグル(語グル)、ロクハン(六版)、五線ノート(五千ノート)、べた凪(下手な気)、富士五湖(富士五胡)、
+	     一速(位置速)、製材所(星座遺書)、吸気音(旧気温)、一回転(位置回転)、五階建て(誤解伊達)、三度目(酸度目)、二度目(荷止め)、
+	     おへそ(尾へそ)、どことなく(度ことなく)、訝しげ(イブかしげ)、危なげ(虻投げ)、澄み切る(巣見切る)、図式的(寿司汽笛) -->
+	<dict><key>phrase</key><string>ベンリイ</string><key>shortcut</key><string>べんりい</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ゴグル</string><key>shortcut</key><string>ごぐる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ロクハン</string><key>shortcut</key><string>ろくはん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>五線ノート</string><key>shortcut</key><string>ごせんのーと</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>べた凪</string><key>shortcut</key><string>べたなぎ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>富士五湖</string><key>shortcut</key><string>ふじごこ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>一速</string><key>shortcut</key><string>いちそく</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>製材所</string><key>shortcut</key><string>せいざいしょ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>吸気音</string><key>shortcut</key><string>きゅうきおん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>一回転</string><key>shortcut</key><string>いちかいてん</string><key>pos</key><string>サ変名詞</string></dict>
+	<dict><key>phrase</key><string>五階建て</string><key>shortcut</key><string>ごかいだて</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>三度目</string><key>shortcut</key><string>さんどめ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>二度目</string><key>shortcut</key><string>にどめ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>おへそ</string><key>shortcut</key><string>おへそ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>どことなく</string><key>shortcut</key><string>どことなく</string></dict>
+	<dict><key>phrase</key><string>訝しげ</string><key>shortcut</key><string>いぶかしげ</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>危なげ</string><key>shortcut</key><string>あぶなげ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>澄み切る</string><key>shortcut</key><string>すみきる</string><key>pos</key><string>五段</string></dict>
+	<dict><key>phrase</key><string>図式的</string><key>shortcut</key><string>ずしきてき</string><key>pos</key><string>形容動詞</string></dict>
+	<!-- 辞書にあるが文の中で負けるカタカナ語(白いせりか/対あ/七版/例版 だった。4137) -->
+	<dict><key>phrase</key><string>セリカ</string><key>shortcut</key><string>せりか</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>タイア</string><key>shortcut</key><string>たいあ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ナナハン</string><key>shortcut</key><string>ななはん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>レイバン</string><key>shortcut</key><string>れいばん</string><key>pos</key><string>名詞</string></dict>
+	<!-- 小説の検査の区切りの誤り その10(4138)。リコピー(利コピー)、ハイゼット(はいゼット) -->
+	<dict><key>phrase</key><string>リコピー</string><key>shortcut</key><string>りこぴー</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ハイゼット</string><key>shortcut</key><string>はいぜっと</string><key>pos</key><string>名詞</string></dict>
+	<!-- 仮決め(かりぎめ が 仮決め にならなかった。4138、ユーザ報告) -->
+	<dict><key>phrase</key><string>仮決め</string><key>shortcut</key><string>かりぎめ</string><key>pos</key><string>サ変名詞</string></dict>
+	<!-- 辞書にあるが文の中で負ける フルパス(それはふるぱすでどこ が 古パス/振るパス だった。4139、ユーザ報告) -->
+	<dict><key>phrase</key><string>フルパス</string><key>shortcut</key><string>ふるぱす</string><key>pos</key><string>名詞</string></dict>
+	<!-- 激詰め(げきづめ。激詰めする/激詰めされた。4143、ユーザ指定) -->
+	<dict><key>phrase</key><string>激詰め</string><key>shortcut</key><string>げきづめ</string><key>pos</key><string>サ変名詞</string></dict>
+	<!-- ヴィダル・サスーン(4144、ユーザ指定。ラテン文字を先に) -->
+	<dict><key>phrase</key><string>Vidal Sassoon</string><key>shortcut</key><string>ゔぃだるさすーん</string></dict>
+	<dict><key>phrase</key><string>ヴィダル・サスーン</string><key>shortcut</key><string>ゔぃだるさすーん</string><key>pos</key><string>名詞</string></dict>
+	<!-- 未起票(みきひょう。4144、ユーザ指定) -->
+	<dict><key>phrase</key><string>未起票</string><key>shortcut</key><string>みきひょう</string><key>pos</key><string>名詞</string></dict>
 
 </array>
 </plist>

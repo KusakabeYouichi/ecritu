@@ -78,6 +78,8 @@ extension KeyboardViewController {
 
         // 国旗・学習した絵文字も emoji 候補(C.1)に従う(3423)
         kanaKanjiConverter.setEmojiCandidatesEnabled(currentEmojiCandidateDisplayEnabled(from: sharedDefaults))
+        // 記号・文字に紛れやすい絵文字の抑制(C.1、4135)
+        kanaKanjiConverter.setSuppressedConfusableEmojiGroups(currentSuppressedConfusableEmojiGroups(from: sharedDefaults))
 
         // 同音の漢字による書きかえ(3422)。値が無い(アプリを開く前の更新直後)ときは 両方(前を先に。KanjiRewritePreference.existingInstallDefault)
         kanaKanjiConverter.setKanjiRewritePreference(
@@ -468,6 +470,22 @@ extension KeyboardViewController {
             key: SharedDefaultsKeys.emojiCandidateDisplayEnabled,
             fallback: true
         )
+    }
+
+    // 記号・文字に紛れやすい絵文字のうち抑制するグループ(C.1、4135)。値が無いときは現代的初期設定(どちらも抑制)
+    func currentSuppressedConfusableEmojiGroups(from defaults: UserDefaults?) -> Set<ConfusableEmojiGroup> {
+        var groups = Set<ConfusableEmojiGroup>()
+        if sharedBoolValue(from: defaults, key: SharedDefaultsKeys.lookalikeSymbolEmojisSuppressed, fallback: true) {
+            groups.insert(.lookalikeSymbols)
+        }
+        if sharedBoolValue(from: defaults, key: SharedDefaultsKeys.buttonCharacterEmojisSuppressed, fallback: true) {
+            groups.insert(.buttonCharacters)
+        }
+        return groups
+    }
+
+    func currentSuppressedConfusableEmojis(from defaults: UserDefaults?) -> Set<String> {
+        ConfusableEmojiGroup.suppressedEmojis(for: currentSuppressedConfusableEmojiGroups(from: defaults))
     }
 
     func currentKaomojiCandidateDisplayEnabled(from defaults: UserDefaults?) -> Bool {

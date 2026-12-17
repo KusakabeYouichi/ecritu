@@ -831,7 +831,7 @@ private struct SingleLineGuideHint: ViewModifier {
 }
 
 struct FlickKeyView: View {
-    private enum Metrics {
+    enum Metrics {
         static let keyCornerRadius: CGFloat = 10
         static let previewDistance: CGFloat = 44
         static let secondaryFlickThreshold: CGFloat = 12
@@ -879,6 +879,8 @@ struct FlickKeyView: View {
     var activePreviewFontSizeProvider: ((FlickDirection, String) -> CGFloat)? = nil
     var activePreviewHorizontalPadding: CGFloat = 12
     var directionalHintHorizontalOffset: CGFloat = Metrics.directionHintHorizontalOffset
+    // 上下のガイド文字の中央からの距離(初期値は定数のまま。iPad のかな5×2+QWERTY/AZERTY だけ広げる。4146)
+    var directionalHintVerticalOffset: CGFloat = Metrics.directionHintVerticalOffset
     var directionalHintFontScale: CGFloat = 1
     var downDirectionalHintFontScale: CGFloat = 1
     var downDirectionalHintVerticalOffsetAdjustment: CGFloat = 0
@@ -1185,10 +1187,10 @@ struct FlickKeyView: View {
     private var directionalHints: some View {
         ZStack {
             directionalHintText(kana.up, direction: .haut)
-                .offset(y: -Metrics.directionHintVerticalOffset)
+                .offset(y: -directionalHintVerticalOffset)
 
             directionalHintText(kana.down, direction: .bas)
-                .offset(y: Metrics.directionHintVerticalOffset)
+                .offset(y: directionalHintVerticalOffset)
 
             directionalHintText(kana.left, direction: .gauche)
                 .offset(x: -directionalHintHorizontalOffset)
@@ -1236,7 +1238,7 @@ struct FlickKeyView: View {
             }
         }
         .padding(.horizontal, 4)
-        .offset(y: Metrics.directionHintVerticalOffset + downDirectionalHintVerticalOffsetAdjustment)
+        .offset(y: directionalHintVerticalOffset + downDirectionalHintVerticalOffsetAdjustment)
         .allowsHitTesting(false)
     }
 

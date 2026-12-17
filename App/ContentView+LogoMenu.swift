@@ -308,6 +308,7 @@ extension ContentView {
         SettingsKeys.kanjiRewriteEverydayException,
         SettingsKeys.lateStandardizedRewritePreference,
         SettingsKeys.suspendMemorySlimmingEnabled, SettingsKeys.kaomojiCandidateDisplayEnabled,
+        SettingsKeys.lookalikeSymbolEmojisSuppressed, SettingsKeys.buttonCharacterEmojisSuppressed,
         SettingsKeys.contactCandidateDisplayMode, SettingsKeys.userDictionaryCandidateDisplayMode,
         SettingsKeys.shortcutVocabularyRecentsFirst
     ]
@@ -414,6 +415,8 @@ extension ContentView {
         SettingsKeys.suspendMemorySlimmingEnabled: true,
         SettingsKeys.shortcutVocabularyRecentsFirst: true,
         SettingsKeys.kaomojiCandidateDisplayEnabled: true,
+        SettingsKeys.lookalikeSymbolEmojisSuppressed: true,
+        SettingsKeys.buttonCharacterEmojisSuppressed: true,
         SettingsKeys.contactCandidateDisplayMode: ContactCandidateDisplayModeOption.off.rawValue,
         SettingsKeys.userDictionaryCandidateDisplayMode: UserDictionaryCandidateDisplayModeOption.on.rawValue,
     ]
@@ -516,6 +519,8 @@ extension ContentView {
         SettingsKeys.suspendMemorySlimmingEnabled: true,
         SettingsKeys.shortcutVocabularyRecentsFirst: true,
         SettingsKeys.kaomojiCandidateDisplayEnabled: true,
+        SettingsKeys.lookalikeSymbolEmojisSuppressed: false,
+        SettingsKeys.buttonCharacterEmojisSuppressed: false,
         SettingsKeys.contactCandidateDisplayMode: ContactCandidateDisplayModeOption.namesOnly.rawValue,  // 保守的=連絡先の名前を使う設定。選択操作起点なので許可要求は 5.1.1 上問題なし
         SettingsKeys.userDictionaryCandidateDisplayMode: UserDictionaryCandidateDisplayModeOption.on.rawValue
     ]
@@ -618,6 +623,8 @@ extension ContentView {
         SettingsKeys.suspendMemorySlimmingEnabled: true,
         SettingsKeys.shortcutVocabularyRecentsFirst: true,
         SettingsKeys.kaomojiCandidateDisplayEnabled: true,
+        SettingsKeys.lookalikeSymbolEmojisSuppressed: true,
+        SettingsKeys.buttonCharacterEmojisSuppressed: true,
         SettingsKeys.contactCandidateDisplayMode: ContactCandidateDisplayModeOption.namesPlusFullName.rawValue,  // 現代的=フルネイムも(ユーザ指定 3679)。選択操作起点なので許可要求は 5.1.1 上問題なし
         SettingsKeys.userDictionaryCandidateDisplayMode: UserDictionaryCandidateDisplayModeOption.on.rawValue
     ]

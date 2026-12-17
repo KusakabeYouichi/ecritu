@@ -137,6 +137,11 @@ extension KeyboardRootView {
         let kanaRows = padKanaRows
         let rowHeight = padRowHeight(rowCount: kanaRows.count + 1)
         let fontSize = kanaThreeByThreeMainLabelFontSize(for: kanaFlickGuideDisplayMode)
+        // かな5×2+QWERTY/AZERTY だけガイド文字の位置を変える(4146)。ほかは FlickKeyView の初期値のまま
+        let guideOffsets = PadSideBySideLayout.kanaGuideOffsets(
+            kanaLayoutMode: kanaLayoutMode,
+            usesTypewriterLatinLayout: usesTypewriterLatinLayout
+        )
 
         return VStack(spacing: keyboardRowSpacing) {
             ForEach(Array(kanaRows.enumerated()), id: \.offset) { rowIndex, row in
@@ -148,6 +153,8 @@ extension KeyboardRootView {
                             mainLabelFontSize: fontSize,
                             flickGuideDisplayModeOverride: kanaFlickGuideDisplayMode,
                             showsDirectionalHints: kanaFlickGuideDisplayMode == .fourDirections,
+                            directionalHintHorizontalOffset: guideOffsets?.horizontal ?? FlickKeyView.Metrics.directionHintHorizontalOffset,
+                            directionalHintVerticalOffset: guideOffsets?.vertical ?? FlickKeyView.Metrics.directionHintVerticalOffset,
                             onTouchStateChanged: { isTouching in
                                 updatePadActiveLayer(isTouching, layerIndex: rowIndex, column: .kana)
                             }
@@ -327,9 +334,9 @@ extension KeyboardRootView {
                 isShifted: isShifted
             )
             : PadSideBySideLayout.latinRowsAddingRightShift(rows, layoutMode: latinLayoutMode)
-        // 最下段: アポストロフィーと @ / [123] . -(上フリックは iPhone の配列と同じ。3951)。数字と記号の配列では[abc]
+        // 最下段: アポストロフィーと @ / 空白 . -(上フリックは iPhone の配列と同じ。3951)。[123]/[abc] は右端の列(4144)
         let bottomKeys = PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: showsNumbers, isShifted: isShifted).map { key in
-            PadSideBySideLayout.isLatinBlockSwitchToken(key)
+            key == PadSideBySideLayout.latinSpaceToken
                 ? FlickKanaSet(label: key, center: key, up: "", right: "", down: "", left: "", usesProfileDependentGuideOrder: false)
                 : FlickKanaLayout.typewriterSymbolKey(key)
         }
@@ -346,16 +353,47 @@ extension KeyboardRootView {
 
         return VStack(spacing: keyboardRowSpacing) {
             ForEach(Array(latinRows.enumerated()), id: \.offset) { rowIndex, row in
-                HStack(spacing: keyboardRowSpacing) {
-                    ForEach(row) { kana in
-                        padLatinKey(kana, rowIndex: rowIndex)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: rowHeight)
+                Group {
+                    if usesTypewriterLatinLayout, rowIndex == latinRows.count - 1, latinRows.count >= 3 {
+                        padTypewriterBottomRow(row, rowIndex: rowIndex, thirdRowKeyCount: latinRows[2].count, rowHeight: rowHeight)
+                    } else {
+                        HStack(spacing: keyboardRowSpacing) {
+                            ForEach(row) { kana in
+                                padLatinKey(kana, rowIndex: rowIndex)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: rowHeight)
+                            }
+                        }
                     }
                 }
                 .zIndex(zIndex(for: rowIndex))
             }
         }
+    }
+
+    // QWERTY/AZERTY の最下段(' @ / 空白 . -)。空白以外は 3 段めのキー(w/x/c)と同じ幅にそろえ、空白が残りを取る(4144、ユーザ指定)
+    private func padTypewriterBottomRow(_ row: [FlickKanaSet], rowIndex: Int, thirdRowKeyCount: Int, rowHeight: CGFloat) -> some View {
+        GeometryReader { geometry in
+            let keyWidth = PadSideBySideLayout.typewriterBottomRowKeyWidth(
+                totalWidth: geometry.size.width,
+                thirdRowKeyCount: thirdRowKeyCount,
+                spacing: keyboardRowSpacing
+            )
+            HStack(spacing: keyboardRowSpacing) {
+                ForEach(row) { kana in
+                    if kana.center == PadSideBySideLayout.latinSpaceToken {
+                        padLatinKey(kana, rowIndex: rowIndex)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: rowHeight)
+                    } else {
+                        padLatinKey(kana, rowIndex: rowIndex)
+                            .frame(width: keyWidth)
+                            .frame(height: rowHeight)
+                    }
+                }
+            }
+        }
+        .frame(height: rowHeight)
     }
 
     @ViewBuilder
@@ -367,13 +405,11 @@ extension KeyboardRootView {
                 onTap: togglePadLatinShift,
                 onLongPress: lockPadLatinShift
             )
-        } else if PadSideBySideLayout.isLatinBlockSwitchToken(kana.center) {
-            let showsNumbers = kana.center == PadSideBySideLayout.latinNumbersSwitchToken
-            ActionKeyButton(
-                title: showsNumbers ? "123" : "abc",
-                accessibilityLabel: showsNumbers ? "数字と記号" : "ラテン文字",
-                fontSize: 18,
-                action: { setPadLatinBlockShowsNumbers(showsNumbers) }
+        } else if kana.center == PadSideBySideLayout.latinSpaceToken {
+            // QWERTY/AZERTY の最下段の空白(4144、ユーザ指定)。かなの途中は[変換]になる(右端にあったときと同じ)
+            spaceActionKeyButton(
+                title: spaceKeyDisplayTitle,
+                titleOpacity: spaceKeyDisplayOpacity
             )
         } else if padLatinBlockShowsNumbers {
             FlickKeyView(
@@ -467,36 +503,52 @@ extension KeyboardRootView {
 
     // MARK: - 右端(削除・空白・改行)
 
-    // 地球儀が要るとき(needsInputModeSwitchKey)は空白を 1 段にして最下段に 🌐 を置く(ガイドライン 4.4.1。2785)
+    // 並びは PadSideBySideLayout.actionColumnSlots(4144、ユーザ指定): QWERTY/AZERTY は 削除・改行(2 段)・[123/abc]
+    // (空白はラテン文字の束の最下段)、3×3 は 削除・改行(1.5 段)・空白(1.5 段)。地球儀が要るとき(needsInputModeSwitchKey)は
+    // 最下段に 🌐 を置く(ガイドライン 4.4.1。2785)
     private var padActionColumn: some View {
         let rowHeight = mainFlickKeyHeight
+        let slots = PadSideBySideLayout.actionColumnSlots(
+            usesTypewriterLatinLayout: usesTypewriterLatinLayout,
+            showsNextKeyboardKey: showsNextKeyboardKey
+        )
 
         return VStack(spacing: keyboardRowSpacing) {
-            deleteActionKey(isBelowCandidateHeader: true)
-                .frame(maxWidth: .infinity)
-                .frame(height: rowHeight)
+            ForEach(Array(slots.enumerated()), id: \.offset) { index, entry in
+                padActionSlotView(entry.slot)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: PadSideBySideLayout.actionSlotHeight(rows: entry.rows, rowHeight: rowHeight, spacing: keyboardRowSpacing))
+            }
+        }
+    }
 
+    @ViewBuilder
+    private func padActionSlotView(_ slot: PadSideBySideLayout.ActionSlot) -> some View {
+        switch slot {
+        case .delete:
+            deleteActionKey(isBelowCandidateHeader: true)
+        case .returnKey:
+            returnActionKey()
+        case .space:
             spaceActionKeyButton(
                 title: spaceKeyDisplayTitle,
                 titleOpacity: spaceKeyDisplayOpacity
             )
-                .frame(maxWidth: .infinity)
-                .frame(height: showsNextKeyboardKey ? rowHeight : rowHeight * 2 + keyboardRowSpacing)
-
-            returnActionKey()
-                .frame(maxWidth: .infinity)
-                .frame(height: rowHeight)
-
-            if showsNextKeyboardKey {
-                ActionKeyButton(
-                    title: "🌐",
-                    accessibilityLabel: "次のキーボード",
-                    fontSize: 22,
-                    action: onAdvanceKeyboard
-                )
-                    .frame(maxWidth: .infinity)
-                    .frame(height: rowHeight)
-            }
+        case .latinBlockSwitch:
+            let showsNumbers = padLatinBlockShowsNumbers
+            ActionKeyButton(
+                title: showsNumbers ? "abc" : "123",
+                accessibilityLabel: showsNumbers ? "ラテン文字" : "数字と記号",
+                fontSize: 18,
+                action: { setPadLatinBlockShowsNumbers(!showsNumbers) }
+            )
+        case .nextKeyboard:
+            ActionKeyButton(
+                title: "🌐",
+                accessibilityLabel: "次のキーボード",
+                fontSize: 22,
+                action: onAdvanceKeyboard
+            )
         }
     }
 }

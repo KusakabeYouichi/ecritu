@@ -226,6 +226,9 @@ enum SettingsKeys {
     static let contactCandidateDisplayMode = "contactCandidateDisplayMode"
     static let emojiCandidateDisplayEnabled = "emojiCandidateDisplayEnabled"
     static let kaomojiCandidateDisplayEnabled = "kaomojiCandidateDisplayEnabled"
+    // 記号に似た絵文字/文字や矢印のボタンの絵文字を出さない(C.1、4135。ConfusableEmojiGroup)
+    static let lookalikeSymbolEmojisSuppressed = "lookalikeSymbolEmojisSuppressed"
+    static let buttonCharacterEmojisSuppressed = "buttonCharacterEmojisSuppressed"
     // 畳んだ封緘版を書き換えるたびに更新する印(UUID)。拡張は印が変わらなければ復号をやり直さない(3080)
     static let contactCandidatesByReadingCacheCompactSealedStamp = "contactCandidatesByReadingCacheCompactSealedStamp"
     static let kanaKanjiLearningScores = "kanaKanjiLearningScores"

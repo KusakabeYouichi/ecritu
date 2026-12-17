@@ -763,6 +763,8 @@ extension KeyboardRootView {
 
     struct KeyboardRootEmojiKeyboardSectionView: View {
         @Binding var selectedEmojiCategory: KeyboardRootView.EmojiCategory
+        // 一覧から外す絵文字(C.1 の抑制。4135)
+        var suppressedEmojis: Set<String> = []
         let keyboardRowSpacing: CGFloat
         let emojiGridColumns: [GridItem]
         let emojiGridSpacing: CGFloat
@@ -843,6 +845,19 @@ extension KeyboardRootView {
         // 複数セクションのカテゴリー(顔/食べ物/動物/行動/乗り物)は、サブグループの間に
         // 区切り線を挟む。国旗は動的分割(国→領土→その他)のため特別扱い。
         private var emojiGridSections: [EmojiGridCollectionView.Section] {
+            let unfiltered = unfilteredEmojiGridSections
+            guard !suppressedEmojis.isEmpty else {
+                return unfiltered
+            }
+            return unfiltered.map { section in
+                EmojiGridCollectionView.Section(
+                    emojis: section.emojis.filter { !suppressedEmojis.contains($0) },
+                    showsDividerBefore: section.showsDividerBefore
+                )
+            }
+        }
+
+        private var unfilteredEmojiGridSections: [EmojiGridCollectionView.Section] {
             let sections = selectedEmojiCategory.sections
             if selectedEmojiCategory != .flags, sections.count > 1 {
                 return sections.enumerated().map { index, section in

@@ -217,6 +217,8 @@ struct MeSuffixCandidateSettingsSection: View {
 struct EmojiKaomojiCandidateSettingsSection: View {
     @Binding var enablesEmojiCandidates: Bool
     @Binding var enablesKaomojiCandidates: Bool
+    @Binding var suppressesLookalikeSymbolEmojis: Bool
+    @Binding var suppressesButtonCharacterEmojis: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -229,6 +231,16 @@ struct EmojiKaomojiCandidateSettingsSection: View {
             .toggleStyle(.switch)
 
             Text("かな漢字変換の候補に絵文字を出すかどうか、顔文字を出すかどうかを切り替えます。emoji をオフにすると、『ねこ→🐱』のような絵文字も、『たいわん→🇹🇼』のような国旗も、以前に選んで学習した絵文字も候補に出なくなります。追加語彙(ショートカット)に登録した絵文字だけは出ます。絵文字画面はこの設定に関わらず使えます。3つの初期設定とも、どちらもオンです。")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+
+            VStack(spacing: 10) {
+                Toggle("記号に似た絵文字を出さない ➕❗", isOn: $suppressesLookalikeSymbolEmojis)
+                Toggle("文字や矢印のボタンの絵文字を出さない 🅰️⬆️", isOn: $suppressesButtonCharacterEmojis)
+            }
+            .toggleStyle(.switch)
+
+            Text("ふつうの文字や記号に紛れ込みやすい絵文字を出さないようにします。オンにすると、読みで変換したときの候補にも、絵文字の一覧にも出ません。『記号に似た絵文字』は ➕ ➖ ✖️ ▪️ 〰️ ©️ ⭕ ❌ ✔️ ❗ ❓ ‼️ ✳️ など、『文字や矢印のボタンの絵文字』は ▶️ ⏩ ℹ️ 🅰️ 🆗 1️⃣ #️⃣ 🔠 ㊗️ 🈁 ⬆️ ↩️ 🔄 などです。絵文字として表示する印の付かない記号(▶ © ✖ など)は出ます。追加語彙(ショートカット)に登録した絵文字は、どちらの設定でも出ます。現代的初期設定と戦略的初期設定はどちらもオン、保守的初期設定はどちらもオフです。")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

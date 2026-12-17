@@ -66,6 +66,9 @@ def conj_type(dform):
     # 失敗する のような 名詞+する は 1 語にならない。する の活用(サ行変格)で扱う(3570)
     if len(ms) == 2 and dform.endswith("する") and ms[1].dictionary_form() == "する":
         return ms[1].part_of_speech()[4]
+    # 利かせる のような 未然形+せる/させる も 1 語にならない。一段(下一段-サ行)で扱う(4140)
+    if len(ms) == 2 and ms[1].dictionary_form() in ("せる", "させる"):
+        return ms[1].part_of_speech()[4]
     return ""
 
 
@@ -166,6 +169,13 @@ def main():
                     if not prefixes:
                         skipped.append((key + "(手)", "活用型を扱えない: " + ctype))
                         continue
+                    # 組に bare_continuative があれば、五段の連用形で止まる形(穴をのぞき)も含める。入力の終わりの連用形は
+                    # 続きの字が無く、連用の接頭(のぞきま/のぞきた)に当たらない(4137)。全部の組には効かせない
+                    if g.get("bare_continuative") and ctype.startswith("五段") and vr[-1] in GODAN_ROWS:
+                        prefixes = prefixes + [vr[:-1] + GODAN_ROWS[vr[-1]][1]]
+                    # 一段は語幹そのもの(ドアをしめ)
+                    if g.get("bare_continuative") and (ctype.startswith("上一段") or ctype.startswith("下一段")):
+                        prefixes = prefixes + [vr[:-1]]
                     # 組に kana があれば、かなの表記の頭を先に優先にする(音楽をかける。4050)
                     # 漢字の形(音楽を掛けて)を 2 番めに置くのは連文節の後段(kanaFirstCollocationSecondForms)
                     heads = [head_of(vr if g.get("kana") else verb, ctype)]

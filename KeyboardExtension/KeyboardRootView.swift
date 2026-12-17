@@ -62,6 +62,8 @@ struct KeyboardRootView: View {
     let temperatureUnitRawValue: String
     // 設定 F.3 で選んだ地域の引用符(3975)
     var quotationStyles = QuotationStyle.defaultSelection
+    // 絵文字の一覧から外す絵文字(C.1 の抑制。4135)
+    var suppressedEmojis: Set<String> = []
     let radicalStrokeCountStyleRawValue: String
     let spaceToastTrigger: Int
     let returnKeySystemImageName: String?

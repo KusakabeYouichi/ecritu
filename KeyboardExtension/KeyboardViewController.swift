@@ -549,6 +549,9 @@ final class KeyboardViewController: UIInputViewController {
         static let userDictionaryCandidateDisplayMode = "userDictionaryCandidateDisplayMode"
         static let contactCandidateDisplayMode = "contactCandidateDisplayMode"
         static let emojiCandidateDisplayEnabled = "emojiCandidateDisplayEnabled"
+        // 記号に似た絵文字/文字や矢印のボタンの絵文字を出さない(C.1、4135)
+        static let lookalikeSymbolEmojisSuppressed = "lookalikeSymbolEmojisSuppressed"
+        static let buttonCharacterEmojisSuppressed = "buttonCharacterEmojisSuppressed"
         static let radicalStrokeCountStyle = "radicalStrokeCountStyle"
         static let ordinalMeKanjiPreferred = "ordinalMeKanjiPreferred"
         static let kaCounterVariantPreference = "kaCounterVariantPreference"

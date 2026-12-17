@@ -103,6 +103,8 @@ public final class KanaKanjiConverter {
     // 止めているが、国旗(drapeaux の 🇫🇷 等は辞書に入っている)と学習した絵文字はここで止める。
     // 追加語彙(ショートカット)の絵文字はこの設定に関わらず出す
     var emojiCandidatesEnabled = true
+    // 記号・文字に紛れやすい絵文字のうち抑制する分(C.1 の 2 つのスイッチ、ConfusableEmojiGroup。4135)。追加語彙の絵文字は残す
+    var suppressedConfusableEmojis: Set<String> = []
     // め終わり読みの『め/目』選好(コンテナー設定。applyMeSuffixPreferences 参照)。
     // 序数(première…): true=漢字『目』を先に(既定。1973年内閣告示第2号 通則4 の表記)。
     // 形容詞語幹(un peu…): true=『目』形も出す(かな『め』が先)。既定はオフ(告示 付表の語1)。
@@ -192,6 +194,10 @@ public final class KanaKanjiConverter {
 
     public func setEmojiCandidatesEnabled(_ enabled: Bool) {
         updateSetting(\.emojiCandidatesEnabled, to: enabled)
+    }
+
+    public func setSuppressedConfusableEmojiGroups(_ groups: Set<ConfusableEmojiGroup>) {
+        updateSetting(\.suppressedConfusableEmojis, to: ConfusableEmojiGroup.suppressedEmojis(for: groups))
     }
 
     // 絵文字を含むか。国旗(地域指示記号)、絵文字表示が既定の字(🐱)、異体字セレクタ 16 付きの絵文字(☺︎ でなく ☺️)。
@@ -585,7 +591,10 @@ public final class KanaKanjiConverter {
         // 閉じ が候補から消えた(Mac 版で見つかった。ユーザ報告 2026-12-04)
         if !hasDigitPrefix {
             let suppressed = context.suppressedCandidatesByReading[normalizedReading] ?? []
-            let stems = upperIchidanBareContinuatives(for: normalizedReading)
+            // 五段(のぞき→除き/はぶき→省き。4137)は上一段の後ろに続けて、最もよく使う 1 語を見る
+            let ichidanStems = upperIchidanBareContinuatives(for: normalizedReading)
+            let godanForms = godanBareContinuatives(for: normalizedReading)
+            let stems = ichidanStems.first(where: { !suppressed.contains($0) }) != nil ? ichidanStems : godanForms
             // 最もよく使う動詞の連用形がもう出ていれば足さない(落ち/感じ/過ぎ)。綴じ は出ていても 閉じ が無ければ足す(とじ)
             if let stem = stems.first(where: { !suppressed.contains($0) }), !finalCandidates.contains(stem) {
                 let pinned = Set(context.userCandidates).union(context.learnedCandidates)
@@ -1402,6 +1411,14 @@ public final class KanaKanjiConverter {
                 scores.removeValue(forKey: candidate)
             }
         }
+        // 記号・文字に紛れやすい絵文字の抑制(C.1、4135)。追加語彙(ショートカット)の絵文字は残す
+        let suppressedEmojis = withStateLock({ suppressedConfusableEmojis })
+        if !suppressedEmojis.isEmpty {
+            for candidate in Array(scores.keys)
+            where suppressedEmojis.contains(candidate) && !context.userCandidateSet.contains(candidate) {
+                scores.removeValue(forKey: candidate)
+            }
+        }
     }
 
     // 両方を出す設定で、書きかえの組(好む側→他方)を隣り合わせにする。好む側の直後へ他方を移す(聯想、連想、連奏… の順)。
@@ -1586,6 +1603,9 @@ public final class KanaKanjiConverter {
                 // 抑制せず かな を先頭にするだけ。述語の直後で抑制するのは連文節側(3404)
                 if suppressed.contains(category), category != .formalNoun {
                     scores.removeValue(forKey: surface)
+                } else if Self.kanaSpellingKanjiLeadExceptions.contains(surface) {
+                    // 6 つめの仲間の例外(初めて)は、抑制しないときは漢字のまま先頭(4144)
+                    continue
                 }
                 place(reading, above: score)
             }
@@ -1597,6 +1617,8 @@ public final class KanaKanjiConverter {
                     let replaced = candidate.replacingOccurrences(of: item.surface, with: item.reading)
                     if suppressed.contains(category) {
                         scores.removeValue(forKey: candidate)
+                    } else if Self.kanaSpellingKanjiLeadExceptions.contains(item.surface) {
+                        continue
                     }
                     place(replaced, above: score)
                 }

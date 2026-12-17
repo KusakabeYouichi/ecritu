@@ -549,7 +549,8 @@ extension KeyboardViewController {
         guard !normalizedReading.isEmpty, currentEmojiCandidateDisplayEnabled(from: sharedDefaults) else {
             return []
         }
-        return Self.emojiReadingCandidatesByReading[normalizedReading] ?? []
+        let suppressed = currentSuppressedConfusableEmojis(from: sharedDefaults)
+        return (Self.emojiReadingCandidatesByReading[normalizedReading] ?? []).filter { !suppressed.contains($0) }
     }
 
     func supplementaryLexiconCandidates(for reading: String) -> [String] {
@@ -569,8 +570,9 @@ extension KeyboardViewController {
             .usesUserDictionaryCandidates
         let showsEmojiCandidates = currentEmojiCandidateDisplayEnabled(from: defaults)
         let showsKaomojiCandidates = currentKaomojiCandidateDisplayEnabled(from: defaults)
+        let suppressedEmojiGroups = currentSuppressedConfusableEmojiGroups(from: defaults)
 
-        let cacheKey = "\(normalizedReading)|c:\(usesContacts ? 1 : 0)|u:\(usesUserDictionaryCandidates ? 1 : 0)|e:\(showsEmojiCandidates ? 1 : 0)|k:\(showsKaomojiCandidates ? 1 : 0)"
+        let cacheKey = "\(normalizedReading)|c:\(usesContacts ? 1 : 0)|u:\(usesUserDictionaryCandidates ? 1 : 0)|e:\(showsEmojiCandidates ? 1 : 0)|k:\(showsKaomojiCandidates ? 1 : 0)|s:\(suppressedEmojiGroups.map(\.rawValue).sorted().joined(separator: ","))"
 
         if let cachedCandidates = supplementaryMergedCandidatesCacheByKey[cacheKey] {
             return cachedCandidates
@@ -595,7 +597,8 @@ extension KeyboardViewController {
         let emojiCandidates: [String]
 
         if showsEmojiCandidates {
-            emojiCandidates = Self.emojiReadingCandidatesByReading[normalizedReading] ?? []
+            let suppressed = ConfusableEmojiGroup.suppressedEmojis(for: suppressedEmojiGroups)
+            emojiCandidates = (Self.emojiReadingCandidatesByReading[normalizedReading] ?? []).filter { !suppressed.contains($0) }
         } else {
             emojiCandidates = []
         }

@@ -114,8 +114,10 @@ extension KanaKanjiConverter {
 
     // 名詞の直後の なんか/なんて(副助詞)の加減点(定数コメント参照。2888)。正の値は減点、負の値は加点。
     // DP と変種の差分の両方で使う(3743: 差分に無く、佐藤なんか の次に 佐藤南下/佐藤何課/佐藤軟化 が並んで さとう の兄弟 砂糖 が枠に入らなかった)
+    // カタカナの名詞(ビール)にも掛ける。漢字の名詞だけだと びーるなんて で 麦酒+なんて(加点あり)が ビール+なんて に勝ち、
+    // 単独の びーる(ビール 先頭)と逆転していた(4140、ユーザ指摘)
     func multiClauseNankaAfterNounCost(prev: MultiClauseNode, node: MultiClauseNode) -> Int {
-        guard !prev.isKanaIdentity, containsKanji(prev.surface),
+        guard !prev.isKanaIdentity, containsKanji(prev.surface) || Self.isAllKatakanaWord(prev.surface),
             !prev.isInflectionDerived, !prev.isDictionaryFormPredicate,
             let nankaReading = Self.multiClauseNankaAdverbialReadings.first(where: { node.reading.hasPrefix($0) }) else {
             return 0
@@ -129,6 +131,11 @@ extension KanaKanjiConverter {
             return Self.multiClauseNankaKanjiAfterNounPenalty
         }
         return 0
+    }
+
+    // 表記がカタカナ(と長音)だけの語か(ビール)。1 字だけのものは外す(助詞と紛れるカナ 1 字を名詞扱いしない)
+    static func isAllKatakanaWord(_ surface: String) -> Bool {
+        surface.count >= 2 && surface.allSatisfy { ("ァ"..."ヺ").contains($0) || $0 == "ー" }
     }
 
 
@@ -282,6 +289,28 @@ extension KanaKanjiConverter {
         return String(word.reversed())
     }
 
+    /// 直前の確定済みの 1 字が、名詞の終わりになりやすい字(漢字・カタカナ・ラテン文字)か。読みが助詞から始まってよいかの判定に使う(4138)
+    /// 時間の単位(分/秒)は除く。1〜2分+にだしてください は 煮出して(時間+動詞 で助詞を挟まないことが多い。4138、ユーザ指摘)
+    public static func isNounLikePrecedingCharacter(_ character: Character) -> Bool {
+        if character == "分" || character == "秒" {
+            return false
+        }
+        if character.isASCII {
+            return character.isLetter
+        }
+        guard let scalar = character.unicodeScalars.first else {
+            return false
+        }
+        switch scalar.value {
+        case 0x4E00...0x9FFF, 0x3400...0x4DBF, 0x3005:   // 漢字・々
+            return true
+        case 0x30A1...0x30FA, 0x30FC:   // カタカナ・長音
+            return true
+        default:
+            return false
+        }
+    }
+
     // precedingCharacter: 入力欄で読みの直前にある確定済み文字(数字なら文頭の助数詞を持ち上げる。2887)
     // precedingText: 入力欄で読みの直前にある確定済みの文字列。末尾がラテン文字の語(Mac/iPad)なら、その語を文頭の代わりに
     // 置いて最初の語との bigram を効かせる(Mac→版、iPad→用。ラテン文字を確定してからかなを打つと 版では が ばんでは だった。
@@ -352,6 +381,11 @@ extension KanaKanjiConverter {
         // emoji 候補がオフなら絵文字を含む連文節の候補も出さない(3423)
         if !withStateLock({ emojiCandidatesEnabled }) {
             candidates.removeAll { Self.containsEmoji($0) }
+        }
+        // 記号・文字に紛れやすい絵文字を含む連文節の候補も出さない(C.1、4135)
+        let suppressedEmojis = withStateLock({ suppressedConfusableEmojis })
+        if !suppressedEmojis.isEmpty {
+            candidates.removeAll { candidate in suppressedEmojis.contains(where: { candidate.contains($0) }) }
         }
         // 読み全体を学習した表記(あいふぉんでゅお→iPhone Duo)は連文節でも先頭に(3692)。読み全体の学習語彙は
         // 格子に載せない(3240)ため、別の学習語彙を頭にした合成(iPhone(学習)+デュオ)が最良になり、候補欄の先頭
@@ -1091,6 +1125,15 @@ extension KanaKanjiConverter {
                         continue
                     }
                     add(surface, isDictWord: true, isCurated: true)
+                }
+
+                // 1 字の読みのカタカナ 1 字の登録語(い→イ。カタカナのチップのタップで登録されたもの)は、文の中では床を外す。
+                // 床があると安い部品になり、おかしるい が お菓子+る+イ に割れていた(4141、ユーザ報告)。単独の い の候補には残る
+                if segmentReading.count == 1 {
+                    for entry in surfaces where entry.isCurated && entry.surface.count == 1
+                        && entry.surface.unicodeScalars.allSatisfy({ (0x30A1...0x30FA).contains($0.value) }) {
+                        shortCuratedFragmentNodeKeys.insert("\(start)-\(end)-\(entry.surface)")
+                    }
                 }
 
                 // 短い追加語彙断片が同じ開始位置のより長い辞書語を分断するのを防ぐ。読み≤2モーラで
@@ -2267,6 +2310,24 @@ extension KanaKanjiConverter {
                     let stem = upperIchidanBareContinuatives(for: segmentReading).first {
                     add(stem, isDictWord: true, isCurated: false, isInflectionDerived: true)
                 }
+                // (b4d'') 入力の終わりで、連語の表(ドア+を+閉める)が指す一段の語幹(閉め)を足す。しめ は辞書語(締め/〆)が
+                //      あるので一段の連用形を作らない決まり(vowelStemContinuativeNounBaseReadings のコメント)で、ドアをしめ が
+                //      ドアを染め だった(小説の検査 その9、4137)。表の頭が読み+る の一段動詞の語幹のときだけ
+                if end == n, len >= 2, let heads = collocationPreferredVerbSurfacePrefixesByStart[start] {
+                    let baseReading = segmentReading + "る"
+                    let classMap = inflectionMetadata(for: baseReading).classMap
+                    for head in heads where classMap[head + "る"] == InflectionClass.vowelStem {
+                        add(head, isDictWord: true, isCurated: false, isInflectionDerived: true)
+                    }
+                }
+                // (b4d') 同じ条件の五段の裸の連用形(その点を除き/手間を省き。4137、ユーザ報告: そのてんをのぞき に 除き が出ない)
+                if end == n, start > 0, len >= 2, len <= 4,
+                    !Self.upperIchidanBareContinuativeMultiClauseExcludedReadings.contains(segmentReading),
+                    Self.multiClauseCaseParticleSurfaces.contains(String(chars[start - 1])),
+                    let form = godanBareContinuatives(for: segmentReading).first,
+                    !nodesStartingAt[start].contains(where: { nodes[$0].end == end && nodes[$0].surface == form }) {
+                    add(form, isDictWord: true, isCurated: false, isInflectionDerived: true)
+                }
 
                 // (b5) 連用形+に(目的: 食べに来る/飲みに行く)ノード。動詞の連用形は活用
                 //      エンジンの終点でないため 食べ 単独ノードが立たず、たべにきたとり→た部に…
@@ -3280,7 +3341,17 @@ extension KanaKanjiConverter {
         // 確定済みの数字の直後は文頭でなく語の続きなので、助詞から始まるのが正しい(iPhone 11+も来年には。11+もらいねんにはあぶない が
         // 貰い年には危ない だった。4097、ユーザ報告)。文頭の助詞への減点 3 つ(文頭の裸の助詞 2000/辞書語を跨ぐ助詞 3500/文頭の値段)を
         // 掛けない。ただし読みの頭から活用した動詞が立つとき(3+はいった=入った)は今までどおり(は+行った にしない)
-        let digitLedParticleAllowed = digitPrefixed && !hasInflectionDerivedWordFromStart
+        // 確定済みの漢字・カタカナ・ラテン文字(名詞の終わりになりやすい字)の直後で、読みが格助詞(に/を/が/で/へ/と/の)から始まるときも同じ。
+        // 直前の語+格助詞 の形なので文頭ではない(staging+にだしてください が staging煮出してください だった。4138、ユーザ報告)。
+        // 頭から立つ活用の動詞(煮出して)があっても減点しない。ひらがな・句読点の直後は今までどおり。
+        // は/も(ほかの読みの頭も)は数字の直後と同じ条件で減点しない。頭から活用の動詞が立つときは今までどおり
+        // (東京+はいった は 入った のまま。foo/bar+はふるぱす が 屠るパス だった。4139、ユーザ報告)
+        let nounLikePreceding = precedingCharacter.map(Self.isNounLikePrecedingCharacter) ?? false
+        // 2 字の格助詞(から/まで/より)も同じ(Mac+からだと が 体と だった。4144、ユーザ報告)
+        let nounLedCaseParticle: Bool = nounLikePreceding
+            && ((chars.first.map { Self.multiClauseCaseParticlesAfterCommittedNoun.contains($0) } ?? false)
+                || (n >= 2 && Self.multiClauseTwoCharCaseParticlesAfterCommittedNoun.contains(Self.spanString(chars, 0..<2))))
+        let digitLedParticleAllowed = ((digitPrefixed || nounLikePreceding) && !hasInflectionDerivedWordFromStart) || nounLedCaseParticle
         func sentenceInitialParticleOverlapPenalty(for node: MultiClauseNode) -> Int {
             guard !digitLedParticleAllowed, hasScriptedDictWordFromStart, node.start == 0, node.isKanaIdentity,
                 Self.multiClauseBOSPenalizedParticles.contains(node.surface) else {
@@ -4769,6 +4840,12 @@ extension KanaKanjiConverter {
                     || Self.multiClauseBOSPenalizedFinalParticlesID.contains(surfaceID) {
                 penalty += Self.multiClauseBOSParticlePenalty
             }
+            // 確定済みの名詞らしい語の直後の格助詞は、名詞→格助詞 の bigram の代わりに持ち上げる(上の nounLedCaseParticle 参照。4138)
+            if prevIsBOS, isKanaIdentity, nounLedCaseParticle,
+                (surface.count == 1 && surface.first.map { Self.multiClauseCaseParticlesAfterCommittedNoun.contains($0) } ?? false)
+                    || Self.multiClauseTwoCharCaseParticlesAfterCommittedNoun.contains(surface) {
+                penalty -= Self.multiClauseCaseParticleAfterCommittedNounBonus
+            }
             // 単独名詞になれない 1 字漢字(総/想 等)の直後に格助詞/の/文末は立たない(定数コメント参照。2841)
             // 終助詞クラスタ(かな/かも/よね…)の前も名詞の位置(同かな は文節として成り立たない。3068)
             // コピュラ(だっけ/だよ/です…)の前も同じ(どうだっけ→同だっけ。3739)。ただし その字→だ が LM にある字
@@ -5228,7 +5305,8 @@ extension KanaKanjiConverter {
             if isKanaIdentity, !kanaSpellingSuppressed.contains(.adverbKanaFirst),
                 let entries = KanaSpellingTable.categoryByReadingAndSurface[reading] {
                 let kanjiCosts = entries.compactMap { entry -> (surface: String, unigram: Int)? in
-                    guard entry.value == .adverbKanaFirst, let unigram = unigramCosts[entry.key] else { return nil }
+                    guard entry.value == .adverbKanaFirst, !Self.kanaSpellingKanjiLeadExceptions.contains(entry.key),
+                        let unigram = unigramCosts[entry.key] else { return nil }
                     return (entry.key, unigram)
                 }
                 if let kanji = kanjiCosts.min(by: { $0.unigram < $1.unigram }) {
@@ -5951,6 +6029,24 @@ extension KanaKanjiConverter {
                             !(previousOfPrev >= 0 && nodes[previousOfPrev].isKanaIdentity
                                 && (nodes[previousOfPrev].surface == "に" || nodes[previousOfPrev].surface == "と")) {
                             cost += Self.multiClauseIeAfterPastPenalty
+                        }
+                        // なん+で は 理由の なんで(かな)。何(なん)+で に割らない(なんできたがわさん が 何で北川さん。なにで は読みが違う。4134、ユーザ指定)
+                        if node.isKanaIdentity, node.surface == "で", prevNode.surface == "何", prevNode.reading == "なん" {
+                            cost += Self.multiClauseKanaOrthodoxKanjiPenalty
+                        }
+                        // もう+いち… は数(もういちだい が もう一代。もう 1 台/もう 1 回。4134、ユーザ指定)
+                        if prevNode.surface == "もう", Self.multiClauseNonCounterIchiAfterMou.contains(node.surface) {
+                            cost += Self.multiClauseIeAfterPastPenalty
+                        }
+                        // 一+代/大/第 の 2 語に割れた形も(一 の後ろの 代 が安い)
+                        if prevNode.surface == "一", prevNode.reading == "いち", previousOfPrev >= 0, nodes[previousOfPrev].surface == "もう",
+                            node.surface == "代" || node.surface == "大" || node.surface == "第" {
+                            cost += 5000
+                        }
+                        // もう+一+台 に割ると表示が 一台 になる。seed の もう1台(算用数字が先。4135、ユーザ指定)を通す
+                        if node.surface == "台", prevNode.surface == "一", prevNode.reading == "いち", previousOfPrev >= 0,
+                            nodes[previousOfPrev].surface == "もう" {
+                            cost += 1000
                         }
                         // 方角の語+の の後ろの ほう は 方(ぼくのうしろのほうに が うしろの法。4133、ユーザ指摘)
                         if node.surface == "法", prevNode.isKanaIdentity, prevNode.surface == "の", previousOfPrev >= 0,

@@ -525,10 +525,13 @@ extension KeyboardViewController {
             }
 
             let selectedCandidate = conversion.candidates[index]
+            // 候補の列からかな(読みそのまま)を選ぶのも、かな候補チップのタップと同じ明示の選択なので、かなを学習する。
+            // 漢字で学習した後(さん→産)にかなを選んでも戻らなかった(4139、ユーザ報告)
             commitActiveConversion(
                 conversion,
                 committedText: selectedCandidate,
-                learn: true
+                learn: true,
+                learnKanaIdentity: true
             )
             refreshKeyboardStateAsync()
             return
@@ -555,7 +558,8 @@ extension KeyboardViewController {
             sourceText: effectiveComposingRawText,
             sourceReading: effectiveComposingReading,
             committedText: presentation.candidates[index],
-            learn: true
+            learn: true,
+            learnKanaIdentity: true  // 候補の列からかなを選んだときも学習する(上の activeConversion の分岐と同じ。4139)
         )
         refreshKeyboardStateAsync()
     }
@@ -669,6 +673,11 @@ extension KeyboardViewController {
         let reading = activeConversion?.reading ?? (composingReading.isEmpty ? composingRawText : composingReading)
         let katakana = katakanaCommittedText(from: activeConversion?.sourceText ?? composingRawText)
         handleCommitComposingTextAsKatakana()
+        // 1 字の読み(い→イ)は登録しない。追加語彙は文の中で優遇されるので、1 字のカタカナが安い部品になり
+        // おかしるい が お菓子+る+イ に割れた(4141、ユーザ報告)。確定はカタカナのまま行なう
+        guard KanaTextNormalizer.normalizedReading(reading).count >= 2 else {
+            return
+        }
         if kanaKanjiStore.addUserRegisteredAjoutEntry(reading: reading, surface: katakana) {
             kanaKanjiConverter.clearSharedDataCaches()
         }
@@ -1245,6 +1254,7 @@ extension KeyboardViewController {
         _ conversion: ActiveConversion,
         committedText: String,
         learn: Bool,
+        learnKanaIdentity: Bool = false,
         trailingText: String = ""
     ) {
         let committedTextForInsertion = wrappedCommittedTextIfNeeded(committedText) + trailingText
@@ -1261,7 +1271,8 @@ extension KeyboardViewController {
             !RelativeDateCandidates.isGeneratedCandidate(committedText, reading: conversion.reading) {
             learnedUndo = kanaKanjiConverter.learn(
                 reading: conversion.reading,
-                candidate: committedText
+                candidate: committedText,
+                allowKanaIdentity: learnKanaIdentity
             )
         }
 
