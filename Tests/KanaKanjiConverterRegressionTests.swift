@@ -37103,6 +37103,24 @@ extension KanaKanjiConverterRegressionTests {
         converter.setKanaSpellingSuppressedCategories([])
     }
 
+    // ご報告(4145)。強調の は+されてない(派する の活用にしない)、式+に(二 にしない)、内装+工事
+    func testUserReports4145() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(Array(leadingCandidates3879("してき").prefix(4)), ["指摘", "私的", "史的", "詩的"])
+        XCTAssertEqual(Array(leadingCandidates3879("こうじまち").prefix(2)), ["麹町", "工事待ち"])
+        XCTAssertEqual(Array(leadingCandidates3879("じょーじあしきにのみたいな").prefix(2)), ["ジョージア式に飲みたいな", "Georgia式に飲みたいな"])
+        XCTAssertEqual(Array(leadingCandidates3879("いまないそうこうじちゅう").prefix(2)), ["いま内装工事中", "今内装工事中"])
+        for (reading, expected) in [
+            ("まっくからだとおくれた", "Macからだと送れた"), ("したがきをしゅどうでもはれる", "下書きを手動でも貼れる"),
+            ("こみっとはされてない", "コミットはされてない"), ("それはされてない", "それはされてない"), ("ていねいにはされてない", "丁寧にはされてない"),
+            ("ないそうこうじちゅう", "内装工事中"), ("しきにのぞむ", "式に臨む"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
     /// 小説の検査の『別の切り方』その12(4142)。残りの多くは表記の好み(陽ざし/日差し)か、減点のたびに別の当て字が出るもの
     func testNovelAuditSegmentationErrors4142() throws {
         try prepareRealLMDictionary()
