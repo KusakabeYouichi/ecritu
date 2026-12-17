@@ -5072,6 +5072,8 @@ extension KanaKanjiConverter {
     // の は staging+のだとわかるように が 野田と分かるように だった(4139、ユーザ報告)
     static let multiClauseCaseParticlesAfterCommittedNoun: Set<Character> = ["に", "を", "が", "で", "へ", "と", "の"]
     static let multiClauseCaseParticleAfterCommittedNounBonus = 2500
+    // 2 字の格助詞(Mac+からだと が 体と だった。4144、ユーザ報告)
+    static let multiClauseTwoCharCaseParticlesAfterCommittedNoun: Set<String> = ["から", "まで", "より"]
     // かな だし(接続の 〜だし)の直後に立てない て/た 系のかな(適用箇所のコメント参照。3640)。だし+て/た/てる は だして/だした/だしてる
     // (出して/出した/出してる と、そのかな)の 1 ノードが担う。たぶん/たまに のような副詞の頭は含めない
     static let multiClauseDashiBannedFollowerReadings: Set<String> = [

@@ -3347,8 +3347,10 @@ extension KanaKanjiConverter {
         // は/も(ほかの読みの頭も)は数字の直後と同じ条件で減点しない。頭から活用の動詞が立つときは今までどおり
         // (東京+はいった は 入った のまま。foo/bar+はふるぱす が 屠るパス だった。4139、ユーザ報告)
         let nounLikePreceding = precedingCharacter.map(Self.isNounLikePrecedingCharacter) ?? false
+        // 2 字の格助詞(から/まで/より)も同じ(Mac+からだと が 体と だった。4144、ユーザ報告)
         let nounLedCaseParticle: Bool = nounLikePreceding
-            && chars.first.map { Self.multiClauseCaseParticlesAfterCommittedNoun.contains($0) } ?? false
+            && ((chars.first.map { Self.multiClauseCaseParticlesAfterCommittedNoun.contains($0) } ?? false)
+                || (n >= 2 && Self.multiClauseTwoCharCaseParticlesAfterCommittedNoun.contains(Self.spanString(chars, 0..<2))))
         let digitLedParticleAllowed = ((digitPrefixed || nounLikePreceding) && !hasInflectionDerivedWordFromStart) || nounLedCaseParticle
         func sentenceInitialParticleOverlapPenalty(for node: MultiClauseNode) -> Int {
             guard !digitLedParticleAllowed, hasScriptedDictWordFromStart, node.start == 0, node.isKanaIdentity,
@@ -4839,8 +4841,9 @@ extension KanaKanjiConverter {
                 penalty += Self.multiClauseBOSParticlePenalty
             }
             // 確定済みの名詞らしい語の直後の格助詞は、名詞→格助詞 の bigram の代わりに持ち上げる(上の nounLedCaseParticle 参照。4138)
-            if prevIsBOS, isKanaIdentity, nounLedCaseParticle, surface.count == 1,
-                let particle = surface.first, Self.multiClauseCaseParticlesAfterCommittedNoun.contains(particle) {
+            if prevIsBOS, isKanaIdentity, nounLedCaseParticle,
+                (surface.count == 1 && surface.first.map { Self.multiClauseCaseParticlesAfterCommittedNoun.contains($0) } ?? false)
+                    || Self.multiClauseTwoCharCaseParticlesAfterCommittedNoun.contains(surface) {
                 penalty -= Self.multiClauseCaseParticleAfterCommittedNounBonus
             }
             // 単独名詞になれない 1 字漢字(総/想 等)の直後に格助詞/の/文末は立たない(定数コメント参照。2841)
