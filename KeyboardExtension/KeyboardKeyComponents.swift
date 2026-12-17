@@ -654,7 +654,7 @@ struct SpaceFlickActionKeyButton: View {
     var trackpad: SpaceTrackpadCallbacks? = nil
     // 上フリックのタブ(⇥)のガイド文字を出すか。4方向のガイドを出す設定のときだけ(気付きにくい。4147、ユーザ指定)
     var showsTabGuide = false
-    // タブのガイドの大きさと上端からの距離。iPhone は 13pt・2pt、iPad は 11pt・4pt(4149、ユーザ指定)
+    // タブのガイドの大きさと上端からの距離。iPhone は 13pt・2pt、iPad は 11pt・2pt(4149・4150、ユーザ指定)
     var tabGuideFontSize: CGFloat = 11
     var tabGuideTopPadding: CGFloat = 4
 
