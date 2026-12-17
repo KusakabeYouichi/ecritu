@@ -137,6 +137,11 @@ extension KeyboardRootView {
         let kanaRows = padKanaRows
         let rowHeight = padRowHeight(rowCount: kanaRows.count + 1)
         let fontSize = kanaThreeByThreeMainLabelFontSize(for: kanaFlickGuideDisplayMode)
+        // かな5×2+QWERTY/AZERTY だけガイド文字の位置を変える(4146)。ほかは FlickKeyView の初期値のまま
+        let guideOffsets = PadSideBySideLayout.kanaGuideOffsets(
+            kanaLayoutMode: kanaLayoutMode,
+            usesTypewriterLatinLayout: usesTypewriterLatinLayout
+        )
 
         return VStack(spacing: keyboardRowSpacing) {
             ForEach(Array(kanaRows.enumerated()), id: \.offset) { rowIndex, row in
@@ -148,6 +153,8 @@ extension KeyboardRootView {
                             mainLabelFontSize: fontSize,
                             flickGuideDisplayModeOverride: kanaFlickGuideDisplayMode,
                             showsDirectionalHints: kanaFlickGuideDisplayMode == .fourDirections,
+                            directionalHintHorizontalOffset: guideOffsets?.horizontal ?? FlickKeyView.Metrics.directionHintHorizontalOffset,
+                            directionalHintVerticalOffset: guideOffsets?.vertical ?? FlickKeyView.Metrics.directionHintVerticalOffset,
                             onTouchStateChanged: { isTouching in
                                 updatePadActiveLayer(isTouching, layerIndex: rowIndex, column: .kana)
                             }

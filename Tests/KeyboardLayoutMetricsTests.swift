@@ -1613,6 +1613,17 @@ extension KeyboardLayoutMetricsTests {
         XCTAssertGreaterThan(spaceWidth, keyWidth * 2, "空白は 2 キーぶんより広い")
         XCTAssertEqual(PadSideBySideLayout.typewriterBottomRowKeyWidth(totalWidth: 800, thirdRowKeyCount: 0, spacing: 8), 0)
 
+        // かな5×2+QWERTY/AZERTY だけ、かなのガイド文字の位置を変える(左右は 20→18.5 で中央へ、上下は 16→18 で外へ。4146)。
+        // 3×3+わ と 5×2+3×3 は FlickKeyView の初期値のまま(nil)
+        let narrow = PadSideBySideLayout.kanaGuideOffsets(kanaLayoutMode: .fiveByTwo, usesTypewriterLatinLayout: true)
+        XCTAssertEqual(narrow?.horizontal, 18.5)
+        XCTAssertEqual(narrow?.vertical, 18)
+        XCTAssertLessThan(narrow?.horizontal ?? .infinity, FlickKeyView.Metrics.directionHintHorizontalOffset)
+        XCTAssertGreaterThan(narrow?.vertical ?? 0, FlickKeyView.Metrics.directionHintVerticalOffset)
+        XCTAssertNil(PadSideBySideLayout.kanaGuideOffsets(kanaLayoutMode: .threeByThreePlusWa, usesTypewriterLatinLayout: true))
+        XCTAssertNil(PadSideBySideLayout.kanaGuideOffsets(kanaLayoutMode: .threeByThreePlusWa, usesTypewriterLatinLayout: false))
+        XCTAssertNil(PadSideBySideLayout.kanaGuideOffsets(kanaLayoutMode: .fiveByTwo, usesTypewriterLatinLayout: false))
+
         // 数字と記号の配列の上 3 段は iPhone の clavier と同じ行。3 段めは 左シフト+6 字+右シフト(iPad は削除に差し替えない)
         let clavier = FlickKanaLayout.numberRows(for: .littlebear, layoutMode: .clavier)
         XCTAssertEqual(centers(clavier[0]), ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"])

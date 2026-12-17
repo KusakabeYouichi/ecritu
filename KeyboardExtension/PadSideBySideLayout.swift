@@ -231,6 +231,21 @@ enum PadSideBySideLayout {
         return result
     }
 
+    // かな5×2 とラテン文字 QWERTY/AZERTY を並べると、かなのキーの横幅が狭く、左右のガイド文字がはみ出しそうに見える。
+    // 左右は中央へ 1.5pt 寄せ、上下は中央から 2pt 離す(縦画面・横画面とも。4146、ユーザ指定)。3×3+わ と iPhone は変えない(nil)
+    static let kanaFiveByTwoGuideHorizontalOffset: CGFloat = 18.5
+    static let kanaFiveByTwoGuideVerticalOffset: CGFloat = 18
+
+    static func kanaGuideOffsets(
+        kanaLayoutMode: KanaLayoutMode,
+        usesTypewriterLatinLayout: Bool
+    ) -> (horizontal: CGFloat, vertical: CGFloat)? {
+        guard kanaLayoutMode == .fiveByTwo, usesTypewriterLatinLayout else {
+            return nil
+        }
+        return (kanaFiveByTwoGuideHorizontalOffset, kanaFiveByTwoGuideVerticalOffset)
+    }
+
     // QWERTY/AZERTY の最下段の空白キーの印(4144、ユーザ指定)。[123]/[abc] は右端の列へ移し、その場所に空白を置く
     static let latinSpaceToken = "__pad_latin_space__"
 
