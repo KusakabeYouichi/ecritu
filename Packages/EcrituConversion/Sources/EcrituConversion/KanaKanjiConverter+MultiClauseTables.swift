@@ -5522,6 +5522,8 @@ extension KanaKanjiConverter {
         "複葉\tにす": -3000, "複葉\tにし": -3000, "服膺\tにす": -3000, "服膺\tにし": -3000,
         // あとあとらく が 後+アトラク(4142、ユーザ指定: あとあと楽)
         "あとあと\t楽": 4000,
+        // ご報告(4144)。どんなけんでしたっけ は 件、休みの申請+出した、したが+気を(下書きを)
+        "どんな\t件": 2500, "申請\t出": 3000, "申請\tだ": 1500, "したが\t気": -5000, "下書き\tを": 3000,
         // 小説の検査の『別の切り方』その12(4142)。古希+美濃、稗田+空気、菓子/歌詞+コース(貸しコース)、篩+民家
         "古希\t美濃": -5000, "稗田\t空気": -5000, "菓子\tコース": -4000, "歌詞\tコース": -4000, "貸し\tコース": 2000, "篩\t民家": -5000,
         // おかしるい が 版ごとに お菓子類/お菓子ルイ と揺れた(文末の 類 と ルイ の差がわずか。4141、ユーザ報告)。お菓子+類 を持ち上げる
@@ -5905,6 +5907,8 @@ extension KanaKanjiConverter {
         // ふくようにしましょう が 拭くようにし+魔性、あとあとらく が 後+アトラク(4142)
         "ましょう": ["魔性": 4000, "魔障": 4000], "あとらく": ["アトラク": 6000],
         // その12(4142)。ぼくとうごと が 濹東+誤倒、深い息 が 桴海、旧道は終り が 尾張
+        // こくさんだいず が 国産ダイズ(生物の名前のカタカナ。文の中では 大豆 を先に。4144、ユーザ報告)
+        "だいず": ["ダイズ": 3000],
         "ごとう": ["誤倒": 5000], "ぼくとう": ["濹東": 3000], "ふかい": ["桴海": 5000], "おわり": ["尾張": 2500],
         "ありあけ": ["有り明け": 3000], "ずじょう": ["図上": 3000], "すいとう": ["水稲": 2500],
         "てんじょう": ["天上": 2500], "たけ": ["岳": 2500],
@@ -6815,14 +6819,14 @@ extension KanaKanjiConverter {
         return tail
     }
 
-    // 副詞(漢字も残す)の読み→表(KanaSpellingTable)で最初の漢字表記(ぜひ→是非、とくに→特に)。上の bigram 代用に使う
-    static let multiClauseAdverbKanaFirstKanjiByReading: [String: String] = {
-        var map: [String: String] = [:]
-        for entry in KanaSpellingTable.entries[.adverbKanaFirst] ?? [] where map[entry.reading] == nil {
     // 副詞(漢字でもよく書くもの、X.8 の 6 つめ)の例外。スイッチがオフ(初期設定)でも かな を先頭に回さず漢字のまま。
     // オンにしたときは仲間のほかの語と同じく漢字を出さない(4144、ユーザ指定: はじめてのむ は 初めて飲む)
     public static let kanaSpellingKanjiLeadExceptions: Set<String> = ["初めて"]
 
+    // 副詞(漢字も残す)の読み→表(KanaSpellingTable)で最初の漢字表記(ぜひ→是非、とくに→特に)。上の bigram 代用に使う
+    static let multiClauseAdverbKanaFirstKanjiByReading: [String: String] = {
+        var map: [String: String] = [:]
+        for entry in KanaSpellingTable.entries[.adverbKanaFirst] ?? [] where map[entry.reading] == nil {
             map[entry.reading] = entry.surface
         }
         return map

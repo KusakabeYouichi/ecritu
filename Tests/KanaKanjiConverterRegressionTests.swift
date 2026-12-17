@@ -37019,7 +37019,7 @@ extension KanaKanjiConverterRegressionTests {
         for (reading, expected) in [
             ("しようごはせんようのぬのでふくようにしたほうがいい", "使用後は専用の布で拭くようにしたほうがいい"), ("ぬのでふく", "布で拭く"),
             ("だいはしょうをかねる", "大は小を兼ねる"), ("はるやつをさがしたほうがいい", "貼るやつを探したほうがいい"), ("はるのやつ", "春のやつ"),
-            ("かつのが", "勝つのが"), ("かつのは", "勝つのは"), ("かつ", "勝つ"), ("かつての", "かつての"), ("おかしるい", "お菓子類"),
+            ("かつのが", "勝つのが"), ("かつのは", "勝つのは"), ("かつての", "かつての"), ("おかしるい", "お菓子類"),
         ] {
             let list = leadingCandidates3879(reading)
             XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
@@ -37054,6 +37054,53 @@ extension KanaKanjiConverterRegressionTests {
             let list = leadingCandidates3879(reading)
             XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
         }
+    }
+
+    // ご報告(4144)
+    func testUserReports4144() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(Array(leadingCandidates3879("げん").prefix(4)), ["弦", "現", "元", "言"])
+        XCTAssertEqual(Array(leadingCandidates3879("ゆうべ").prefix(3)), ["夕べ", "昨夜", "夕"])
+        XCTAssertEqual(Array(leadingCandidates3879("あんと").prefix(4)), ["案と", "アンと", "餡と", "杏と"])
+        XCTAssertEqual(Array(leadingCandidates3879("したに").prefix(2)), ["下に", "舌に"])
+        XCTAssertEqual(Array(leadingCandidates3879("ゔぃだるさすーん").prefix(2)), ["Vidal Sassoon", "ヴィダル・サスーン"])
+        for (reading, expected) in [
+            ("みきひょう", "未起票"), ("はじめてのむ", "初めて飲む"), ("いいかんじなはず", "いい感じなはず"), ("ぎんこういって", "銀行行って"),
+            ("にあった", "にあった"), ("のまま", "のまま"), ("どんなけんでしたっけ", "どんな件でしたっけ"), ("べつしてんに", "別支店に"),
+            ("どびんむし", "土瓶蒸し"), ("のなかにするのが", "の中にするのが"), ("おべんとうようかばん", "お弁当用かばん"),
+            ("ないそうせっけいし", "内装設計士"), ("ないそうをせっけいし", "内装を設計し"), ("かつ", "かつ"),
+            ("まっくからだとおくれたようだ", "Macからだと送れたようだ"), ("もってっちゃって", "持ってっちゃって"), ("もっていっちゃって", "持って行っちゃって"),
+            ("やすみのしんせいだ", "休みの申請だ"), ("やすみのしんせいだした", "休みの申請出した"), ("やすみのしんせいだしちゃいました", "休みの申請出しちゃいました"),
+            ("こくさんだいず", "国産大豆"), ("だいず", "大豆"), ("ほっかいどう", "北海道"), ("かきかえよう", "書き換えよう"),
+            ("さいそくもかく", "催促も書く"), ("したがきを", "下書きを"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+        func after(_ text: String, _ reading: String) -> String? {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface, precedingCharacter: text.last, precedingText: text)
+            let single = converter.candidates(for: reading, limit: 8, systemCandidateMode: .surface)
+            let merged = multi + single.filter { !multi.contains($0) }
+            return KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                KanaKanjiConverter.counterKanaTailPromotedCandidates(converter.applyMeSuffixPreferences(reading: reading, to: merged), reading: reading),
+                reading: reading, precedingCharacter: text.last,
+                suppressedCandidates: converter.store.suppressedCandidatesByReading()[reading] ?? [],
+                ordinalMeKanaFirst: true,
+                tailConversion: { [converter] in converter.counterTailConversion($0) },
+                isCommonWord: { [converter] in converter.isCommonWordForCounterBlock($0) }
+            ).first
+        }
+        XCTAssertEqual(after("5", "げんごぶん"), "言語分")
+        XCTAssertEqual(after("1", "だんらくで"), "段落で")
+        XCTAssertEqual(after("13:00", "ぐらいかな"), "ぐらいかな")
+        XCTAssertEqual(after("3", "げん"), "元")
+        XCTAssertEqual(after("Mac", "からだと"), "からだと")
+        // 初めて は X.8 の 6 つめ(副詞・漢字でもよく書くもの)の例外: オフ(初期設定)では漢字が先頭、オンでは漢字を出さない
+        XCTAssertEqual(leadingCandidates3879("はじめて").first, "初めて")
+        converter.setKanaSpellingSuppressedCategories([.adverbKanaFirst])
+        XCTAssertFalse(converter.candidates(for: "はじめて", limit: 24, systemCandidateMode: .surface).contains("初めて"))
+        converter.setKanaSpellingSuppressedCategories([])
     }
 
     /// 小説の検査の『別の切り方』その12(4142)。残りの多くは表記の好み(陽ざし/日差し)か、減点のたびに別の当て字が出るもの
