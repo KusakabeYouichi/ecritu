@@ -654,6 +654,9 @@ struct SpaceFlickActionKeyButton: View {
     var trackpad: SpaceTrackpadCallbacks? = nil
     // 上フリックのタブ(⇥)のガイド文字を出すか。4方向のガイドを出す設定のときだけ(気付きにくい。4147、ユーザ指定)
     var showsTabGuide = false
+    // タブのガイドの大きさと上端からの距離。iPhone は 13pt・2pt、iPad は 11pt・4pt(4149、ユーザ指定)
+    var tabGuideFontSize: CGFloat = 11
+    var tabGuideTopPadding: CGFloat = 4
 
     @Environment(\.keyboardAccentColor) private var accentColor
     @GestureState private var isGestureInProgress = false
@@ -699,10 +702,10 @@ struct SpaceFlickActionKeyButton: View {
             // 上フリックのタブのガイド。ほかのキーの上のガイド文字と同じく、キーの上寄りに小さく薄く出す。押している間は隠す
             if showsTabGuide, isEnabled, !isTouching {
                 Text(tabPreviewText)
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .font(.system(size: tabGuideFontSize, weight: .semibold, design: .rounded))
                     .foregroundStyle(keyLabelColor.opacity(0.55))
                     .frame(maxHeight: .infinity, alignment: .top)
-                    .padding(.top, 4)
+                    .padding(.top, tabGuideTopPadding)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
                     .hiddenDuringSpaceTrackpad()
