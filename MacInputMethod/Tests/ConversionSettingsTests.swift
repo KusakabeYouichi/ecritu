@@ -182,6 +182,8 @@ final class ConversionSettingsTests: XCTestCase {
         case contains(String)
         case lacks(String)
         case first(String)
+        /// 末尾に足したカタカナの候補(iPhone 版のカタカナのチップ)としてだけある。エンジンの列には無い
+        case appendedKatakanaOnly(String)
     }
 
     /// 1項目の効き方: 現代的初期設定での列(before)と、change を当てた後の列(after)
@@ -201,7 +203,7 @@ final class ConversionSettingsTests: XCTestCase {
         EngineCase(item: "X.3", reading: "ここ", change: { $0.iterationMarkAllowed = true },
                    before: [.lacks("こゝ")], after: [.contains("こゝ")]),
         EngineCase(item: "X.4", reading: "これ", change: { $0.katakanaEmphasisMode = .normal },
-                   before: [.lacks("コレ")], after: [.contains("コレ")]),
+                   before: [.appendedKatakanaOnly("コレ")], after: [.contains("コレ")]),
         EngineCase(item: "X.5", reading: "さくひん", change: { $0.mixedScriptMode = .normal },
                    before: [.lacks("作ひん")], after: [.contains("作ひん")]),
         EngineCase(item: "X.7", reading: "いわゆる", change: { $0.suppressedCompoundReadings.remove(.compoundReading) },
@@ -242,6 +244,9 @@ final class ConversionSettingsTests: XCTestCase {
                 XCTAssertFalse(list.contains(surface), "\(label): \(surface) がある \(list)")
             case .first(let surface):
                 XCTAssertEqual(list.first, surface, "\(label): \(list)")
+            case .appendedKatakanaOnly(let surface):
+                XCTAssertEqual(list.last, surface, "\(label): \(list)")
+                XCTAssertFalse(list.dropLast().contains(surface), "\(label): \(surface) が列の中にある \(list)")
             }
         }
     }

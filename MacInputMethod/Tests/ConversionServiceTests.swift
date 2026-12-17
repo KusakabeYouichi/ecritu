@@ -117,6 +117,34 @@ final class ConversionServiceTests: XCTestCase {
         XCTAssertTrue(candidates("とろっと").contains("トロット"))
     }
 
+    // カタカナの候補(iPhone 版のカタカナのチップ 4127)。全部カタカナの形が列に無いときだけ、最後の かな の後ろに足す。
+    // 選んで確定すると追加語彙に入り、次からは変換候補の列に並ぶ(末尾には足さない)。ほかの候補の確定では入れない
+    func testKatakanaCandidateIsAppendedAndRegisteredWhenChosen() throws {
+        // 列に無い: 最後の かな の後ろに足す
+        XCTAssertEqual(Array(candidates("ほし").suffix(2)), ["ほし", "ホシ"])
+        XCTAssertEqual(Array(candidates("きゃべつばたけ").suffix(2)), ["きゃべつばたけ", "キャベツバタケ"])
+        // 列にある(パン)・読みが 8 字を超える: 足さない
+        let pan = candidates("ぱん")
+        XCTAssertEqual(pan.filter { $0 == "パン" }.count, 1, "\(pan)")
+        XCTAssertNotEqual(pan.last, "パン", "\(pan)")
+        XCTAssertFalse(candidates("あいうえおかきくけ").contains("アイウエオカキクケ"))
+
+        // 選んで確定すると追加語彙に入り、次からは列の中に並ぶ(末尾に足す かな の後ろではなくなる)
+        service.learn(reading: "ほし", candidate: "ホシ")
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        let data = try XCTUnwrap(defaults.data(forKey: ConversionService.ajoutVocabularyKey))
+        let ajout = try JSONDecoder().decode([String: [String]].self, from: data)
+        XCTAssertEqual(ajout["ほし"], ["ホシ"])
+        let after = candidates("ほし")
+        XCTAssertEqual(after.filter { $0 == "ホシ" }.count, 1, "\(after)")
+        XCTAssertEqual(after.last, "ほし", "\(after)")
+
+        // ほかの候補を選んだ確定は追加語彙に入れない
+        service.learn(reading: "きゃべつばたけ", candidate: "キャベツ畑")
+        let data2 = try XCTUnwrap(defaults.data(forKey: ConversionService.ajoutVocabularyKey))
+        XCTAssertNil(try JSONDecoder().decode([String: [String]].self, from: data2)["きゃべつばたけ"])
+    }
+
     // 記号の読み(ほし→★、しかく→■)は、合成(補し/帆し/歩偲)や収穫帯の名前より前に出す。ほし の ★/☆ は 24 件の枠の外で
     // 出ていなかった(ユーザ報告 2026-12-14)。辞書の語(星/干し/資格/四角)は記号より前のまま
     func testSymbolReadingsComeBeforeCompositions() {

@@ -38,6 +38,8 @@ final class ConversionService: ConversionProviding {
     private let converter: KanaKanjiConverter
     /// 結果の覚え書き。Backspace・選択中の伸縮・自動確定の判定で同じ読みを引き直すときの重複を省く。learn と設定の変更で全部捨てる
     private var memo: [MemoKey: [String]] = [:]
+    /// 末尾に足したカタカナの候補(読み→カタカナ)。learn で、これを選んだ確定なら追加語彙に入れる。memoLock で守る
+    private var offeredKatakanaCandidates: [String: String] = [:]
     /// memo を守る。短い間だけ取る
     private let memoLock = NSLock()
     /// 直前の learn が返した、学習前の状態(1 つだけ。converterLock で守る)
@@ -138,8 +140,16 @@ final class ConversionService: ConversionProviding {
         }
         lastLearningSnapshot = converter.learn(reading: reading, candidate: candidate)
         memoLock.lock()
+        let offeredKatakana = offeredKatakanaCandidates[reading]
         memo.removeAll()
+        offeredKatakanaCandidates.removeAll()
         memoLock.unlock()
+        // 末尾に足したカタカナの候補を選んだ確定は、読み→カタカナを追加語彙に入れる(自分で登録した語として。iPhone 版と同じ)。
+        // 1 字の読み(い→イ)は入れない。追加語彙は文の中で優遇され、1 字のカタカナが安い部品になる(4141)
+        if offeredKatakana == candidate, KanaTextNormalizer.normalizedReading(reading).count >= 2,
+            converter.store.addUserRegisteredAjoutEntry(reading: reading, surface: candidate) {
+            converter.clearSharedDataCaches()
+        }
     }
 
     /// 直前の learn を学習前に戻す。覚えていなければ(学習しなかった・取り消し済み)何もしない
@@ -254,6 +264,14 @@ final class ConversionService: ConversionProviding {
         }
         if !result.contains(typed) {
             result.append(typed)
+        }
+        // カタカナの候補(iPhone 版のカタカナのチップ。4127)。全部カタカナの形が列に無いときだけ、最後の かな の後ろに足す。
+        // 選んで確定すると learn で追加語彙に入り、次からは変換候補の列に並ぶ。Shift で打ったカタカナを含むときは足さない
+        if composingText == nil, let katakana = KatakanaCandidateChip.katakana(forReading: typed, candidates: result) {
+            result.append(katakana)
+            memoLock.lock()
+            offeredKatakanaCandidates[typed] = katakana
+            memoLock.unlock()
         }
         return result
     }
