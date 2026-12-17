@@ -186,6 +186,23 @@ enum PadSideBySideLayout {
         return unitList.map { floor($0 * unitWidth) }
     }
 
+    // 削除・改行の列の中心の x(使える幅の左端から)。列の並びは中央寄せ(幅は切り捨てなので端に余りが出る)。
+    // 候補欄の閉じるキーをこの列の真上に揃える(4148、ユーザ指定)。列が無ければ nil
+    static func actionColumnCenterX(
+        columns: [Column],
+        widths: [CGFloat],
+        availableWidth: CGFloat,
+        gap: CGFloat = columnGap
+    ) -> CGFloat? {
+        guard let index = columns.firstIndex(of: .actions), widths.count == columns.count else {
+            return nil
+        }
+        let total = widths.reduce(0, +) + gap * CGFloat(max(columns.count - 1, 0))
+        let start = (availableWidth - total) / 2
+        let before = widths[..<index].reduce(0, +) + gap * CGFloat(index)
+        return start + before + widths[index] / 2
+    }
+
     // 数字の配列。clavier は横に 10 列で幅が足りないので、iPhone の横画面と同じく calculette で出す。
     // 数値の欄で開いたときに téléphone にするのは iPhone と同じ(effectiveNumberLayoutMode と揃える。2568)
     static func numberLayoutMode(

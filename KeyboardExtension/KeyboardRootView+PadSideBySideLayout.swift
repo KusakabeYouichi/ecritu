@@ -12,7 +12,8 @@ extension KeyboardRootView {
     }
 
     // body の型を増やさないよう、呼び元(keyboardMainContent)で AnyView に包む
-    var padSideBySideMainContent: some View {
+    // 列の並びと幅。キーの列と、候補欄の閉じるキーの位置(padActionColumnCenterX)で同じものを使う
+    var padColumnsAndWidths: (columns: [PadSideBySideLayout.Column], widths: [CGFloat]) {
         let columns = PadSideBySideLayout.columns(
             portraitOrderRawValue: padPortraitColumnOrderRawValue,
             landscapeOrderRawValue: padLandscapeColumnOrderRawValue,
@@ -26,6 +27,20 @@ extension KeyboardRootView {
             latinLayoutMode: latinLayoutMode,
             isPortrait: !padSideBySideIsLandscape
         )
+        return (columns, widths)
+    }
+
+    var padActionColumnCenterX: CGFloat? {
+        let layout = padColumnsAndWidths
+        return PadSideBySideLayout.actionColumnCenterX(
+            columns: layout.columns,
+            widths: layout.widths,
+            availableWidth: keyboardContainerWidth - keyboardHorizontalPadding * 2
+        )
+    }
+
+    var padSideBySideMainContent: some View {
+        let (columns, widths) = padColumnsAndWidths
 
         return HStack(alignment: .top, spacing: PadSideBySideLayout.columnGap) {
             ForEach(Array(columns.enumerated()), id: \.offset) { index, column in
