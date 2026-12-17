@@ -408,7 +408,9 @@ extension KeyboardRootView {
             onTab: { onTextInput("\t") },
             // 変換キーとして働く間だけ長押しで候補送り(Apple 純正と同じ)。空白入力では連打しない
             repeatsWhileHolding: isSpaceActsAsConversionKey,
-            trackpad: spaceTrackpadCallbacks
+            trackpad: spaceTrackpadCallbacks,
+            // 4方向のガイドを出す設定なら、空白キーの上フリックのタブ(⇥)も出す(iPhone・iPad とも。4147、ユーザ指定)
+            showsTabGuide: currentFlickGuideDisplayMode == .fourDirections
         )
     }
 
