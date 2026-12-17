@@ -210,15 +210,7 @@ enum PadSideBySideLayout {
         return (text.uppercased(), shiftState == .on ? .off : .locked)
     }
 
-    // MARK: - ラテン文字の束の 右シフト・[123]/[abc](4013、ユーザ指定)
-
-    // ラテン文字の束を 数字と記号の配列へ切り替えるキー([123])と、戻すキー([abc])の印
-    static let latinNumbersSwitchToken = "__pad_latin_numbers__"
-    static let latinLettersSwitchToken = "__pad_latin_letters__"
-
-    static func isLatinBlockSwitchToken(_ value: String) -> Bool {
-        value == latinNumbersSwitchToken || value == latinLettersSwitchToken
-    }
+    // MARK: - ラテン文字の束の 右シフト・最下段(4013、ユーザ指定)。[123]/[abc] は右端の列(4144)
 
     // QWERTY/AZERTY の束の字の大きさ(pt)。ラテン文字と、[123]で出す数字と記号(最下段も)を同じ大きさにそろえる
     // (数字と記号は iPhone の clavier の 26 だったので、[123]を押すと字が大きくなった。ユーザ指定 4019)
@@ -239,16 +231,57 @@ enum PadSideBySideLayout {
         return result
     }
 
-    // QWERTY/AZERTY の最下段の、アポストロフィーの右に並べるキー。/ と . の間に切り替えのキーを置く。
-    // 数字と記号の配列のときは iPhone の clavier の最下段と同じ記号(シフト中は ・ 〜 … ±)で、iPhone が空白を置く
-    // 位置に[abc]。空白・削除は右端の列にあるので、この束には置かない
-    static func typewriterBottomRowKeys(showsNumbers: Bool, isShifted: Bool) -> [String] {
-        guard showsNumbers else {
-            return ["@", "/", latinNumbersSwitchToken, ".", "-"]
+    // QWERTY/AZERTY の最下段の空白キーの印(4144、ユーザ指定)。[123]/[abc] は右端の列へ移し、その場所に空白を置く
+    static let latinSpaceToken = "__pad_latin_space__"
+
+    // 右端の列のキー(4144、ユーザ指定)。rows は高さを段で数えた値(1.5 なら 1 段半)
+    enum ActionSlot: Equatable {
+        case delete
+        case returnKey
+        case space
+        case latinBlockSwitch
+        case nextKeyboard
+    }
+
+    // QWERTY/AZERTY: 削除 1・改行 2・[123/abc] 1(空白は最下段)。3×3: 削除 1・改行 1.5・空白 1.5。
+    // 地球儀が要るとき(ガイドライン 4.4.1)は最下段に地球儀 1 段を置き、改行は 1 段にする
+    static func actionColumnSlots(
+        usesTypewriterLatinLayout: Bool,
+        showsNextKeyboardKey: Bool
+    ) -> [(slot: ActionSlot, rows: CGFloat)] {
+        switch (usesTypewriterLatinLayout, showsNextKeyboardKey) {
+        case (true, false):
+            return [(.delete, 1), (.returnKey, 2), (.latinBlockSwitch, 1)]
+        case (true, true):
+            return [(.delete, 1), (.returnKey, 1), (.latinBlockSwitch, 1), (.nextKeyboard, 1)]
+        case (false, false):
+            return [(.delete, 1), (.returnKey, 1.5), (.space, 1.5)]
+        case (false, true):
+            return [(.delete, 1), (.returnKey, 1), (.space, 1), (.nextKeyboard, 1)]
         }
-        return isShifted
-            ? ["・", "〜", latinLettersSwitchToken, "…", "±"]
-            : ["@", "/", latinLettersSwitchToken, ".", "-"]
+    }
+
+    // 段で数えた高さを pt に(段のあいだの隙間も含める。1.5 段なら隙間 0.5 個ぶん)
+    static func actionSlotHeight(rows: CGFloat, rowHeight: CGFloat, spacing: CGFloat) -> CGFloat {
+        rowHeight * rows + spacing * max(0, rows - 1)
+    }
+
+    // QWERTY/AZERTY の最下段の、空白以外のキーの幅。3 段めのキー(w/x/c)と同じ幅にそろえ、空白が残りを取る(4144、ユーザ指定)
+    static func typewriterBottomRowKeyWidth(totalWidth: CGFloat, thirdRowKeyCount: Int, spacing: CGFloat) -> CGFloat {
+        guard thirdRowKeyCount > 0 else {
+            return 0
+        }
+        let count = CGFloat(thirdRowKeyCount)
+        return max(0, (totalWidth - spacing * (count - 1)) / count)
+    }
+
+    // QWERTY/AZERTY の最下段の、アポストロフィーの右に並べるキー。/ と . の間に空白を置く(4144 までは切り替えのキー)。
+    // 数字と記号の配列のときは iPhone の clavier の最下段と同じ記号(シフト中は ・ 〜 … ±)。[123]/[abc] は右端の列
+    static func typewriterBottomRowKeys(showsNumbers: Bool, isShifted: Bool) -> [String] {
+        guard showsNumbers, isShifted else {
+            return ["@", "/", latinSpaceToken, ".", "-"]
+        }
+        return ["・", "〜", latinSpaceToken, "…", "±"]
     }
 
     // 数字と記号の配列で 1 字打ったあとのシフト。ラテン文字と同じく 1 字で戻り、固定は戻らない

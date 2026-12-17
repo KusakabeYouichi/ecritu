@@ -1575,17 +1575,43 @@ extension KeyboardLayoutMetricsTests {
         let flick = FlickKanaLayout.latinRows(for: .littlebear, layoutMode: .flick)
         XCTAssertEqual(PadSideBySideLayout.latinRowsAddingRightShift(flick, layoutMode: .flick), flick)
 
-        // 最下段(アポストロフィーの右): / と . の間に切り替えのキー
-        let toNumbers = PadSideBySideLayout.latinNumbersSwitchToken
-        let toLetters = PadSideBySideLayout.latinLettersSwitchToken
-        XCTAssertEqual(PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: false, isShifted: false), ["@", "/", toNumbers, ".", "-"])
-        XCTAssertEqual(PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: false, isShifted: true), ["@", "/", toNumbers, ".", "-"])
-        XCTAssertEqual(PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: true, isShifted: false), ["@", "/", toLetters, ".", "-"])
-        XCTAssertEqual(PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: true, isShifted: true), ["・", "〜", toLetters, "…", "±"])
-        XCTAssertTrue(PadSideBySideLayout.isLatinBlockSwitchToken(toNumbers))
-        XCTAssertTrue(PadSideBySideLayout.isLatinBlockSwitchToken(toLetters))
-        XCTAssertFalse(PadSideBySideLayout.isLatinBlockSwitchToken("/"))
-        XCTAssertFalse(PadSideBySideLayout.isLatinBlockSwitchToken(shiftToken))
+        // 最下段(アポストロフィーの右): / と . の間に空白。[123]/[abc] は右端の列(4144、ユーザ指定)
+        let space = PadSideBySideLayout.latinSpaceToken
+        XCTAssertEqual(PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: false, isShifted: false), ["@", "/", space, ".", "-"])
+        XCTAssertEqual(PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: false, isShifted: true), ["@", "/", space, ".", "-"])
+        XCTAssertEqual(PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: true, isShifted: false), ["@", "/", space, ".", "-"])
+        XCTAssertEqual(PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: true, isShifted: true), ["・", "〜", space, "…", "±"])
+        XCTAssertNotEqual(space, shiftToken)
+
+        // 右端の列(4144、ユーザ指定)。QWERTY/AZERTY は 削除 1・改行 2・[123/abc] 1、3×3 は 削除 1・改行 1.5・空白 1.5。
+        // 地球儀が要るときは最下段に 1 段、改行は 1 段。どれも合計 4 段(左の列と高さがそろう)
+        func slots(_ typewriter: Bool, _ globe: Bool) -> [String] {
+            PadSideBySideLayout.actionColumnSlots(usesTypewriterLatinLayout: typewriter, showsNextKeyboardKey: globe)
+                .map { "\($0.slot):\($0.rows)" }
+        }
+        XCTAssertEqual(slots(true, false), ["delete:1.0", "returnKey:2.0", "latinBlockSwitch:1.0"])
+        XCTAssertEqual(slots(true, true), ["delete:1.0", "returnKey:1.0", "latinBlockSwitch:1.0", "nextKeyboard:1.0"])
+        XCTAssertEqual(slots(false, false), ["delete:1.0", "returnKey:1.5", "space:1.5"])
+        XCTAssertEqual(slots(false, true), ["delete:1.0", "returnKey:1.0", "space:1.0", "nextKeyboard:1.0"])
+        for typewriter in [true, false] {
+            for globe in [true, false] {
+                let total = PadSideBySideLayout.actionColumnSlots(usesTypewriterLatinLayout: typewriter, showsNextKeyboardKey: globe)
+                    .reduce(CGFloat(0)) { $0 + $1.rows }
+                XCTAssertEqual(total, 4, "typewriter=\(typewriter) globe=\(globe)")
+            }
+        }
+        // 1.5 段の高さは 段 1.5 個+隙間 0.5 個(2 つ並べると 3 段+隙間 2 個=3 段ぶんの高さに一致)
+        XCTAssertEqual(PadSideBySideLayout.actionSlotHeight(rows: 1.5, rowHeight: 40, spacing: 6), 63)
+        XCTAssertEqual(PadSideBySideLayout.actionSlotHeight(rows: 1.5, rowHeight: 40, spacing: 6) * 2 + 6, 40 * 3 + 6 * 2)
+        XCTAssertEqual(PadSideBySideLayout.actionSlotHeight(rows: 2, rowHeight: 40, spacing: 6), 86)
+        XCTAssertEqual(PadSideBySideLayout.actionSlotHeight(rows: 1, rowHeight: 40, spacing: 6), 40)
+
+        // 最下段の空白以外のキーは 3 段めのキー(AZERTY は 8 個: ⇧ w x c v b n ⇧)と同じ幅。空白が残りを取る
+        let keyWidth = PadSideBySideLayout.typewriterBottomRowKeyWidth(totalWidth: 800, thirdRowKeyCount: 8, spacing: 8)
+        XCTAssertEqual(keyWidth, 93)
+        let spaceWidth = 800 - keyWidth * 5 - 8 * 5
+        XCTAssertGreaterThan(spaceWidth, keyWidth * 2, "空白は 2 キーぶんより広い")
+        XCTAssertEqual(PadSideBySideLayout.typewriterBottomRowKeyWidth(totalWidth: 800, thirdRowKeyCount: 0, spacing: 8), 0)
 
         // 数字と記号の配列の上 3 段は iPhone の clavier と同じ行。3 段めは 左シフト+6 字+右シフト(iPad は削除に差し替えない)
         let clavier = FlickKanaLayout.numberRows(for: .littlebear, layoutMode: .clavier)

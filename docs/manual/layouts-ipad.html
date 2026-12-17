@@ -29,7 +29,7 @@
     <tr><td>かな</td><td>設定[<a href="settings.html">L.1 かな配列</a>]で選んだ配列(3×3+わ / 5×2)。最下段に修飾キーと読点キーが入ります</td></tr>
     <tr><td>ラテン文字</td><td>設定[L.2 ラテン文字配列]で選んだ配列(QWERTY / AZERTY / 3×3)</td></tr>
     <tr><td>数字</td><td>設定[L.3 数字配列]で選んだ配列(calculette / téléphone)。出る条件は<a href="#ipad-orientation">下の表</a>のとおり</td></tr>
-    <tr><td>右端</td><td>上から <kbd>⌫</kbd>・空白・<kbd>⏎</kbd>。かなを打っている途中は、空白が[変換]、<kbd>⏎</kbd> が[確定]になります</td></tr>
+    <tr><td>右端</td><td>ラテン文字が QWERTY / AZERTY のときは、上から <kbd>⌫</kbd>・<kbd>⏎</kbd>(2段ぶん)・<kbd>123</kbd>。空白はラテン文字の束の最下段にあります。ラテン文字が 3×3 のときは、上から <kbd>⌫</kbd>・<kbd>⏎</kbd>・空白(<kbd>⏎</kbd> と空白は1段半ずつ)。かなを打っている途中は、空白が[変換]、<kbd>⏎</kbd> が[確定]になります</td></tr>
   </table></div>
   <p>この並びは初期設定のもので、設定[<a href="settings.html#ipad-column-order">P.1 iPad の列の並び</a>]で縦画面・横画面それぞれ並べ替えられます。</p>
   <p>iPhone の左下にある <kbd>abc</kbd> <kbd>123</kbd> <kbd>あい</kbd> のモード切り替えのキーは、iPad の配列にはありません。かな・ラテン文字・数字がいつも見えているからです。</p>
@@ -42,7 +42,7 @@
   <p>横画面では、かな・ラテン文字・数字の3つがいつも並びます。縦画面は幅が狭いので、ラテン文字の配列によって数字の出し方が変わります。</p>
   <div class="tablewrap"><table class="spec">
     <tr><th>ラテン文字の配列</th><th>縦画面</th><th>横画面</th></tr>
-    <tr><td>QWERTY / AZERTY</td><td>数字の列は出ません。最下段の <kbd>123</kbd> で、ラテン文字の束を数字と記号の配列に切り替えます(<a href="#ipad-latin-numbers">次の節</a>)</td><td>数字の列が出ます。<kbd>123</kbd> も使えます</td></tr>
+    <tr><td>QWERTY / AZERTY</td><td>数字の列は出ません。右端の <kbd>123</kbd> で、ラテン文字の束を数字と記号の配列に切り替えます(<a href="#ipad-latin-numbers">次の節</a>)</td><td>数字の列が出ます。<kbd>123</kbd> も使えます</td></tr>
     <tr><td>3×3</td><td>数字の列が出ます(かなが 3×3+わ でも 5×2 でも)</td><td>数字の列が出ます</td></tr>
   </table></div>
   <figure class="hero-shot">
@@ -57,7 +57,7 @@
   <!-- ================================================================ -->
   <h2 id="ipad-latin">ラテン文字の束(QWERTY / AZERTY)</h2>
   <ul>
-    <li>文字の3段の下に、記号の段 <kbd>'</kbd> <kbd>@</kbd> <kbd>/</kbd> <kbd>123</kbd> <kbd>.</kbd> <kbd>-</kbd> があります。空白と削除は右端の束にあるので、この段には入りません。</li>
+    <li>文字の3段の下に、<kbd>'</kbd> <kbd>@</kbd> <kbd>/</kbd> 空白 <kbd>.</kbd> <kbd>-</kbd> の段があります。記号のキーは3段めの文字のキーと同じ幅で、残りを空白が取ります。削除と <kbd>123</kbd> は右端の束にあります。</li>
     <li>シフトは左右にあります(QWERTY も AZERTY も)。タップすると次の1字だけ大文字になり、長押しすると固定されます。</li>
     <li>文字のキーを長押しすると、アクセント付きの文字を選べます(iPhone と同じ。<a href="layouts-latin-number.html#latin-long-press">ラテン文字と数字のページ</a>)。</li>
     <li>記号のキーは上フリックでもう1つの記号が入ります(<kbd>@</kbd>→『?』、<kbd>/</kbd>→『&amp;』、<kbd>.</kbd>→『,』、<kbd>-</kbd>→『+』)。<kbd>'</kbd> の左フリックは『’』です。</li>
@@ -68,13 +68,13 @@
     <img src="assets/ipad-latin-numbers.png" alt="iPad の縦画面で、ラテン文字の束が数字と記号の配列に替わったところ。1段めに1〜0、2段めと3段めに記号、最下段の中央に abc のキーがある" width="688" height="220">
     <figcaption><kbd>123</kbd> を押したところ。ラテン文字の束だけが替わり、かなと右端の束はそのまま使えます</figcaption>
   </figure>
-  <p>最下段の <kbd>123</kbd> を押すと、ラテン文字の束が数字と記号の配列に替わります。並びは iPhone の数字配列 clavier と同じで、同じ位置の <kbd>abc</kbd> を押すとラテン文字に戻ります。</p>
+  <p>右端の <kbd>123</kbd> を押すと、ラテン文字の束が数字と記号の配列に替わります。並びは iPhone の数字配列 clavier と同じで、同じ位置の <kbd>abc</kbd> を押すとラテン文字に戻ります。</p>
   <div class="tablewrap"><table class="spec">
     <tr><th>段</th><th>ふつう</th><th>シフト中</th></tr>
     <tr><td>1段め</td><td>1 2 3 4 5 6 7 8 9 0</td><td>¹ ² ³ ⁴ ⁵ ⁶ ⁷ ⁸ ⁹ ⁰</td></tr>
     <tr><td>2段め</td><td># $ % &amp; * + = : ; ,</td><td>! ? ' " ~ _ ^ ` \ |</td></tr>
     <tr><td>3段め</td><td>( ) [ ] { }</td><td>&lt; &gt; 『 』 「 」</td></tr>
-    <tr><td>最下段</td><td>' @ / <kbd>abc</kbd> . -</td><td>' ・ 〜 <kbd>abc</kbd> … ±</td></tr>
+    <tr><td>最下段</td><td>' @ / 空白 . -</td><td>' ・ 〜 空白 … ±</td></tr>
   </table></div>
   <ul>
     <li>3段めの両端がシフトです。タップで次の1字だけ、長押しで固定。<kbd>123</kbd> と <kbd>abc</kbd> を行き来すると、シフトは切れます。</li>
