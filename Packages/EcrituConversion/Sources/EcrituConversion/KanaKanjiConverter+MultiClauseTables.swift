@@ -6819,6 +6819,10 @@ extension KanaKanjiConverter {
     static let multiClauseAdverbKanaFirstKanjiByReading: [String: String] = {
         var map: [String: String] = [:]
         for entry in KanaSpellingTable.entries[.adverbKanaFirst] ?? [] where map[entry.reading] == nil {
+    // 副詞(漢字でもよく書くもの、X.8 の 6 つめ)の例外。スイッチがオフ(初期設定)でも かな を先頭に回さず漢字のまま。
+    // オンにしたときは仲間のほかの語と同じく漢字を出さない(4144、ユーザ指定: はじめてのむ は 初めて飲む)
+    public static let kanaSpellingKanjiLeadExceptions: Set<String> = ["初めて"]
+
             map[entry.reading] = entry.surface
         }
         return map

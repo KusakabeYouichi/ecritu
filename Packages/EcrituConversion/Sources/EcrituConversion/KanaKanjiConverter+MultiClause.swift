@@ -5305,7 +5305,8 @@ extension KanaKanjiConverter {
             if isKanaIdentity, !kanaSpellingSuppressed.contains(.adverbKanaFirst),
                 let entries = KanaSpellingTable.categoryByReadingAndSurface[reading] {
                 let kanjiCosts = entries.compactMap { entry -> (surface: String, unigram: Int)? in
-                    guard entry.value == .adverbKanaFirst, let unigram = unigramCosts[entry.key] else { return nil }
+                    guard entry.value == .adverbKanaFirst, !Self.kanaSpellingKanjiLeadExceptions.contains(entry.key),
+                        let unigram = unigramCosts[entry.key] else { return nil }
                     return (entry.key, unigram)
                 }
                 if let kanji = kanjiCosts.min(by: { $0.unigram < $1.unigram }) {

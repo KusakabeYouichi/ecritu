@@ -249,7 +249,7 @@
 	<dict><key>phrase</key><string>別して</string><key>shortcut</key><string>べっして</string></dict>
 	<dict><key>phrase</key><string>改めて</string><key>shortcut</key><string>あらためて</string></dict>
 	<dict><key>phrase</key><string>即</string><key>shortcut</key><string>そく</string></dict>
-	<dict><key>phrase</key><string>初めて</string><key>shortcut</key><string>はじめて</string></dict>
+	<dict><key>phrase</key><string>初めて</string><key>shortcut</key><string>はじめて</string></dict>	<!-- 例外: スイッチがオフでも漢字を先頭に(kanaSpellingKanjiLeadExceptions。4144、ユーザ指定) -->
 	<dict><key>phrase</key><string>刻々</string><key>shortcut</key><string>こっこく</string></dict>
 	<dict><key>phrase</key><string>忽然</string><key>shortcut</key><string>こつぜん</string></dict>
 	<dict><key>phrase</key><string>刻刻</string><key>shortcut</key><string>こっこく</string></dict>

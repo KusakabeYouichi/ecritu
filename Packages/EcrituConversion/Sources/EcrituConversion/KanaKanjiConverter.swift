@@ -1603,6 +1603,9 @@ public final class KanaKanjiConverter {
                 // 抑制せず かな を先頭にするだけ。述語の直後で抑制するのは連文節側(3404)
                 if suppressed.contains(category), category != .formalNoun {
                     scores.removeValue(forKey: surface)
+                } else if Self.kanaSpellingKanjiLeadExceptions.contains(surface) {
+                    // 6 つめの仲間の例外(初めて)は、抑制しないときは漢字のまま先頭(4144)
+                    continue
                 }
                 place(reading, above: score)
             }
@@ -1614,6 +1617,8 @@ public final class KanaKanjiConverter {
                     let replaced = candidate.replacingOccurrences(of: item.surface, with: item.reading)
                     if suppressed.contains(category) {
                         scores.removeValue(forKey: candidate)
+                    } else if Self.kanaSpellingKanjiLeadExceptions.contains(item.surface) {
+                        continue
                     }
                     place(replaced, above: score)
                 }

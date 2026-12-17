@@ -4011,8 +4011,10 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         // せんじつはじめて: じつ 読みの 日 助数詞合成(1000日)を作らない
         // 3633: はじめて は 副詞(漢字も残す)(X.8)で、かな はじめて が漢字 初めて の bigram(文末)を代用するようになり、
         // かなが漢字のすぐ上に(はじめての/はじめてあった と同じ並び)
+        // 4144(ユーザ指定): 初めて は 6 つめの仲間の例外になり、スイッチがオフなら漢字が先頭
         let senjitsu = converter.multiClauseCandidates(for: "せんじつはじめて", systemCandidateMode: .surface)
-        XCTAssertEqual(Array(senjitsu.prefix(2)), ["先日はじめて", "先日初めて"], "multi=\(senjitsu.prefix(4))")
+        XCTAssertEqual(senjitsu.first, "先日初めて", "multi=\(senjitsu.prefix(4))")
+        XCTAssertTrue(senjitsu.prefix(4).contains("先日はじめて"), "multi=\(senjitsu.prefix(4))")
         XCTAssertFalse(senjitsu.prefix(4).contains { $0.contains("1000日") || $0.contains("千日") },
                        "multi=\(senjitsu.prefix(4))")
     }
