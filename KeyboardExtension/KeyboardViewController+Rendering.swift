@@ -506,6 +506,9 @@ extension KeyboardViewController {
                 self?.appendKeyboardDiagnosticsLog("地球儀キーで次のキーボードへ", critical: true)
                 self?.advanceToNextInputMode()
             },
+            onDismissKeyboard: { [weak self] in
+                self?.dismissKeyboard()
+            },
             onApplyKanaPostModifier: { [weak self] buttonState, preferLatestContext in
                 self?.applyKanaPostModifier(
                     buttonState,
