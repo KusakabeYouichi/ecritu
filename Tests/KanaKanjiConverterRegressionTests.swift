@@ -37212,6 +37212,15 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(leadingCandidates3879("あじのまずさをしる").first, "味のまずさを知る")
     }
 
+    /// 4173(ユーザ報告): みんながそこをにゅうりょく が みんなが底を入力 だった。人+が+底 を下げる。株価が底を打つ/鍋の底を見る は変えない
+    func testMinnaGaSokoWo4173() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(leadingCandidates3879("みんながそこをにゅうりょく").first, "みんながそこを入力")
+        XCTAssertEqual(leadingCandidates3879("かぶかがそこをうつ").first, "株価が底を打つ")
+        XCTAssertEqual(leadingCandidates3879("なべのそこをみる").first, "鍋の底を見る")
+    }
+
     /// 4167(ユーザ指定): いこう の並び。以降・移行・行こう・意向… の順で、かなの いこう は 移耕 の後ろ。連文節の 一緒に行こう は変えない
     func testIkouOrder4167() throws {
         try prepareRealLMDictionary()
