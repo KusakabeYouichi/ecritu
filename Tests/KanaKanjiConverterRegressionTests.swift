@@ -37203,6 +37203,15 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4172(ユーザ報告): をまずさきにしらべて が をまずさ気に調べて だった。を+まずさ を下げる。味のまずさを知る は変えない
+    func testWoMazuSakiNi4172() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(leadingCandidates3879("をまずさきにしらべて").first, "をまず先に調べて")
+        XCTAssertEqual(leadingCandidates3879("まずさきにしらべて").first, "まず先に調べて")
+        XCTAssertEqual(leadingCandidates3879("あじのまずさをしる").first, "味のまずさを知る")
+    }
+
     /// 4167(ユーザ指定): いこう の並び。以降・移行・行こう・意向… の順で、かなの いこう は 移耕 の後ろ。連文節の 一緒に行こう は変えない
     func testIkouOrder4167() throws {
         try prepareRealLMDictionary()
