@@ -37137,6 +37137,19 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4158(ユーザ報告): もんだいはおきますか が 問題は置きますか だった。問題/事故/トラブル など+が/は/も+起きる を連語の表に
+    func testMondaiWaOkimasuka4158() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("もんだいはおきますか", "問題は起きますか"), ("じこはおきますか", "事故は起きますか"), ("けんかもおきる", "喧嘩も起きる"),
+            ("もんだいをおく", "問題を置く"), ("もんだいはおいておく", "問題は置いておく"), ("もんだいはおくとして", "問題は置くとして"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
     /// 4157(ユーザ報告): なにかしかけがあるのかな が 何か+しか+怪我+ある だった。怪我+ある(が を挟まない形)を下げる。
     /// か+しか(いくつかしかない/どれかしか選べない)は文として正しいので変えない
     func testNanikaShikakeNotShikaKega4157() throws {
