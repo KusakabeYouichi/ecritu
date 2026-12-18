@@ -37150,6 +37150,24 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(leadingCandidates3879("けっして").prefix(2).contains("決して"), true)
     }
 
+    /// 4161(ユーザ報告): 2+しゅうめ が 種梅 だった(周 は数字の後だけの補助の表にあり、序数の め と見ていなかった)
+    func testShuumeAfterDigit4161() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func boosted(_ reading: String) -> [String] {
+            let base = converter.candidates(for: reading, limit: 8, systemCandidateMode: .surface)
+            return KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                base, reading: reading, precedingCharacter: "2",
+                tailConversion: { [weak converter] tail in converter?.candidates(for: tail, limit: 1, systemCandidateMode: .surface).first }
+            )
+        }
+        XCTAssertFalse(boosted("しゅうめ").contains("種梅"), "\(boosted("しゅうめ").prefix(6))")
+        // 数字の後でも単文節の並び(序数の め)を崩さない
+        XCTAssertEqual(boosted("しゅうめ").first, converter.candidates(for: "しゅうめ", limit: 8, systemCandidateMode: .surface).first)
+        XCTAssertTrue(boosted("しゅうめ").prefix(4).contains("周目"), "\(boosted("しゅうめ").prefix(6))")
+        XCTAssertEqual(boosted("かいしか").first, "回しか")
+    }
+
     /// 4159(小説の検査の『別の漢字』その2)。名詞の取り違えを後ろの語で(丈+の+高い、防波堤+の+端、白バイ+を+追う、腰+が+張る)、
     /// 隣り合う語の組で(取った+写真、給食+扱い、回転+系、都市+かな)、うた は 歌
     func testNovelAuditKanjiErrors4159() throws {

@@ -1491,8 +1491,9 @@ extension KanaKanjiConverter {
             // 序数(助数詞読み+め: かいめ/まいめ 等)は applyMeSuffixPreferences が 回目/回め を設定順で先頭に
             // 置いている。ここで短い助数詞の前方一致(か+いめ→課いめ)を合成して前置すると序数を押し下げるので
             // 合成しない(2814)
+            // 数字の後だけの補助の表の助数詞(周/週 = しゅう)も同じ。2+しゅうめ が しゅ(種)+うめ(梅)の 種梅 だった(4161、ユーザ報告)
             let isOrdinalMeReading = reading.hasSuffix("め")
-                && numericCounterSuffixCandidatesByReading[String(reading.dropLast())] != nil
+                && Self.digitBoostCounterSurfaces(for: String(reading.dropLast())) != nil
             // 補助表(ぱい/ぽん/ぴき。半濁音の形)も合成の対象(1+ぱいぶんです が パイ分です、1+ぱいの が パイの だった。3815、ユーザ報告)
             for counterReading in Set(numericCounterSuffixCandidatesByReading.keys)
                 .union(digitContextAdditionalCounterSurfacesByReading.keys)
