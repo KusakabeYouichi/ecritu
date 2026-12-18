@@ -4558,6 +4558,8 @@ extension KanaKanjiConverter {
                 // 捨てられて候補が無かった(3982、ユーザ報告)。ふわっと(ふ+ワット)は前が 1 字なので残る
                 !(reading.count == 5 && readingsWithScriptedDictWord.contains(String(reading.suffix(3)))
                     && readingsWithScriptedDictWord.contains(String(reading.prefix(2)))),
+                // 5 字で っと の前に と を含む形(なとなっと)は 助詞 と+なっと… の割れ。…のだなと納得 が なとなっと+句 だった(4180)
+                !(reading.count == 5 && reading.dropLast(2).contains("と")),
                 // 漢字の直後はオノマトペでなく かな断片の誤爆(学主+うりせっと: 学習+リセット の せっと が
                 // 全かな素通りに 4000 で負けていた。3616)。ぱしゃっと 等は助詞/かなの直後か文頭に来る
                 prevIsBOS || !(prev.last.map(Self.isKanjiCharacter) ?? false) {
