@@ -2152,7 +2152,12 @@ extension KanaKanjiConverter {
                     let nativeWordDay = Self.nativeWordDayComposition(for: segmentReading)
                     var nativeWordDayAllowed = nativeWordDay == nil && monthDayAllowed
                     var nativeWordDayTailBonus = 0
-                    if let nativeWordDay, !nativeWordDay.tail.isEmpty, start == 0 {
+                    // 文の途中(そのふつかかんは/これからよっかかん)でも 間 なら立てる(二日+感 だった。4181)。いつか/なのか は
+                    // いつかかんがえる/なのかかんけい のかなの言い回しと紛れるので文頭だけ
+                    if let nativeWordDay, !nativeWordDay.tail.isEmpty,
+                        start == 0 || (nativeWordDay.tail == "間"
+                            && !Self.multiClauseNativeWordDayMidSentenceExcludedReadings.contains(
+                                String(segmentReading.dropLast(Self.nativeWordDayTailReadingLength(segmentReading))))) {
                         let dayReading = String(segmentReading.dropLast(Self.nativeWordDayTailReadingLength(segmentReading)))
                         let dayKanji = Self.kanjiNumeralString(nativeWordDay.value) + "日"
                         if (initialAjoutVocabulary[dayReading]?.contains(dayKanji) ?? false)

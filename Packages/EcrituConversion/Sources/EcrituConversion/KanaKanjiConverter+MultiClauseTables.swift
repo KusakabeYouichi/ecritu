@@ -911,6 +911,8 @@ extension KanaKanjiConverter {
     static let multiClauseNativeWordDayTailBonus = 4500
     // 文の途中まで(後ろが助詞のとき)立てる 日付+続く語。間 は 二日+感 に、以内 は 密会+ない に負ける形(みっかいないに)
     static let multiClauseNativeWordDayMidSentenceTails: Set<String> = ["間", "以内", "以上"]
+    // 文の途中には立てない日付の和語(いつかかんがえる/なのかかんけい と紛れる。4181)
+    static let multiClauseNativeWordDayMidSentenceExcludedReadings: Set<String> = ["いつか", "なのか", "はつか"]
     // 日付の和語+続く語 の読みの、続く語の部分の長さ(ふつかかん→2)
     static func nativeWordDayTailReadingLength(_ reading: String) -> Int {
         for (dayReading, _) in arabicNativeWordDayReadings where reading.hasPrefix(dayReading) {

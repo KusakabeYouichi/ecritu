@@ -37225,6 +37225,19 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4181(小説の検査で見つけた): 日付の和語+間 が文の途中だと 二日感/四日感 だった(文頭だけ 日間 の節点を立てていた)。
+    /// 文の途中でも 間 なら立てる。いつか/なのか/はつか は かなの言い回し(いつかかんがえる)と紛れるので文頭だけ
+    func testNativeWordDayKanMidSentence4181() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("これからよっかかん", "これから4日間"), ("そのふつかかんは", "その2日間は"), ("ふつかかんのりょこう", "2日間の旅行"),
+            ("いつかかんがえる", "いつか考える"),
+        ] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, "\(reading): \(leadingCandidates3879(reading).prefix(4))")
+        }
+    }
+
     /// 4171(ユーザ報告): でないだけー が で凪いだケー だった。副助詞・接続助詞(だけ/けど/まで)の直後の文末の ー は伸ばし(から は 赤いカラー と紛れるので入れない)
     func testTrailingProlongationAfterParticle4171() throws {
         try prepareRealLMDictionary()
