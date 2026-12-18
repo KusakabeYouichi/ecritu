@@ -260,6 +260,47 @@ final class KaomojiPanelState {
     func clearReading() {
         selectedReading = nil
     }
+
+    // 検索の読みの入力(4166、ユーザ指定)。左の かな 3×3+わ で打った文字列(selectedReadingPrefix)で読みを前方一致で絞り込む。
+    // 入れてよいのは ひらがな(濁点・半濁点・小書きを含む。ゐ/ゑ/ゔ は除く)と長音 ー だけ
+    static func isAllowedSearchKana(_ text: String) -> Bool {
+        !text.isEmpty && text.unicodeScalars.allSatisfy { scalar in
+            ((0x3041...0x3093).contains(scalar.value) && scalar.value != 0x3090 && scalar.value != 0x3091) || scalar.value == 0x30FC
+        }
+    }
+
+    var searchQuery: String {
+        selectedReadingPrefix ?? ""
+    }
+
+    func appendSearchKana(_ text: String) {
+        guard Self.isAllowedSearchKana(text) else {
+            return
+        }
+        selectReadingPrefix(searchQuery + text)
+    }
+
+    func deleteSearchCharacter() {
+        let next = String(searchQuery.dropLast())
+        selectReadingPrefix(next.isEmpty ? nil : next)
+    }
+
+    func clearSearchQuery() {
+        selectReadingPrefix(nil)
+    }
+
+    // 小゛゜(後置)。直前の字を かな配列の後置修飾と同じ順で 濁点/半濁点/小書き に替える
+    func applySearchPostModifier() {
+        guard let last = searchQuery.last else {
+            return
+        }
+        let state = FlickKanaLayout.postModifierButtonState(contextBeforeInput: searchQuery)
+        guard let replaced = FlickKanaLayout.postfixModifiedCharacter(from: last, for: state),
+            Self.isAllowedSearchKana(String(replaced)) else {
+            return
+        }
+        selectReadingPrefix(String(searchQuery.dropLast()) + String(replaced))
+    }
 }
 
 // ショートカット語彙のカーソル位置の印(3735、ユーザ指定)。『(‸)』のように登録すると、確定した後にカーソルを印の位置

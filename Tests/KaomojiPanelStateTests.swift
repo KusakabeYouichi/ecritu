@@ -176,6 +176,41 @@ final class KaomojiPanelStateTests: XCTestCase {
         XCTAssertEqual(state.searchResults, KaomojiCatalog.entries(forReading: reading))
     }
 
+    // 4166(ユーザ指定): 検索は かな 3×3+わ で打った読みで前方一致。入るのは ひらがなと ー だけ。小゛゜ は後置で直前の字を替え、
+    // 削除は 1 字、長押しで全部。打ち足すと選んでいた読みは外れ、読みの一覧に戻る
+    func testSearchQueryTypingFiltersByPrefix() {
+        let state = KaomojiPanelState()
+        state.appendSearchKana("か")
+        XCTAssertEqual(state.searchQuery, "か")
+        XCTAssertEqual(state.searchReadings, KaomojiCatalog.readings(prefix: "か"))
+        state.applySearchPostModifier()
+        XCTAssertEqual(state.searchQuery, "が")
+        state.appendSearchKana("、")
+        state.appendSearchKana("カ")
+        state.appendSearchKana(" ")
+        state.appendSearchKana("ゐ")
+        XCTAssertEqual(state.searchQuery, "が")
+        state.appendSearchKana("ー")
+        XCTAssertEqual(state.searchQuery, "がー")
+        state.deleteSearchCharacter()
+        XCTAssertEqual(state.searchQuery, "が")
+        state.deleteSearchCharacter()
+        XCTAssertNil(state.selectedReadingPrefix)
+        XCTAssertEqual(state.searchReadings, KaomojiCatalog.readings(prefix: nil))
+        // つ → っ(小書き)
+        state.appendSearchKana("つ")
+        state.applySearchPostModifier()
+        XCTAssertEqual(state.searchQuery, "っ")
+        state.clearSearchQuery()
+        XCTAssertEqual(state.searchQuery, "")
+        // 読みを選んだあとに打ち足すと読みの一覧に戻る
+        if let reading = KaomojiCatalog.readings(prefix: nil).first {
+            state.selectReading(reading)
+            state.appendSearchKana("あ")
+            XCTAssertNil(state.selectedReading)
+        }
+    }
+
     func testSearchReadingsFollowPrefix() {
         let state = KaomojiPanelState()
         XCTAssertEqual(state.searchReadings, KaomojiCatalog.readings(prefix: nil))
