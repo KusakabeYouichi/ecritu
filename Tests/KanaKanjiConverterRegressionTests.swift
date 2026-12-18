@@ -37191,6 +37191,18 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(converter.candidates(for: "のうち", limit: 1, systemCandidateMode: .surface).first, "農地")
     }
 
+    /// 4179(ユーザ報告): たてよことも が 立てよことも だった(縦横/縦横ともに と揺れる)。対になる語+とも を持ち上げる
+    func testTateyokoTomo4179() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("たてよことも", "縦横とも"), ("たてよこ", "縦横"), ("たてよこともに", "縦横ともに"), ("りょうほうとも", "両方とも"),
+            ("ぜんごとも", "前後とも"),
+        ] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, "\(reading): \(leadingCandidates3879(reading).prefix(4))")
+        }
+    }
+
     /// 4180(小説の検査の『別の漢字』その5)。助詞を挟む組は正しい側を持ち上げる(誤った側を下げる減点は、助詞の節点を共有する別の経路が
     /// 残って効かない)。隣り合う語の組、門酌/回転系 の降格、5 字で と を含む 〜っと(なとなっと)は擬態語にしない
     func testNovelAuditKanjiErrors4180() throws {
