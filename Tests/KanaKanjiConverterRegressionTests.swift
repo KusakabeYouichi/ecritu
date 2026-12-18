@@ -5011,7 +5011,7 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
             ("だん", ["段", "談", "団"]),
             ("ちし", ["致死", "地誌", "致仕", "致事", "知歯"]),  // 2952 の目視で書き言葉側(致死)を先頭に
             ("てい", ["亭", "低", "底", "丁"]),
-            ("とうか", ["透過", "投下", "等価", "灯火", "桃花", "灯下"]),
+            ("とうか", ["透過", "投下", "糖化", "等価", "灯火", "桃花", "陶花"]),  // ユーザ指定(4184)
             ("ねぎ", ["ねぎ", "葱", "ネギ", "禰宜"]),
             ("はいたい", ["ハイタイ", "敗退"]),
             ("ひょう", ["表", "票", "雹", "豹"]),
@@ -37265,6 +37265,17 @@ extension KanaKanjiConverterRegressionTests {
         ] {
             XCTAssertEqual(leadingCandidates3879(reading).first, expected, "\(reading): \(leadingCandidates3879(reading).prefix(4))")
         }
+    }
+
+    /// 4184(ユーザ指定): とうか は 透過→投下→糖化→等価→灯火→桃花→陶花。助詞が付いても(とうかに/とうかにしない)同じ順。等価交換 は崩さない
+    func testTouka4184() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for reading in ["とうかに", "とうかにしない"] {
+            let tail = String(reading.dropFirst(3))
+            XCTAssertEqual(Array(leadingCandidates3879(reading).prefix(4)), ["透過", "投下", "糖化", "等価"].map { $0 + tail }, reading)
+        }
+        XCTAssertEqual(leadingCandidates3879("とうかこうかん").first, "等価交換")
     }
 
     /// 4171(ユーザ報告): でないだけー が で凪いだケー だった。副助詞・接続助詞(だけ/けど/まで)の直後の文末の ー は伸ばし(から は 赤いカラー と紛れるので入れない)
