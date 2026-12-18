@@ -6383,15 +6383,18 @@ extension KanaKanjiConverter {
                             prevNode.isDictWord, prevNode.surface.count >= 2, prevNode.surface.last == "め", prevNode.reading.last == "め",
                             (store.wordCosts(for: String(prevNode.reading.dropLast()) + "い")[String(prevNode.surface.dropLast()) + "い"] ?? Int.max)
                                 <= Self.multiClauseMeNounNaAdjectiveMaxWordCost {
-                            cost = min(cost, Self.multiClauseMeNounNaCost)
+                            cost = min(cost, prevCost + Self.multiClauseMeNounNaCost)
                         }
                         // て/で 形の直後の かな なきゃ/なくちゃ(絡んでなきゃ/知っとかなきゃ の 〜ていなきゃ の縮約)。かなの なきゃ は値段が高く(10004)、
                         // からんでなきゃ が 刈らん+出なきゃ だった(4018、ユーザ報告)。活用派生の て/で 形の直後と、名詞の後ろの
-                        // 断定の で(学生でなきゃ/それでなきゃ。学生+出なきゃ だった。調べる途中で見つけた崩れ)の直後だけ下げる
+                        // 断定の で(学生でなきゃ/それでなきゃ。学生+出なきゃ だった。調べる途中で見つけた崩れ)の直後だけ下げる。
+                        // 上限は この区間の値段(prevCost からの増分)に掛ける。4155 までは文頭からの合計に掛けていて、どの経路も
+                        // ここで 3000 にそろい、先に見つかった 亜+愛で+なければ が残った(あめでなければ。4156、ユーザ指摘)。
+                        // 上の 大きめ+な と下の にし も同じ取り違えだった
                         if node.isKanaIdentity, Self.multiClauseTeFormNakyaReadings.contains(node.reading),
                             (prevNode.isInflectionDerived && (prevNode.surface.last.map({ $0 == "て" || $0 == "で" }) ?? false))
                                 || (prevNode.isKanaIdentity && prevNode.surface == "で" && prevNode.start > 0) {
-                            cost = min(cost, Self.multiClauseTeFormNakyaCost)
+                            cost = min(cost, prevCost + Self.multiClauseTeFormNakyaCost)
                         }
                         // 入力の終わりの にし(低め+にし)は 〜にして を打っている途中。西 に負けないよう下げる(定数コメント参照。4013)
                         // 直前は 〜め(低め/多め)か、形容動詞の語幹(きれい/静か/元気。prev→な の実績で見る)に限る。語なら何でも、にすると
@@ -6402,7 +6405,7 @@ extension KanaKanjiConverter {
                             !Self.multiClauseCompoundParticlesID.contains(prevNode.surfaceID),
                             (prevNode.surface.hasSuffix("め") && !prevNode.isKanaIdentity)
                                 || (store.wordLMBigramCost(prev: prevNode.surface, cur: "な") ?? Int.max) <= Self.multiClauseNaAdjectiveBigramThreshold {
-                            cost = min(cost, Self.multiClauseTrailingNiShiCost)
+                            cost = min(cost, prevCost + Self.multiClauseTrailingNiShiCost)
                         }
                         // 文頭の は+しない…(はしないでしょ/はしません/はしていない)は、〜はしない の後ろ半分から打った断片。
                         // は の文頭の減点(2000)と、橋(はし)が跨ぐぶんの追加減点(3500)を払い戻す(定数コメント参照。4011)

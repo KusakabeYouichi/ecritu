@@ -37137,6 +37137,20 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4156(ユーザ指摘): あめでなければ が 亜愛でなければ(亜+愛で+なければ)だった。て形+なきゃ/大きめ+な/にし の値段の上限が
+    /// 文頭からの合計に掛かり、どの経路もそこで同じ値にそろっていた。上限はその区間の増分に掛ける
+    func testCostCapAppliesToStepNotTotal4156() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("あめでなければ", "雨でなければ"), ("からんでなきゃ", "絡んでなきゃ"), ("しってなきゃ", "知ってなきゃ"),
+            ("がくせいでなきゃ", "学生でなきゃ"), ("おおきめな", "大きめな"), ("ひくめにし", "低めにし"), ("すてなきゃ", "捨てなきゃ"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
     /// 4155(ユーザ報告): こたえがきていない が 答えが規定ない だった(候補に 来ていない が無かった)。規定+ない の組を下げる
     func testKiteinaiIsNotKiteiNai4155() throws {
         try prepareRealLMDictionary()
