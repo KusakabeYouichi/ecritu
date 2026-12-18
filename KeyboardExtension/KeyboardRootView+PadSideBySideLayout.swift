@@ -518,8 +518,8 @@ extension KeyboardRootView {
 
     // MARK: - 右端(削除・空白・改行)
 
-    // 並びは PadSideBySideLayout.actionColumnSlots(4144、ユーザ指定): QWERTY/AZERTY は 削除・改行(2 段)・[123/abc]
-    // (空白はラテン文字の束の最下段)、3×3 は 削除・改行(1.5 段)・空白(1.5 段)。地球儀が要るとき(needsInputModeSwitchKey)は
+    // 並びは PadSideBySideLayout.actionColumnSlots(4153、ユーザ指定): 上から 削除・[123/abc](QWERTY/AZERTY。空白は
+    // ラテン文字の束の最下段)または空白(3×3)・改行(2 段)。地球儀が要るとき(needsInputModeSwitchKey)は
     // 最下段に 🌐 を置く(ガイドライン 4.4.1。2785)
     private var padActionColumn: some View {
         let rowHeight = mainFlickKeyHeight

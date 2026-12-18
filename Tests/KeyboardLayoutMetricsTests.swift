@@ -1583,16 +1583,16 @@ extension KeyboardLayoutMetricsTests {
         XCTAssertEqual(PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: true, isShifted: true), ["・", "〜", space, "…", "±"])
         XCTAssertNotEqual(space, shiftToken)
 
-        // 右端の列(4144、ユーザ指定)。QWERTY/AZERTY は 削除 1・改行 2・[123/abc] 1、3×3 は 削除 1・改行 1.5・空白 1.5。
+        // 右端の列(4153、ユーザ指定)。上から 削除 1・[123/abc](QWERTY/AZERTY)または空白(3×3)1・改行 2。
         // 地球儀が要るときは最下段に 1 段、改行は 1 段。どれも合計 4 段(左の列と高さがそろう)
         func slots(_ typewriter: Bool, _ globe: Bool) -> [String] {
             PadSideBySideLayout.actionColumnSlots(usesTypewriterLatinLayout: typewriter, showsNextKeyboardKey: globe)
                 .map { "\($0.slot):\($0.rows)" }
         }
-        XCTAssertEqual(slots(true, false), ["delete:1.0", "returnKey:2.0", "latinBlockSwitch:1.0"])
-        XCTAssertEqual(slots(true, true), ["delete:1.0", "returnKey:1.0", "latinBlockSwitch:1.0", "nextKeyboard:1.0"])
-        XCTAssertEqual(slots(false, false), ["delete:1.0", "returnKey:1.5", "space:1.5"])
-        XCTAssertEqual(slots(false, true), ["delete:1.0", "returnKey:1.0", "space:1.0", "nextKeyboard:1.0"])
+        XCTAssertEqual(slots(true, false), ["delete:1.0", "latinBlockSwitch:1.0", "returnKey:2.0"])
+        XCTAssertEqual(slots(true, true), ["delete:1.0", "latinBlockSwitch:1.0", "returnKey:1.0", "nextKeyboard:1.0"])
+        XCTAssertEqual(slots(false, false), ["delete:1.0", "space:1.0", "returnKey:2.0"])
+        XCTAssertEqual(slots(false, true), ["delete:1.0", "space:1.0", "returnKey:1.0", "nextKeyboard:1.0"])
         for typewriter in [true, false] {
             for globe in [true, false] {
                 let total = PadSideBySideLayout.actionColumnSlots(usesTypewriterLatinLayout: typewriter, showsNextKeyboardKey: globe)

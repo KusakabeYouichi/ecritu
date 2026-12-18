@@ -276,22 +276,17 @@ enum PadSideBySideLayout {
         case nextKeyboard
     }
 
-    // QWERTY/AZERTY: 削除 1・改行 2・[123/abc] 1(空白は最下段)。3×3: 削除 1・改行 1.5・空白 1.5。
+    // 上から 削除 1・[123/abc](QWERTY/AZERTY。空白は最下段)または空白(3×3)1・改行 2(4153、ユーザ指定。改行を下に)。
     // 地球儀が要るとき(ガイドライン 4.4.1)は最下段に地球儀 1 段を置き、改行は 1 段にする
     static func actionColumnSlots(
         usesTypewriterLatinLayout: Bool,
         showsNextKeyboardKey: Bool
     ) -> [(slot: ActionSlot, rows: CGFloat)] {
-        switch (usesTypewriterLatinLayout, showsNextKeyboardKey) {
-        case (true, false):
-            return [(.delete, 1), (.returnKey, 2), (.latinBlockSwitch, 1)]
-        case (true, true):
-            return [(.delete, 1), (.returnKey, 1), (.latinBlockSwitch, 1), (.nextKeyboard, 1)]
-        case (false, false):
-            return [(.delete, 1), (.returnKey, 1.5), (.space, 1.5)]
-        case (false, true):
-            return [(.delete, 1), (.returnKey, 1), (.space, 1), (.nextKeyboard, 1)]
+        let middle: ActionSlot = usesTypewriterLatinLayout ? .latinBlockSwitch : .space
+        if showsNextKeyboardKey {
+            return [(.delete, 1), (middle, 1), (.returnKey, 1), (.nextKeyboard, 1)]
         }
+        return [(.delete, 1), (middle, 1), (.returnKey, 2)]
     }
 
     // 段で数えた高さを pt に(段のあいだの隙間も含める。1.5 段なら隙間 0.5 個ぶん)
