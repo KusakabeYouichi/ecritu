@@ -621,7 +621,7 @@ final class RadicalFormGridCell: UICollectionViewCell {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        contentView.backgroundColor = .systemBackground
+        contentView.backgroundColor = Self.radicalKeyBackgroundColor
         contentView.layer.cornerRadius = 6
         contentView.layer.cornerCurve = .continuous
         glyphLabel.font = Self.minchoFont
@@ -630,6 +630,13 @@ final class RadicalFormGridCell: UICollectionViewCell {
         glyphLabel.minimumScaleFactor = 0.6
         glyphLabel.isAccessibilityElement = false
         nameLabel.font = UIFont.systemFont(ofSize: 9)
+    // 部首を選ぶ側のキーの地。字を選ぶ側(白地)と見分けるため、淡い青みの不透明な色にする(4183、ユーザ指定)
+    static let radicalKeyBackgroundColor = UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.16, green: 0.19, blue: 0.25, alpha: 1.0)
+            : UIColor(red: 0.91, green: 0.94, blue: 1.0, alpha: 1.0)
+    }
+
         nameLabel.textColor = .secondaryLabel
         nameLabel.textAlignment = .center
         nameLabel.adjustsFontSizeToFitWidth = true
@@ -676,18 +683,18 @@ final class RadicalFormGridCell: UICollectionViewCell {
     }
 }
 
-// 画数の区切り(タップできない)
+// 画数の区切り(タップできない)。字を選ぶ側の 総N画(透けるカプセル)と見分けるため、不透明な灰色の地に白い字(4183、ユーザ指定)
 final class RadicalStrokeMarkerGridCell: UICollectionViewCell {
     static let reuseIdentifier = "RadicalStrokeMarkerGridCell"
     private let label = UILabel()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        contentView.backgroundColor = .tertiarySystemFill
+        contentView.backgroundColor = .systemGray
         contentView.layer.cornerRadius = 6
         contentView.layer.cornerCurve = .continuous
         label.font = RadicalGridSupport.roundedFont(size: 13, weight: .semibold)
-        label.textColor = UIColor.label.withAlphaComponent(0.75)
+        label.textColor = .white
         label.textAlignment = .center
         label.adjustsFontSizeToFitWidth = true
         label.minimumScaleFactor = 0.7
