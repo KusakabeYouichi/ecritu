@@ -255,6 +255,10 @@ final class KaomojiPanelState {
 
     func selectReading(_ reading: String?) {
         selectedReading = reading
+        // 読みを選んだら入力欄のフォーカスを外し、顔文字を幅いっぱいに出す(4175)
+        if reading != nil {
+            isSearchFieldFocused = false
+        }
     }
 
     func clearReading() {
@@ -273,20 +277,34 @@ final class KaomojiPanelState {
         selectedReadingPrefix ?? ""
     }
 
+    // 読みの入力欄にフォーカスがあるか(4175、ユーザ指定)。あるときだけ左に かな のキーを出す。読みをタップしたとき・字を全部消したときに外れ、
+    // 入力欄をタップすると戻る(戻ると選んでいた読みは外れ、読みの一覧に戻る)
+    var isSearchFieldFocused = true
+
+    func focusSearchField() {
+        isSearchFieldFocused = true
+        selectedReading = nil
+    }
+
     func appendSearchKana(_ text: String) {
         guard Self.isAllowedSearchKana(text) else {
             return
         }
         selectReadingPrefix(searchQuery + text)
+        isSearchFieldFocused = true
     }
 
     func deleteSearchCharacter() {
         let next = String(searchQuery.dropLast())
         selectReadingPrefix(next.isEmpty ? nil : next)
+        if next.isEmpty {
+            isSearchFieldFocused = false
+        }
     }
 
     func clearSearchQuery() {
         selectReadingPrefix(nil)
+        isSearchFieldFocused = false
     }
 
     // 小゛゜(後置)。直前の字を かな配列の後置修飾と同じ順で 濁点/半濁点/小書き に替える

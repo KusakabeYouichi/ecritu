@@ -100,37 +100,6 @@ extension KeyboardRootView {
         return rows
     }
 
-    @ViewBuilder
-    func kaomojiRowLayoutsView(
-        _ rows: [KaomojiRowLayout],
-        availableWidth: CGFloat,
-        sectionID: String
-    ) -> some View {
-        let indexedRows = Array(rows.enumerated()).map { index, row in
-            (id: "\(sectionID)-row-\(index)", row: row)
-        }
-
-        ForEach(indexedRows, id: \.id) { rowEntry in
-            let row = rowEntry.row
-            HStack(spacing: row.spacing) {
-                ForEach(Array(row.items.enumerated()), id: \.offset) { _, kaomoji in
-                    KaomojiKeyButton(kaomoji: kaomoji) {
-                        commitEmojiKaomojiSymbolText(kaomoji)
-                    }
-                    .frame(
-                        width: min(measuredKaomojiWidth(kaomoji), availableWidth),
-                        height: compactKaomojiKeyHeight
-                    )
-                }
-
-                if row.items.count == 1 {
-                    Spacer(minLength: 0)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
     // 面ごとにスクロール縁のぼかしを切る(3140)。根で被せると候補欄の上余白まで消えた
     var emojiKeyboardView: some View {
         KeyboardRootEmojiKeyboardSectionView(
@@ -201,15 +170,55 @@ extension KeyboardRootView {
 
     // 顔文字の検索(4166、ユーザ指定)。左に かな 3×3+わ(後置の 小゛゜ と削除だけ。句読点・空白・カタカナ・変換・面の切り替えは無し)、
     // 右に打った読みで前方一致した読みの縦の一覧。読みをタップすると右がその読みの顔文字に替わり、打ち足すと読みの一覧に戻る
+    // 入力欄にフォーカスがあるときだけ左に かな のキーを出し、外れたら(読みを選んだ・全部消した)右側を幅いっぱいにする(4175、ユーザ指定)
+    @ViewBuilder
     func kaomojiSearchView(totalWidth: CGFloat) -> some View {
-        let padWidth = floor((totalWidth - keyboardRowSpacing) * 0.5)
-        let listWidth = max(0, totalWidth - keyboardRowSpacing - padWidth)
-        return HStack(alignment: .top, spacing: keyboardRowSpacing) {
-            kaomojiSearchKanaPad
-                .frame(width: padWidth)
-            kaomojiSearchListPane(width: listWidth)
-                .frame(width: listWidth)
+        if kaomojiPanelState.isSearchFieldFocused {
+            let padWidth = floor((totalWidth - keyboardRowSpacing) * 0.5)
+            let listWidth = max(0, totalWidth - keyboardRowSpacing - padWidth)
+            HStack(alignment: .top, spacing: keyboardRowSpacing) {
+                kaomojiSearchKanaPad
+                    .frame(width: padWidth)
+                kaomojiSearchListPane(width: listWidth, readingColumns: 1)
+                    .frame(width: listWidth)
+            }
+        } else {
+            kaomojiSearchListPane(width: totalWidth, readingColumns: 3)
+                .frame(width: totalWidth)
         }
+    }
+
+    // 読みの入力欄。大きめの字で打った読みを出す。タップするとフォーカスが戻り、かな のキーと読みの一覧になる
+    func kaomojiSearchField() -> some View {
+        let isFocused = kaomojiPanelState.isSearchFieldFocused
+        let query = kaomojiPanelState.searchQuery
+        return Button(action: { kaomojiPanelState.focusSearchField() }) {
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(KeyboardThemePalette.keyLabelSecondary)
+                Text(query.isEmpty ? "よみ" : query)
+                    .font(.system(size: 20, weight: .semibold, design: .rounded))
+                    .foregroundStyle(query.isEmpty ? KeyboardThemePalette.keyLabelSecondary : KeyboardThemePalette.keyLabel)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 36)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(KeyboardThemePalette.categoryButtonBackground)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(isFocused ? KeyboardThemePalette.keyBorderEmphasis : KeyboardThemePalette.keyBorder,
+                            lineWidth: isFocused ? 1.5 : 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(query.isEmpty ? "読みの入力欄" : "読みの入力欄 \(query)")
     }
 
     // 検索のかなのキー。かな配列の 3×3+わ と同じフリック(方向の設定に従う)で、ひらがなと ー 以外の出力(括弧・ゐ・〜)は外す
@@ -278,49 +287,42 @@ extension KeyboardRootView {
         .frame(maxWidth: .infinity)
     }
 
-    // 右側。読みを選んでいなければ 打った読み+前方一致した読みの縦の一覧、選んでいればその読みの顔文字
-    func kaomojiSearchListPane(width: CGFloat) -> some View {
+    // 右側(フォーカスが外れているときは幅いっぱい)。上に読みの入力欄、その下に 読みを選んでいなければ前方一致した読みの一覧、
+    // 選んでいればその読みの顔文字。読みの一覧は かな のキーと並ぶときは 1 列、幅いっぱいのときは 3 列
+    func kaomojiSearchListPane(width: CGFloat, readingColumns: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                Text(kaomojiPanelState.searchQuery.isEmpty ? "よみ: (全部)" : "よみ: \(kaomojiPanelState.searchQuery)")
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .foregroundStyle(KeyboardThemePalette.keyLabelSecondary)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-                if kaomojiPanelState.selectedReading != nil {
-                    Button(action: { kaomojiPanelState.clearReading() }) {
-                        Text("読みに戻る")
-                            .font(.system(size: 11, weight: .semibold, design: .rounded))
-                            .lineLimit(1)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .foregroundStyle(KeyboardThemePalette.keyLabelSecondary)
-                            .background(Capsule(style: .continuous).fill(KeyboardThemePalette.categoryButtonBackground))
-                            .overlay(Capsule(style: .continuous).stroke(KeyboardThemePalette.keyBorder, lineWidth: 1))
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            // 読みの一覧と顔文字の並びは別々のスクロールにして、まるごと入れ替える。同じスクロールの中で遅延の並び(LazyVStack)を
-            // 顔文字の並びに差し替えると、実機で読みをタップした瞬間にキーボードごと落ちた(4169、ユーザ報告。シミュレーターでは再現せず)
+            kaomojiSearchField()
+            // 選んだ読みの顔文字は、分類の一覧と同じ使い回しの一覧(UICollectionView。3084)で描く。SwiftUI の並びで一度に全部作ると、
+            // 数の多い読み(きらきら は約 420 個)で実機のメモリの上限を超え、キーボードごと終了させられた(クラッシュレポートは残らない。
+            // えがお/ねこ は落ちない。4170 は別のスクロールに分けただけで直らなかった。4174、ユーザ報告)
             if let reading = kaomojiPanelState.selectedReading, !reading.isEmpty {
                 let rows = kaomojiRows(for: width, entries: kaomojiPanelState.searchResults)
-                ScrollView(.vertical, showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: keyboardRowSpacing) {
-                        if rows.isEmpty {
-                            Text("該当する顔文字がありません")
-                                .font(.system(size: 12, weight: .regular, design: .rounded))
-                                .foregroundStyle(KeyboardThemePalette.keyLabelSecondary)
-                        } else {
-                            kaomojiRowLayoutsView(rows, availableWidth: width, sectionID: "kaomoji-search-results")
-                        }
-                    }
+                if rows.isEmpty {
+                    Text("該当する顔文字がありません")
+                        .font(.system(size: 12, weight: .regular, design: .rounded))
+                        .foregroundStyle(KeyboardThemePalette.keyLabelSecondary)
+                    Spacer(minLength: 0)
+                } else {
+                    KaomojiGridCollectionView(
+                        rows: rows.map { row in
+                            KaomojiGridCollectionView.Row(
+                                items: row.items.map { KaomojiGridCollectionView.Item(text: $0, width: min(measuredKaomojiWidth($0), width)) },
+                                spacing: row.spacing
+                            )
+                        },
+                        rowSpacing: keyboardRowSpacing,
+                        itemHeight: compactKaomojiKeyHeight,
+                        categoryKey: "search-\(reading)",
+                        onTextInput: commitEmojiKaomojiSymbolText
+                    )
                 }
-                .id("kaomoji-search-results-\(reading)")
             } else {
                 ScrollView(.vertical, showsIndicators: false) {
                     // 読みを全部(816 個)並べても見えている分しか作らないよう、遅延の並びにする
-                    LazyVStack(spacing: keyboardRowSpacing) {
+                    LazyVGrid(
+                        columns: Array(repeating: GridItem(.flexible(), spacing: keyboardRowSpacing), count: max(1, readingColumns)),
+                        spacing: keyboardRowSpacing
+                    ) {
                         ForEach(kaomojiPanelState.searchReadings, id: \.self) { reading in
                             kaomojiSearchReadingButton(
                                 reading: reading,

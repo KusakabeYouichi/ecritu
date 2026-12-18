@@ -2396,7 +2396,7 @@ final class SurfaceSwitchTransientAllocationTests: XCTestCase {
     }
 }
 
-// 顔文字の検索で読みを選んだ後の描画(4169。実機で読みをタップすると落ちた。シミュレーターでは再現しなかったが、描画の煙試験として残す)
+// 顔文字の検索で読みを選んだ後の描画(4170/4174。実機で きらきら(約 420 個)をタップするとメモリの上限で落ちた。シミュレーターでは再現しないが、描画の煙試験として残す)
 @MainActor
 final class KaomojiSearchCrashReproTests: XCTestCase {
     func testSelectingReadingRendersResults() throws {

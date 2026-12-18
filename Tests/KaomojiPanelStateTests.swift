@@ -211,6 +211,28 @@ final class KaomojiPanelStateTests: XCTestCase {
         }
     }
 
+    // 4175(ユーザ指定): 読みの入力欄のフォーカス。最初はあり、読みを選ぶ・全部消すと外れ、入力欄をタップ(focusSearchField)すると戻る
+    func testSearchFieldFocus() {
+        let state = KaomojiPanelState()
+        XCTAssertTrue(state.isSearchFieldFocused)
+        state.appendSearchKana("か")
+        state.deleteSearchCharacter()
+        XCTAssertFalse(state.isSearchFieldFocused, "全部消すと外れる")
+        state.focusSearchField()
+        XCTAssertTrue(state.isSearchFieldFocused)
+        state.appendSearchKana("き")
+        XCTAssertTrue(state.isSearchFieldFocused)
+        if let reading = state.searchReadings.first {
+            state.selectReading(reading)
+            XCTAssertFalse(state.isSearchFieldFocused, "読みを選ぶと外れる")
+            state.focusSearchField()
+            XCTAssertTrue(state.isSearchFieldFocused)
+            XCTAssertNil(state.selectedReading, "フォーカスが戻ると読みの一覧に戻る")
+        }
+        state.clearSearchQuery()
+        XCTAssertFalse(state.isSearchFieldFocused, "長押しで全部消しても外れる")
+    }
+
     // 読みの一覧は ForEach(id: \.self) の遅延の並びなので、同じ読みが 2 度あると落ちうる(4169)
     func testSearchReadingsAreUnique() {
         let readings = KaomojiCatalog.readings(prefix: nil)

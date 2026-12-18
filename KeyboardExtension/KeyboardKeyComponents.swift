@@ -1206,44 +1206,6 @@ struct EmojiTapFeedbackButtonStyle: ButtonStyle {
     }
 }
 
-struct KaomojiKeyButton: View {
-    let kaomoji: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(kaomoji)
-                .font(.system(size: 18, weight: .semibold, design: .rounded))
-                .lineLimit(1)
-                .minimumScaleFactor(0.45)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.horizontal, 4)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(KaomojiTapFeedbackButtonStyle())
-        .accessibilityLabel(kaomoji)
-    }
-}
-
-struct KaomojiTapFeedbackButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
-            .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(configuration.isPressed ? KeyboardThemePalette.pressFeedbackRounded : Color.clear)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .stroke(
-                        configuration.isPressed ? KeyboardThemePalette.pressFeedbackRoundedBorder : Color.clear,
-                        lineWidth: 1
-                    )
-            )
-            .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
-    }
-}
-
 struct EmojiCategoryKeyButton: View {
     let icon: String
     let isSelected: Bool
@@ -2614,7 +2576,7 @@ final class KaomojiGridCell: UICollectionViewCell {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        // KaomojiTapFeedbackButtonStyle と同じ見た目(角丸 8 の塗り+縁、押下で 0.98 倍)
+        // 押したときの見た目は角丸 8 の塗り+縁、押下で 0.98 倍(以前の SwiftUI の顔文字キーと同じ)
         feedback.backgroundColor = UIColor(KeyboardThemePalette.pressFeedbackRounded)
         feedback.layer.cornerRadius = 8
         feedback.layer.cornerCurve = .continuous
