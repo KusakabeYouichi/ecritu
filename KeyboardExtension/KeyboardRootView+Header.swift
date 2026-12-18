@@ -27,8 +27,9 @@ extension KeyboardRootView {
                 .buttonStyle(.plain)
                 .accessibilityLabel("部首一覧へ戻る")
             } else if inputMode == .emoji, emojiInputSubmode == .kaomoji, kaomojiPanelState.isSearchCategorySelected {
-                // 顔文字の検索では、タイトルの右に読みの入力欄を右寄せで置く(4176、ユーザ指定)
-                HStack(alignment: .top, spacing: 8) {
+                // 顔文字の検索では、タイトルの右に読みの入力欄を右寄せで置く(4176、ユーザ指定)。入力欄の下端をタイトルのベースラインに
+                // そろえる(4178、ユーザ指定)
+                HStack(alignment: .lastTextBaseline, spacing: 8) {
                     Text(emojiHeaderTitle)
                         .font(.system(size: 14, weight: .semibold, design: .rounded))
                         .foregroundStyle(keyLabelColor.opacity(0.82))
@@ -39,8 +40,10 @@ extension KeyboardRootView {
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                     Spacer(minLength: 0)
-                    kaomojiSearchField(height: max(22, min(32, candidateHeaderHeight - 6)))
+                    // 高さはタイトルのベースラインまで(上の余白+字の高さ 13)。それより高いとそろえたときにタイトルが押し下がる
+                    kaomojiSearchField(height: max(22, min(32, candidateHeaderHeight - 6, emojiHeaderTopPadding + 13)))
                         .frame(maxWidth: 200)
+                        .alignmentGuide(.lastTextBaseline) { dimensions in dimensions[.bottom] }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             } else if inputMode == .emoji {
