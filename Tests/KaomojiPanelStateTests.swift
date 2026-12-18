@@ -211,6 +211,12 @@ final class KaomojiPanelStateTests: XCTestCase {
         }
     }
 
+    // 読みの一覧は ForEach(id: \.self) の遅延の並びなので、同じ読みが 2 度あると落ちうる(4169)
+    func testSearchReadingsAreUnique() {
+        let readings = KaomojiCatalog.readings(prefix: nil)
+        XCTAssertEqual(Set(readings).count, readings.count)
+    }
+
     func testSearchReadingsFollowPrefix() {
         let state = KaomojiPanelState()
         XCTAssertEqual(state.searchReadings, KaomojiCatalog.readings(prefix: nil))

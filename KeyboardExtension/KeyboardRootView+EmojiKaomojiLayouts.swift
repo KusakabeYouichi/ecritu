@@ -301,17 +301,24 @@ extension KeyboardRootView {
                     .buttonStyle(.plain)
                 }
             }
-            ScrollView(.vertical, showsIndicators: false) {
-                if let reading = kaomojiPanelState.selectedReading, !reading.isEmpty {
-                    let rows = kaomojiRows(for: width, entries: kaomojiPanelState.searchResults)
-                    if rows.isEmpty {
-                        Text("該当する顔文字がありません")
-                            .font(.system(size: 12, weight: .regular, design: .rounded))
-                            .foregroundStyle(KeyboardThemePalette.keyLabelSecondary)
-                    } else {
-                        kaomojiRowLayoutsView(rows, availableWidth: width, sectionID: "kaomoji-search-results")
+            // 読みの一覧と顔文字の並びは別々のスクロールにして、まるごと入れ替える。同じスクロールの中で遅延の並び(LazyVStack)を
+            // 顔文字の並びに差し替えると、実機で読みをタップした瞬間にキーボードごと落ちた(4169、ユーザ報告。シミュレーターでは再現せず)
+            if let reading = kaomojiPanelState.selectedReading, !reading.isEmpty {
+                let rows = kaomojiRows(for: width, entries: kaomojiPanelState.searchResults)
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: keyboardRowSpacing) {
+                        if rows.isEmpty {
+                            Text("該当する顔文字がありません")
+                                .font(.system(size: 12, weight: .regular, design: .rounded))
+                                .foregroundStyle(KeyboardThemePalette.keyLabelSecondary)
+                        } else {
+                            kaomojiRowLayoutsView(rows, availableWidth: width, sectionID: "kaomoji-search-results")
+                        }
                     }
-                } else {
+                }
+                .id("kaomoji-search-results-\(reading)")
+            } else {
+                ScrollView(.vertical, showsIndicators: false) {
                     // 読みを全部(816 個)並べても見えている分しか作らないよう、遅延の並びにする
                     LazyVStack(spacing: keyboardRowSpacing) {
                         ForEach(kaomojiPanelState.searchReadings, id: \.self) { reading in
@@ -321,13 +328,14 @@ extension KeyboardRootView {
                                 action: { kaomojiPanelState.selectReading(reading) }
                             )
                         }
-                    }
-                    if kaomojiPanelState.searchReadings.isEmpty {
-                        Text("該当する読みがありません")
-                            .font(.system(size: 12, weight: .regular, design: .rounded))
-                            .foregroundStyle(KeyboardThemePalette.keyLabelSecondary)
+                        if kaomojiPanelState.searchReadings.isEmpty {
+                            Text("該当する読みがありません")
+                                .font(.system(size: 12, weight: .regular, design: .rounded))
+                                .foregroundStyle(KeyboardThemePalette.keyLabelSecondary)
+                        }
                     }
                 }
+                .id("kaomoji-search-readings")
             }
         }
         .padding(.vertical, 2)

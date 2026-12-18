@@ -2395,3 +2395,25 @@ final class SurfaceSwitchTransientAllocationTests: XCTestCase {
         }
     }
 }
+
+// 顔文字の検索で読みを選んだ後の描画(4169。実機で読みをタップすると落ちた。シミュレーターでは再現しなかったが、描画の煙試験として残す)
+@MainActor
+final class KaomojiSearchCrashReproTests: XCTestCase {
+    func testSelectingReadingRendersResults() throws {
+        let root = makeTestKeyboardRootView()
+        let state = root.kaomojiPanelState
+        for ch in ["き", "ら", "き", "ら"] { state.appendSearchKana(ch) }
+        let host = UIHostingController(rootView: root.kaomojiSearchView(totalWidth: 393).frame(width: 393, height: 200))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 200))
+        window.rootViewController = host
+        window.isHidden = false
+        host.view.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        state.selectReading("きらきら")
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        XCTAssertFalse(state.searchResults.isEmpty)
+        window.isHidden = true
+    }
+}
