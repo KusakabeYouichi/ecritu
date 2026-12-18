@@ -189,23 +189,41 @@ extension KeyboardRootView {
     }
 
     // 読みの入力欄。大きめの字で打った読みを出す。タップするとフォーカスが戻り、かな のキーと読みの一覧になる
-    func kaomojiSearchField() -> some View {
+    // 候補欄のタイトル(Recherche)の右に右寄せで置く(4176、ユーザ指定)。フォーカスがあるときは点滅する縦棒の擬似カーソルを出す。
+    // 何も打っていないときの『よみ』は薄い透かし
+    func kaomojiSearchField(height: CGFloat = 32) -> some View {
         let isFocused = kaomojiPanelState.isSearchFieldFocused
         let query = kaomojiPanelState.searchQuery
+        // 字の大きさは 20(横画面の低い候補欄では高さに合わせて縮める)
+        let textSize = min(20, max(13, height - 10))
         return Button(action: { kaomojiPanelState.focusSearchField() }) {
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(KeyboardThemePalette.keyLabelSecondary)
-                Text(query.isEmpty ? "よみ" : query)
-                    .font(.system(size: 20, weight: .semibold, design: .rounded))
-                    .foregroundStyle(query.isEmpty ? KeyboardThemePalette.keyLabelSecondary : KeyboardThemePalette.keyLabel)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(KeyboardThemePalette.keyLabelSecondary.opacity(0.6))
+                HStack(spacing: 1) {
+                    if query.isEmpty {
+                        if isFocused {
+                            KaomojiSearchCaret(height: textSize)
+                        }
+                        Text("よみ")
+                            .font(.system(size: textSize, weight: .semibold, design: .rounded))
+                            .foregroundStyle(KeyboardThemePalette.keyLabelSecondary.opacity(0.3))
+                    } else {
+                        Text(query)
+                            .font(.system(size: textSize, weight: .semibold, design: .rounded))
+                            .foregroundStyle(KeyboardThemePalette.keyLabel)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                        if isFocused {
+                            KaomojiSearchCaret(height: textSize)
+                        }
+                    }
+                }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 10)
-            .frame(height: 36)
+            .padding(.horizontal, 8)
+            .frame(height: height)
             .background(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(KeyboardThemePalette.categoryButtonBackground)
@@ -287,11 +305,10 @@ extension KeyboardRootView {
         .frame(maxWidth: .infinity)
     }
 
-    // 右側(フォーカスが外れているときは幅いっぱい)。上に読みの入力欄、その下に 読みを選んでいなければ前方一致した読みの一覧、
+    // 右側(フォーカスが外れているときは幅いっぱい)。読みを選んでいなければ前方一致した読みの一覧、
     // 選んでいればその読みの顔文字。読みの一覧は かな のキーと並ぶときは 1 列、幅いっぱいのときは 3 列
     func kaomojiSearchListPane(width: CGFloat, readingColumns: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            kaomojiSearchField()
             // 選んだ読みの顔文字は、分類の一覧と同じ使い回しの一覧(UICollectionView。3084)で描く。SwiftUI の並びで一度に全部作ると、
             // 数の多い読み(きらきら は約 420 個)で実機のメモリの上限を超え、キーボードごと終了させられた(クラッシュレポートは残らない。
             // えがお/ねこ は落ちない。4170 は別のスクロールに分けただけで直らなかった。4174、ユーザ報告)
@@ -471,5 +488,24 @@ extension KeyboardRootView {
             }
             return "\(radicalPickerState.selectedCategory.title)(\(radicalPickerState.selectedCategory.reading))"
         }
+    }
+}
+
+// 顔文字の検索の入力欄の擬似カーソル(4176、ユーザ指定)。フォーカスがあるときだけ出し、0.5 秒ごとに点滅する
+struct KaomojiSearchCaret: View {
+    var height: CGFloat = 20
+    @State private var isVisible = true
+
+    var body: some View {
+        Rectangle()
+            .fill(Color.accentColor)
+            .frame(width: 2, height: height)
+            .opacity(isVisible ? 1 : 0)
+            .onAppear {
+                withAnimation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true)) {
+                    isVisible = false
+                }
+            }
+            .accessibilityHidden(true)
     }
 }

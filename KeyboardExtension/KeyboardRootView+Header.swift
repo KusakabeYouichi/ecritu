@@ -26,6 +26,23 @@ extension KeyboardRootView {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("部首一覧へ戻る")
+            } else if inputMode == .emoji, emojiInputSubmode == .kaomoji, kaomojiPanelState.isSearchCategorySelected {
+                // 顔文字の検索では、タイトルの右に読みの入力欄を右寄せで置く(4176、ユーザ指定)
+                HStack(alignment: .top, spacing: 8) {
+                    Text(emojiHeaderTitle)
+                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .foregroundStyle(keyLabelColor.opacity(0.82))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .padding(.leading, 2)
+                        .padding(.top, emojiHeaderTopPadding)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                    Spacer(minLength: 0)
+                    kaomojiSearchField(height: max(22, min(32, candidateHeaderHeight - 6)))
+                        .frame(maxWidth: 200)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             } else if inputMode == .emoji {
                 Text(emojiHeaderTitle)
                     .font(.system(size: 14, weight: .semibold, design: .rounded))
