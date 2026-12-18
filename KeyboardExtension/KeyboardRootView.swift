@@ -8,6 +8,8 @@ struct KeyboardRootView: View {
     // 部首ピッカーの字一覧(部首番号→字・部首内画数・区点・読み)。索引は mmap 保持なので
     // 呼ぶたびに引いても常駐コストは無い。ストアはコントローラ側が持つためクロージャで注入する。
     let onLookupRadicalEntries: (Int) -> [KanjiRadicalFileIndex.Entry]
+    // 単漢字入力の読みの絞り込み(読み→字・部首・総画数。4185)。索引は mmap 保持。プレビューなどは渡さなくてよい
+    var onLookupKanjiReading: (String) -> [KanjiReadingFileIndex.Match] = { _ in [] }
     let onSpace: () -> Void
     let onReturn: () -> Void
     let onAdvanceKeyboard: () -> Void

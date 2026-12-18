@@ -309,15 +309,23 @@ final class KaomojiPanelState {
 
     // 小゛゜(後置)。直前の字を かな配列の後置修飾と同じ順で 濁点/半濁点/小書き に替える
     func applySearchPostModifier() {
-        guard let last = searchQuery.last else {
+        guard let modified = Self.postModifiedSearchQuery(searchQuery) else {
             return
         }
-        let state = FlickKanaLayout.postModifierButtonState(contextBeforeInput: searchQuery)
+        selectReadingPrefix(modified)
+    }
+
+    // 読みの末尾の字を後置修飾した読み(替えられなければ nil)。単漢字入力の読みの欄でも使う(4185)
+    static func postModifiedSearchQuery(_ query: String) -> String? {
+        guard let last = query.last else {
+            return nil
+        }
+        let state = FlickKanaLayout.postModifierButtonState(contextBeforeInput: query)
         guard let replaced = FlickKanaLayout.postfixModifiedCharacter(from: last, for: state),
-            Self.isAllowedSearchKana(String(replaced)) else {
-            return
+            isAllowedSearchKana(String(replaced)) else {
+            return nil
         }
-        selectReadingPrefix(String(searchQuery.dropLast()) + String(replaced))
+        return String(query.dropLast()) + String(replaced)
     }
 }
 

@@ -30,8 +30,16 @@ extension KeyboardRootView {
             returnKeyWidth: modePanelReturnKeyWidth,
             deleteKeyWidth: modePanelDeleteKeyWidth,
             onDeleteBackward: onDeleteBackward,
-            onAdvanceKeyboard: showsNextKeyboardKey ? onAdvanceKeyboard : nil
+            onAdvanceKeyboard: showsNextKeyboardKey ? onAdvanceKeyboard : nil,
+            readingKanaPad: AnyView(searchKanaPad(
+                onAppend: { radicalPickerState.appendReadingKana($0) },
+                onPostModifier: { radicalPickerState.applyReadingPostModifier() },
+                onDelete: { radicalPickerState.deleteReadingCharacter() },
+                onClear: { radicalPickerState.clearReadingQuery() }
+            ))
         )
+        // 読みの索引はコントローラ側のストアにあるのでクロージャで渡す(4185)
+        .onAppear { radicalPickerState.lookupReading = onLookupKanjiReading }
         .modifier(KeyboardScrollEdgeEffectHiddenModifier())
         // 枠に収まらないときだけ縮める(定義箇所のコメント参照。3170)
         .modifier(KeyboardPanelFitsProposedHeightModifier())
@@ -516,6 +524,8 @@ struct RadicalFormGridCollectionView: UIViewRepresentable {
     let itemSpacing: CGFloat
     let itemHeight: CGFloat
     let strokeChoices: RadicalStrokeChoices
+    // 中身が変わったことを知らせる鍵(分類・読みの絞り込み。件数が同じでも並びが替わるので。4185)
+    var contentKey: String = ""
     let onSelect: (RadicalForm) -> Void
 
     func makeCoordinator() -> Coordinator {
@@ -539,6 +549,7 @@ struct RadicalFormGridCollectionView: UIViewRepresentable {
         let coordinator = context.coordinator
         let itemsChanged = coordinator.parent.items.count != items.count
             || coordinator.parent.strokeChoices != strokeChoices
+            || coordinator.parent.contentKey != contentKey
         let columnCountChanged = coordinator.parent.columnCount != columnCount
         coordinator.parent = self
         if columnCountChanged {
@@ -619,6 +630,13 @@ final class RadicalFormGridCell: UICollectionViewCell {
     private let nameLabel = UILabel()
     private static let minchoFont = UIFont(name: "HiraMinProN-W3", size: 22) ?? UIFont.systemFont(ofSize: 22)
 
+    // 部首を選ぶ側のキーの地。字を選ぶ側(白地)と見分けるため、淡い青みの不透明な色にする(4183、ユーザ指定)
+    static let radicalKeyBackgroundColor = UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.16, green: 0.19, blue: 0.25, alpha: 1.0)
+            : UIColor(red: 0.91, green: 0.94, blue: 1.0, alpha: 1.0)
+    }
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         contentView.backgroundColor = Self.radicalKeyBackgroundColor
@@ -630,13 +648,6 @@ final class RadicalFormGridCell: UICollectionViewCell {
         glyphLabel.minimumScaleFactor = 0.6
         glyphLabel.isAccessibilityElement = false
         nameLabel.font = UIFont.systemFont(ofSize: 9)
-    // 部首を選ぶ側のキーの地。字を選ぶ側(白地)と見分けるため、淡い青みの不透明な色にする(4183、ユーザ指定)
-    static let radicalKeyBackgroundColor = UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.16, green: 0.19, blue: 0.25, alpha: 1.0)
-            : UIColor(red: 0.91, green: 0.94, blue: 1.0, alpha: 1.0)
-    }
-
         nameLabel.textColor = .secondaryLabel
         nameLabel.textAlignment = .center
         nameLabel.adjustsFontSizeToFitWidth = true
@@ -745,12 +756,35 @@ struct KeyboardRootKanjiRadicalSectionView: View {
     let onDeleteBackward: () -> Void
     var onAdvanceKeyboard: (() -> Void)? = nil
 
+    // 読みを打つ かな のキー(顔文字の検索と同じ 3×3+わ のサブセット。4185)。読みの欄にフォーカスがあるときだけ左に出す
+    var readingKanaPad: AnyView = AnyView(EmptyView())
+
     private var forms: [RadicalForm] {
-        KanjiRadicalCatalog.forms(in: pickerState.selectedCategory, choices: strokeChoices)
+        guard pickerState.isReadingActive else {
+            return KanjiRadicalCatalog.forms(in: pickerState.selectedCategory, choices: strokeChoices)
+        }
+        return RadicalPickerListing.readingFilteredForms(
+            category: pickerState.isReadingScopeAllCategories ? nil : pickerState.selectedCategory,
+            choices: strokeChoices,
+            matchedRadicals: pickerState.matchedRadicals
+        )
     }
 
-    private var radicalColumns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: emojiGridSpacing), count: radicalColumnCount)
+    private func characterEntries(for form: RadicalForm) -> [KanjiRadicalFileIndex.Entry] {
+        let entries = onLookupEntries(form.radical)
+        guard pickerState.isReadingActive else {
+            return entries
+        }
+        let matched = pickerState.matchedCharacters
+        return entries.filter { matched.contains($0.character) }
+    }
+
+    private var radicalListKey: String {
+        "\(pickerState.isReadingScopeAllCategories ? "all" : pickerState.selectedCategory.rawValue)|\(pickerState.readingQuery)"
+    }
+
+    private var showsReadingKanaPad: Bool {
+        pickerState.isReadingFieldFocused && pickerState.selectedForm == nil
     }
 
     var body: some View {
@@ -759,25 +793,29 @@ struct KeyboardRootKanjiRadicalSectionView: View {
                 // 戻るはヘッダー(◀ 偏 › 氵(さんずい))が担う。行内にパンくずは置かない。
                 // 字グリッドは UICollectionView(セル再利用。吹き出しもその中で描く。2783)
                 KanjiCharacterGridCollectionView(
-                    items: RadicalPickerListing.characterListItems(entries: onLookupEntries(form.radical)),
+                    items: RadicalPickerListing.characterListItems(entries: characterEntries(for: form)),
                     columnCount: characterColumnCount,
                     itemSpacing: emojiGridSpacing,
                     itemHeight: compactEmojiKeyHeight,
-                    formKey: form.id,
+                    formKey: form.id + "|" + pickerState.readingQuery,
                     onCommit: onCommitCharacter
                 )
                 .frame(height: fourRowAlignedTopContentHeight)
-            } else {
-                // 部首の一覧もセル再利用へ(定義箇所のコメント参照。3193)
-                RadicalFormGridCollectionView(
-                    items: RadicalPickerListing.radicalListItems(forms: forms, strokeChoices: strokeChoices),
-                    columnCount: radicalColumns.count,
-                    itemSpacing: emojiGridSpacing,
-                    itemHeight: compactEmojiKeyHeight,
-                    strokeChoices: strokeChoices,
-                    onSelect: { form in pickerState.selectForm(form) }
-                )
+            } else if showsReadingKanaPad {
+                GeometryReader { geometry in
+                    let padWidth = floor((geometry.size.width - keyboardRowSpacing) * 0.5)
+                    let listWidth = max(0, geometry.size.width - keyboardRowSpacing - padWidth)
+                    HStack(alignment: .top, spacing: keyboardRowSpacing) {
+                        readingKanaPad
+                            .frame(width: padWidth)
+                        radicalList(columnCount: max(3, radicalColumnCount / 2))
+                            .frame(width: listWidth)
+                    }
+                }
                 .frame(height: fourRowAlignedTopContentHeight)
+            } else {
+                radicalList(columnCount: radicalColumnCount)
+                    .frame(height: fourRowAlignedTopContentHeight)
             }
 
             HStack(spacing: keyboardRowSpacing) {
@@ -793,7 +831,9 @@ struct KeyboardRootKanjiRadicalSectionView: View {
                 ForEach(RadicalPositionCategory.allCases) { category in
                     RadicalCategoryKeyButton(
                         category: category,
+                        // 読みで分類を問わず探しているあいだは、どの分類も選んでいない見た目にする(4185)
                         isSelected: pickerState.selectedCategory == category
+                            && !(pickerState.isReadingActive && pickerState.isReadingScopeAllCategories)
                     ) {
                         pickerState.selectCategory(category)
                     }
@@ -801,17 +841,42 @@ struct KeyboardRootKanjiRadicalSectionView: View {
                     .frame(height: mainFlickKeyHeight)
                 }
 
-                // ほかの面(絵文字・記号)の削除キーと同じ(3834、ユーザ指定。以前は長押しで連続せず、アイコンが小さく、読み上げ名も無かった)
-                ActionKeyButton.panelDeleteKey(
-                    fixedWidth: deleteKeyWidth,
-                    repeatInitialDelay: keyRepeatInitialDelay,
-                    repeatInterval: keyRepeatInterval,
-                    action: onDeleteBackward
-                )
-                .frame(height: mainFlickKeyHeight)
+                // ほかの面(絵文字・記号)の削除キーと同じ(3834、ユーザ指定。以前は長押しで連続せず、アイコンが小さく、読み上げ名も無かった)。
+                // かな のキーを出しているあいだは隠す(読みはかなのキーの削除で消す。顔文字の検索と同じ。4185)
+                if !showsReadingKanaPad {
+                    ActionKeyButton.panelDeleteKey(
+                        fixedWidth: deleteKeyWidth,
+                        repeatInitialDelay: keyRepeatInitialDelay,
+                        repeatInterval: keyRepeatInterval,
+                        action: onDeleteBackward
+                    )
+                    .frame(height: mainFlickKeyHeight)
+                }
             }
         }
         .frame(height: fourRowAlignedClusterHeight, alignment: .top)
+    }
+
+    // 部首の一覧もセル再利用へ(定義箇所のコメント参照。3193)。読みで絞って 1 つも無いときは案内を出す
+    @ViewBuilder
+    private func radicalList(columnCount: Int) -> some View {
+        let currentForms = forms
+        if pickerState.isReadingActive, currentForms.isEmpty {
+            Text("この読みの字はありません")
+                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                .foregroundStyle(Color(.secondaryLabel))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            RadicalFormGridCollectionView(
+                items: RadicalPickerListing.radicalListItems(forms: currentForms, strokeChoices: strokeChoices),
+                columnCount: columnCount,
+                itemSpacing: emojiGridSpacing,
+                itemHeight: compactEmojiKeyHeight,
+                strokeChoices: strokeChoices,
+                contentKey: radicalListKey,
+                onSelect: { form in pickerState.selectForm(form) }
+            )
+        }
     }
 }
 

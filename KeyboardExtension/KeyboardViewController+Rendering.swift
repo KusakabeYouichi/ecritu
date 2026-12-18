@@ -495,6 +495,9 @@ extension KeyboardViewController {
             onLookupRadicalEntries: { [weak self] radical in
                 self?.kanaKanjiConverter.store.kanjiRadicalIndex().entries(radical: radical) ?? []
             },
+            onLookupKanjiReading: { [weak self] reading in
+                self?.kanaKanjiConverter.store.kanjiReadingIndex().matches(reading: reading) ?? []
+            },
             onSpace: { [weak self] in
                 self?.handleSpaceInput()
             },

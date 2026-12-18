@@ -75,6 +75,8 @@ public final class KanaKanjiStore {
     var genericLatinLexiconDirectoryURLOverride: URL?
     // 漢字1文字ピッカーの索引(mmap)。テスト用に読み込み元を差し替えられるようにする。
     var cachedKanjiRadicalIndex: KanjiRadicalFileIndex?
+    // 単漢字入力の読みの絞り込みの索引(mmap。4185)。読み込み元は kanjiRadicalIndexDirectoryURLOverride と同じ
+    var cachedKanjiReadingIndex: KanjiReadingFileIndex?
     var kanjiRadicalIndexDirectoryURLOverride: URL?
     // テスト用: bundle 未同梱の環境(unit test)で初期投入の語彙(sacoche+misc)を直接渡す(3427)
     var initialAjoutVocabularyOverride: [String: [String]]?
@@ -1150,6 +1152,7 @@ public final class KanaKanjiStore {
             cachedLatinSupplementalIndex = nil
             cachedGenericLatinLexiconIndexByLanguage = [:]
             cachedKanjiRadicalIndex = nil
+            cachedKanjiReadingIndex = nil
             cachedSystemCandidateSources = nil
             cachedInflectionDictionary = nil
             cachedInflectionClassMapsByReading.removeAll(keepingCapacity: false)

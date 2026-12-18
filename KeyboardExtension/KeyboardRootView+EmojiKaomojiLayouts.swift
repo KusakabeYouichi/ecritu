@@ -192,11 +192,19 @@ extension KeyboardRootView {
     // 候補欄のタイトル(Recherche)の右に右寄せで置く(4176、ユーザ指定)。フォーカスがあるときは点滅する縦棒の擬似カーソルを出す。
     // 何も打っていないときの『よみ』は薄い透かし
     func kaomojiSearchField(height: CGFloat = 32) -> some View {
-        let isFocused = kaomojiPanelState.isSearchFieldFocused
-        let query = kaomojiPanelState.searchQuery
+        readingSearchField(
+            query: kaomojiPanelState.searchQuery,
+            isFocused: kaomojiPanelState.isSearchFieldFocused,
+            height: height,
+            onTap: { kaomojiPanelState.focusSearchField() }
+        )
+    }
+
+    // 読みの入力欄の見た目(顔文字の検索と単漢字入力の読みの絞り込みで共通。4185)
+    func readingSearchField(query: String, isFocused: Bool, height: CGFloat, onTap: @escaping () -> Void) -> some View {
         // 字の大きさは 20(横画面の低い候補欄では高さに合わせて縮める)
         let textSize = min(20, max(13, height - 10))
-        return Button(action: { kaomojiPanelState.focusSearchField() }) {
+        return Button(action: onTap) {
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 13, weight: .semibold))
@@ -262,13 +270,28 @@ extension KeyboardRootView {
     }
 
     var kaomojiSearchKanaPad: some View {
+        searchKanaPad(
+            onAppend: { kaomojiPanelState.appendSearchKana($0) },
+            onPostModifier: { kaomojiPanelState.applySearchPostModifier() },
+            onDelete: { kaomojiPanelState.deleteSearchCharacter() },
+            onClear: { kaomojiPanelState.clearSearchQuery() }
+        )
+    }
+
+    // 読みを打つ かな のキー(3×3+わ のサブセット)。顔文字の検索と単漢字入力の読みの絞り込みで共通(4185)
+    func searchKanaPad(
+        onAppend: @escaping (String) -> Void,
+        onPostModifier: @escaping () -> Void,
+        onDelete: @escaping () -> Void,
+        onClear: @escaping () -> Void
+    ) -> some View {
         let rows = kaomojiSearchKanaRows
         let rowHeight = floor((fourRowAlignedTopContentHeight - keyboardRowSpacing * 3) / 4)
         return VStack(spacing: keyboardRowSpacing) {
             ForEach(0..<3, id: \.self) { rowIndex in
                 HStack(spacing: keyboardRowSpacing) {
                     ForEach(rows[rowIndex]) { kana in
-                        kaomojiSearchKanaKey(kana)
+                        searchKanaKey(kana, onCommit: onAppend)
                     }
                 }
                 .frame(height: rowHeight)
@@ -278,26 +301,26 @@ extension KeyboardRootView {
                     title: "小゛゜",
                     accessibilityLabel: "濁点・半濁点・小書き",
                     fontSize: 15,
-                    action: { kaomojiPanelState.applySearchPostModifier() }
+                    action: onPostModifier
                 )
-                kaomojiSearchKanaKey(rows[3][0])
+                searchKanaKey(rows[3][0], onCommit: onAppend)
                 ActionKeyButton(
                     title: "",
                     systemImageName: "delete.left",
                     accessibilityLabel: "1字消す(長押しで全部消す)",
                     fontSize: 18,
-                    onLongPress: { kaomojiPanelState.clearSearchQuery() },
-                    action: { kaomojiPanelState.deleteSearchCharacter() }
+                    onLongPress: onClear,
+                    action: onDelete
                 )
             }
             .frame(height: rowHeight)
         }
     }
 
-    func kaomojiSearchKanaKey(_ kana: FlickKanaSet) -> some View {
+    func searchKanaKey(_ kana: FlickKanaSet, onCommit: @escaping (String) -> Void) -> some View {
         FlickKeyView(
             kana: kana,
-            onCommit: { kaomojiPanelState.appendSearchKana($0) },
+            onCommit: onCommit,
             mainLabelFontSize: 22,
             flickGuideDisplayModeOverride: currentFlickGuideDisplayMode,
             showsDirectionalHints: currentFlickGuideDisplayMode == .fourDirections
@@ -488,10 +511,23 @@ extension KeyboardRootView {
                 let note = RadicalStrokeChoiceCatalog.totalBasisStrokes(forRadical: form.radical)
                     .map { " (総画数は\($0)画で計算)" } ?? ""
                 let displayForm = form.displayForm(choices: radicalStrokeChoices)
-                return "\(radicalPickerState.selectedCategory.title) › \(displayForm)(\(form.name))\(note)"
+                return "\(radicalHeaderScopeTitle) › \(displayForm)(\(form.name))\(note)"
+            }
+            // 読みを打って分類を問わず探しているときは 全部(N字)(4185)
+            if radicalPickerState.isReadingActive, radicalPickerState.isReadingScopeAllCategories {
+                return "全部(\(radicalPickerState.readingMatches.count)字)"
             }
             return "\(radicalPickerState.selectedCategory.title)(\(radicalPickerState.selectedCategory.reading))"
         }
+    }
+}
+
+extension KeyboardRootView {
+    // 単漢字入力の見出しの分類の部分。読みで分類を問わず探しているときは 全部(4185)
+    var radicalHeaderScopeTitle: String {
+        radicalPickerState.isReadingActive && radicalPickerState.isReadingScopeAllCategories
+            ? "全部"
+            : radicalPickerState.selectedCategory.title
     }
 }
 

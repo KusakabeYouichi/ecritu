@@ -6,26 +6,49 @@ import SwiftUI
 extension KeyboardRootView {
     var topHeaderView: some View {
         Group {
-            if inputMode == .emoji,
-                emojiInputSubmode == .kanjiRadical,
-                radicalPickerState.selectedForm != nil {
-                // 部首ピッカーの字グリッド中はヘッダー自体を戻るボタンにする
-                // (行内にもう1段パンくずを置くと二重になるため。2447)
-                Button {
-                    radicalPickerState.clearForm()
-                } label: {
-                    Text("◀ \(emojiHeaderTitle)")
-                        .font(.system(size: 14, weight: .semibold, design: .rounded))
-                        .foregroundStyle(Color.accentColor)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                        .padding(.leading, 2)
-                        .padding(.top, emojiHeaderTopPadding)
-                        .contentShape(Rectangle())
+            if inputMode == .emoji, emojiInputSubmode == .kanjiRadical {
+                // 単漢字入力は、タイトルの右に読みの入力欄を右寄せで置く(顔文字の検索と同じ形。4185、ユーザ指定)。
+                // 字を選ぶ場面でも読みは出したままにし、欄に触れると部首を選ぶ場面へ戻る
+                HStack(alignment: .lastTextBaseline, spacing: 8) {
+                    if radicalPickerState.selectedForm != nil {
+                        // 部首ピッカーの字グリッド中はタイトルを戻るボタンにする
+                        // (行内にもう1段パンくずを置くと二重になるため。2447)
+                        Button {
+                            radicalPickerState.clearForm()
+                        } label: {
+                            Text("◀ \(emojiHeaderTitle)")
+                                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                                .foregroundStyle(Color.accentColor)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .padding(.leading, 2)
+                                .padding(.top, emojiHeaderTopPadding)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("部首一覧へ戻る")
+                    } else {
+                        Text(emojiHeaderTitle)
+                            .font(.system(size: 14, weight: .semibold, design: .rounded))
+                            .foregroundStyle(keyLabelColor.opacity(0.82))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .padding(.leading, 2)
+                            .padding(.top, emojiHeaderTopPadding)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                    Spacer(minLength: 0)
+                    readingSearchField(
+                        query: radicalPickerState.readingQuery,
+                        isFocused: radicalPickerState.isReadingFieldFocused,
+                        height: max(22, min(32, candidateHeaderHeight - 6, emojiHeaderTopPadding + 13)),
+                        onTap: { radicalPickerState.focusReadingField() }
+                    )
+                    .frame(maxWidth: 150)
+                    .alignmentGuide(.lastTextBaseline) { dimensions in dimensions[.bottom] }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("部首一覧へ戻る")
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             } else if inputMode == .emoji, emojiInputSubmode == .kaomoji, kaomojiPanelState.isSearchCategorySelected {
                 // 顔文字の検索では、タイトルの右に読みの入力欄を右寄せで置く(4176、ユーザ指定)。入力欄の下端をタイトルのベースラインに
                 // そろえる(4178、ユーザ指定)
