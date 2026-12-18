@@ -37137,6 +37137,19 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4160(ユーザ指定): けし は 消し・芥子、けして は 消して を先頭に 決して を末尾へ(決して の読みは けっして)。
+    /// けしてかまいません は 消して構いません
+    func testKeshiteIsKeshite4160() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(Array(converter.candidates(for: "けし", limit: 2, systemCandidateMode: .surface)), ["消し", "芥子"])
+        let keshite = converter.candidates(for: "けして", limit: 12, systemCandidateMode: .surface)
+        XCTAssertEqual(keshite.first, "消して", "\(keshite)")
+        XCTAssertEqual(keshite.last, "決して", "\(keshite)")
+        XCTAssertEqual(leadingCandidates3879("けしてかまいません").first, "消して構いません")
+        XCTAssertEqual(leadingCandidates3879("けっして").prefix(2).contains("決して"), true)
+    }
+
     /// 4159(小説の検査の『別の漢字』その2)。名詞の取り違えを後ろの語で(丈+の+高い、防波堤+の+端、白バイ+を+追う、腰+が+張る)、
     /// 隣り合う語の組で(取った+写真、給食+扱い、回転+系、都市+かな)、うた は 歌
     func testNovelAuditKanjiErrors4159() throws {
