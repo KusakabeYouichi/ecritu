@@ -37191,6 +37191,18 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(converter.candidates(for: "のうち", limit: 1, systemCandidateMode: .surface).first, "農地")
     }
 
+    /// 4171(ユーザ報告): でないだけー が で凪いだケー だった。副助詞・接続助詞(だけ/けど/まで)の直後の文末の ー は伸ばし(から は 赤いカラー と紛れるので入れない)
+    func testTrailingProlongationAfterParticle4171() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("でないだけー", "出ないだけー"), ("それだけー", "それだけー"), ("ねるだけー", "寝るだけー"), ("いくけどー", "行くけどー"),
+            ("ここまでー", "ここまでー"), ("でないだけ", "出ないだけ"),
+        ] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, "\(reading): \(leadingCandidates3879(reading).prefix(4))")
+        }
+    }
+
     /// 4167(ユーザ指定): いこう の並び。以降・移行・行こう・意向… の順で、かなの いこう は 移耕 の後ろ。連文節の 一緒に行こう は変えない
     func testIkouOrder4167() throws {
         try prepareRealLMDictionary()

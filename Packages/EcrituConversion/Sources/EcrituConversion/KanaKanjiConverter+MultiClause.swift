@@ -7099,7 +7099,8 @@ extension KanaKanjiConverter {
                         // 文末の長音 ー は述語の引き伸ばし(送りましたー。定数コメント参照。2898)
                         if node.surfaceID == SID.ー, node.readingID == SID.ー, node.end == n,
                             prevNode.isInflectionDerived || prevNode.isDictionaryFormPredicate
-                                || (prevNode.surface.last.map { Self.multiClauseTrailingProlongationPredicateTails.contains($0) } ?? false) {
+                                || (prevNode.surface.last.map { Self.multiClauseTrailingProlongationPredicateTails.contains($0) } ?? false)
+                                || (prevNode.isKanaIdentity && Self.multiClauseTrailingProlongationParticleSurfaces.contains(prevNode.surface)) {
                             cost = min(cost, prevCost + Self.multiClauseTrailingProlongationAfterPredicateCost)
                         }
                         // 形容動詞+だ と同じ読みの名詞(ラクダ)+終助詞 は 楽だ+終助詞 の方(定数コメント参照。3727)
