@@ -177,7 +177,7 @@ public enum TrailingCandidateTable {
     // 日常語と同じ読みの専門語(裄=ゆき、袷=あわせ)が後ろのほうに埋もれないようにする。無ければ足し、もっと前にあれば動かさない
     public static let promotedByReading: [String: [(surface: String, position: Int)]] = [
         "あわせ": [("袷", 4)],
-        "いこう": [("衣桁", 4)],
+        "いこう": [("衣桁", 10)],
         "おめし": [("御召", 3)],
         "かたはば": [("肩巾", 2)],
         "しゃ": [("紗", 4)],

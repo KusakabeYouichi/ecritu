@@ -31978,7 +31978,8 @@ extension KanaKanjiConverterRegressionTests {
         ] {
             XCTAssertEqual(Array(shown(reading).prefix(expected.count)), expected, "\(reading): \(shown(reading).prefix(5))")
         }
-        for (reading, term) in [("うちかけ", "打掛"), ("いこう", "衣桁"), ("しゃ", "紗"), ("おめし", "御召"), ("みつみ", "三つ身"), ("ねつけ", "根付"), ("もんつき", "紋付")] {
+        // いこう は 4167 のユーザ指定の並び(衣桁 は 10 番め)なので、ここでは見ない
+        for (reading, term) in [("うちかけ", "打掛"), ("しゃ", "紗"), ("おめし", "御召"), ("みつみ", "三つ身"), ("ねつけ", "根付"), ("もんつき", "紋付")] {
             let index = shown(reading).firstIndex(of: term)
             XCTAssertTrue(index.map { $0 <= 4 } ?? false, "\(reading): \(term) が 5 番め以内に無い \(shown(reading).prefix(8))")
         }
@@ -37166,6 +37167,15 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(boosted("しゅうめ").first, converter.candidates(for: "しゅうめ", limit: 8, systemCandidateMode: .surface).first)
         XCTAssertTrue(boosted("しゅうめ").prefix(4).contains("周目"), "\(boosted("しゅうめ").prefix(6))")
         XCTAssertEqual(boosted("かいしか").first, "回しか")
+    }
+
+    /// 4167(ユーザ指定): いこう の並び。以降・移行・行こう・意向… の順で、かなの いこう は 移耕 の後ろ。連文節の 一緒に行こう は変えない
+    func testIkouOrder4167() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let list = converter.candidates(for: "いこう", limit: 24, systemCandidateMode: .surface)
+        XCTAssertEqual(Array(list.prefix(11)), ["以降", "移行", "行こう", "意向", "威光", "遺稿", "遺構", "移項", "憩う", "衣桁", "偉功"], "\(list)")
+        XCTAssertEqual(leadingCandidates3879("いっしょにいこう").first, "一緒に行こう")
     }
 
     /// 4165(ユーザ指定): 人+が/は+いった で入力が終わり、前に行き先の助詞(に/へ/まで)が無いときは 言った を先頭に(行った は 2 番め)。
