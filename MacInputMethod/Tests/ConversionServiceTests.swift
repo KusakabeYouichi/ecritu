@@ -310,6 +310,14 @@ final class ConversionServiceTests: XCTestCase {
         XCTAssertEqual(candidates("かんじ").first, "幹事")
     }
 
+    // 漢字で学習した後にかなを選んで確定すると、かなが先頭に戻る(iPhone 版 4139 と同じ)
+    func testChoosingKanaAfterKanjiLearningRestoresKanaLead() {
+        service.learn(reading: "さん", candidate: "産")
+        XCTAssertEqual(candidates("さん").first, "産")
+        service.learn(reading: "さん", candidate: "さん")
+        XCTAssertEqual(Array(candidates("さん").prefix(2)), ["さん", "産"])
+    }
+
     func testUndoLastLearningRestoresTheOrderBeforeLearning() {
         let before = candidates("かんじ").first
         XCTAssertNotEqual(before, "幹事")

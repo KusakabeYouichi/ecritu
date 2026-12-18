@@ -138,7 +138,9 @@ final class ConversionService: ConversionProviding {
             lastLearningSnapshot = nil
             return
         }
-        lastLearningSnapshot = converter.learn(reading: reading, candidate: candidate)
+        // Mac が学習するのは候補を選んで確定したときと F7 のカタカナだけ(ライヴ変換の表示のままの確定は学習しない)。
+        // どれも明示の選択なので、かな(読みそのまま)を選んだときも覚える(iPhone 版で候補の列からかなを選んだときと同じ。4139)
+        lastLearningSnapshot = converter.learn(reading: reading, candidate: candidate, allowKanaIdentity: true)
         memoLock.lock()
         let offeredKatakana = offeredKatakanaCandidates[reading]
         memo.removeAll()
