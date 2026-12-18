@@ -1593,6 +1593,17 @@ extension KeyboardLayoutMetricsTests {
         XCTAssertEqual(slots(true, true), ["delete:1.0", "latinBlockSwitch:1.0", "returnKey:1.0", "nextKeyboard:1.0"])
         XCTAssertEqual(slots(false, false), ["delete:1.0", "space:1.0", "returnKey:2.0"])
         XCTAssertEqual(slots(false, true), ["delete:1.0", "space:1.0", "returnKey:1.0", "nextKeyboard:1.0"])
+        // 数字の列が出ているとき(4162、ユーザ指定)は QWERTY/AZERTY でも真ん中が空白、[123/abc] は最下段の空白の右
+        XCTAssertEqual(
+            PadSideBySideLayout.actionColumnSlots(usesTypewriterLatinLayout: true, showsNextKeyboardKey: false, showsNumberColumn: true)
+                .map { "\($0.slot):\($0.rows)" },
+            ["delete:1.0", "space:1.0", "returnKey:2.0"]
+        )
+        let blockSwitch = PadSideBySideLayout.latinBlockSwitchToken
+        XCTAssertEqual(PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: false, isShifted: false, includesBlockSwitch: true),
+                       ["@", "/", space, blockSwitch, ".", "-"])
+        XCTAssertEqual(PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: true, isShifted: true, includesBlockSwitch: true),
+                       ["・", "〜", space, blockSwitch, "…", "±"])
         for typewriter in [true, false] {
             for globe in [true, false] {
                 let total = PadSideBySideLayout.actionColumnSlots(usesTypewriterLatinLayout: typewriter, showsNextKeyboardKey: globe)

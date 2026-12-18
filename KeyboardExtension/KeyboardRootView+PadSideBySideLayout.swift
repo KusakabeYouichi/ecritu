@@ -350,8 +350,13 @@ extension KeyboardRootView {
             )
             : PadSideBySideLayout.latinRowsAddingRightShift(rows, layoutMode: latinLayoutMode)
         // 最下段: アポストロフィーと @ / 空白 . -(上フリックは iPhone の配列と同じ。3951)。[123]/[abc] は右端の列(4144)
-        let bottomKeys = PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: showsNumbers, isShifted: isShifted).map { key in
-            key == PadSideBySideLayout.latinSpaceToken
+        // 数字の列が出ているときは [123/abc] も最下段(空白の右)に置く(4162)
+        let bottomKeys = PadSideBySideLayout.typewriterBottomRowKeys(
+            showsNumbers: showsNumbers,
+            isShifted: isShifted,
+            includesBlockSwitch: padSideBySideShowsNumberPad
+        ).map { key in
+            key == PadSideBySideLayout.latinSpaceToken || key == PadSideBySideLayout.latinBlockSwitchToken
                 ? FlickKanaSet(label: key, center: key, up: "", right: "", down: "", left: "", usesProfileDependentGuideOrder: false)
                 : FlickKanaLayout.typewriterSymbolKey(key)
         }
@@ -426,6 +431,8 @@ extension KeyboardRootView {
                 title: spaceKeyDisplayTitle,
                 titleOpacity: spaceKeyDisplayOpacity
             )
+        } else if kana.center == PadSideBySideLayout.latinBlockSwitchToken {
+            padLatinBlockSwitchButton
         } else if padLatinBlockShowsNumbers {
             FlickKeyView(
                 kana: kana,
@@ -520,12 +527,13 @@ extension KeyboardRootView {
 
     // 並びは PadSideBySideLayout.actionColumnSlots(4153、ユーザ指定): 上から 削除・[123/abc](QWERTY/AZERTY。空白は
     // ラテン文字の束の最下段)または空白(3×3)・改行(2 段)。地球儀が要るとき(needsInputModeSwitchKey)は
-    // 最下段に 🌐 を置く(ガイドライン 4.4.1。2785)
+    // 最下段に 🌐 を置く(ガイドライン 4.4.1。2785)。数字の列が出ているときは真ん中も空白(4162)
     private var padActionColumn: some View {
         let rowHeight = mainFlickKeyHeight
         let slots = PadSideBySideLayout.actionColumnSlots(
             usesTypewriterLatinLayout: usesTypewriterLatinLayout,
-            showsNextKeyboardKey: showsNextKeyboardKey
+            showsNextKeyboardKey: showsNextKeyboardKey,
+            showsNumberColumn: padSideBySideShowsNumberPad
         )
 
         return VStack(spacing: keyboardRowSpacing) {
@@ -535,6 +543,17 @@ extension KeyboardRootView {
                     .frame(height: PadSideBySideLayout.actionSlotHeight(rows: entry.rows, rowHeight: rowHeight, spacing: keyboardRowSpacing))
             }
         }
+    }
+
+    // [123]/[abc]。右端の列(数字の列が無いとき)か、ラテン文字の最下段(数字の列があるとき。4162)に置く
+    private var padLatinBlockSwitchButton: some View {
+        let showsNumbers = padLatinBlockShowsNumbers
+        return ActionKeyButton(
+            title: showsNumbers ? "abc" : "123",
+            accessibilityLabel: showsNumbers ? "ラテン文字" : "数字と記号",
+            fontSize: 18,
+            action: { setPadLatinBlockShowsNumbers(!showsNumbers) }
+        )
     }
 
     @ViewBuilder
@@ -550,13 +569,7 @@ extension KeyboardRootView {
                 titleOpacity: spaceKeyDisplayOpacity
             )
         case .latinBlockSwitch:
-            let showsNumbers = padLatinBlockShowsNumbers
-            ActionKeyButton(
-                title: showsNumbers ? "abc" : "123",
-                accessibilityLabel: showsNumbers ? "ラテン文字" : "数字と記号",
-                fontSize: 18,
-                action: { setPadLatinBlockShowsNumbers(!showsNumbers) }
-            )
+            padLatinBlockSwitchButton
         case .nextKeyboard:
             ActionKeyButton(
                 title: "🌐",
