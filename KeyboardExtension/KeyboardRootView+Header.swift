@@ -64,6 +64,14 @@ extension KeyboardRootView {
                 // 数字・書式化数値の面には出さない(ユーザー指定 3570。案内はかなの面で足りる)。
                 // 書式化数値は候補欄の高さを 0 に畳むので、出すと案内がテンキーに重なる
                 fullAccessNoticeHeaderView
+            } else if usesPadSideBySideLayout {
+                // iPad の配列は、何も打っていないときの候補欄の右端に キーボードを閉じる キーを置く(キーの列に空きが無い。
+                // アイコンは純正の iPad キーボードの閉じるキーと同じ SF Symbol。4147、ユーザ指定)
+                // 削除・改行の列が右端にあったとしたらその列の中央、に置く(右端から 56pt の枠の中央だと、削除キーより約 16pt 右に浮いて見えた。4148)。
+                // P.1 で削除・改行の列を動かしても右端の同じ位置のまま(4151、ユーザ指定)
+                padDismissKeyboardButton
+                    .padding(.leading, max(0, (padDismissKeyCenterX ?? 0) - Self.padDismissKeyboardButtonWidth / 2))
+                    .frame(maxWidth: .infinity, alignment: padDismissKeyCenterX == nil ? .trailing : .leading)
             } else {
                 Color.clear
                     .allowsHitTesting(false)
@@ -72,6 +80,20 @@ extension KeyboardRootView {
         }
         // 書式化数値モードは候補ヘッダーを使わないので畳み、カレンダー等を上に寄せる。
         .frame(height: inputMode == .formattedNumber ? 0 : candidateHeaderHeight)
+    }
+
+    static let padDismissKeyboardButtonWidth: CGFloat = 56
+
+    private var padDismissKeyboardButton: some View {
+        Button(action: onDismissKeyboard) {
+            Image(systemName: "keyboard.chevron.compact.down")
+                .font(.system(size: 20, weight: .regular))
+                .foregroundStyle(keyLabelColor.opacity(0.82))
+                .frame(width: Self.padDismissKeyboardButtonWidth, height: candidateHeaderHeight)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("キーボードを閉じる")
     }
 
     private var kanaConversionCandidateHeaderView: some View {

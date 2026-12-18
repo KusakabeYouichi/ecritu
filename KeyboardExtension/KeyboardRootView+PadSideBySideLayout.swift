@@ -12,7 +12,8 @@ extension KeyboardRootView {
     }
 
     // body の型を増やさないよう、呼び元(keyboardMainContent)で AnyView に包む
-    var padSideBySideMainContent: some View {
+    // 列の並びと幅。キーの列と、候補欄の閉じるキーの位置(padDismissKeyCenterX)で同じものを使う
+    var padColumnsAndWidths: (columns: [PadSideBySideLayout.Column], widths: [CGFloat]) {
         let columns = PadSideBySideLayout.columns(
             portraitOrderRawValue: padPortraitColumnOrderRawValue,
             landscapeOrderRawValue: padLandscapeColumnOrderRawValue,
@@ -26,6 +27,20 @@ extension KeyboardRootView {
             latinLayoutMode: latinLayoutMode,
             isPortrait: !padSideBySideIsLandscape
         )
+        return (columns, widths)
+    }
+
+    var padDismissKeyCenterX: CGFloat? {
+        let layout = padColumnsAndWidths
+        return PadSideBySideLayout.dismissKeyCenterX(
+            columns: layout.columns,
+            widths: layout.widths,
+            availableWidth: keyboardContainerWidth - keyboardHorizontalPadding * 2
+        )
+    }
+
+    var padSideBySideMainContent: some View {
+        let (columns, widths) = padColumnsAndWidths
 
         return HStack(alignment: .top, spacing: PadSideBySideLayout.columnGap) {
             ForEach(Array(columns.enumerated()), id: \.offset) { index, column in
@@ -503,8 +518,8 @@ extension KeyboardRootView {
 
     // MARK: - 右端(削除・空白・改行)
 
-    // 並びは PadSideBySideLayout.actionColumnSlots(4144、ユーザ指定): QWERTY/AZERTY は 削除・改行(2 段)・[123/abc]
-    // (空白はラテン文字の束の最下段)、3×3 は 削除・改行(1.5 段)・空白(1.5 段)。地球儀が要るとき(needsInputModeSwitchKey)は
+    // 並びは PadSideBySideLayout.actionColumnSlots(4153、ユーザ指定): 上から 削除・[123/abc](QWERTY/AZERTY。空白は
+    // ラテン文字の束の最下段)または空白(3×3)・改行(2 段)。地球儀が要るとき(needsInputModeSwitchKey)は
     // 最下段に 🌐 を置く(ガイドライン 4.4.1。2785)
     private var padActionColumn: some View {
         let rowHeight = mainFlickKeyHeight

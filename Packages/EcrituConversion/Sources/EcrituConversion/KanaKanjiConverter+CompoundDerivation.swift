@@ -703,16 +703,22 @@ extension KanaKanjiConverter {
 
     // 年齢の 歳 は、かなの数詞のうち じゅっ/じっ で終わるもの(じゅっさい/にじゅっさい/にじっさい)の後ろでだけ作る(3982、ユーザ指定)。
     // さい は数字文脈限定の表にある短い助数詞(かなの数詞に付けると さんさい→3歳 が 三菜/山菜 を押しのける)。にじゅうさい は使わない読み
-    // (ユーザ指定)なので作らない。いっさい(一切)/はっさい は じゅっ/じっ で終わらないので触らない
+    // (ユーザ指定)なので作らない。いっさい(一切)/はっさい は じゅっ/じっ で終わらないので触らない。
+    // 十の位の後ろに一の位が付く数(にじゅうよんさい/さんじゅうごさい。11〜99 で一の位が 0 でないもの)も 歳 を作る
+    // (にじゅうよんさい が 二十四際 だった。小説の検査 4154)。1 桁(さんさい/よんさい)は 山菜/四菜 と競るので今までどおり作らない
     static func sokuonTensAgeValue(_ body: String) -> Int? {
         guard body.hasSuffix("さい") else {
             return nil
         }
         let numberReading = String(body.dropLast(2))
-        guard numberReading.hasSuffix("じゅっ") || numberReading.hasSuffix("じっ") else {
+        if numberReading.hasSuffix("じゅっ") || numberReading.hasSuffix("じっ") {
+            return japaneseNumberReadingValue(numberReading)
+        }
+        guard numberReading.contains("じゅう"), !numberReading.hasSuffix("じゅう"),
+              let value = japaneseNumberReadingValue(numberReading), (11...99).contains(value), value % 10 != 0 else {
             return nil
         }
-        return japaneseNumberReadingValue(numberReading)
+        return value
     }
 
     // 直前確定が数字(半角0-9/全角０-９)のとき、現在の読みが助数詞そのものなら、その助数詞表層を

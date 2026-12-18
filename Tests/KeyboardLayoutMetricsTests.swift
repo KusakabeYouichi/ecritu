@@ -1583,16 +1583,16 @@ extension KeyboardLayoutMetricsTests {
         XCTAssertEqual(PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: true, isShifted: true), ["・", "〜", space, "…", "±"])
         XCTAssertNotEqual(space, shiftToken)
 
-        // 右端の列(4144、ユーザ指定)。QWERTY/AZERTY は 削除 1・改行 2・[123/abc] 1、3×3 は 削除 1・改行 1.5・空白 1.5。
+        // 右端の列(4153、ユーザ指定)。上から 削除 1・[123/abc](QWERTY/AZERTY)または空白(3×3)1・改行 2。
         // 地球儀が要るときは最下段に 1 段、改行は 1 段。どれも合計 4 段(左の列と高さがそろう)
         func slots(_ typewriter: Bool, _ globe: Bool) -> [String] {
             PadSideBySideLayout.actionColumnSlots(usesTypewriterLatinLayout: typewriter, showsNextKeyboardKey: globe)
                 .map { "\($0.slot):\($0.rows)" }
         }
-        XCTAssertEqual(slots(true, false), ["delete:1.0", "returnKey:2.0", "latinBlockSwitch:1.0"])
-        XCTAssertEqual(slots(true, true), ["delete:1.0", "returnKey:1.0", "latinBlockSwitch:1.0", "nextKeyboard:1.0"])
-        XCTAssertEqual(slots(false, false), ["delete:1.0", "returnKey:1.5", "space:1.5"])
-        XCTAssertEqual(slots(false, true), ["delete:1.0", "returnKey:1.0", "space:1.0", "nextKeyboard:1.0"])
+        XCTAssertEqual(slots(true, false), ["delete:1.0", "latinBlockSwitch:1.0", "returnKey:2.0"])
+        XCTAssertEqual(slots(true, true), ["delete:1.0", "latinBlockSwitch:1.0", "returnKey:1.0", "nextKeyboard:1.0"])
+        XCTAssertEqual(slots(false, false), ["delete:1.0", "space:1.0", "returnKey:2.0"])
+        XCTAssertEqual(slots(false, true), ["delete:1.0", "space:1.0", "returnKey:1.0", "nextKeyboard:1.0"])
         for typewriter in [true, false] {
             for globe in [true, false] {
                 let total = PadSideBySideLayout.actionColumnSlots(usesTypewriterLatinLayout: typewriter, showsNextKeyboardKey: globe)
@@ -1623,6 +1623,26 @@ extension KeyboardLayoutMetricsTests {
         XCTAssertNil(PadSideBySideLayout.kanaGuideOffsets(kanaLayoutMode: .threeByThreePlusWa, usesTypewriterLatinLayout: true))
         XCTAssertNil(PadSideBySideLayout.kanaGuideOffsets(kanaLayoutMode: .threeByThreePlusWa, usesTypewriterLatinLayout: false))
         XCTAssertNil(PadSideBySideLayout.kanaGuideOffsets(kanaLayoutMode: .fiveByTwo, usesTypewriterLatinLayout: false))
+
+        // 候補欄の閉じるキーは『削除・改行の列が右端にあったとしたら、その列の中央』(4148・4151)。
+        // 列の並びは中央寄せで、幅の切り捨ての余りは両端に半分ずつ。
+        // 幅 [100, 200, 50]・間 12・使える幅 400 → 並びの幅 374、右端 387、削除・改行の列の幅 50 → 中心 362(削除キーの真上)
+        XCTAssertEqual(
+            PadSideBySideLayout.dismissKeyCenterX(
+                columns: [.panelSwitches, .latin, .actions], widths: [100, 200, 50], availableWidth: 400, gap: 12
+            ),
+            362
+        )
+        // P.1 で削除・改行の列を左端へ移しても同じ 362(右端の列の中心 337 ではない)
+        XCTAssertEqual(
+            PadSideBySideLayout.dismissKeyCenterX(
+                columns: [.actions, .latin, .panelSwitches], widths: [50, 200, 100], availableWidth: 400, gap: 12
+            ),
+            362
+        )
+        XCTAssertNil(
+            PadSideBySideLayout.dismissKeyCenterX(columns: [.kana, .latin], widths: [100, 200], availableWidth: 400)
+        )
 
         // 数字と記号の配列の上 3 段は iPhone の clavier と同じ行。3 段めは 左シフト+6 字+右シフト(iPad は削除に差し替えない)
         let clavier = FlickKanaLayout.numberRows(for: .littlebear, layoutMode: .clavier)

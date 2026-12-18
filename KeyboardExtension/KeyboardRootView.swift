@@ -11,6 +11,8 @@ struct KeyboardRootView: View {
     let onSpace: () -> Void
     let onReturn: () -> Void
     let onAdvanceKeyboard: () -> Void
+    // キーボードを閉じる(iPad の候補欄の右端のキー。4147、ユーザ指定)。プレビューなどは渡さなくてよい
+    var onDismissKeyboard: () -> Void = {}
     let onApplyKanaPostModifier: (KanaPostModifierButtonState, Bool) -> KanaPostModifierApplyOutcome
     let onToggleParenthesesWrapper: () -> Void
     let onSelectConversionCandidate: (Int) -> Void

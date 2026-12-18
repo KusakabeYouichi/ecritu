@@ -652,6 +652,11 @@ struct SpaceFlickActionKeyButton: View {
     var repeatInterval: TimeInterval = 0.2
     // 長押しのトラックパッド(c10)。nil なら従来どおり
     var trackpad: SpaceTrackpadCallbacks? = nil
+    // 上フリックのタブ(⇥)のガイド文字を出すか。4方向のガイドを出す設定のときだけ(気付きにくい。4147、ユーザ指定)
+    var showsTabGuide = false
+    // タブのガイドの大きさと上端からの距離。iPhone は 13pt・2pt、iPad は 11pt・2pt(4149・4150、ユーザ指定)
+    var tabGuideFontSize: CGFloat = 11
+    var tabGuideTopPadding: CGFloat = 4
 
     @Environment(\.keyboardAccentColor) private var accentColor
     @GestureState private var isGestureInProgress = false
@@ -693,6 +698,18 @@ struct SpaceFlickActionKeyButton: View {
                 .foregroundStyle(isEnabled ? keyLabelColor : KeyboardThemePalette.keyLabelSecondary)
                 .opacity(activeDirection == .haut ? 0 : titleOpacity)
                 .hiddenDuringSpaceTrackpad()
+
+            // 上フリックのタブのガイド。ほかのキーの上のガイド文字と同じく、キーの上寄りに小さく薄く出す。押している間は隠す
+            if showsTabGuide, isEnabled, !isTouching {
+                Text(tabPreviewText)
+                    .font(.system(size: tabGuideFontSize, weight: .semibold, design: .rounded))
+                    .foregroundStyle(keyLabelColor.opacity(0.55))
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .padding(.top, tabGuideTopPadding)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .hiddenDuringSpaceTrackpad()
+            }
 
             if showsTouchHighlight {
                 Text(displayText)

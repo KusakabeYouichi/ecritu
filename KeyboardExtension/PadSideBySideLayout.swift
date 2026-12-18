@@ -186,6 +186,24 @@ enum PadSideBySideLayout {
         return unitList.map { floor($0 * unitWidth) }
     }
 
+    // 閉じるキーの中心の x(使える幅の左端から)。『削除・改行の列が右端にあったとしたら、その列の中央』=
+    // 並びの右端から 削除・改行の列の幅の半分だけ内側。列の並びは中央寄せ(幅は切り捨てなので端に余りが出る)。
+    // 削除キーの真上に揃え(4148)、P.1 で削除・改行の列を右端以外へ移しても右端の同じ位置に置く(4151、ユーザ指定)。
+    // 削除・改行の列が無ければ nil
+    static func dismissKeyCenterX(
+        columns: [Column],
+        widths: [CGFloat],
+        availableWidth: CGFloat,
+        gap: CGFloat = columnGap
+    ) -> CGFloat? {
+        guard let index = columns.firstIndex(of: .actions), widths.count == columns.count else {
+            return nil
+        }
+        let total = widths.reduce(0, +) + gap * CGFloat(max(columns.count - 1, 0))
+        let end = (availableWidth + total) / 2
+        return end - widths[index] / 2
+    }
+
     // 数字の配列。clavier は横に 10 列で幅が足りないので、iPhone の横画面と同じく calculette で出す。
     // 数値の欄で開いたときに téléphone にするのは iPhone と同じ(effectiveNumberLayoutMode と揃える。2568)
     static func numberLayoutMode(
@@ -258,22 +276,17 @@ enum PadSideBySideLayout {
         case nextKeyboard
     }
 
-    // QWERTY/AZERTY: 削除 1・改行 2・[123/abc] 1(空白は最下段)。3×3: 削除 1・改行 1.5・空白 1.5。
+    // 上から 削除 1・[123/abc](QWERTY/AZERTY。空白は最下段)または空白(3×3)1・改行 2(4153、ユーザ指定。改行を下に)。
     // 地球儀が要るとき(ガイドライン 4.4.1)は最下段に地球儀 1 段を置き、改行は 1 段にする
     static func actionColumnSlots(
         usesTypewriterLatinLayout: Bool,
         showsNextKeyboardKey: Bool
     ) -> [(slot: ActionSlot, rows: CGFloat)] {
-        switch (usesTypewriterLatinLayout, showsNextKeyboardKey) {
-        case (true, false):
-            return [(.delete, 1), (.returnKey, 2), (.latinBlockSwitch, 1)]
-        case (true, true):
-            return [(.delete, 1), (.returnKey, 1), (.latinBlockSwitch, 1), (.nextKeyboard, 1)]
-        case (false, false):
-            return [(.delete, 1), (.returnKey, 1.5), (.space, 1.5)]
-        case (false, true):
-            return [(.delete, 1), (.returnKey, 1), (.space, 1), (.nextKeyboard, 1)]
+        let middle: ActionSlot = usesTypewriterLatinLayout ? .latinBlockSwitch : .space
+        if showsNextKeyboardKey {
+            return [(.delete, 1), (middle, 1), (.returnKey, 1), (.nextKeyboard, 1)]
         }
+        return [(.delete, 1), (middle, 1), (.returnKey, 2)]
     }
 
     // 段で数えた高さを pt に(段のあいだの隙間も含める。1.5 段なら隙間 0.5 個ぶん)

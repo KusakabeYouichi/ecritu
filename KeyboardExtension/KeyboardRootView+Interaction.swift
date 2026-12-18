@@ -408,7 +408,12 @@ extension KeyboardRootView {
             onTab: { onTextInput("\t") },
             // 変換キーとして働く間だけ長押しで候補送り(Apple 純正と同じ)。空白入力では連打しない
             repeatsWhileHolding: isSpaceActsAsConversionKey,
-            trackpad: spaceTrackpadCallbacks
+            trackpad: spaceTrackpadCallbacks,
+            // 4方向のガイドを出す設定なら、空白キーの上フリックのタブ(⇥)も出す(iPhone・iPad とも。4147、ユーザ指定)
+            showsTabGuide: currentFlickGuideDisplayMode == .fourDirections,
+            // iPhone は 2pt 大きく 2pt 上へ(4149)。iPad は大きさは 4147 のまま、2pt 上へ(4150。右端の列の空白もラテン文字の最下段の空白も。ユーザ指定)
+            tabGuideFontSize: usesPadSideBySideLayout ? 11 : 13,
+            tabGuideTopPadding: 2
         )
     }
 
