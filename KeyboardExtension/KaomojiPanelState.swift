@@ -278,8 +278,8 @@ final class KaomojiPanelState {
     }
 
     // 読みの入力欄にフォーカスがあるか(4175、ユーザ指定)。あるときだけ左に かな のキーを出す。読みをタップしたとき・字を全部消したときに外れ、
-    // 入力欄をタップすると戻る(戻ると選んでいた読みは外れ、読みの一覧に戻る)
-    var isSearchFieldFocused = true
+    // 入力欄をタップすると戻る(戻ると選んでいた読みは外れ、読みの一覧に戻る)。最初は読みが空なので外れた状態(読みの一覧を 3 列で幅いっぱい。4177)
+    var isSearchFieldFocused = false
 
     func focusSearchField() {
         isSearchFieldFocused = true

@@ -211,10 +211,10 @@ final class KaomojiPanelStateTests: XCTestCase {
         }
     }
 
-    // 4175(ユーザ指定): 読みの入力欄のフォーカス。最初はあり、読みを選ぶ・全部消すと外れ、入力欄をタップ(focusSearchField)すると戻る
+    // 4175(ユーザ指定): 読みの入力欄のフォーカス。最初は無し(4177)、打つ・入力欄をタップ(focusSearchField)すると付き、読みを選ぶ・全部消すと外れる
     func testSearchFieldFocus() {
         let state = KaomojiPanelState()
-        XCTAssertTrue(state.isSearchFieldFocused)
+        XCTAssertFalse(state.isSearchFieldFocused, "最初は読みが空なので外れている(4177)")
         state.appendSearchKana("か")
         state.deleteSearchCharacter()
         XCTAssertFalse(state.isSearchFieldFocused, "全部消すと外れる")

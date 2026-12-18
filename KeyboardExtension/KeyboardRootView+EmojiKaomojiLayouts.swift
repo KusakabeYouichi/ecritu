@@ -455,8 +455,12 @@ extension KeyboardRootView {
                     }
                     .frame(maxWidth: .infinity)
 
-                    deleteActionKey(fixedWidth: modePanelDeleteKeyWidth)
-                        .frame(height: mainFlickKeyHeight)
+                    // 顔文字の検索で かな のキーが出ている間は、削除は かな のキーの ⌫ が受けるので、右端の削除キーを隠して
+                    // カテゴリーの列を広げる(4177、ユーザ指定)
+                    if !(kaomojiPanelState.isSearchCategorySelected && kaomojiPanelState.isSearchFieldFocused) {
+                        deleteActionKey(fixedWidth: modePanelDeleteKeyWidth)
+                            .frame(height: mainFlickKeyHeight)
+                    }
                 }
                 .frame(height: mainFlickKeyHeight)
             }
