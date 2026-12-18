@@ -37137,6 +37137,21 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4157(ユーザ報告): なにかしかけがあるのかな が 何か+しか+怪我+ある だった。怪我+ある(が を挟まない形)を下げる。
+    /// か+しか(いくつかしかない/どれかしか選べない)は文として正しいので変えない
+    func testNanikaShikakeNotShikaKega4157() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("なにかしかけがあるのかな", "何か仕掛けがあるのかな"), ("なにかしかけがある", "何か仕掛けがある"), ("なにかしかけ", "何か仕掛け"),
+            ("いくつかしかない", "いくつかしかない"), ("どれかしかえらべない", "どれかしか選べない"), ("だれかしかいない", "誰かしかいない"),
+            ("けががある", "怪我がある"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
     /// 4156(ユーザ指摘): あめでなければ が 亜愛でなければ(亜+愛で+なければ)だった。て形+なきゃ/大きめ+な/にし の値段の上限が
     /// 文頭からの合計に掛かり、どの経路もそこで同じ値にそろっていた。上限はその区間の増分に掛ける
     func testCostCapAppliesToStepNotTotal4156() throws {
