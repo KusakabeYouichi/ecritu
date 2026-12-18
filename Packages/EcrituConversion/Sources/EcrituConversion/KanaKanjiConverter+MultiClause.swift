@@ -9452,6 +9452,27 @@ extension KanaKanjiConverter {
                 results.insert(replacedJoined, at: 0)
             }
         }
+        // 人+は/が+行っ… で入力が終わり、前に行き先の助詞(に/へ/まで)が無いときも 言っ… を先頭に(彼女が言った/ぼくは言った。
+        // 行った は 2 番め。定数コメント参照。4165、ユーザ指定)
+        if Self.multiClauseQuotativeSubjectSaidEnabled, results.first == joined, segments.count == pathIndices.count, pathIndices.count >= 3 {
+            let last = pathIndices.count - 1
+            let verb = nodes[pathIndices[last]]
+            let particle = nodes[pathIndices[last - 1]]
+            let subject = nodes[pathIndices[last - 2]]
+            let hasDestination = pathIndices.prefix(last).contains { idx in
+                nodes[idx].isKanaIdentity && Self.multiClauseDestinationParticles.contains(nodes[idx].surface)
+            }
+            let isPerson = Self.multiClausePersonSubjectSurfaces.contains(subject.surface)
+                || personNameKindByNodeKey[subject.key] != nil
+            if !hasDestination, isPerson, verb.isInflectionDerived, verb.surface.hasPrefix("行"), verb.reading.hasPrefix("いっ"),
+                segments[last] == verb.surface, particle.isKanaIdentity, particle.surface == "は" || particle.surface == "が" {
+                var replaced = segments
+                replaced[last] = "言" + verb.surface.dropFirst()
+                let replacedJoined = replaced.joinedMultiClauseSurfaces()
+                results.removeAll { $0 == replacedJoined }
+                results.insert(replacedJoined, at: 0)
+            }
+        }
         // 辞書が 1 語として持つ複合語を採る。最初に当たった 1 か所だけ差し替える
         if results.first == joined, segments.count == pathIndices.count {
             for position in 0..<max(0, pathIndices.count - 1) {
