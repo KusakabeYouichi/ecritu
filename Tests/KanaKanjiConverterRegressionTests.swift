@@ -37137,6 +37137,19 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4155(ユーザ報告): こたえがきていない が 答えが規定ない だった(候補に 来ていない が無かった)。規定+ない の組を下げる
+    func testKiteinaiIsNotKiteiNai4155() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("こたえがきていない", "答えが来ていない"), ("きていない", "来ていない"), ("へんじがきていない", "返事が来ていない"),
+            ("まだきていない", "まだ来ていない"), ("いちどもきていない", "一度も来ていない"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
     /// 小説の検査の『別の漢字』その1(4154)。名詞の取り違えを後ろの語で直す(皮+の+つなぎ、白バイ+の+警官、歓声+と+拍手 ほか)、
     /// 名詞+助詞+動詞は連語の表(籍を置く/歌詞を教える/肩にかける/陽を受ける)、単語の並び(月給/車間/路地)、年齢の 歳(24歳)
     func testNovelAuditKanjiErrors4154() throws {
