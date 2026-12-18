@@ -37137,6 +37137,24 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4159(小説の検査の『別の漢字』その2)。名詞の取り違えを後ろの語で(丈+の+高い、防波堤+の+端、白バイ+を+追う、腰+が+張る)、
+    /// 隣り合う語の組で(取った+写真、給食+扱い、回転+系、都市+かな)、うた は 歌
+    func testNovelAuditKanjiErrors4159() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("たけのたかいなつくさがいっぱいだ", "丈の高い夏草がいっぱいだ"), ("あさからふっていたあめは", "朝から降っていた雨は"),
+            ("きゅうしょくあつかいとなっている", "休職扱いとなっている"), ("ぼくがとったしゃしんだ", "ぼくが撮った写真だ"),
+            ("きれいなぼーるぺんのじで", "きれいなボールペンの字で"), ("としかな", "年かな"), ("くろいいたかべのはしに", "黒い板壁の端に"),
+            ("こしがはっている", "腰が張っている"), ("しろばいをおって", "白バイを追って"), ("かんかくのめんせきは", "感覚の面積は"),
+            ("ぼくをよんだ", "ぼくを呼んだ"), ("そのうたが", "その歌が"), ("かいてんけいをみる", "回転計を見る"),
+            ("りりくのかんかくは", "離陸の感覚は"), ("ふぇりーはしゅっこうした", "フェリーは出港した"), ("ぼうはていのはしに", "防波堤の端に"),
+        ] {
+            let list = leadingCandidates3879(reading)
+            XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
+        }
+    }
+
     /// 4158(ユーザ報告): もんだいはおきますか が 問題は置きますか だった。問題/事故/トラブル など+が/は/も+起きる を連語の表に
     func testMondaiWaOkimasuka4158() throws {
         try prepareRealLMDictionary()
