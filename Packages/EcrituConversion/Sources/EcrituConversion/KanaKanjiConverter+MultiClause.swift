@@ -3352,6 +3352,20 @@ extension KanaKanjiConverter {
             && ((chars.first.map { Self.multiClauseCaseParticlesAfterCommittedNoun.contains($0) } ?? false)
                 || (n >= 2 && Self.multiClauseTwoCharCaseParticlesAfterCommittedNoun.contains(Self.spanString(chars, 0..<2))))
         let digitLedParticleAllowed = ((digitPrefixed || nounLikePreceding) && !hasInflectionDerivedWordFromStart) || nounLedCaseParticle
+        // 確定済みの数字・ラテン文字・漢字・カタカナの直後で、読みが の から始まるとき、その の を頭に呑む語(野茂/ノアン/野杏)は
+        // 直前の語+の の形を割るので下げる(iPhone+のもうまいけど が 野茂うまいけど、575+のあんけん が ノアン県 だった。4169、ユーザ報告)
+        func leadingNoSwallowedAfterCommittedPenalty(for node: MultiClauseNode) -> Int {
+            guard digitPrefixed || nounLikePreceding, node.start == 0, chars.first == "の", !node.isKanaIdentity,
+                node.reading.count >= 2, node.reading.hasPrefix("の") else {
+                return 0
+            }
+            // 人名(野茂/野田)とまれな語(ノアン 7590)だけ。上り/登り/残り のような普通の語(東京+のぼりの電車)は下げない
+            guard personNameKindByNodeKey[node.key] != nil
+                || (unigramCostByID[node.surfaceID] ?? Int.max) >= Self.multiClauseLeadingNoSwallowedRareWordCost else {
+                return 0
+            }
+            return Self.multiClauseLeadingNoSwallowedAfterCommittedPenalty
+        }
         func sentenceInitialParticleOverlapPenalty(for node: MultiClauseNode) -> Int {
             guard !digitLedParticleAllowed, hasScriptedDictWordFromStart, node.start == 0, node.isKanaIdentity,
                 Self.multiClauseBOSPenalizedParticles.contains(node.surface) else {
@@ -5527,6 +5541,7 @@ extension KanaKanjiConverter {
                         ) - preferredInflectionBonus + substantivePenalty + nodeTanContractionPenalty
                             + sentenceInitialDeParticlePenalty(for: node)
                             + sentenceInitialParticleOverlapPenalty(for: node)
+                            + leadingNoSwallowedAfterCommittedPenalty(for: node)
                         // 助詞頭の稀動詞は文頭では助詞+動詞(定数コメント参照。2879)。助詞読みの 1 字漢字(歯/都)は
                         // 文字でなく直後のノードで判定するので遷移側(prevNode.start == 0 の分岐)へ移した(2885)
                         if isParticleHeadedRareVerb(node: node) {
@@ -6455,6 +6470,14 @@ extension KanaKanjiConverter {
                             bigramCostByIDPair[MultiClauseSymbols.pairKey(SID.の, node.surfaceID)] != nil,
                             !nodesStartingAt[0].contains(where: { nodes[$0].end == n && !nodes[$0].isKanaIdentity }) {
                             cost -= Self.multiClauseSentenceInitialNoNounFragmentBonus
+                        }
+                        // 文頭の の で始まる 2 字の人名(野茂/野母)の直後に述語(うまい/行った)が来る形は、の+も+述語 の断片
+                        // (のもうまいけど=…のもうまいけど)なので下げる。人名が続く形(野茂英雄)は変えない(4169、ユーザ指定)
+                        if prevNode.start == 0, !prevNode.isKanaIdentity, prevNode.reading.count == 2, prevNode.reading.hasPrefix("の"),
+                            personNameKindByNodeKey[prevNode.key] != nil
+                                || (unigramCostByID[prevNode.surfaceID] ?? Int.max) >= Self.multiClauseLeadingNoSwallowedRareWordCost,
+                            node.isInflectionDerived || node.isDictionaryFormPredicate {
+                            cost += Self.multiClauseLeadingNoSwallowedAfterCommittedPenalty
                         }
                         // 文頭の で/と(減点の無い助詞)+漢字 2 字以上で始まる派生述語(で+開始しないと)は、文の途中から打った形として
                         // 加点する(3502)。でかいししないと は 追加語彙の でかい(床 1500)+視し+ないと が勝ち、で開始しないと が 2 番目

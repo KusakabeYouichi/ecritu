@@ -37169,6 +37169,28 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(boosted("かいしか").first, "回しか")
     }
 
+    /// 4169(ユーザ報告): 確定済みの数字・ラテン文字の直後の の で始まる断片は、その の を頭に呑む語(野茂/ノアン)を下げる。
+    /// 575+のあんけん が ノアン県、iPhone+のもうまいけど が 野茂うまいけど だった。文頭から打てば今までどおり
+    func testLeadingNoAfterCommitted4169() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func multi(_ preceding: String, _ reading: String) -> String? {
+            converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface, precedingCharacter: preceding.last, precedingText: preceding).first
+        }
+        XCTAssertEqual(multi("575", "のあんけん"), "の案件")
+        XCTAssertEqual(multi("iPhone", "のもうまいけど"), "のもうまいけど")
+        XCTAssertEqual(multi("東京", "のもうまいけど"), "のもうまいけど")
+        XCTAssertEqual(multi("staging", "のだとわかるように"), "のだと分かるように")
+        // 文頭から打っても の+も+述語 の断片(4169、ユーザ指定)。野茂英雄 は変えない
+        XCTAssertEqual(leadingCandidates3879("のもうまいけど").first, "のもうまいけど")
+        XCTAssertEqual(leadingCandidates3879("のもひでお").first.map { $0.hasPrefix("野") }, true)
+        // 5+のうち は のうち(農地 が先頭だった)
+        let base = converter.candidates(for: "のうち", limit: 8, systemCandidateMode: .surface)
+        XCTAssertEqual(Array(KanaKanjiConverter.digitContextCounterBoostedCandidates(base, reading: "のうち", precedingCharacter: "5").prefix(2)),
+                       ["のうち", "の内"])
+        XCTAssertEqual(converter.candidates(for: "のうち", limit: 1, systemCandidateMode: .surface).first, "農地")
+    }
+
     /// 4167(ユーザ指定): いこう の並び。以降・移行・行こう・意向… の順で、かなの いこう は 移耕 の後ろ。連文節の 一緒に行こう は変えない
     func testIkouOrder4167() throws {
         try prepareRealLMDictionary()

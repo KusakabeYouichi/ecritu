@@ -5138,6 +5138,10 @@ extension KanaKanjiConverter {
     // 直前の語が分からないので、名詞→格助詞 の代わりに持ち上げる。1 語の活用語(煮出して 7200)に対し 助詞+活用語 の 2 語が負けていた(4138)。
     // の は staging+のだとわかるように が 野田と分かるように だった(4139、ユーザ報告)
     static let multiClauseCaseParticlesAfterCommittedNoun: Set<Character> = ["に", "を", "が", "で", "へ", "と", "の"]
+    // 確定済みの語の直後の の を頭に呑む語(野茂/ノアン)への減点(4169。適用箇所のコメント参照)
+    static let multiClauseLeadingNoSwallowedAfterCommittedPenalty = 6000
+    // 上の減点を掛ける まれな語 の値段の下限(ノアン 7590 は掛かり、登り 6564/上り 5295 は掛からない)
+    static let multiClauseLeadingNoSwallowedRareWordCost = 7000
     static let multiClauseCaseParticleAfterCommittedNounBonus = 2500
     // 2 字の格助詞(Mac+からだと が 体と だった。4144、ユーザ報告)
     static let multiClauseTwoCharCaseParticlesAfterCommittedNoun: Set<String> = ["から", "まで", "より"]
@@ -5628,6 +5632,8 @@ extension KanaKanjiConverter {
         "怪我\tある": -4000, "怪我\tあっ": -4000, "怪我\tあり": -4000, "怪我\tあれ": -4000, "怪我\t有": -4000, "怪我\t在": -4000, "怪我\t或": -4000,
         // 奥+として(もんだいはおくとして が 問題は奥として だった。置くとして が正しい。4158 の確認中に見つけた)
         "奥\tとして": -3000, "邑久\tとして": -3000,
+        // 飲もう+マイ/枚(のもうまいけど が 野母 を下げたら 飲もうマイけど になった。4169)
+        "飲もう\tマイ": -4000, "飲もう\t枚": -4000, "吞もう\tマイ": -4000, "吞もう\t枚": -4000, "喫もう\tマイ": -4000, "喫もう\t枚": -4000,
         // 『別の漢字』その2(4159)。取った+写真(撮った)、振っていた+雨(降っていた)、給食+扱い(休職)、カーブ+侵入(進入)、回転+系(回転計)、
         // 都市+かな(年かな)、急な+会談(階段)、高い+点上(天井)、へたな+地(字)
         "取った\t写真": -3000, "振っていた\t雨": -3000, "振った\t雨": -3000, "給食\t扱い": -3000, "カーブ\t侵入": -3000, "回転\t系": -3000,
