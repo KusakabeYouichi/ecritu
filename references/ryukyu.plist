@@ -5556,6 +5556,8 @@
 	<dict><key>phrase</key><string>ムルー</string><key>shortcut</key><string>むるー</string></dict>
 	<dict><key>phrase</key><string>群星</string><key>shortcut</key><string>むるぶし</string></dict>
 	<dict><key>phrase</key><string>室川</string><key>shortcut</key><string>むろかわ</string></dict>	<!-- Sudachiにもある -->
+	<dict><key>phrase</key><string>むんじゅる</string><key>shortcut</key><string>むんじゅる</string></dict>
+	<dict><key>phrase</key><string>むんじゅる弁当</string><key>shortcut</key><string>むんじゅるべんとう</string></dict>
 	<dict><key>phrase</key><string>むんじゅるの里・あぐに</string><key>shortcut</key><string>むんじゅるのさとあぐに</string></dict>
 	<dict><key>phrase</key><string>門中</string><key>shortcut</key><string>むんちゅう</string></dict>
 	<dict><key>phrase</key><string>門中墓</string><key>shortcut</key><string>むんちゅうばか</string></dict>
