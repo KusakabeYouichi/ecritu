@@ -1404,12 +1404,15 @@ extension KanaKanjiConverter {
             // 末尾が助詞で始まり(つ+もない/つ+のもの)、候補の上位に つ+助詞 のまま始まる形(つも無い/つの者)があるときは、
             // その助詞を漢字にした変換形(藻ない/野茂の)を使わない(2+つもない が つ藻ない、2+つのもの が つ野茂の だった。4011)。
             // つ+もって(持って)のように つ+助詞 の形が上位に無い読みは今までどおり。つ+かうか の か は助詞に数えない
+            // 助詞の次が っ・ん・小書き・長音 なら助詞ではなく(もって=持って)、読みそのもののかな(つもっていきますよ)も
+            // 助詞を残した形に数えない(1+つもっていきますよ が つ持って… を出せず 積もって… とかなだけだった。4189、ユーザ報告)
             let particleKeptByLeadingCandidate: Bool = {
-                guard let particle = tail.first, Self.counterTailParticleCharacters.contains(particle) else {
+                guard let particle = tail.first, Self.counterTailParticleCharacters.contains(particle),
+                    tail.count >= 2, !"んぁぃぅぇぉゃゅょゎっー".contains(tail[tail.index(after: tail.startIndex)]) else {
                     return false
                 }
                 let head = "つ" + String(particle)
-                return candidates.prefix(3).contains { $0.hasPrefix(head) }
+                return candidates.prefix(3).contains { $0.hasPrefix(head) && $0 != reading }
             }()
             if !particleKeptByLeadingCandidate, let converted = tailConversion(tail), converted != tail,
                 let first = converted.first, containsKanjiCandidate(String(first)),
