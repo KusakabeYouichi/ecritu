@@ -7,6 +7,7 @@
 	<!-- ■ 誤エントリ: 辞書の誤った読み・存在しない表記(学習でも古語でもなく明確な誤り) -->
 	<dict><key>phrase</key><string>楝瓦</string><key>shortcut</key><string>れんが</string></dict>	<!-- 楝瓦: 誤エントリ。煉瓦 の誤字(楝 は おうち の木の字で、煉 とも 棟 とも別の字。Sudachi に行がある)。棟瓦(むながわら/むねがわら)に見えてまぎらわしく、れんがぐら の候補に 楝瓦ぐら が出ていた(ユーザ指摘 3869) -->
 	<dict><key>phrase</key><string>棟瓦</string><key>shortcut</key><string>れんが</string></dict>	<!-- 棟瓦: 誤エントリの予防。棟瓦 の読みは むながわら/むねがわら で れんが とは読まない(今の辞書に行は無い。上の 楝瓦 と対で置く。ユーザ指摘 3869) -->
+	<dict><key>phrase</key><string>無シ</string><key>shortcut</key><string>なし</string></dict>	<!-- 無シ: 漢字とカタカナの交ぜ書き。なしで に 無シで が出ていた(4191、ユーザ指摘)。無し/なし で足りる -->
 	<dict><key>phrase</key><string>言え</string><key>shortcut</key><string>ゆえ</string></dict>	<!-- 言え(ゆえ): 言う を ゆう と読んだ命令形。ゆえに/ゆえを/ゆえが に 言えに/言えを/言えが の非文の合成が出ていた(4084、ユーザ報告)。言え は いえ の読みで出る -->
 	<dict><key>phrase</key><string>難う</string><key>shortcut</key><string>にくい</string></dict>	<!-- 難う(にくい): 誤エントリ。Sudachi に 難い のウ音便 難う が読み ニクイ で載っていて、にくいよね に 難うよね が出ていた(本来の読みは にくう。4089、ユーザ報告) -->
 	<dict><key>phrase</key><string>他日</string><key>shortcut</key><string>たび</string></dict>	<!-- 他日(たび): 誤エントリ(他日 の読みは たじつ)。そのたび が その他日 だった(小説の検査の『原文はかな、変換は漢字』の一覧。4113、ユーザ指定) -->
