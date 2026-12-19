@@ -37318,7 +37318,7 @@ extension KanaKanjiConverterRegressionTests {
         try loadDeviceAddedVocabulary(includeSuppression: true)
         let cases: [(String, String)] = [
             ("そくめんのかべづたいにうらへいき", "側面の壁づたいに裏へ行き"), ("はきおえたのをみはからい", "吐き終えたのを見計らい"),
-            ("にゅーとらるのぎあをいちそくにふみさげた", "ニュートラルのギアを一速に踏み下げた"),
+            ("にゅーとらるのぎあをいっそくにふみさげた", "ニュートラルのギアを一速に踏み下げた"),
             ("ことしはいずもこうようがはやいにちがいない", "今年は伊豆も紅葉が早いに違いない"),
             ("わきばらをいわでうち", "脇腹を岩で打ち"), ("そなえられたかれたはなや", "備えられた枯れた花や"),
             ("あきがきて", "秋が来て"), ("ろうかにおもいあしおとがきこえた", "廊下に重い足音が聞こえた"),
@@ -37334,6 +37334,39 @@ extension KanaKanjiConverterRegressionTests {
         for (reading, expected) in cases {
             XCTAssertEqual(leadingCandidates3879(reading).first, expected, reading)
         }
+    }
+
+    /// 4189(ユーザ報告): 一速 は いっそく(単独は 一足 の次に 一速)、かくといい は 書くといい/描くといい、そうたかくはない が そうた各派ない、
+    /// ヨーロッパのはむに が ヨーロッパのは無に、ひとつもっていきますよ が 人積もって…、1+つもっていきますよ に つ持って… が無かった
+    func testIssokuKakuToIiSouTakakuHamu4189() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(Array(leadingCandidates3879("いっそく").prefix(2)), ["一足", "一速"])
+        XCTAssertEqual(Array(leadingCandidates3879("にそく").prefix(2)), ["二足", "二速"])
+        XCTAssertEqual(Array(leadingCandidates3879("かくといい").prefix(2)), ["書くといい", "描くといい"])
+        for (reading, expected) in [
+            ("ぎあをいっそくにいれ", "ギアを一速に入れ"), ("いっそくからかそくしつつ", "一速から加速しつつ"), ("くつをいっそくかった", "靴を一足買った"),
+            ("ぎあはにそくのまま", "ギアは二速のまま"), ("じつじょうにそくした", "実情に即した"), ("じだいにそくして", "時代に即して"),
+            ("よくかくといい", "よく書くといい"), ("えをかくといい", "絵を描くといい"), ("ちかくといい", "近くといい"),
+            ("そうたかくはない", "そう高くはない"), ("そうたかくはな", "そう高くはな"), ("そうたかく", "そう高く"),
+            ("よーろっぱのはむに", "ヨーロッパのハムに"), ("やるのはむずかしい", "やるのは難しい"), ("いくのはむりだ", "行くのは無理だ"),
+            ("どりょくはむにきした", "努力は無に帰した"), ("ゆきがつもっていきますよ", "雪が積もっていきますよ"),
+            ("とっぷぎあのよんそくまでかきあげ", "トップギアの四速までかき上げ"), ("かみをかきあげ", "髪をかき上げ"), ("まえがみをかきあげた", "前髪を掻き上げた"), ("ながいかみをかたてでかきあげ", "長い髪を片手でかき上げ"),
+            ("かきあげをたべる", "掻き揚げを食べる"), ("かみにかく", "紙に書く"),
+        ] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, "\(reading): \(leadingCandidates3879(reading).prefix(4))")
+        }
+        XCTAssertFalse(leadingCandidates3879("ひとつもっていきますよ").first?.hasPrefix("人積") ?? true, "\(leadingCandidates3879("ひとつもっていきますよ").prefix(4))")
+        // 数字の直後の つ+もって は 持って(つ+助詞 の も ではない)。つ+もない/つ+のもの は助詞のまま
+        func afterDigit(_ reading: String) -> [String] {
+            let merged = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface, precedingCharacter: "1", precedingText: "1")
+                + converter.candidates(for: reading, limit: 8, systemCandidateMode: .surface)
+            return KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                merged, reading: reading, precedingCharacter: "1",
+                tailConversion: { [converter] tail in converter!.counterTailConversion(tail) })
+        }
+        XCTAssertEqual(afterDigit("つもっていきますよ").first, "つ持っていきますよ", "\(afterDigit("つもっていきますよ").prefix(4))")
+        XCTAssertFalse(afterDigit("つもない").contains("つ藻ない"), "\(afterDigit("つもない").prefix(4))")
     }
 
     /// 4171(ユーザ報告): でないだけー が で凪いだケー だった。副助詞・接続助詞(だけ/けど/まで)の直後の文末の ー は伸ばし(から は 赤いカラー と紛れるので入れない)
