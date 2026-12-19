@@ -7,9 +7,18 @@ extension KeyboardRootView {
     var topHeaderView: some View {
         Group {
             if inputMode == .emoji, emojiInputSubmode == .kanjiRadical {
-                // 単漢字入力は、タイトルの右に読みの入力欄を右寄せで置く(顔文字の検索と同じ形。4185、ユーザ指定)。
+                // 単漢字入力は、読みの入力欄を左に、分類の名前(偏 など)を右寄せで置く(4185 で入れ、4186 で左右を入れ替え。ユーザ指定)。
                 // 字を選ぶ場面でも読みは出したままにし、欄に触れると部首を選ぶ場面へ戻る
                 HStack(alignment: .lastTextBaseline, spacing: 8) {
+                    readingSearchField(
+                        query: radicalPickerState.readingQuery,
+                        isFocused: radicalPickerState.isReadingFieldFocused,
+                        height: max(22, min(32, candidateHeaderHeight - 6, emojiHeaderTopPadding + 13)),
+                        onTap: { radicalPickerState.focusReadingField() }
+                    )
+                    .frame(maxWidth: 150)
+                    .alignmentGuide(.lastTextBaseline) { dimensions in dimensions[.bottom] }
+                    Spacer(minLength: 0)
                     if radicalPickerState.selectedForm != nil {
                         // 部首ピッカーの字グリッド中はタイトルを戻るボタンにする
                         // (行内にもう1段パンくずを置くと二重になるため。2447)
@@ -21,7 +30,7 @@ extension KeyboardRootView {
                                 .foregroundStyle(Color.accentColor)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
-                                .padding(.leading, 2)
+                                .padding(.trailing, 2)
                                 .padding(.top, emojiHeaderTopPadding)
                                 .contentShape(Rectangle())
                         }
@@ -33,20 +42,11 @@ extension KeyboardRootView {
                             .foregroundStyle(keyLabelColor.opacity(0.82))
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
-                            .padding(.leading, 2)
+                            .padding(.trailing, 2)
                             .padding(.top, emojiHeaderTopPadding)
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
                     }
-                    Spacer(minLength: 0)
-                    readingSearchField(
-                        query: radicalPickerState.readingQuery,
-                        isFocused: radicalPickerState.isReadingFieldFocused,
-                        height: max(22, min(32, candidateHeaderHeight - 6, emojiHeaderTopPadding + 13)),
-                        onTap: { radicalPickerState.focusReadingField() }
-                    )
-                    .frame(maxWidth: 150)
-                    .alignmentGuide(.lastTextBaseline) { dimensions in dimensions[.bottom] }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             } else if inputMode == .emoji, emojiInputSubmode == .kaomoji, kaomojiPanelState.isSearchCategorySelected {

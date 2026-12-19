@@ -496,7 +496,8 @@ struct RadicalCategoryKeyButton: View {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(isSelected ? Color(.systemBackground) : Color.clear)
                 RadicalPositionIcon(category: category)
-                    .fill(isSelected ? Color.accentColor : Color(.label))
+                    // 選んでいない分類は黒を半ば透かして地の色を通す(真っ黒は目にきつい。4186、ユーザ指定)
+                    .fill(isSelected ? Color.accentColor : Color(.label).opacity(0.4))
                     .overlay(
                         RoundedRectangle(cornerRadius: 5, style: .continuous)
                             .stroke(Color(.tertiaryLabel), lineWidth: 1)
