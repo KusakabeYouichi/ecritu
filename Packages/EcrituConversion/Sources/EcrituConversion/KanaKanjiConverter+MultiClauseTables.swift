@@ -1422,6 +1422,7 @@ extension KanaKanjiConverter {
         "黒川\tつなぎ": -5000, "該当\t中": -5000, "水銀灯\t街頭": -5000, "日\t溶鋼": -5000, "日\t要綱": -5000, "日\t要項": -5000, "日\t陽光": 3000,
         "腰\t下し": -5000, "先\t就く": -5000, "水\t漏": 4000,
         "グリーン\t天界": -5000, "三角形\t車軌": -5000, "名士\t押し": -5000, "県道\tお出来": -5000, "剣道\tお出来": 4000, "暴走\t棒": -5000, "急ハンドル\t酒": -5000,
+        "かき揚げ\t食": 5000, "掻き揚げ\t食": 4000, "書き上げ\t食": -6000, "書き上げ\t喰": -6000, "紙\t書き上げ": -5000, "神\t書き上げ": -5000,  // かきあげをたべた が 書き上げを食べた だった(4191)
         "髪\t掻き上げ": 6000, "髪\tかき上げ": 6000, "前髪\t掻き上げ": 6000, "前髪\tかき上げ": 6000, "片手\t掻き上げ": 5000, "片手\tかき上げ": 5000,  // 髪をかきあげ が 紙を書上 だった(4189)
         "木\t木": 5000, "岩\t打": 5000, "裏\t行": 5000, "伊豆\t紅葉": 5000, "三昧\t簾": -5000, "三昧\tすだれ": -5000, "足\t竦": 5000, "脚\t竦": 5000, "音\t詩": -5000, "音\t市": -5000,
         "ビル\t火事": 3000, "年\t明け": 7000, "好感\t持て": 3000, "路面\t吹": 3000, "落葉\t追": 3000, "調停\t動き": 3000, "スト\t明け": 3000,
@@ -1466,13 +1467,20 @@ extension KanaKanjiConverter {
             return nil
         }
         var best: Int? = nil
+        var bestLength = 0
         let stripped: Substring? = (surface.hasPrefix("お") || surface.hasPrefix("ご")) && surface.count >= 2
             ? surface.dropFirst()
             : nil
         for entry in entries
         where surface.hasPrefix(entry.prefix) || (stripped?.hasPrefix(entry.prefix) ?? false) {
-            // 負の値(外相+ない)は減点にする(4066)。正の値どうしは大きいほう
-            best = max(best ?? Int.min, entry.bonus)
+            // 負の値(外相+ない)は減点にする(4066)。長い前方一致を優先し(紙+書 の加点より 紙+書き上げ の減点。4191)、同じ長さなら大きいほう
+            let length = entry.prefix.count
+            if length > bestLength {
+                best = entry.bonus
+                bestLength = length
+            } else if length == bestLength {
+                best = max(best ?? Int.min, entry.bonus)
+            }
         }
         return best
     }
