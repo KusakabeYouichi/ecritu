@@ -37292,6 +37292,27 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4186(ユーザ指定): いたんだ は 痛んだ→傷んだ→悼んだ の順。文の中は 死を悼んだ/傷んだ鯖/傷んだりんご、居た の文(ここにいたんだ)はかなのまま。
+    /// 完全な/かなり+異端だ
+    func testItanda4186() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let itandaSingle = converter.candidates(for: "いたんだ", limit: 8, systemCandidateMode: .surface)
+        XCTAssertEqual(Array(itandaSingle.prefix(3)), ["痛んだ", "傷んだ", "悼んだ"], "\(itandaSingle)")
+        let cases: [(String, String)] = [
+            ("かれのしをいたんだ", "彼の死を悼んだ"), ("いたんださば", "傷んだ鯖"), ("いたんだりんご", "傷んだりんご"),
+            ("りんごがいたんだ", "りんごが傷んだ"), ("いたんだかみ", "傷んだ髪"), ("こころがいたんだ", "心が痛んだ"),
+            ("あしがいたんだ", "足が痛んだ"), ("むねがいたんだ", "胸が痛んだ"), ("ここにいたんだ", "ここにいたんだ"),
+            ("いえにいたんだ", "家にいたんだ"), ("いぬがいたんだ", "犬がいたんだ"), ("みんないたんだ", "みんないたんだ"),
+            ("あのじかんにあのばしょにいたんだ", "あの時間にあの場所にいたんだ"),
+            ("とうじちどうせつをとなえることはきょうかいからみてかんぜんないたんだとみなされていた", "当時地動説を唱えることは教会から見て完全な異端だとみなされていた"),
+            ("あのかんとくのえいがづくりはぎょうかいないでもかなりいたんだとひょうされている", "あの監督の映画作りは業界内でもかなり異端だと評されている"),
+        ]
+        for (reading, expected) in cases {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, reading)
+        }
+    }
+
     /// 4171(ユーザ報告): でないだけー が で凪いだケー だった。副助詞・接続助詞(だけ/けど/まで)の直後の文末の ー は伸ばし(から は 赤いカラー と紛れるので入れない)
     func testTrailingProlongationAfterParticle4171() throws {
         try prepareRealLMDictionary()
