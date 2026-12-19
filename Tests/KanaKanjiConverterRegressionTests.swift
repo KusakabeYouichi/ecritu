@@ -37293,7 +37293,7 @@ extension KanaKanjiConverterRegressionTests {
     }
 
     /// 4186(ユーザ指定): いたんだ は 痛んだ→傷んだ→悼んだ の順。文の中は 死を悼んだ/傷んだ鯖/傷んだりんご、居た の文(ここにいたんだ)はかなのまま。
-    /// 完全な/かなり+異端だ
+    /// 完全な+異端だ。かなり はどれにも付くので寄せない(4186、ユーザ判断)
     func testItanda4186() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
@@ -37306,7 +37306,6 @@ extension KanaKanjiConverterRegressionTests {
             ("いえにいたんだ", "家にいたんだ"), ("いぬがいたんだ", "犬がいたんだ"), ("みんないたんだ", "みんないたんだ"),
             ("あのじかんにあのばしょにいたんだ", "あの時間にあの場所にいたんだ"),
             ("とうじちどうせつをとなえることはきょうかいからみてかんぜんないたんだとみなされていた", "当時地動説を唱えることは教会から見て完全な異端だとみなされていた"),
-            ("あのかんとくのえいがづくりはぎょうかいないでもかなりいたんだとひょうされている", "あの監督の映画作りは業界内でもかなり異端だと評されている"),
         ]
         for (reading, expected) in cases {
             XCTAssertEqual(leadingCandidates3879(reading).first, expected, reading)
