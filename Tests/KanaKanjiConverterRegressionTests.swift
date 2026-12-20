@@ -37392,6 +37392,23 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4193: 小説の検査 その11・その12(別の漢字/別の切り方)
+    func testNovelAuditBatch11and12_4193() throws {
+        try prepareRealLMDictionary()
+        for (reading, expected) in [
+            ("かんだえきのちかくでこくでんのがーどをくぐる", "神田駅の近くで国電のガードをくぐる"), ("めいだいとおりをこえ", "明大通りを超え"),
+            ("ぼくのめいしがおしぴんでとめてある", "ぼくの名刺が押しピンで止めてある"), ("おなじさっきょくかのおとこが", "同じ作曲家の男が"),
+            ("かーぶをえがいてつきやまのむこうにきえている", "カーブを描いて築山の向こうに消えている"), ("それがあいきょうとなっている", "それが愛嬌となっている"),
+            ("たまがわにかかるふたこばしの", "多摩川にかかる二小橋の"), ("めをほそくした", "目を細くした"), ("きめがこまかくあぶらがのり", "木目が細かく脂が乗り"),
+            ("つるまきとおりだ", "弦巻通りだ"), ("そんなせりふはあきのきたおんなにでもいうといい", "そんなセリフは飽きのきた女にでも言うといい"),
+        ] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, expected, reading)
+        }
+        for (reading, expected) in [("いうわ", "言うわ"), ("おくとね", "奥利根")] {
+            XCTAssertEqual(converter.candidates(for: reading, limit: 3, systemCandidateMode: .surface).first, expected, reading)
+        }
+    }
+
     /// 4190: 小説の検査 その9・その10(数字/別の漢字)
     func testNovelAuditBatch9and10_4190() throws {
         try prepareRealLMDictionary()
