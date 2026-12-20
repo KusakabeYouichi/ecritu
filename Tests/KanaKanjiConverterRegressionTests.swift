@@ -37364,7 +37364,16 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
-    /// 4190: 小説の検査 その9・その10(数字/別の漢字)
+    // 4192: はらへった の仲間に 胎/肚/原 を出さない(はらへってないか が 腹減ってないか、胎減ってないか、原減ってないか だった。ユーザ指摘)
+    func testHaraHettaNoTaiOrHara4192() throws {
+        try prepareRealLMDictionary()
+        for reading in ["はらへってないか", "はらへった", "はらへる", "はらがへった", "はらへりだ"] {
+            let list = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            XCTAssertTrue(list.first?.hasPrefix("腹") ?? false, "\(reading): \(list.prefix(6))")
+            XCTAssertFalse(list.contains { $0.hasPrefix("胎") || $0.hasPrefix("肚") || $0.hasPrefix("原") }, "\(reading): \(list.prefix(6))")
+        }
+    }
+
     // 4191: なしで に 無シで(漢字とカタカナの交ぜ書き)が出ていた。抑制表で出さない(ユーザ指摘)
     func testNoMixedNashiSuppressed4191() throws {
         try prepareRealLMDictionary()
@@ -37375,8 +37384,15 @@ extension KanaKanjiConverterRegressionTests {
             XCTAssertFalse(all.contains { $0.contains("無シ") }, "\(reading): \(all.prefix(8))")
             XCTAssertTrue(all.contains { $0.hasPrefix("無し") }, "\(reading): \(all.prefix(8))")
         }
+        // 4192: こんなみためです が 近並ためです(レア姓 近並)だった
+        for reading in ["こんなみためです", "こんなみためだ"] {
+            let list = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            XCTAssertEqual(list.first?.hasPrefix("こんな見た目"), true, "\(reading): \(list.prefix(6))")
+            XCTAssertFalse(list.contains { $0.contains("近並") }, "\(reading): \(list.prefix(6))")
+        }
     }
 
+    /// 4190: 小説の検査 その9・その10(数字/別の漢字)
     func testNovelAuditBatch9and10_4190() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
