@@ -37420,6 +37420,24 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4195(ユーザ報告): れもんじる が レモンジル(汁=じる が連濁の収穫として弾かれ人名 ジル が残った)、
+    /// かわめがわ が 川目側、しおとこしょう が し男生 だった
+    func testLemonJiruKawameGawaShioToKosho4195() throws {
+        try prepareRealLMDictionary()
+        for (reading, expected) in [
+            ("れもんじる", "レモン汁"), ("れもんじるをかける", "レモン汁をかける"), ("りんごじる", "りんご汁"), ("みかんじる", "みかん汁"),
+            ("しおとこしょうをふる", "塩と胡椒を振る"),
+            // 周りが崩れていないこと
+            ("あじをかんじる", "味を感じる"), ("さかなのかわめ", "魚の皮目"),
+        ] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, expected, reading)
+        }
+        XCTAssertEqual(Array(converter.candidates(for: "かわめがわ", limit: 5, systemCandidateMode: .surface).prefix(2)), ["皮目側", "川目側"])
+        XCTAssertEqual(Array(converter.candidates(for: "しおとこしょう", limit: 5, systemCandidateMode: .surface).prefix(2)), ["塩と胡椒", "塩とコショウ"])
+        XCTAssertEqual(converter.candidates(for: "かんじる", limit: 3, systemCandidateMode: .surface).first, "感じる")
+        XCTAssertEqual(converter.candidates(for: "じるべすたー", limit: 3, systemCandidateMode: .surface).first, "ジルベスター")
+    }
+
     /// 4190: 小説の検査 その9・その10(数字/別の漢字)
     func testNovelAuditBatch9and10_4190() throws {
         try prepareRealLMDictionary()
