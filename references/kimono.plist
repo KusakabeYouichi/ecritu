@@ -116,7 +116,7 @@
 <!--<dict><key>phrase</key><string>信玄袋</string><key>shortcut</key><string>しんげんぶくろ</string><key>pos</key><string>名詞</string></dict>-->	<!-- 今の辞書で先頭 -->
 <!--<dict><key>phrase</key><string>風呂敷</string><key>shortcut</key><string>ふろしき</string><key>pos</key><string>名詞</string></dict>-->	<!-- 今の辞書で先頭 -->
 	<dict><key>phrase</key><string>衣紋掛け</string><key>shortcut</key><string>えもんかけ</string><key>pos</key><string>名詞</string></dict>	<!-- 出ていなかった(先頭は 右衛門かけ) -->
-	<dict><key>phrase</key><string>衣桁</string><key>shortcut</key><string>いこう</string><key>pos</key><string>名詞</string><key>position</key><integer>4</integer></dict>	<!-- 9 番めだった(先頭は いこう)。4 番めに置く -->
+	<dict><key>phrase</key><string>衣桁</string><key>shortcut</key><string>いこう</string><key>pos</key><string>名詞</string><key>position</key><integer>10</integer></dict>	<!-- 9 番めだった(先頭は いこう)。4 番めに置いた。4167 のユーザ指定の並び(以降・移行・行こう・意向…)で 10 番めへ -->
 	<dict><key>phrase</key><string>畳紙</string><key>shortcut</key><string>たとうし</string><key>pos</key><string>名詞</string></dict>	<!-- 出ていなかった(先頭は 立とうし) -->
 	<dict><key>phrase</key><string>たとう紙</string><key>shortcut</key><string>たとうし</string><key>pos</key><string>名詞</string></dict>	<!-- 出ていなかった(先頭は 立とうし) -->
 	<dict><key>phrase</key><string>文庫紙</string><key>shortcut</key><string>ぶんこし</string><key>pos</key><string>名詞</string></dict>	<!-- 出ていなかった(先頭は 分腰) -->

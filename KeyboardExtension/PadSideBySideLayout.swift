@@ -278,11 +278,14 @@ enum PadSideBySideLayout {
 
     // 上から 削除 1・[123/abc](QWERTY/AZERTY。空白は最下段)または空白(3×3)1・改行 2(4153、ユーザ指定。改行を下に)。
     // 地球儀が要るとき(ガイドライン 4.4.1)は最下段に地球儀 1 段を置き、改行は 1 段にする
+    // 数字の列が出ているとき(横画面など)は、QWERTY/AZERTY でも真ん中を空白にし、[123/abc] はラテン文字の最下段へ移す
+    // (数字の列があれば切り替える用が減る。空白はラテン文字の最下段と 2 つになる。4162、ユーザ指定)
     static func actionColumnSlots(
         usesTypewriterLatinLayout: Bool,
-        showsNextKeyboardKey: Bool
+        showsNextKeyboardKey: Bool,
+        showsNumberColumn: Bool = false
     ) -> [(slot: ActionSlot, rows: CGFloat)] {
-        let middle: ActionSlot = usesTypewriterLatinLayout ? .latinBlockSwitch : .space
+        let middle: ActionSlot = usesTypewriterLatinLayout && !showsNumberColumn ? .latinBlockSwitch : .space
         if showsNextKeyboardKey {
             return [(.delete, 1), (middle, 1), (.returnKey, 1), (.nextKeyboard, 1)]
         }
@@ -305,11 +308,19 @@ enum PadSideBySideLayout {
 
     // QWERTY/AZERTY の最下段の、アポストロフィーの右に並べるキー。/ と . の間に空白を置く(4144 までは切り替えのキー)。
     // 数字と記号の配列のときは iPhone の clavier の最下段と同じ記号(シフト中は ・ 〜 … ±)。[123]/[abc] は右端の列
-    static func typewriterBottomRowKeys(showsNumbers: Bool, isShifted: Bool) -> [String] {
-        guard showsNumbers, isShifted else {
-            return ["@", "/", latinSpaceToken, ".", "-"]
+    // 数字の列が出ているとき(includesBlockSwitch)は、空白のすぐ右に [123/abc] を置く(QWERTY では n の下。空白がその分短くなる。4162、ユーザ指定)
+    static let latinBlockSwitchToken = "__pad_latin_block_switch__"
+
+    static func typewriterBottomRowKeys(showsNumbers: Bool, isShifted: Bool, includesBlockSwitch: Bool = false) -> [String] {
+        let keys = showsNumbers && isShifted
+            ? ["・", "〜", latinSpaceToken, "…", "±"]
+            : ["@", "/", latinSpaceToken, ".", "-"]
+        guard includesBlockSwitch, let spaceIndex = keys.firstIndex(of: latinSpaceToken) else {
+            return keys
         }
-        return ["・", "〜", latinSpaceToken, "…", "±"]
+        var result = keys
+        result.insert(latinBlockSwitchToken, at: spaceIndex + 1)
+        return result
     }
 
     // 数字と記号の配列で 1 字打ったあとのシフト。ラテン文字と同じく 1 字で戻り、固定は戻らない

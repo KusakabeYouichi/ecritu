@@ -1593,6 +1593,17 @@ extension KeyboardLayoutMetricsTests {
         XCTAssertEqual(slots(true, true), ["delete:1.0", "latinBlockSwitch:1.0", "returnKey:1.0", "nextKeyboard:1.0"])
         XCTAssertEqual(slots(false, false), ["delete:1.0", "space:1.0", "returnKey:2.0"])
         XCTAssertEqual(slots(false, true), ["delete:1.0", "space:1.0", "returnKey:1.0", "nextKeyboard:1.0"])
+        // 数字の列が出ているとき(4162、ユーザ指定)は QWERTY/AZERTY でも真ん中が空白、[123/abc] は最下段の空白の右
+        XCTAssertEqual(
+            PadSideBySideLayout.actionColumnSlots(usesTypewriterLatinLayout: true, showsNextKeyboardKey: false, showsNumberColumn: true)
+                .map { "\($0.slot):\($0.rows)" },
+            ["delete:1.0", "space:1.0", "returnKey:2.0"]
+        )
+        let blockSwitch = PadSideBySideLayout.latinBlockSwitchToken
+        XCTAssertEqual(PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: false, isShifted: false, includesBlockSwitch: true),
+                       ["@", "/", space, blockSwitch, ".", "-"])
+        XCTAssertEqual(PadSideBySideLayout.typewriterBottomRowKeys(showsNumbers: true, isShifted: true, includesBlockSwitch: true),
+                       ["・", "〜", space, blockSwitch, "…", "±"])
         for typewriter in [true, false] {
             for globe in [true, false] {
                 let total = PadSideBySideLayout.actionColumnSlots(usesTypewriterLatinLayout: typewriter, showsNextKeyboardKey: globe)
@@ -2382,5 +2393,27 @@ final class SurfaceSwitchTransientAllocationTests: XCTestCase {
             XCTAssertLessThan(fromAzerty - fromNumber, 0.8,
                               "landscape=\(landscape): 数字→かな \(fromNumber)MB / AZERTY→かな \(fromAzerty)MB")
         }
+    }
+}
+
+// 顔文字の検索で読みを選んだ後の描画(4170/4174。実機で きらきら(約 420 個)をタップするとメモリの上限で落ちた。シミュレーターでは再現しないが、描画の煙試験として残す)
+@MainActor
+final class KaomojiSearchCrashReproTests: XCTestCase {
+    func testSelectingReadingRendersResults() throws {
+        let root = makeTestKeyboardRootView()
+        let state = root.kaomojiPanelState
+        for ch in ["き", "ら", "き", "ら"] { state.appendSearchKana(ch) }
+        let host = UIHostingController(rootView: root.kaomojiSearchView(totalWidth: 393).frame(width: 393, height: 200))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 200))
+        window.rootViewController = host
+        window.isHidden = false
+        host.view.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        state.selectReading("きらきら")
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        XCTAssertFalse(state.searchResults.isEmpty)
+        window.isHidden = true
     }
 }

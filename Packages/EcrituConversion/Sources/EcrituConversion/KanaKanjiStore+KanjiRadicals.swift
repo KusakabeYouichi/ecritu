@@ -64,7 +64,89 @@ public struct KanjiRadicalFileIndex {
     }
 }
 
+// 単漢字入力の読みの絞り込みの索引(4185、ユーザ指定)。KanjiReadingIndex.txt(tools/build_kanji_reading_index.py の出力。
+// 音: "o\t読み\t字\t部首\t総画数"、訓: "k\t語幹\t訓の全体\t字\t部首\t総画数"。バイト順ソート)を mmap のまま引く。
+// 音読みは完全一致(ひらがなで引く。カタカナで打っても同じ)、訓読みは語幹(KANJIDIC2 の たか.い の たか)の前方一致。
+// 語幹を越えて送り仮名まで打った形(たかい)も、訓の全体の頭と合えば一致にする
+public struct KanjiReadingFileIndex {
+    public struct Match: Equatable {
+        public let character: String
+        public let radical: Int
+        public let totalStrokes: Int
+    }
+
+    let data: Data
+
+    init(data: Data) {
+        self.data = data
+    }
+
+    // 一致した字(重複なし)を 総画数→コードポイント の順で返す
+    public func matches(reading rawReading: String) -> [Match] {
+        let reading = Self.hiragana(rawReading)
+        guard !reading.isEmpty, !data.isEmpty else {
+            return []
+        }
+        var byCharacter: [String: Match] = [:]
+        func collect(prefix: String, kunWholeMustStartWithReading: Bool) {
+            let isKun = prefix.hasPrefix("k\t")
+            SortedTSVBlob.forEachLine(in: data, withKeyPrefix: Array(prefix.utf8), keyEndsAtTab: false) { bytes, cursor, lineEnd in
+                let fields = String(decoding: bytes[cursor..<lineEnd], as: UTF8.self).split(separator: "\t", omittingEmptySubsequences: false)
+                guard fields.count >= (isKun ? 6 : 5) else {
+                    return
+                }
+                if isKun, kunWholeMustStartWithReading, !fields[2].hasPrefix(reading) {
+                    return
+                }
+                let offset = isKun ? 3 : 2
+                let character = String(fields[offset])
+                guard byCharacter[character] == nil else {
+                    return
+                }
+                byCharacter[character] = Match(
+                    character: character,
+                    radical: Int(fields[offset + 1]) ?? 0,
+                    totalStrokes: Int(fields[offset + 2]) ?? 0
+                )
+            }
+        }
+        // 音: 完全一致
+        collect(prefix: "o\t\(reading)\t", kunWholeMustStartWithReading: false)
+        // 訓: 語幹が打った読みで始まる(た→たか(高))
+        collect(prefix: "k\t\(reading)", kunWholeMustStartWithReading: false)
+        // 訓: 打った読みが語幹を越えて送り仮名まで来ている(たかい→語幹 たか、全体 たかい)
+        var stem = ""
+        for character in reading.dropLast() {
+            stem.append(character)
+            collect(prefix: "k\t\(stem)\t", kunWholeMustStartWithReading: true)
+        }
+        return byCharacter.values.sorted {
+            ($0.totalStrokes, $0.character.unicodeScalars.first?.value ?? 0)
+                < ($1.totalStrokes, $1.character.unicodeScalars.first?.value ?? 0)
+        }
+    }
+
+    static func hiragana(_ text: String) -> String {
+        String(String.UnicodeScalarView(text.unicodeScalars.map { scalar in
+            (0x30A1...0x30F6).contains(scalar.value) ? Unicode.Scalar(scalar.value - 0x60) ?? scalar : scalar
+        }))
+    }
+}
+
 extension KanaKanjiStore {
+    public func kanjiReadingIndex() -> KanjiReadingFileIndex {
+        if let cached = withCacheLock({ cachedKanjiReadingIndex }) {
+            return cached
+        }
+        let url = kanjiRadicalIndexDirectoryURLOverride?
+            .appendingPathComponent("KanjiReadingIndex.txt")
+            ?? Bundle(for: KanaKanjiStore.self).url(forResource: "KanjiReadingIndex", withExtension: "txt")
+        let data = url.flatMap { try? Data(contentsOf: $0, options: .mappedIfSafe) } ?? Data()
+        let index = KanjiReadingFileIndex(data: data)
+        withCacheLock { cachedKanjiReadingIndex = index }
+        return index
+    }
+
     // 索引の mmap は初回参照時に開き、以後キャッシュする(Data 保持のみなので常駐コスト無し)。
     public func kanjiRadicalIndex() -> KanjiRadicalFileIndex {
         if let cached = withCacheLock({ cachedKanjiRadicalIndex }) {

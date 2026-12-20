@@ -121,4 +121,107 @@ final class RadicalPickerStateTests: XCTestCase {
         )
         XCTAssertEqual(asFour.map(\.id), ["marker-3", three.id, "marker-4", kusa.id, four.id])
     }
+
+    // MARK: 読みで絞り込む(4185、ユーザ指定)
+
+    private func readingIndex() -> KanjiReadingFileIndex {
+        let store = KanaKanjiStore(appGroupID: "com.kusakabe.ecritu.tests.radical-reading.\(UUID().uuidString)")
+        store.kanjiRadicalIndexDirectoryURLOverride = URL(
+            fileURLWithPath: "\(ecrituRepositoryRoot)/KeyboardExtension", isDirectory: true
+        )
+        return store.kanjiReadingIndex()
+    }
+
+    func testReadingIndexOnReadingIsExactMatchIgnoringKanaKind() {
+        let index = readingIndex()
+        let kou = index.matches(reading: "こう").map(\.character)
+        XCTAssertTrue(kou.contains("高"), "音 コウ の 高")
+        XCTAssertEqual(index.matches(reading: "コウ").map(\.character), kou, "カタカナで打っても同じ")
+        // 音は完全一致なので、打ちかけ(こ)や長い読み(こうし)では 高 は出ない(高 の訓に こ/こうし で始まるものは無い)
+        XCTAssertFalse(index.matches(reading: "こ").map(\.character).contains("高"))
+        XCTAssertFalse(index.matches(reading: "こうし").map(\.character).contains("高"))
+    }
+
+    func testReadingIndexKunReadingMatchesStemPrefixAndOkurigana() {
+        let index = readingIndex()
+        // 高: 訓 たか.い/たか.まる/たか.める(語幹 たか)
+        for reading in ["た", "たか", "たかい", "たかまる"] {
+            XCTAssertTrue(index.matches(reading: reading).map(\.character).contains("高"), reading)
+        }
+        // 送り仮名が合わない(たかえ)、語幹から外れる(たけ)ものは出ない
+        XCTAssertFalse(index.matches(reading: "たかえ").map(\.character).contains("高"))
+        XCTAssertFalse(index.matches(reading: "たけ").map(\.character).contains("高"))
+    }
+
+    func testReadingIndexResultsAreUniqueAndOrderedByTotalStrokes() {
+        let matches = readingIndex().matches(reading: "たか")
+        XCTAssertEqual(Set(matches.map(\.character)).count, matches.count, "字は重複しない")
+        XCTAssertEqual(matches.map(\.totalStrokes), matches.map(\.totalStrokes).sorted())
+        XCTAssertEqual(matches.first { $0.character == "高" }?.radical, 189)
+        XCTAssertTrue(readingIndex().matches(reading: "").isEmpty)
+    }
+
+    func testReadingFilteredFormsDropRadicalsWithoutMatches() {
+        KanjiRadicalCatalog.resourceDirectoryURLOverride = URL(
+            fileURLWithPath: "\(ecrituRepositoryRoot)/references", isDirectory: true
+        )
+        defer { KanjiRadicalCatalog.resourceDirectoryURLOverride = nil }
+        let choices = RadicalStrokeChoices()
+        // 分類を問わないときは 水 の字形(氵/水/氺)を画数の少ない 氵 の 1 つにまとめる
+        let all = RadicalPickerListing.readingFilteredForms(category: nil, choices: choices, matchedRadicals: [85])
+        XCTAssertEqual(all.map(\.radical), [85])
+        XCTAssertEqual(all.first?.displayForm(choices: choices), "氵")
+        // 分類の中では、その分類の字形だけ(偏 なら 氵)。一致しない部首は外す
+        let leftSide = RadicalPickerListing.readingFilteredForms(category: .leftSide, choices: choices, matchedRadicals: [85])
+        XCTAssertEqual(leftSide.map { $0.displayForm(choices: choices) }, ["氵"])
+        XCTAssertTrue(RadicalPickerListing.readingFilteredForms(category: .crown, choices: choices, matchedRadicals: [85]).isEmpty)
+    }
+
+    func testReadingQueryFocusAndScope() {
+        let state = RadicalPickerState()
+        state.lookupReading = { reading in
+            reading == "たか" ? [KanjiReadingFileIndex.Match(character: "高", radical: 189, totalStrokes: 10)] : []
+        }
+        // 最初は読みが空で、かな のキーは出さない
+        XCTAssertFalse(state.isReadingFieldFocused)
+        XCTAssertFalse(state.isReadingActive)
+
+        state.appendReadingKana("た")
+        state.appendReadingKana("か")
+        XCTAssertEqual(state.readingQuery, "たか")
+        XCTAssertTrue(state.isReadingFieldFocused)
+        XCTAssertTrue(state.isReadingScopeAllCategories, "打ちはじめは分類を問わない")
+        XCTAssertEqual(state.matchedRadicals, [189])
+        XCTAssertEqual(state.matchedCharacters, ["高"])
+
+        // 部首を開くとフォーカスが外れ、読みは残る。欄に触れると部首を選ぶ場面へ戻る
+        state.selectForm(makeForm("高", radical: 189, strokes: 10))
+        XCTAssertFalse(state.isReadingFieldFocused)
+        XCTAssertEqual(state.readingQuery, "たか")
+        state.focusReadingField()
+        XCTAssertTrue(state.isReadingFieldFocused)
+        XCTAssertNil(state.selectedForm)
+
+        // 分類のキーを押すとその分類に絞る
+        state.selectCategory(.independent)
+        XCTAssertFalse(state.isReadingScopeAllCategories)
+
+        // 全部消すと かな のキーも消える
+        state.deleteReadingCharacter()
+        state.deleteReadingCharacter()
+        XCTAssertFalse(state.isReadingActive)
+        XCTAssertFalse(state.isReadingFieldFocused)
+        XCTAssertTrue(state.matchedRadicals.isEmpty)
+
+        // ASCII など、かなのキーに無い字は入らない
+        state.appendReadingKana("a")
+        XCTAssertEqual(state.readingQuery, "")
+    }
+
+    func testReadingPostModifierUsesKanaRule() {
+        let state = RadicalPickerState()
+        state.appendReadingKana("か")
+        state.applyReadingPostModifier()
+        XCTAssertEqual(state.readingQuery, "が")
+    }
 }

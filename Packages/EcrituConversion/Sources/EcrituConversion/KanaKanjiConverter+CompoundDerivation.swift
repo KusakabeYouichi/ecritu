@@ -1078,6 +1078,8 @@ extension KanaKanjiConverter {
 
     static let digitContextPreferredSurfacesByReading: [String: [String]] = [
         "かいそう": ["階層"],
+        // 5+のうち は 5のうち3 の のうち(農地 が先頭だった。4169 の確認中に見つけた、ユーザ指示で直す)
+        "のうち": ["のうち", "の内"],
         // 100+だけん は 打鍵(100駄犬 だった。数える単位として使う。ユーザ指定 3859)
         "だけん": ["打鍵"],
         // 8+じかいてん は 時開店(次かいてん/字かいてん が先頭だった。助数詞 次/字+かな末尾 の合成が前に出ていた)。
@@ -1402,12 +1404,15 @@ extension KanaKanjiConverter {
             // 末尾が助詞で始まり(つ+もない/つ+のもの)、候補の上位に つ+助詞 のまま始まる形(つも無い/つの者)があるときは、
             // その助詞を漢字にした変換形(藻ない/野茂の)を使わない(2+つもない が つ藻ない、2+つのもの が つ野茂の だった。4011)。
             // つ+もって(持って)のように つ+助詞 の形が上位に無い読みは今までどおり。つ+かうか の か は助詞に数えない
+            // 助詞の次が っ・ん・小書き・長音 なら助詞ではなく(もって=持って)、読みそのもののかな(つもっていきますよ)も
+            // 助詞を残した形に数えない(1+つもっていきますよ が つ持って… を出せず 積もって… とかなだけだった。4189、ユーザ報告)
             let particleKeptByLeadingCandidate: Bool = {
-                guard let particle = tail.first, Self.counterTailParticleCharacters.contains(particle) else {
+                guard let particle = tail.first, Self.counterTailParticleCharacters.contains(particle),
+                    tail.count >= 2, !"んぁぃぅぇぉゃゅょゎっー".contains(tail[tail.index(after: tail.startIndex)]) else {
                     return false
                 }
                 let head = "つ" + String(particle)
-                return candidates.prefix(3).contains { $0.hasPrefix(head) }
+                return candidates.prefix(3).contains { $0.hasPrefix(head) && $0 != reading }
             }()
             if !particleKeptByLeadingCandidate, let converted = tailConversion(tail), converted != tail,
                 let first = converted.first, containsKanjiCandidate(String(first)),
@@ -1491,8 +1496,9 @@ extension KanaKanjiConverter {
             // 序数(助数詞読み+め: かいめ/まいめ 等)は applyMeSuffixPreferences が 回目/回め を設定順で先頭に
             // 置いている。ここで短い助数詞の前方一致(か+いめ→課いめ)を合成して前置すると序数を押し下げるので
             // 合成しない(2814)
+            // 数字の後だけの補助の表の助数詞(周/週 = しゅう)も同じ。2+しゅうめ が しゅ(種)+うめ(梅)の 種梅 だった(4161、ユーザ報告)
             let isOrdinalMeReading = reading.hasSuffix("め")
-                && numericCounterSuffixCandidatesByReading[String(reading.dropLast())] != nil
+                && Self.digitBoostCounterSurfaces(for: String(reading.dropLast())) != nil
             // 補助表(ぱい/ぽん/ぴき。半濁音の形)も合成の対象(1+ぱいぶんです が パイ分です、1+ぱいの が パイの だった。3815、ユーザ報告)
             for counterReading in Set(numericCounterSuffixCandidatesByReading.keys)
                 .union(digitContextAdditionalCounterSurfacesByReading.keys)

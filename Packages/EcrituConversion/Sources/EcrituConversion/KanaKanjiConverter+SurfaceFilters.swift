@@ -716,6 +716,9 @@ extension KanaKanjiConverter {
         if KanaKanjiSeedDictionary.seed[reading]?.contains(surface) ?? false {
             return false
         }
+        if Self.sequentialVoicingHarvestExemptions[reading]?.contains(surface) ?? false {
+            return false
+        }
         let devoicedReading = String(devoicedFirst) + reading.dropFirst()
         guard let devoicedCost = store.wordCosts(for: devoicedReading)[surface] else {
             return false
@@ -723,6 +726,12 @@ extension KanaKanjiConverter {
         let voicedCost = store.wordCosts(for: reading)[surface] ?? Int.max
         return voicedCost > devoicedCost
     }
+
+    // 名詞の後ろに付く連濁形で、複合語の後部として普通に組むもの(レモン汁/りんご汁=じる)。
+    // seed に載せると単独の じる の候補(感じる の じる)まで置き換わるので、ここで弾かないだけにする(4195、ユーザ報告)
+    static let sequentialVoicingHarvestExemptions: [String: Set<String>] = [
+        "じる": ["汁"]
+    ]
 
     static func isSingleKanjiCandidate(_ candidate: String) -> Bool {
         guard candidate.count == 1,

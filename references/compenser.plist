@@ -968,7 +968,9 @@
 	        <dict><key>phrase</key><string>豊明台</string><key>shortcut</key><string>ほうめいたい</string></dict>
 	        <dict><key>phrase</key><string>鳳凰台</string><key>shortcut</key><string>ほうおうたい</string></dict>
 	<!-- 高山屋台保存会に所属する残り2台 -->
-	        <dict><key>phrase</key><string>飛騨総社 神楽台</string><key>shortcut</key><string>ひだそうしゃ かぐらたい</string></dict>
-	        <dict><key>phrase</key><string>東山白山神社 神楽台</string><key>shortcut</key><string>ひがしやまはくさんじんじゃ かぐらたい</string></dict>
+	        <dict><key>phrase</key><string>飛騨総社 神楽台</string><key>shortcut</key><string>ひだそうしゃかぐらたい</string></dict>
+	        <dict><key>phrase</key><string>東山白山神社 神楽台</string><key>shortcut</key><string>ひがしやまはくさんじんじゃかぐらたい</string></dict>
+	<!-- アンパンマン -->
+	        <dict><key>phrase</key><string>アンパンマン</string><key>shortcut</key><string>あんぱんまん</string></dict>
 </array>
 </plist>

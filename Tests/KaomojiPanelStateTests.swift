@@ -176,6 +176,69 @@ final class KaomojiPanelStateTests: XCTestCase {
         XCTAssertEqual(state.searchResults, KaomojiCatalog.entries(forReading: reading))
     }
 
+    // 4166(ユーザ指定): 検索は かな 3×3+わ で打った読みで前方一致。入るのは ひらがなと ー だけ。小゛゜ は後置で直前の字を替え、
+    // 削除は 1 字、長押しで全部。打ち足すと選んでいた読みは外れ、読みの一覧に戻る
+    func testSearchQueryTypingFiltersByPrefix() {
+        let state = KaomojiPanelState()
+        state.appendSearchKana("か")
+        XCTAssertEqual(state.searchQuery, "か")
+        XCTAssertEqual(state.searchReadings, KaomojiCatalog.readings(prefix: "か"))
+        state.applySearchPostModifier()
+        XCTAssertEqual(state.searchQuery, "が")
+        state.appendSearchKana("、")
+        state.appendSearchKana("カ")
+        state.appendSearchKana(" ")
+        state.appendSearchKana("ゐ")
+        XCTAssertEqual(state.searchQuery, "が")
+        state.appendSearchKana("ー")
+        XCTAssertEqual(state.searchQuery, "がー")
+        state.deleteSearchCharacter()
+        XCTAssertEqual(state.searchQuery, "が")
+        state.deleteSearchCharacter()
+        XCTAssertNil(state.selectedReadingPrefix)
+        XCTAssertEqual(state.searchReadings, KaomojiCatalog.readings(prefix: nil))
+        // つ → っ(小書き)
+        state.appendSearchKana("つ")
+        state.applySearchPostModifier()
+        XCTAssertEqual(state.searchQuery, "っ")
+        state.clearSearchQuery()
+        XCTAssertEqual(state.searchQuery, "")
+        // 読みを選んだあとに打ち足すと読みの一覧に戻る
+        if let reading = KaomojiCatalog.readings(prefix: nil).first {
+            state.selectReading(reading)
+            state.appendSearchKana("あ")
+            XCTAssertNil(state.selectedReading)
+        }
+    }
+
+    // 4175(ユーザ指定): 読みの入力欄のフォーカス。最初は無し(4177)、打つ・入力欄をタップ(focusSearchField)すると付き、読みを選ぶ・全部消すと外れる
+    func testSearchFieldFocus() {
+        let state = KaomojiPanelState()
+        XCTAssertFalse(state.isSearchFieldFocused, "最初は読みが空なので外れている(4177)")
+        state.appendSearchKana("か")
+        state.deleteSearchCharacter()
+        XCTAssertFalse(state.isSearchFieldFocused, "全部消すと外れる")
+        state.focusSearchField()
+        XCTAssertTrue(state.isSearchFieldFocused)
+        state.appendSearchKana("き")
+        XCTAssertTrue(state.isSearchFieldFocused)
+        if let reading = state.searchReadings.first {
+            state.selectReading(reading)
+            XCTAssertFalse(state.isSearchFieldFocused, "読みを選ぶと外れる")
+            state.focusSearchField()
+            XCTAssertTrue(state.isSearchFieldFocused)
+            XCTAssertNil(state.selectedReading, "フォーカスが戻ると読みの一覧に戻る")
+        }
+        state.clearSearchQuery()
+        XCTAssertFalse(state.isSearchFieldFocused, "長押しで全部消しても外れる")
+    }
+
+    // 読みの一覧は ForEach(id: \.self) の遅延の並びなので、同じ読みが 2 度あると落ちうる(4169)
+    func testSearchReadingsAreUnique() {
+        let readings = KaomojiCatalog.readings(prefix: nil)
+        XCTAssertEqual(Set(readings).count, readings.count)
+    }
+
     func testSearchReadingsFollowPrefix() {
         let state = KaomojiPanelState()
         XCTAssertEqual(state.searchReadings, KaomojiCatalog.readings(prefix: nil))

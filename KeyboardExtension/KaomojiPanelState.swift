@@ -255,10 +255,77 @@ final class KaomojiPanelState {
 
     func selectReading(_ reading: String?) {
         selectedReading = reading
+        // 読みを選んだら入力欄のフォーカスを外し、顔文字を幅いっぱいに出す(4175)
+        if reading != nil {
+            isSearchFieldFocused = false
+        }
     }
 
     func clearReading() {
         selectedReading = nil
+    }
+
+    // 検索の読みの入力(4166、ユーザ指定)。左の かな 3×3+わ で打った文字列(selectedReadingPrefix)で読みを前方一致で絞り込む。
+    // 入れてよいのは ひらがな(濁点・半濁点・小書きを含む。ゐ/ゑ/ゔ は除く)と長音 ー だけ
+    static func isAllowedSearchKana(_ text: String) -> Bool {
+        !text.isEmpty && text.unicodeScalars.allSatisfy { scalar in
+            ((0x3041...0x3093).contains(scalar.value) && scalar.value != 0x3090 && scalar.value != 0x3091) || scalar.value == 0x30FC
+        }
+    }
+
+    var searchQuery: String {
+        selectedReadingPrefix ?? ""
+    }
+
+    // 読みの入力欄にフォーカスがあるか(4175、ユーザ指定)。あるときだけ左に かな のキーを出す。読みをタップしたとき・字を全部消したときに外れ、
+    // 入力欄をタップすると戻る(戻ると選んでいた読みは外れ、読みの一覧に戻る)。最初は読みが空なので外れた状態(読みの一覧を 3 列で幅いっぱい。4177)
+    var isSearchFieldFocused = false
+
+    func focusSearchField() {
+        isSearchFieldFocused = true
+        selectedReading = nil
+    }
+
+    func appendSearchKana(_ text: String) {
+        guard Self.isAllowedSearchKana(text) else {
+            return
+        }
+        selectReadingPrefix(searchQuery + text)
+        isSearchFieldFocused = true
+    }
+
+    func deleteSearchCharacter() {
+        let next = String(searchQuery.dropLast())
+        selectReadingPrefix(next.isEmpty ? nil : next)
+        if next.isEmpty {
+            isSearchFieldFocused = false
+        }
+    }
+
+    func clearSearchQuery() {
+        selectReadingPrefix(nil)
+        isSearchFieldFocused = false
+    }
+
+    // 小゛゜(後置)。直前の字を かな配列の後置修飾と同じ順で 濁点/半濁点/小書き に替える
+    func applySearchPostModifier() {
+        guard let modified = Self.postModifiedSearchQuery(searchQuery) else {
+            return
+        }
+        selectReadingPrefix(modified)
+    }
+
+    // 読みの末尾の字を後置修飾した読み(替えられなければ nil)。単漢字入力の読みの欄でも使う(4185)
+    static func postModifiedSearchQuery(_ query: String) -> String? {
+        guard let last = query.last else {
+            return nil
+        }
+        let state = FlickKanaLayout.postModifierButtonState(contextBeforeInput: query)
+        guard let replaced = FlickKanaLayout.postfixModifiedCharacter(from: last, for: state),
+            isAllowedSearchKana(String(replaced)) else {
+            return nil
+        }
+        return String(query.dropLast()) + String(replaced)
     }
 }
 
