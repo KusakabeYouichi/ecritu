@@ -25478,7 +25478,7 @@ extension KanaKanjiConverterRegressionTests {
             ("くない", ["宮内", "区内"], ["苦無"]),
             ("しゅせき", ["主席", "首席", "酒席"], ["酒石", "手跡", "聚石", "主石", "手蹟"]),
             ("かたい", ["固い", "硬い", "堅い"], ["下たい", "下体", "剛い", "確い"]),
-            ("たいかん", ["退官", "戴冠", "退艦", "大観"], ["対捍", "対韓"]),
+            ("たいかん", ["体感", "体幹", "大観", "退官"], ["対捍"]),  // 4197 で並びを改訂(ユーザ指定)
             ("とっき", ["突起", "特記", "特機"], ["凸起", "徳器", "徳輝"]),
             ("こうどう", ["行動", "公道", "講堂", "黄道", "弘道", "興道", "孝道"], ["空道", "香道"]),
             ("けいとう", ["系統", "傾倒"], ["鶏頭", "継統", "恵投", "継投", "圭頭"]),
@@ -37451,6 +37451,24 @@ extension KanaKanjiConverterRegressionTests {
         for (reading, expected) in [("すうてきたらす", "数滴垂らす"), ("すうてきのなみだ", "数滴の涙"), ("すうてきしょり", "数的処理"), ("すうてきにゆうい", "数的に優位"),
                                     ("とうこうのは", "投稿のは"), ("おもいどおり", "思い通り"), ("ひとどおりがおおい", "人通りが多い"), ("いってきのみず", "一滴の水")] {
             XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, expected, reading)
+        }
+    }
+
+    /// 4197: かわったりしてません/規約が何か変わったり/一速/何曲か/起きます/どんな画面/体感温度(ユーザ報告・指定)
+    func testKawattariAndTaikan4197() throws {
+        try prepareRealLMDictionary()
+        XCTAssertEqual(Array(converter.candidates(for: "たいかん", limit: 12, systemCandidateMode: .surface).prefix(10)), ["体感", "体幹", "大観", "退官", "耐寒", "戴冠", "退館", "対韓", "対艦", "大艦"])
+        XCTAssertEqual(Array(converter.candidates(for: "おきます", limit: 5, systemCandidateMode: .surface).prefix(3)), ["起きます", "置きます", "擱きます"])
+        let nankyokuka = converter.candidates(for: "なんきょくか", limit: 12, systemCandidateMode: .surface)
+        XCTAssertEqual(Array(nankyokuka.prefix(2)), ["何曲か", "何局か"])
+        XCTAssertFalse(nankyokuka.contains("何きょくか") || nankyokuka.contains("なん曲か"), "\(nankyokuka)")
+        for (reading, expected) in [("かわったりしてません", "変わったりしてません"), ("かわったりしてませんか", "変わったりしてませんか"), ("かわったりして", "変わったりして"),
+                                    ("きやくがなにかかわったり", "規約が何か変わったり"), ("きやくがなにか", "規約が何か"), ("なにかかわった", "何か変わった"),
+                                    ("にゅーとらるからいっそくに", "ニュートラルから一速に"), ("なんきょくかで", "何曲かで"), ("どんながめんですか", "どんな画面ですか"),
+                                    ("たいかんおんど", "体感温度"),
+                                    // 周りが崩れていないこと
+                                    ("しごとにかかわった", "仕事に関わった"), ("わがなに", "我が名に")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first ?? converter.candidates(for: reading, limit: 3, systemCandidateMode: .surface).first, expected, reading)
         }
     }
 
