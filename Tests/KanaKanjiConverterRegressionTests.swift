@@ -37438,6 +37438,22 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(converter.candidates(for: "じるべすたー", limit: 3, systemCandidateMode: .surface).first, "ジルベスター")
     }
 
+    /// 4196(ユーザ指定): すうてき は 数滴→数的(数+助数詞 の一覧に てき が無く 数滴 が作られなかった)
+    func testSuutekiDrops4196() throws {
+        try prepareRealLMDictionary()
+        XCTAssertEqual(Array(converter.candidates(for: "すうてき", limit: 5, systemCandidateMode: .surface).prefix(2)), ["数滴", "数的"])
+        // どおり は xxxどおり の断片で打つので 通り、のぼりばた は のぼり旗、いってき は 一滴→1滴(同じ版のユーザ指定)
+        XCTAssertEqual(Array(converter.candidates(for: "どおり", limit: 5, systemCandidateMode: .surface).prefix(2)), ["通り", "どおり"])
+        XCTAssertEqual(Array(converter.candidates(for: "のぼりばた", limit: 5, systemCandidateMode: .surface).prefix(3)), ["のぼり旗", "幟旗", "昇り旗"])
+        XCTAssertEqual(Array(converter.candidates(for: "いってき", limit: 5, systemCandidateMode: .surface).prefix(2)), ["一滴", "1滴"])
+        XCTAssertEqual(converter.candidates(for: "ひとどおり", limit: 3, systemCandidateMode: .surface).first, "人通り")
+        XCTAssertEqual(converter.candidates(for: "いってきます", limit: 3, systemCandidateMode: .surface).first, "行ってきます")
+        for (reading, expected) in [("すうてきたらす", "数滴垂らす"), ("すうてきのなみだ", "数滴の涙"), ("すうてきしょり", "数的処理"), ("すうてきにゆうい", "数的に優位"),
+                                    ("とうこうのは", "投稿のは"), ("おもいどおり", "思い通り"), ("ひとどおりがおおい", "人通りが多い"), ("いってきのみず", "一滴の水")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, expected, reading)
+        }
+    }
+
     /// 4190: 小説の検査 その9・その10(数字/別の漢字)
     func testNovelAuditBatch9and10_4190() throws {
         try prepareRealLMDictionary()
