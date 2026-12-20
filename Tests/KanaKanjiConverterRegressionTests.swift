@@ -37398,7 +37398,7 @@ extension KanaKanjiConverterRegressionTests {
         for (reading, expected) in [
             ("かんだえきのちかくでこくでんのがーどをくぐる", "神田駅の近くで国電のガードをくぐる"), ("めいだいとおりをこえ", "明大通りを超え"),
             ("ぼくのめいしがおしぴんでとめてある", "ぼくの名刺が押しピンで止めてある"), ("おなじさっきょくかのおとこが", "同じ作曲家の男が"),
-            ("かーぶをえがいてつきやまのむこうにきえている", "カーブを描いて築山の向こうに消えている"), ("それがあいきょうとなっている", "それが愛嬌となっている"),
+            ("かーぶをえがいてつきやまのむこうにきえている", "カーブを描いて築山の向こうに消えている"), ("それがあいきょうとなっている", "それが愛嬌となっている"), ("それがあいきょうとなってる", "それが愛嬌となってる"),
             ("たまがわにかかるふたこばしの", "多摩川にかかる二小橋の"), ("めをほそくした", "目を細くした"), ("きめがこまかくあぶらがのり", "木目が細かく脂が乗り"),
             ("つるまきとおりだ", "弦巻通りだ"), ("そんなせりふはあきのきたおんなにでもいうといい", "そんなセリフは飽きのきた女にでも言うといい"),
         ] {
@@ -37406,6 +37406,17 @@ extension KanaKanjiConverterRegressionTests {
         }
         for (reading, expected) in [("いうわ", "言うわ"), ("おくとね", "奥利根")] {
             XCTAssertEqual(converter.candidates(for: reading, limit: 3, systemCandidateMode: .surface).first, expected, reading)
+        }
+    }
+
+    // 4194: せんたくかご は 洗濯かご→洗濯籠(選択籠 が先頭で 洗濯かご が無かった)、にし は断片でも打つのでかなが先頭(ユーザ指定)
+    func testSentakuKagoAndNishiKana4194() throws {
+        try prepareRealLMDictionary()
+        XCTAssertEqual(Array(converter.candidates(for: "せんたくかご", limit: 5, systemCandidateMode: .surface).prefix(2)), ["洗濯かご", "洗濯籠"])
+        XCTAssertEqual(Array(converter.candidates(for: "にし", limit: 5, systemCandidateMode: .surface).prefix(2)), ["にし", "西"])
+        XCTAssertEqual(converter.candidates(for: "にしぐち", limit: 3, systemCandidateMode: .surface).first, "西口")
+        for (reading, expected) in [("にしにいく", "西に行く"), ("せんたくかごにいれた", "洗濯かごに入れた")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, expected, reading)
         }
     }
 
