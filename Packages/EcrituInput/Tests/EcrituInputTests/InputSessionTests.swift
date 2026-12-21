@@ -269,7 +269,7 @@ final class InputSessionTests: XCTestCase {
         }
     }
 
-    // 先頭の『-』: 直前が数字かラテン文字なら - のまま、それ以外は ー で入力を始める(ユーザ指定 2026-12-01)
+    // 先頭の『-』: 直前が数字・ラテン文字・記号・空白・行の先頭なら - のまま、それ以外は ー で入力を始める(ユーザ指定 2026-12-01)
     func testLeadingHyphenStartsChoonWhenNothingPrecedes() {
         let result = session.handle(.character("-"))
         XCTAssertTrue(result.handled)
@@ -301,6 +301,36 @@ final class InputSessionTests: XCTestCase {
         XCTAssertFalse(session.handle(.character("-")).handled)
     }
 
+    // 記号・空白・ASCII でないラテン文字の後と、行の先頭でも - のまま。日本語の記号の後は ー(ユーザ指定 2026-12-21)
+    func testLeadingHyphenPassesAfterSymbolSpaceLatinAndAtLineStart() {
+        for preceding in ["(", "1 +", "1 ", "café", "x\n", ""] {
+            let fresh = InputSession(conversion: FakeConversion())
+            fresh.contextLost(restoring: preceding)
+            XCTAssertFalse(fresh.handle(.character("-")).handled, preceding.debugDescription)
+        }
+        for preceding in ["これは", "、", "「", "ー", "・"] {
+            let fresh = InputSession(conversion: FakeConversion())
+            fresh.contextLost(restoring: preceding)
+            XCTAssertEqual(fresh.handle(.character("-")).markedString, "ー", preceding)
+        }
+        // 読めない入力欄(nil)は分からないので ー
+        let unknown = InputSession(conversion: FakeConversion())
+        unknown.contextLost(restoring: nil)
+        XCTAssertEqual(unknown.handle(.character("-")).markedString, "ー")
+    }
+
+    // Enter で改行した後は行の先頭(かなを確定した Enter は改行しないので ー のまま: testLeadingHyphenAfterKanaIsChoon)
+    func testLeadingHyphenPassesAfterNewlineEnter() {
+        session.press(.enter)
+        XCTAssertFalse(session.handle(.character("-")).handled)
+        let latin = InputSession(conversion: FakeConversion())
+        latin.press(.switchToLatin)
+        latin.type("abc")
+        latin.press(.enter)
+        latin.press(.switchToJapanese)
+        XCTAssertFalse(latin.handle(.character("-")).handled)
+    }
+
     // 大文字で始めたラテン文字の連なりの中の『-』は打ったとおり(COVID-19)
     func testHyphenInLatinRunStaysAsTyped() {
         session.type("COVID")
@@ -309,7 +339,7 @@ final class InputSessionTests: XCTestCase {
     }
 
     func testLeadingHyphenIsChoonOnceTheCursorMayHaveMoved() {
-        for key in [KeyInput.enter, .backspace, .left(shift: false)] {
+        for key in [KeyInput.backspace, .left(shift: false)] {
             let fresh = InputSession(conversion: FakeConversion())
             fresh.press(.switchToLatin)
             fresh.type("abc")

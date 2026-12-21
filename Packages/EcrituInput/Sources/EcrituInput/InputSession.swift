@@ -217,7 +217,8 @@ public final class InputSession {
     /// Mac は入力ソースを切り替えるたびに入力メソッドを止めて起こすので、捨てたままだと Mac と打って切り替えた直後の
     /// ばんでは が Mac を文脈にできなかった(ユーザ報告)
     public func contextLost(restoring documentText: String? = nil) {
-        precedingText = documentText.map { String($0.suffix(Self.precedingTextLength)) } ?? ""
+        // 読めてカーソルの手前が空なら文の頭なので、行の先頭(改行の後)として扱う(『-』を - のまま通す)
+        precedingText = documentText.map { $0.isEmpty ? "\n" : String($0.suffix(Self.precedingTextLength)) } ?? ""
         recentLearned = nil
     }
 
@@ -236,6 +237,9 @@ public final class InputSession {
             appendPreceding(" ")
         case .switchToLatin, .shiftTap:
             break
+        // 入力欄へ渡り改行になるので行の先頭として覚える(空の状態の Enter と同じ)
+        case .enter:
+            precedingText = "\n"
         default:
             precedingText = ""
         }
@@ -307,8 +311,8 @@ public final class InputSession {
                 commitEmittedSymbolIfAny()
                 return true
             }
-            // 『-』は入力中と同じく ー で入力を始める。直前が数字かラテン文字なら - のまま通す(03-1234、COVID-19、e-mail。ユーザ指定 2026-12-01)
-            if character == "-", !precedingEndsWithASCIIAlphanumeric {
+            // 『-』は入力中と同じく ー で入力を始める。直前が数字・ラテン文字・記号・空白・行の先頭なら - のまま通す(dashPassesThrough)
+            if character == "-", !dashPassesThrough {
                 composer.input(character)
                 state = .composing
                 return true
@@ -327,7 +331,11 @@ public final class InputSession {
         case .space:
             appendPreceding(" ")
             return false
-        case .enter, .backspace, .tab, .left, .right, .up, .down, .escape:
+        // 空の状態の Enter は入力欄へ渡り改行になる(送信される入力欄でも、送った後は空)ので、行の先頭として覚える
+        case .enter:
+            precedingText = "\n"
+            return false
+        case .backspace, .tab, .left, .right, .up, .down, .escape:
             precedingText = ""
             return false
         case .toHiragana, .toKatakana, .toLatin, .shiftTap:
@@ -341,9 +349,24 @@ public final class InputSession {
         }
     }
 
-    private var precedingEndsWithASCIIAlphanumeric: Bool {
-        guard let last = precedingText.last, last.isASCII else { return false }
-        return last.isLetter || last.isNumber
+    /// 『-』を - のまま通すか。直前が数字・ラテン文字・記号・空白・改行(行の先頭)のとき(03-1234、COVID-19、café-crème、(-1)、1 - 2。
+    /// ユーザ指定 2026-12-01・2026-12-21)。日本語の記号(、。「」・ー など)とかなと漢字の後は ー。
+    /// 直前が分からないとき(読めない入力欄・削除や矢印の後)は ー
+    private var dashPassesThrough: Bool {
+        guard let last = precedingText.last else { return false }
+        if last.isWhitespace || last.isNumber {
+            return true
+        }
+        guard let scalar = last.unicodeScalars.first else { return false }
+        if last.isLetter {
+            // ラテン文字(ASCII・ラテン1補助・拡張A/B・拡張追加)
+            return scalar.value < 0x0250 || (0x1E00...0x1EFF).contains(scalar.value)
+        }
+        // CJK の記号と句読点(U+3000〜U+303F)、かなの範囲の記号(・ ー)は除く
+        if (0x3000...0x30FF).contains(scalar.value) {
+            return false
+        }
+        return last.isPunctuation || last.isSymbol
     }
 
     private func handleComposing(_ key: KeyInput) -> Bool {

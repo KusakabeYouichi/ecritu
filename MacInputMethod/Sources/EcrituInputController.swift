@@ -132,8 +132,12 @@ final class EcrituInputController: IMKInputController {
     /// 選択した文字は打つと置き換わるので、手前の文字列は選択があっても同じ。Safari のアドレス欄は補完を選択状態で出す
     static func textBeforeCursor(in client: IMKTextInput) -> String? {
         let selection = client.selectedRange()
-        guard selection.location != NSNotFound, selection.location > 0 else {
+        guard selection.location != NSNotFound else {
             return nil
+        }
+        // 先頭なら空(行の先頭として扱う)
+        guard selection.location > 0 else {
+            return ""
         }
         let length = min(selection.location, InputSession.precedingTextLength)
         return client.attributedSubstring(from: NSRange(location: selection.location - length, length: length))?.string
