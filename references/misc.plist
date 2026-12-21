@@ -1521,6 +1521,9 @@
 	<dict><key>phrase</key><string>ヴィダル・サスーン</string><key>shortcut</key><string>ゔぃだるさすーん</string><key>pos</key><string>名詞</string></dict>
 	<!-- 未起票(みきひょう。4144、ユーザ指定) -->
 	<dict><key>phrase</key><string>未起票</string><key>shortcut</key><string>みきひょう</string><key>pos</key><string>名詞</string></dict>
+	<!-- プラグマチスト(ぷらぐまちすとなら が プラグ町ストなら だった。小説の検査、ユーザ指定) -->
+	<dict><key>phrase</key><string>プラグマチスト</string><key>shortcut</key><string>ぷらぐまちすと</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>プラグマティスト</string><key>shortcut</key><string>ぷらぐまてぃすと</string><key>pos</key><string>名詞</string></dict>
 
 </array>
 </plist>
