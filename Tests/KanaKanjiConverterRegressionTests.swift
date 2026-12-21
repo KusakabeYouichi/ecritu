@@ -37481,6 +37481,20 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4204: いはさん/おかしくって/わしょくや/しつがいよう/かいて(ユーザ指定)と小説の検査 別の漢字
+    func testIhasanKaiteNovelKanji4204() throws {
+        try prepareRealLMDictionary()
+        XCTAssertEqual(Array(converter.candidates(for: "かいて", limit: 5, systemCandidateMode: .surface).prefix(3)), ["書いて", "描いて", "買い手"])
+        XCTAssertEqual(Array(converter.candidates(for: "おかしくって", limit: 3, systemCandidateMode: .surface).prefix(2)), ["おかしくって", "お菓子食って"])
+        XCTAssertEqual(Array(converter.candidates(for: "こうりん", limit: 3, systemCandidateMode: .surface).prefix(2)), ["後輪", "降臨"])
+        for (reading, expected) in [("いはさん", "伊波さん"), ("わしょくや", "和食屋"), ("わしょくやにいく", "和食屋に行く"), ("しつがいよう", "室外用"),
+                                    ("てがみをかいて", "手紙を書いて"), ("こうりんが", "後輪が"), ("たまにはひろさをほきゅうしないと", "たまには広さを補給しないと"),
+                                    ("あまぎこうげん", "天城高原"), ("じゅわきをべっどにおき", "受話器をベッドに置き"), ("へあのりあるなかんしょく", "ヘアのリアルな感触"),
+                                    ("けいびしょからけいかんがとびだしてくる", "警備所から警官が飛び出してくる")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first ?? converter.candidates(for: reading, limit: 3, systemCandidateMode: .surface).first, expected, reading)
+        }
+    }
+
     /// 4203: はんりょう の並び(ユーザ指定)と小説の検査 別の漢字(手を話/中に鎮め/自由が聞か/2機等)
     func testHanryouAndNovelKanji4203() throws {
         try prepareRealLMDictionary()
@@ -37493,7 +37507,7 @@ extension KanaKanjiConverterRegressionTests {
         // 小説の検査 数字(4203)。数のかなが別の語に化けていた
         for (reading, expected) in [("ひとりだちになったのだ", "独り立ちになったのだ"), ("にきんむぶんのじかんをこなす", "二勤務分の時間をこなす"),
                                     ("にさろのてまえでみぎからきゅうにおいぬいて", "二叉路の手前で右から急に追い抜いて"), ("しぶいちどう", "支部一同"), ("みたよ", "見たよ"),
-                                    ("ぼくのあたまをふたつにわるすんぜんで", "ぼくの頭を二つに割る寸前で"), ("じゅうよんかからじゅうろくにちまで", "14日から16日まで"),
+                                    ("ぼくのあたまをふたつにわるすんぜんで", "ぼくの頭を二つに割る寸前で"), ("じゅうよっかからじゅうろくにちまで", "14日から16日まで"), ("にじゅうよっかのよる", "24日の夜"),
                                     ("かたちのいいちぶさだって", "形のいい乳房だって"), ("さらにさんじかんちかく", "さらに3時間近く")] {
             XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first ?? converter.candidates(for: reading, limit: 3, systemCandidateMode: .surface).first, expected, reading)
         }
