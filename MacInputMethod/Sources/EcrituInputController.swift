@@ -18,9 +18,6 @@ final class EcrituInputController: IMKInputController {
     private let candidateWindow = CandidateWindow()
     /// 直前の反映で未確定があったか(nil になったときに空の未確定で消すため)
     private var hasMarkedText = false
-    /// クリックでカーソルが動いたかもしれないとき。押した瞬間はまだ動いていないので、次のキーの時点で手前の字を入力欄から読み直す
-    /// (文の途中の a の後で『-』を - のまま通す、変換の文脈に使う。ユーザ指定 2026-12-21)
-    private var needsContextReload = false
 
     /// 裏で変換を求める列。打鍵は待たせず、求め終わったら表示を差し替える
     private static let liveConversionQueue = DispatchQueue(
@@ -69,7 +66,6 @@ final class EcrituInputController: IMKInputController {
         case .leftMouseDown, .rightMouseDown:
             shiftDownAt = nil
             apply(session.commitAll(), to: client)
-            needsContextReload = true
             return false
         case .flagsChanged:
             // Shift の単独打鍵: ラテン文字の語(Chardonnay)を確定して、ローマ字のかなに戻す。修飾キーはアプリにも通す
@@ -79,12 +75,10 @@ final class EcrituInputController: IMKInputController {
             return false
         case .keyDown:
             shiftDownAt = nil
-            if needsContextReload {
-                needsContextReload = false
-                // クリックで確定した後なので未確定は無い。読めない入力欄では nil で今までどおり『わからない』
-                if !hasMarkedText {
-                    session.contextLost(restoring: Self.textBeforeCursor(in: client))
-                }
+            // 未確定が無いときは、キーのたびにカーソルの手前を入力欄から読み直す。未確定が無いとクリックは IMK から届かないので、
+            // クリックで動いたことは知れない(12-21 の記録で確認)。読めない入力欄では打った字から覚えた分をそのまま使う
+            if !hasMarkedText, let read = Self.textBeforeCursor(in: client) {
+                session.refreshPrecedingText(read)
             }
         default:
             return false

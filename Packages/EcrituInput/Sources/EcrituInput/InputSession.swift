@@ -222,6 +222,13 @@ public final class InputSession {
         recentLearned = nil
     }
 
+    /// 未確定が無いときのキーの前に、入力欄から読んだカーソルの手前の文字列で直前の文字列を置き換える(クリックで動いた後も合うように)。
+    /// 学習の取り消しなどの状態には触れない。手前が空なら行の先頭
+    public func refreshPrecedingText(_ documentText: String) {
+        guard case .empty = state else { return }
+        precedingText = documentText.isEmpty ? "\n" : String(documentText.suffix(Self.precedingTextLength))
+    }
+
     // MARK: - モードと状態ごとのキー
 
     /// ラテン文字の入力のときもキーは素通しするが、打った字は直前の文字列として覚える(日本語に戻した直後の『-』の判断に使う)。

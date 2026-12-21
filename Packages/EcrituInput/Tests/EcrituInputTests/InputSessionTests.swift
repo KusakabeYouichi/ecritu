@@ -319,6 +319,18 @@ final class InputSessionTests: XCTestCase {
         XCTAssertEqual(unknown.handle(.character("-")).markedString, "ー")
     }
 
+    // 入力欄から読み直した手前の字で決める(クリックで動いた後)。未確定があるときは置き換えない
+    func testRefreshPrecedingTextDecidesLeadingHyphen() {
+        session.type("ko")
+        session.press(.enter)
+        session.refreshPrecedingText("abc")
+        XCTAssertFalse(session.handle(.character("-")).handled)
+        session.refreshPrecedingText("かな")
+        XCTAssertEqual(session.handle(.character("-")).markedString, "ー")
+        session.refreshPrecedingText("abc")
+        XCTAssertEqual(session.type("ka").markedString, "ーか")
+    }
+
     // Enter で改行した後は行の先頭(かなを確定した Enter は改行しないので ー のまま: testLeadingHyphenAfterKanaIsChoon)
     func testLeadingHyphenPassesAfterNewlineEnter() {
         session.press(.enter)
