@@ -37481,6 +37481,72 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4201: いのだ/うちはでるから/なぜだ/のんだ/数字+だそう(ユーザ指定)
+    func testInodaUchihaNazedaDasou4201() throws {
+        try prepareRealLMDictionary()
+        XCTAssertEqual(Array(converter.candidates(for: "いのだ", limit: 6, systemCandidateMode: .surface).prefix(5)), ["イノダ", "猪田", "いのだ", "伊野田", "井野田"])
+        XCTAssertEqual(converter.candidates(for: "なぜだ", limit: 3, systemCandidateMode: .surface).first, "なぜだ")
+        XCTAssertEqual(Array(converter.candidates(for: "のんだ", limit: 3, systemCandidateMode: .surface).prefix(2)), ["飲んだ", "呑んだ"])
+        for (reading, expected) in [("うちはでるから", "うちは出るから"), ("うちはひろい", "うちは広い"), ("うちはらう", "打ち払う"), ("それだけのねうちはある", "それだけの値打ちはある")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first ?? converter.candidates(for: reading, limit: 3, systemCandidateMode: .surface).first, expected, reading)
+        }
+        XCTAssertEqual(converter.counterTailConversion("だそうです"), "だそうです")
+        XCTAssertEqual(converter.counterTailConversion("だそう"), "だそう")
+        XCTAssertTrue(converter.shouldKeepKanaIdentityLeading(for: "だそう"), "だそう はかなを並びの先頭に残す(末尾のチップへ回すと 出そう が先頭に見える。4202)")
+        XCTAssertFalse(converter.shouldKeepKanaIdentityLeading(for: "こえをだそう"), "句末の だそう ではかなに立てない")
+        // 実機の表示層と同じ並べ替え(4196+だそう が 出そう だった。4202)
+        for reading in ["だそう", "だそうです"] {
+            let base = converter.candidates(for: reading, limit: 8, systemCandidateMode: .surface)
+            let boosted = KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                base, reading: reading, precedingCharacter: "6", suppressedCandidates: [], ordinalMeKanaFirst: false,
+                tailConversion: { self.converter.counterTailConversion($0) }, isCommonWord: { self.converter.isCommonWordForCounterBlock($0) })
+            XCTAssertEqual(boosted.first, reading, "\(reading): base=\(base) boosted=\(boosted)")
+        }
+    }
+
+    /// 2026-12-21: 辞書ファイルが差し替わったら開き直す(4196 の活用の表の欠けを機に、ユーザ指示で入れた読み直し)
+    func testDictionaryReopensAfterFileReplaced() throws {
+        try prepareRealLMDictionary()
+        let fileManager = FileManager.default
+        let destination = testContainerURL.appendingPathComponent("kana_kanji_dictionary.sqlite")
+        let backup = testContainerURL.appendingPathComponent("kana_kanji_dictionary.reopen-backup.sqlite")
+        try? fileManager.removeItem(at: backup)
+        try fileManager.copyItem(at: destination, to: backup)
+        defer {
+            try? fileManager.removeItem(at: destination)
+            try? fileManager.moveItem(at: backup, to: destination)
+            converter.invalidateCandidateCache()
+        }
+        XCTAssertEqual(converter.candidates(for: "たべた", limit: 3, systemCandidateMode: .surface).first, "食べた")
+        // 食べる の活用を抜いた写しを作り、開いたままのファイルを差し替える(版の更新と同じく別の inode になる)
+        let broken = testContainerURL.appendingPathComponent("kana_kanji_dictionary.broken.sqlite")
+        try? fileManager.removeItem(at: broken)
+        try fileManager.copyItem(at: destination, to: broken)
+        var db: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(broken.path, &db), SQLITE_OK)
+        XCTAssertEqual(sqlite3_exec(db, "DELETE FROM inflection_classes WHERE reading = 'たべる'", nil, nil, nil), SQLITE_OK)
+        sqlite3_close(db)
+        try fileManager.removeItem(at: destination)
+        try fileManager.moveItem(at: broken, to: destination)
+        Thread.sleep(forTimeInterval: 2.2)
+        converter.invalidateCandidateCache()
+        XCTAssertNotEqual(converter.candidates(for: "たべた", limit: 3, systemCandidateMode: .surface).first, "食べた", "差し替えた辞書を開き直していない")
+    }
+
+    /// 4199: 小説の検査 別の切り方(大和海岸・切りだしたい旨・センターライン悪・とおがわ・明かり)
+    func testNovelAuditSegmentation4199() throws {
+        try prepareRealLMDictionary()
+        XCTAssertEqual(Array(converter.candidates(for: "あかり", limit: 5, systemCandidateMode: .surface).prefix(3)), ["明かり", "灯り", "灯"])
+        XCTAssertEqual(Array(converter.candidates(for: "はば", limit: 5, systemCandidateMode: .surface).prefix(2)), ["幅", "巾"])  // 4199 ユーザ指定
+        for (reading, expected) in [("やまとかいがんといえなみが", "山と海岸と家並みが"), ("きりだしたいしをふねにつむ", "切り出した石を船に積む"),
+                                    ("せんたーらいんわるうっすらとんかちが", "センターライン割るうっすらとんかちが"), ("とおがわはいっていた", "と小川入っていた"),
+                                    ("あかりがともっていた", "明かりが灯っていた"), ("びるのあかりも", "ビルの明かりも"), ("あかりをけす", "明かりを消す"),
+                                    // 周りが崩れていないこと
+                                    ("やまとがわ", "大和川"), ("とうだいのあかり", "灯台の明かり")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first ?? converter.candidates(for: reading, limit: 3, systemCandidateMode: .surface).first, expected, reading)
+        }
+    }
+
     /// 4190: 小説の検査 その9・その10(数字/別の漢字)
     func testNovelAuditBatch9and10_4190() throws {
         try prepareRealLMDictionary()
@@ -38800,7 +38866,7 @@ extension KanaKanjiConverterRegressionTests {
         try loadDeviceAddedVocabulary(includeSuppression: true)
         XCTAssertEqual(Array(leadingCandidates3879("とうだい").prefix(4)), ["灯台", "東大", "当代", "唐代"])
         for (reading, top) in [
-            ("とうだいのある", "灯台のある"), ("とうだいが", "灯台が"), ("とうだいのあかり", "灯台の灯"), ("とうだいもとくらし", "灯台下暗し"),
+            ("とうだいのある", "灯台のある"), ("とうだいが", "灯台が"), ("とうだいのあかり", "灯台の明かり"), ("とうだいもとくらし", "灯台下暗し"),
             ("とうだいにはいる", "東大に入る"), ("とうだいせい", "東大生"), ("とうだいのし", "唐代の詩"), ("とうだいずいいち", "当代随一"),
         ] {
             let list = leadingCandidates3879(reading)

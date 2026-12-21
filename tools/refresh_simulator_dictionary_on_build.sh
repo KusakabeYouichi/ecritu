@@ -591,6 +591,15 @@ regenerate_sqlite_if_possible() {
     rm -f "$building_sqlite" "$TMP_SQLITE"
     exit 1
   fi
+  # 活用の表は Sudachi 由来の tmp/kana_kanji_inflection_dictionary.json が無いと語彙の分(数百行)だけになる。
+  # 1.1.3(4196)の審査用は worktree にそれが無いまま作り直され 650 行で、たべた が 食べた にならなかった(2026-12-21)
+  local regenerated_inflections
+  regenerated_inflections=$(sqlite3 "$building_sqlite" "SELECT count(*) FROM inflection_classes;" 2>/dev/null || echo 0)
+  if [[ "${regenerated_inflections:-0}" -lt 30000 ]]; then
+    echo "[dict] error: SQLite regeneration produced too few inflection classes (rows=$regenerated_inflections; missing $TMP_INFLECTIONS?). Failing the build to avoid bundling a broken dictionary." >&2
+    rm -f "$building_sqlite"
+    exit 1
+  fi
   mv -f "$building_sqlite" "$TMP_SQLITE"
   medicaux_state > "$TMP_MEDICAUX_STATE"
   echo "[dict] SQLite regeneration complete (rows=$regenerated_rows, médicaux=$(medicaux_state))."

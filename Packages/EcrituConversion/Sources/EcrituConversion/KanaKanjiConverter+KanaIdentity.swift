@@ -744,6 +744,10 @@ extension KanaKanjiConverter {
                 guard KanaKanjiSeedDictionary.seed[suffix]?.first == suffix else {
                     continue
                 }
+                // だそう は単独でだけかなを先に残す seed(数字+だそう。4202)。句末(声をだそう/病気だそう)ではかなに立てない
+                if suffix == "だそう" {
+                    continue
+                }
                 // 否定辞(なくて)は動詞未然形にも付く。読み全体が用言の活用形(しらなくて=知らなくて)なら立てない(上の curated と同じ。3573)
                 if Self.kanaNegativeAuxiliaryCuratedSuffixes.contains(suffix),
                     deinflectsToDictionaryPredicate(normalized) {

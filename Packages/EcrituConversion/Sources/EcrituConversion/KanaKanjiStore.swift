@@ -58,6 +58,9 @@ public final class KanaKanjiStore {
     }
     private var sqliteIndex: KanaKanjiSQLiteIndex?
     private var didAttemptSQLiteIndexLoad = false
+    // 開いた辞書ファイルの身元(inode・大きさ・更新時刻)。版の更新で差し替わったら開き直す(2026-12-21)
+    private var sqliteIndexFileIdentity: [FileAttributeKey: AnyHashable]?
+    private var sqliteIndexLastIdentityCheck: TimeInterval = 0
     private var cachedSystemDictionary: [String: [String]]?
     private var cachedSupplementalSystemDictionary: SupplementalVocabCompactStore? {
         didSet { cachedCuratedLongReadingLengths = nil }
@@ -282,7 +285,21 @@ public final class KanaKanjiStore {
     private func sqliteIndexIfAvailable() -> KanaKanjiSQLiteIndex? {
         withSystemDictionaryLock {
             if let sqliteIndex {
-                return sqliteIndex
+                // 読み損ねた・ファイルが差し替わったときは開き直す。身元の確認は打鍵ごとに stat しないよう 2 秒に 1 回
+                let now = Date().timeIntervalSinceReferenceDate
+                var needsReopen = sqliteIndex.hasReadFailure
+                if !needsReopen, now - sqliteIndexLastIdentityCheck >= 2 {
+                    sqliteIndexLastIdentityCheck = now
+                    if let url = sharedOrBundledDictionaryURL(filename: KanaKanjiStorageKeys.systemDictionarySQLiteFilename) {
+                        needsReopen = Self.fileIdentity(of: url) != sqliteIndexFileIdentity
+                    }
+                }
+                guard needsReopen else {
+                    return sqliteIndex
+                }
+                self.sqliteIndex = nil
+                sqliteIndexFileIdentity = nil
+                didAttemptSQLiteIndexLoad = false
             }
 
             guard let databaseURL = sharedOrBundledDictionaryURL(
@@ -306,8 +323,23 @@ public final class KanaKanjiStore {
             }
 
             self.sqliteIndex = sqliteIndex
+            sqliteIndexFileIdentity = Self.fileIdentity(of: databaseURL)
+            sqliteIndexLastIdentityCheck = Date().timeIntervalSinceReferenceDate
             return sqliteIndex
         }
+    }
+
+    private static func fileIdentity(of url: URL) -> [FileAttributeKey: AnyHashable]? {
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path) else {
+            return nil
+        }
+        var identity: [FileAttributeKey: AnyHashable] = [:]
+        for key in [FileAttributeKey.systemFileNumber, .size, .modificationDate] {
+            if let value = attributes[key] as? AnyHashable {
+                identity[key] = value
+            }
+        }
+        return identity
     }
 
     public func isSystemDictionaryFallback() -> Bool {
