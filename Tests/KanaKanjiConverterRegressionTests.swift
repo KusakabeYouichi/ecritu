@@ -37492,6 +37492,16 @@ extension KanaKanjiConverterRegressionTests {
         }
         XCTAssertEqual(converter.counterTailConversion("だそうです"), "だそうです")
         XCTAssertEqual(converter.counterTailConversion("だそう"), "だそう")
+        XCTAssertTrue(converter.shouldKeepKanaIdentityLeading(for: "だそう"), "だそう はかなを並びの先頭に残す(末尾のチップへ回すと 出そう が先頭に見える。4202)")
+        XCTAssertFalse(converter.shouldKeepKanaIdentityLeading(for: "こえをだそう"), "句末の だそう ではかなに立てない")
+        // 実機の表示層と同じ並べ替え(4196+だそう が 出そう だった。4202)
+        for reading in ["だそう", "だそうです"] {
+            let base = converter.candidates(for: reading, limit: 8, systemCandidateMode: .surface)
+            let boosted = KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                base, reading: reading, precedingCharacter: "6", suppressedCandidates: [], ordinalMeKanaFirst: false,
+                tailConversion: { self.converter.counterTailConversion($0) }, isCommonWord: { self.converter.isCommonWordForCounterBlock($0) })
+            XCTAssertEqual(boosted.first, reading, "\(reading): base=\(base) boosted=\(boosted)")
+        }
     }
 
     /// 2026-12-21: 辞書ファイルが差し替わったら開き直す(4196 の活用の表の欠けを機に、ユーザ指示で入れた読み直し)
