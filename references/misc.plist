@@ -1524,6 +1524,8 @@
 	<!-- プラグマチスト(ぷらぐまちすとなら が プラグ町ストなら だった。小説の検査、ユーザ指定) -->
 	<dict><key>phrase</key><string>プラグマチスト</string><key>shortcut</key><string>ぷらぐまちすと</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>プラグマティスト</string><key>shortcut</key><string>ぷらぐまてぃすと</string><key>pos</key><string>名詞</string></dict>
+	<!-- 辞書にあるが文の中で負ける ガードレール(ひだりはがーどれーるを が 左ハガードレールを だった。小説の検査、ユーザ指定) -->
+	<dict><key>phrase</key><string>ガードレール</string><key>shortcut</key><string>がーどれーる</string><key>pos</key><string>名詞</string></dict>
 
 </array>
 </plist>
