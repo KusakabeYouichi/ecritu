@@ -37481,6 +37481,19 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4201: いのだ/うちはでるから/なぜだ/のんだ/数字+だそう(ユーザ指定)
+    func testInodaUchihaNazedaDasou4201() throws {
+        try prepareRealLMDictionary()
+        XCTAssertEqual(Array(converter.candidates(for: "いのだ", limit: 6, systemCandidateMode: .surface).prefix(5)), ["イノダ", "猪田", "いのだ", "伊野田", "井野田"])
+        XCTAssertEqual(converter.candidates(for: "なぜだ", limit: 3, systemCandidateMode: .surface).first, "なぜだ")
+        XCTAssertEqual(Array(converter.candidates(for: "のんだ", limit: 3, systemCandidateMode: .surface).prefix(2)), ["飲んだ", "呑んだ"])
+        for (reading, expected) in [("うちはでるから", "うちは出るから"), ("うちはひろい", "うちは広い"), ("うちはらう", "打ち払う"), ("それだけのねうちはある", "それだけの値打ちはある")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first ?? converter.candidates(for: reading, limit: 3, systemCandidateMode: .surface).first, expected, reading)
+        }
+        XCTAssertEqual(converter.counterTailConversion("だそうです"), "だそうです")
+        XCTAssertEqual(converter.counterTailConversion("だそう"), "だそう")
+    }
+
     /// 2026-12-21: 辞書ファイルが差し替わったら開き直す(4196 の活用の表の欠けを機に、ユーザ指示で入れた読み直し)
     func testDictionaryReopensAfterFileReplaced() throws {
         try prepareRealLMDictionary()

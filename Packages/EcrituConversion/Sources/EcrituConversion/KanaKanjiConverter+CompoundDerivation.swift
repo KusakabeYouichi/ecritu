@@ -1260,6 +1260,10 @@ extension KanaKanjiConverter {
         // 数量+のうち(4島のうちのひとつ)の うち は範囲でかな。家 にしない(4頭の家のひとつ だった。3815、ユーザ報告)
         // 数量+なの/なん(10年なの/3回なんだ)の な は断定で、かなのまま。名の/何 にしない(10+ねんなの が 年名の だった。
         // なの の候補から の で終わる 名の を拾っていた。3869、ユーザ報告)。長い末尾(なのです)は連文節がかなで返す
+        // 数量+だそう(です) の だ は断定の伝聞で、かなのまま(4196+だそうです が 駄そうです だった。4201、ユーザ指定)
+        if tail.hasPrefix("だそう") {
+            return tail
+        }
         if tail.count <= 3, tail.hasPrefix("なの") || tail.hasPrefix("なん") {
             return tail
         }
@@ -1510,6 +1514,10 @@ extension KanaKanjiConverter {
                 // 斗(と)は助詞 と(とか/とも/とは)と同音で、後ろにかなが続く形はまず助詞。10+とかなら が 10斗かなら になっていた
                 // (ユーザ報告 3602)。斗 は読み全体が と のときだけ(上の digitBoostCounterSurfaces)出す
                 if counterReading == "と" {
+                    continue
+                }
+                // 駄(だ)+そう は伝聞の だそう(4196+だそうです が 駄そうです だった。4201、ユーザ指定)
+                if counterReading == "だ", reading.hasPrefix("だそう") {
                     continue
                 }
                 if counterReading == "つ", !tsuCounterAllowed {
