@@ -83,6 +83,29 @@ struct RomajiComposer {
         return firstTwo.count == 2 && firstTwo[0].isUppercase && firstTwo[1].isLowercase
     }
 
+    /// 大文字を 2 字以上続けて打ち始めたラテン文字の連なり(OK、PDF)に typed(小文字)を打ったとき、
+    /// 末尾の小文字だけでかなが作れるようになったら、大文字の側(head)と小文字の側(tail)に分ける(OKde → OK と de)。
+    /// 小文字がかなにならないうち(PDFs の s)は分けない。そのまま確定すればラテン文字の語になる(PDFs)。
+    /// 頭だけ大文字の連なり(Chardonnay)は分けない(Shift の単独打鍵で区切る。ユーザ指定 2026-12-21)
+    func latinHeadSplit(adding typed: Character) -> (head: String, tail: String)? {
+        guard let runStart, typed.isASCII, typed.isLowercase, !runIsCapitalized(adding: typed) else { return nil }
+        let all = chunks[min(runStart, chunks.count)...].map(\.typed).joined() + displayedPending + String(typed)
+        let lowercase = String(all.reversed().prefix { $0.isASCII && $0.isLowercase && $0.isLetter }.reversed())
+        guard all.dropLast(lowercase.count).contains(where: \.isUppercase) else { return nil }
+        // かなとして読める一番長い末尾で分ける。読めない頭の小文字は語に付ける(PDFsno → PDFs と の)
+        for start in lowercase.indices {
+            let tail = String(lowercase[start...])
+            var trial = RomajiComposer()
+            for character in tail {
+                trial.input(character)
+            }
+            if trial.takeEmittedSymbol() == nil, !trial.text.isEmpty, !trial.text.unicodeScalars.contains(where: \.isASCII) {
+                return (String(all.dropLast(tail.count)), tail)
+            }
+        }
+        return nil
+    }
+
     /// 今の連なりより前の text(連なりが無ければ text 全体)
     var textBeforeRun: String {
         guard let runStart else { return text }

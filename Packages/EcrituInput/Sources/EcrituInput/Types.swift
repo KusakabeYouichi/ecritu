@@ -39,6 +39,8 @@ public enum KeyInput: Equatable {
     /// F6 / ⌃J、F7 / ⌃K、⌃;(打ったとおりのラテン文字)
     case toHiragana, toKatakana, toLatin
     case switchToLatin, switchToJapanese
+    /// Shift を単独で押して離した(ほかのキーを挟まない)。ラテン文字の連なり(Chardonnay)を確定して、ローマ字のかなに戻す
+    case shiftTap
 }
 
 /// 未確定の表示。区切りごとに見た目の種類を持つ

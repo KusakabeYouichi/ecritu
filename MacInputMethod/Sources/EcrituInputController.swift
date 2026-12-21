@@ -37,8 +37,25 @@ final class EcrituInputController: IMKInputController {
     }
 
     override func recognizedEvents(_ sender: Any!) -> Int {
-        let mask: NSEvent.EventTypeMask = [.keyDown, .leftMouseDown, .rightMouseDown]
+        let mask: NSEvent.EventTypeMask = [.keyDown, .flagsChanged, .leftMouseDown, .rightMouseDown]
         return Int(mask.rawValue)
+    }
+
+    /// Shift だけを押した時刻(ほかのキーや修飾を挟んだら nil)。離したときに単独打鍵かを決める
+    private var shiftDownAt: Date?
+    /// これより長く押していたら単独打鍵とみなさない(押したまま考えて、やめたとき)
+    private static let shiftTapMaxDuration: TimeInterval = 0.5
+
+    /// Shift の押し離しを見て、ほかのキーを挟まずに短く押して離したら true
+    private func isShiftTap(_ event: NSEvent) -> Bool {
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.capsLock, .numericPad, .function])
+        if flags == .shift {
+            shiftDownAt = Date()
+            return false
+        }
+        defer { shiftDownAt = nil }
+        guard flags.isEmpty, let downAt = shiftDownAt else { return false }
+        return Date().timeIntervalSince(downAt) <= Self.shiftTapMaxDuration
     }
 
     override func handle(_ event: NSEvent!, client sender: Any!) -> Bool {
@@ -47,10 +64,17 @@ final class EcrituInputController: IMKInputController {
         }
         switch event.type {
         case .leftMouseDown, .rightMouseDown:
+            shiftDownAt = nil
             apply(session.commitAll(), to: client)
             return false
+        case .flagsChanged:
+            // Shift の単独打鍵: ラテン文字の語(Chardonnay)を確定して、ローマ字のかなに戻す。修飾キーはアプリにも通す
+            if isShiftTap(event) {
+                apply(session.handle(.shiftTap), to: client)
+            }
+            return false
         case .keyDown:
-            break
+            shiftDownAt = nil
         default:
             return false
         }

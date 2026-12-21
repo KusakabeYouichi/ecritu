@@ -234,7 +234,7 @@ public final class InputSession {
             appendPreceding(String(character))
         case .space:
             appendPreceding(" ")
-        case .switchToLatin:
+        case .switchToLatin, .shiftTap:
             break
         default:
             precedingText = ""
@@ -287,7 +287,7 @@ public final class InputSession {
         case .space, .tab, .left, .right, .up, .down:
             settle(",")
             return handleEmpty(key)
-        case .escape, .toHiragana, .toKatakana, .toLatin, .switchToJapanese:
+        case .escape, .toHiragana, .toKatakana, .toLatin, .switchToJapanese, .shiftTap:
             return true
         case .switchToLatin:
             settle(",")
@@ -330,7 +330,7 @@ public final class InputSession {
         case .enter, .backspace, .tab, .left, .right, .up, .down, .escape:
             precedingText = ""
             return false
-        case .toHiragana, .toKatakana, .toLatin:
+        case .toHiragana, .toKatakana, .toLatin, .shiftTap:
             return false
         // 切り替えではカーソルが動かないので、直前の文字列は残す
         case .switchToLatin:
@@ -360,6 +360,23 @@ public final class InputSession {
             if composer.startsNewRun(with: character), composer.runWouldBeLatin(after: character) {
                 commitDisplayed()
                 return handleEmpty(key, symbolsPassAfterDigit: false)
+            }
+            // 大文字を 2 字以上続けたラテン文字の語(OK、PDF)の後の小文字が、かなになったところで語を確定して、
+            // 小文字の側をひらがなの入力として続ける(OKdesita → OKでした、PDFsiryou → PDF資料。PDFs は s がかなにならないので PDFs のまま。
+            // ユーザ指定 2026-12-21)
+            if displayOverride == .none, composer.runWouldBeLatin(after: character),
+               let split = composer.latinHeadSplit(adding: character) {
+                settleRunForCommit()
+                commit(composer.textBeforeRun + split.head)
+                resetComposition()
+                for typed in split.tail {
+                    composer.input(typed)
+                }
+                state = .composing
+                if !commitEmittedSymbolIfAny() {
+                    autoCommitIfLong()
+                }
+                return true
             }
             // 大文字(Shift)で打った字は連なりとして未確定に足す。ローマ字として読めればカタカナ(ここでは+KIMONO → ここではキモノ)、
             // 読めなければ打ったとおりのラテン文字(ここでは+Apple → ここではApple。ユーザ指定 2026-12-07)
@@ -429,6 +446,16 @@ public final class InputSession {
             startSelection(shrinkByOne: true)
             return true
         case .left, .right, .up, .down, .switchToJapanese:
+            return true
+        case .shiftTap:
+            // ラテン文字の連なり(Chardonnay)を、空白を入れずに確定して、ローマ字のかなに戻す(Chardonnay ⇧ desu → Chardonnayです)。
+            // かなやカタカナの入力中は何もしない(ユーザ指定 2026-12-21)
+            var settled = composer
+            settled.flush()
+            settled.resolveRunPendingAsLatin()
+            if settled.runIsLatin, displayOverride == .none || displayOverride == .typed {
+                commitDisplayed()
+            }
             return true
         case .escape:
             if displayOverride == .none {
@@ -512,7 +539,7 @@ public final class InputSession {
             commitAllInternal(keepsPrecedingText: true)
             mode = .latin
             return true
-        case .switchToJapanese:
+        case .switchToJapanese, .shiftTap:
             // 何もしない(handled=true)
             return true
         }

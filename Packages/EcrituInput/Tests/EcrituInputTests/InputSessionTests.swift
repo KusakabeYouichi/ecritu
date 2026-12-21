@@ -537,6 +537,64 @@ final class InputSessionTests: XCTestCase {
         XCTAssertEqual(session.press(.escape).markedString, "キモノをアカ")
     }
 
+    // 大文字を 2 字以上続けたラテン文字の語の後の小文字は、かなになったところで語を確定してひらがなの入力に戻る
+    // (OKdesita → OKでした)。かなにならない小文字(PDFs の s)は語に付けたまま(ユーザ指定 2026-12-21)
+    func testS32LowercaseAfterUppercaseWordReturnsToKanaWhenItReadsAsKana() {
+        XCTAssertEqual(session.type("OKd").markedString, "OKd")
+        let split = session.type("e")
+        XCTAssertEqual(split.committed, "OK")
+        XCTAssertEqual(split.markedString, "で")
+        XCTAssertEqual(session.press(.enter).committed, "で")
+
+        session.type("PDFkanji")
+        XCTAssertEqual(session.press(.enter).committed, "漢字")
+
+        session.type("PDFs")
+        let space = session.handle(.space)
+        XCTAssertEqual(space.committed, "PDFs")
+        XCTAssertFalse(space.handled)
+
+        session.type("URLs")
+        XCTAssertEqual(session.press(.enter).committed, "URLs")
+
+        // かなにならない小文字の後でかなになったら、そこで分ける(PDFsno → PDFs と の)
+        XCTAssertEqual(session.type("PDFsn").markedString, "PDFsn")
+        let afterS = session.type("o")
+        XCTAssertEqual(afterS.committed, "PDFs")
+        XCTAssertEqual(afterS.markedString, "の")
+        session.press(.enter)
+
+        // ローマ字として読める大文字の語(KIMONO)は今までどおりカタカナで、続く小文字はひらがな
+        session.type("KIMONOwo")
+        XCTAssertEqual(session.press(.escape).markedString, "キモノを")
+    }
+
+    // 頭だけ大文字のラテン文字の語(Chardonnay)は小文字が続いても分けず、Shift の単独打鍵で確定してひらがなに戻る(ユーザ指定 2026-12-21)
+    func testS33ShiftTapCommitsCapitalizedLatinWordWithoutSpace() {
+        XCTAssertEqual(session.type("Chardonnaydesu").markedString, "Chardonnaydesu")
+        session.press(.enter)
+        session.type("Chardonnay")
+        let tap = session.handle(.shiftTap)
+        XCTAssertTrue(tap.handled)
+        XCTAssertEqual(tap.committed, "Chardonnay")
+        XCTAssertNil(tap.marked)
+        XCTAssertEqual(session.type("kanji").markedString, "漢字")
+        XCTAssertEqual(session.press(.enter).committed, "漢字")
+
+        // かな・カタカナの入力中は何もしない
+        session.type("kanji")
+        let onKana = session.handle(.shiftTap)
+        XCTAssertEqual(onKana.committed, "")
+        XCTAssertEqual(onKana.markedString, "漢字")
+        session.press(.enter)
+        session.type("Yamada")
+        XCTAssertEqual(session.handle(.shiftTap).committed, "")
+        session.press(.enter)
+
+        // 何も打っていないときは通す
+        XCTAssertFalse(session.handle(.shiftTap).handled)
+    }
+
     // 削除キーで読めない字を消すと、カタカナに戻る
     func testS31BackspaceRestoresKatakana() {
         session.type("KIMOQ")
