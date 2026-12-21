@@ -37481,6 +37481,20 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4199: 小説の検査 別の切り方(大和海岸・切りだしたい旨・センターライン悪・とおがわ・明かり)
+    func testNovelAuditSegmentation4199() throws {
+        try prepareRealLMDictionary()
+        XCTAssertEqual(Array(converter.candidates(for: "あかり", limit: 5, systemCandidateMode: .surface).prefix(3)), ["明かり", "灯り", "灯"])
+        XCTAssertEqual(Array(converter.candidates(for: "はば", limit: 5, systemCandidateMode: .surface).prefix(2)), ["幅", "巾"])  // 4199 ユーザ指定
+        for (reading, expected) in [("やまとかいがんといえなみが", "山と海岸と家並みが"), ("きりだしたいしをふねにつむ", "切り出した石を船に積む"),
+                                    ("せんたーらいんわるうっすらとんかちが", "センターライン割るうっすらとんかちが"), ("とおがわはいっていた", "と小川入っていた"),
+                                    ("あかりがともっていた", "明かりが灯っていた"), ("びるのあかりも", "ビルの明かりも"), ("あかりをけす", "明かりを消す"),
+                                    // 周りが崩れていないこと
+                                    ("やまとがわ", "大和川"), ("とうだいのあかり", "灯台の明かり")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first ?? converter.candidates(for: reading, limit: 3, systemCandidateMode: .surface).first, expected, reading)
+        }
+    }
+
     /// 4190: 小説の検査 その9・その10(数字/別の漢字)
     func testNovelAuditBatch9and10_4190() throws {
         try prepareRealLMDictionary()
@@ -38800,7 +38814,7 @@ extension KanaKanjiConverterRegressionTests {
         try loadDeviceAddedVocabulary(includeSuppression: true)
         XCTAssertEqual(Array(leadingCandidates3879("とうだい").prefix(4)), ["灯台", "東大", "当代", "唐代"])
         for (reading, top) in [
-            ("とうだいのある", "灯台のある"), ("とうだいが", "灯台が"), ("とうだいのあかり", "灯台の灯"), ("とうだいもとくらし", "灯台下暗し"),
+            ("とうだいのある", "灯台のある"), ("とうだいが", "灯台が"), ("とうだいのあかり", "灯台の明かり"), ("とうだいもとくらし", "灯台下暗し"),
             ("とうだいにはいる", "東大に入る"), ("とうだいせい", "東大生"), ("とうだいのし", "唐代の詩"), ("とうだいずいいち", "当代随一"),
         ] {
             let list = leadingCandidates3879(reading)
