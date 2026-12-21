@@ -227,6 +227,8 @@ Xcode/シミュレーターの更新で負荷が直ってから撮る。
 
 ## iPad(2026-12-04 に 13 インチの縦画面を 5 枚撮影。appstore/screenshots/ipad/、edition 4016)
 
+**2026-12-20(edition 4196)**: 右端の列と下段の空白・閉じるキーが変わったので 01/02/04 を撮り直し。03/05 は見比べて同じ(05 は edition の小さい字だけ)なので 12-04 のまま。手順の変更: apply-screenshot-hooks.py の顔文字検索の読み行のフックを任意にした(1.1.3 で画面が変わり目印が無い。iPad では使わない)。拡張の `fullAccessNoticeDismissedEdition` を新しい版(4196)に書き換えてから撮る。shoot-screenshot.sh の APP のグロブは別の DerivedData を拾うので、`simctl install` は手で行ない SKIP_INSTALL=1 で撮る。
+
 1.1.2 から iPhone・iPad 両対応(4007〜)。両対応のアプリは iPad のスクリーンショットが要る(13 インチ: 2064×2752。提出時に ASC の表示で照合)。
 
 | # | ファイル | 内容 | 種 |

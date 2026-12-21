@@ -5527,7 +5527,7 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
             ("ある", ["ある", "有る", "在る", "アル", "或る"]),
             ("ひと", ["人", "ひと", "他人", "ヒト", "費途"]),
             ("れい", ["例", "礼", "零", "レイ", "れい"]),
-            ("やまと", ["大和", "やまと", "ヤマト", "山都", "山跡"]),
+            ("やまと", ["大和", "山と", "やまと", "ヤマト", "山都", "山跡"]),
             ("りん", ["燐", "林", "リン", "りん", "臨"]),
             ("あん", ["案", "安", "アン", "あん", "按"]),
             ("にっぽん", ["日本", "にっぽん", "ニッポン"]),
@@ -25478,7 +25478,7 @@ extension KanaKanjiConverterRegressionTests {
             ("くない", ["宮内", "区内"], ["苦無"]),
             ("しゅせき", ["主席", "首席", "酒席"], ["酒石", "手跡", "聚石", "主石", "手蹟"]),
             ("かたい", ["固い", "硬い", "堅い"], ["下たい", "下体", "剛い", "確い"]),
-            ("たいかん", ["退官", "戴冠", "退艦", "大観"], ["対捍", "対韓"]),
+            ("たいかん", ["体感", "体幹", "大観", "退官"], ["対捍"]),  // 4197 で並びを改訂(ユーザ指定)
             ("とっき", ["突起", "特記", "特機"], ["凸起", "徳器", "徳輝"]),
             ("こうどう", ["行動", "公道", "講堂", "黄道", "弘道", "興道", "孝道"], ["空道", "香道"]),
             ("けいとう", ["系統", "傾倒"], ["鶏頭", "継統", "恵投", "継投", "圭頭"]),
@@ -28130,7 +28130,7 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(shown("これはどうなるか"), "これはどうなるか")
         // 3732: 火+が+強/弱
         XCTAssertEqual(shown("ひがつよすぎた"), "火が強すぎた")
-        XCTAssertEqual(shown("ひざしがつよい"), "日差しが強い")
+        XCTAssertEqual(shown("ひざしがつよい"), "陽ざしが強い")  // 4198 で ひざし は 陽ざし 先頭(ユーザ指定)
         // 3734: いぜん はかなを末尾(依然 を X.8 から外す)、いぜんとは は単文節の先頭そろえ(複合助詞)
         let izen = single("いぜん")
         XCTAssertEqual(Array(izen.prefix(2)), ["以前", "依然"], "\(izen)")
@@ -34158,7 +34158,7 @@ extension KanaKanjiConverterRegressionTests {
             // 月と日で数字の種類が違う候補は出さない
             XCTAssertFalse(list.contains(where: { $0.range(of: "[一二三四五六七八九十]月[0-9]|[0-9]月[一二三四五六七八九十]", options: .regularExpression) != nil }), "\(list)")
         }
-        for (reading, expected) in [("ごがつびょう", "五月病"), ("ひざしがつよい", "日差しが強い")] {
+        for (reading, expected) in [("ごがつびょう", "五月病"), ("ひざしがつよい", "陽ざしが強い")] {
             XCTAssertEqual(shown(reading).first, expected, reading)
         }
         converter.setNumeralStylePreference(.kanjiFirst)
@@ -37454,6 +37454,33 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4197: かわったりしてません/規約が何か変わったり/一速/何曲か/起きます/どんな画面/体感温度(ユーザ報告・指定)
+    func testKawattariAndTaikan4197() throws {
+        try prepareRealLMDictionary()
+        XCTAssertEqual(Array(converter.candidates(for: "たいかん", limit: 12, systemCandidateMode: .surface).prefix(10)), ["体感", "体幹", "大観", "退官", "耐寒", "戴冠", "退館", "対韓", "対艦", "大艦"])
+        XCTAssertEqual(Array(converter.candidates(for: "おきます", limit: 5, systemCandidateMode: .surface).prefix(3)), ["起きます", "置きます", "擱きます"])
+        XCTAssertEqual(Array(converter.candidates(for: "ひざし", limit: 8, systemCandidateMode: .surface).prefix(6)), ["陽ざし", "陽差し", "日差し", "陽射し", "日射し", "日ざし"])
+        XCTAssertEqual(Array(converter.candidates(for: "やまと", limit: 5, systemCandidateMode: .surface).prefix(2)), ["大和", "山と"])
+        XCTAssertEqual(converter.candidates(for: "なにけん", limit: 3, systemCandidateMode: .surface).first, "何県")
+        XCTAssertEqual(converter.candidates(for: "はいり", limit: 3, systemCandidateMode: .surface).first, "入り")
+        let nankyokuka = converter.candidates(for: "なんきょくか", limit: 12, systemCandidateMode: .surface)
+        XCTAssertEqual(Array(nankyokuka.prefix(2)), ["何曲か", "何局か"])
+        XCTAssertFalse(nankyokuka.contains("何きょくか") || nankyokuka.contains("なん曲か"), "\(nankyokuka)")
+        for (reading, expected) in [("かわったりしてません", "変わったりしてません"), ("かわったりしてませんか", "変わったりしてませんか"), ("かわったりして", "変わったりして"),
+                                    ("きやくがなにかかわったり", "規約が何か変わったり"), ("きやくがなにか", "規約が何か"), ("なにかかわった", "何か変わった"),
+                                    ("にゅーとらるからいっそくに", "ニュートラルから一速に"), ("なんきょくかで", "何曲かで"), ("どんながめんですか", "どんな画面ですか"),
+                                    ("たいかんおんど", "体感温度"),
+                                    // 二速・五速(4198、ユーザ報告)。二足歩行 は変えない
+                                    ("にゅーとらるからにそくへ", "ニュートラルから二速へ"), ("にそくからさんそくへ", "二速から三速へ"), ("ごそくにいれる", "五速に入れる"), ("にそくほこう", "二足歩行"), ("にそくのくつ", "二足の靴"),
+                                    // 小説の検査の 別の切り方 から(4198、ユーザ指定)。大和川 は やまとがわ、なにけん は 何県、なんけん は 何件
+                                    ("つよいひざしのなかで", "強い陽ざしの中で"), ("ひざしがあかるくて", "陽ざしが明るくて"), ("やまとかわは", "山と川は"), ("やまとがわ", "大和川"),
+                                    ("なにけんかな", "何県かな"), ("なにけんしゅっしん", "何県出身"), ("なんけんかな", "何件かな"), ("なんけんめ", "何件目"), ("へやにはいり", "部屋に入り"),
+                                    // 周りが崩れていないこと
+                                    ("しごとにかかわった", "仕事に関わった"), ("わがなに", "我が名に")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first ?? converter.candidates(for: reading, limit: 3, systemCandidateMode: .surface).first, expected, reading)
+        }
+    }
+
     /// 4190: 小説の検査 その9・その10(数字/別の漢字)
     func testNovelAuditBatch9and10_4190() throws {
         try prepareRealLMDictionary()
@@ -38792,7 +38819,7 @@ extension KanaKanjiConverterRegressionTests {
             ("むねがたかなる", "胸が高鳴る"), ("しょうじをあける", "障子を開ける"), ("えれくとーんをひきながら", "エレクトーンを弾きながら"),
             ("みぎによってきた", "右に寄ってきた"), ("ひだりへよってくる", "左へ寄ってくる"),
             ("しろくぬった", "白く塗った"), ("くもりどめをぬった", "曇り止めを塗った"),
-            ("あついひざしは", "熱い日差しは"), ("あつくやけたてっぱん", "熱く焼けた鉄板"), ("もっとおもいてごたえ", "もっと重い手応え"),
+            ("あついひざしは", "熱い陽ざしは"), ("あつくやけたてっぱん", "熱く焼けた鉄板"), ("もっとおもいてごたえ", "もっと重い手応え"),
             // 変えないもの(かのじょはいった は 4165 のユーザ指定で 彼女は言った に変えた)
             ("かのじょはいった", "彼女は言った"), ("とうきょうへいった", "東京へ行った"), ("とへやにはいった", "と部屋に入った"),
             ("かれはしった", "彼は知った"), ("それはしってる", "それは知ってる"), ("すこしはしってる", "少しは知ってる"),

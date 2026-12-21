@@ -8,11 +8,14 @@ import os
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "KeyboardExtension") + "/"
 
 
-def patch(name, pairs):
+def patch(name, pairs, optional=False):
     path = ROOT + name
     s = open(path, encoding="utf-8").read()
     for old, new in pairs:
         count = s.count(old)
+        if count != 1 and optional:
+            print(f"skipped {name} (anchor found {count} times; optional)")
+            return
         if count != 1:
             sys.exit(f"{name}: anchor found {count} times:\n{old[:120]}")
         s = s.replace(old, new)
@@ -210,7 +213,7 @@ patch("KeyboardRootView+EmojiKaomojiLayouts.swift", [(
                                 }
                             }
                             }''',
-)])
+)], optional=True)  # 1.1.3 で顔文字検索の画面が変わり目印が無い(iPad の撮影では使わない。2026-12-20)
 
 # 4. 国旗の国名吹き出しを出したままにする
 path = ROOT + "KeyboardKeyComponents.swift"
