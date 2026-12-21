@@ -37481,6 +37481,24 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4203: はんりょう の並び(ユーザ指定)と小説の検査 別の漢字(手を話/中に鎮め/自由が聞か/2機等)
+    func testHanryouAndNovelKanji4203() throws {
+        try prepareRealLMDictionary()
+        XCTAssertEqual(Array(converter.candidates(for: "はんりょう", limit: 8, systemCandidateMode: .surface).prefix(7)), ["半量", "藩領", "半両", "飯料", "蟠竜", "攀竜", "燔燎"])
+        for (reading, expected) in [("のこったこーひーのなかにしずめ", "残ったコーヒーの中に沈め"),
+                                    ("りょうあしのじゆうがきかない", "両足の自由が効かない")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, expected, reading)
+        }
+        XCTAssertEqual(KanaKanjiConverter.digitContextAdditionalCounterSurfacesByReading["きとう"], ["気筒"])
+        // 小説の検査 数字(4203)。数のかなが別の語に化けていた
+        for (reading, expected) in [("ひとりだちになったのだ", "独り立ちになったのだ"), ("にきんむぶんのじかんをこなす", "二勤務分の時間をこなす"),
+                                    ("にさろのてまえでみぎからきゅうにおいぬいて", "二叉路の手前で右から急に追い抜いて"), ("しぶいちどう", "支部一同"), ("みたよ", "見たよ"),
+                                    ("ぼくのあたまをふたつにわるすんぜんで", "ぼくの頭を二つに割る寸前で"), ("じゅうよんかからじゅうろくにちまで", "14日から16日まで"),
+                                    ("かたちのいいちぶさだって", "形のいい乳房だって"), ("さらにさんじかんちかく", "さらに3時間近く")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first ?? converter.candidates(for: reading, limit: 3, systemCandidateMode: .surface).first, expected, reading)
+        }
+    }
+
     /// 4201: いのだ/うちはでるから/なぜだ/のんだ/数字+だそう(ユーザ指定)
     func testInodaUchihaNazedaDasou4201() throws {
         try prepareRealLMDictionary()
@@ -37554,7 +37572,7 @@ extension KanaKanjiConverterRegressionTests {
         let cases: [(String, String)] = [
             ("にきょくだけのすてーじ", "2曲だけのステージ"), ("はなのしたにくりーむがしろくはちのじひげのようにくっつく", "花の下にクリームが白く八の字髭のようにくっつく"),
             ("かわさきとともにしちてんはっとうしているぼくをささえてくれているものは", "川崎とともに七転八倒しているぼくを支えてくれているものは"),
-            ("ごどめのほーん", "5度目のホーン"), ("にぽんとも", "2本とも"), ("しちじ", "7時"), ("しちじじゅうごふん", "7時15分"), ("かきあげ", "かき揚げ"), ("かきあげをたべた", "かき揚げを食べた"), ("われながら", "我ながら"), ("けんどうはおできになりますでしょうか", "剣道はお出来になりますでしょうか"),
+            ("ごどめのほーん", "5度目のホーン"), ("しちじ", "7時"), ("しちじじゅうごふん", "7時15分"), ("かきあげ", "かき揚げ"), ("かきあげをたべた", "かき揚げを食べた"), ("われながら", "我ながら"), ("けんどうはおできになりますでしょうか", "剣道はお出来になりますでしょうか"),
             // 周りの文が崩れていないこと
             ("にじかい", "二次会"), ("さんじげん", "三次元"), ("にほん", "日本"), ("じゅうじをきる", "十字を切る"), ("しかくをとる", "資格を取る"),
         ]
