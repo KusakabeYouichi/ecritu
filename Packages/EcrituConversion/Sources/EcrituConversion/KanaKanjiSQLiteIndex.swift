@@ -17,6 +17,20 @@ final class KanaKanjiSQLiteIndex {
         defer { queryLock.unlock() }
         return try body()
     }
+    // 問い合わせで読み損ねた(SQLITE_ROW/DONE 以外が返った)印。更新でファイルが差し替わった後の古い fd、
+    // 壊れたページなど。立ったら Store が開き直す(2026-12-21、ユーザ指示)。queryLock の内側でだけ読み書きする
+    private var readFailed = false
+    var hasReadFailure: Bool { withQueryLock { readFailed } }
+
+    // 1 行進める。行が無い(DONE)以外の失敗は readFailed に残す
+    @inline(__always)
+    private func stepRow(_ statement: OpaquePointer?) -> Bool {
+        let result = sqlite3_step(statement)
+        if result == SQLITE_ROW { return true }
+        if result != SQLITE_DONE { readFailed = true }
+        return false
+    }
+
     private var database: OpaquePointer?
     private var selectCandidatesStatement: OpaquePointer?
     private var selectCandidatesBySourceStatement: OpaquePointer?
@@ -333,7 +347,7 @@ final class KanaKanjiSQLiteIndex {
 
             var result: [String: String] = [:]
 
-            while sqlite3_step(statement) == SQLITE_ROW {
+            while stepRow(statement) {
                 guard let candidateCString = sqlite3_column_text(statement, 0),
                     let inflectionClassCString = sqlite3_column_text(statement, 1) else {
                     continue
@@ -382,7 +396,7 @@ final class KanaKanjiSQLiteIndex {
 
             var result: [String: String] = [:]
 
-            while sqlite3_step(statement) == SQLITE_ROW {
+            while stepRow(statement) {
                 guard let candidateCString = sqlite3_column_text(statement, 0),
                     let kindCString = sqlite3_column_text(statement, 1) else {
                     continue
@@ -417,7 +431,7 @@ final class KanaKanjiSQLiteIndex {
 
             var result: [String: Int] = [:]
 
-            while sqlite3_step(statement) == SQLITE_ROW {
+            while stepRow(statement) {
                 guard let candidateCString = sqlite3_column_text(statement, 0) else {
                     continue
                 }
@@ -549,7 +563,7 @@ final class KanaKanjiSQLiteIndex {
                                 sqlite3_bind_null(batched, parameter + 2)
                             }
                         }
-                        while sqlite3_step(batched) == SQLITE_ROW {
+                        while stepRow(batched) {
                             let row = Int(sqlite3_column_int(batched, 0))
                             if row >= 0, row < end - start {
                                 result[start + row] = Int(sqlite3_column_int(batched, 1))
@@ -582,7 +596,7 @@ final class KanaKanjiSQLiteIndex {
             guard sqlite3_bind_text(statement, 1, keyCString, -1, nil) == SQLITE_OK else {
                 return nil
             }
-            return sqlite3_step(statement) == SQLITE_ROW ? Int(sqlite3_column_int(statement, 0)) : nil
+            return stepRow(statement) ? Int(sqlite3_column_int(statement, 0)) : nil
         }
     }
 
@@ -594,7 +608,7 @@ final class KanaKanjiSQLiteIndex {
                     sqlite3_bind_text(statement, 2, curCString, -1, nil) == SQLITE_OK else {
                     return nil
                 }
-                return sqlite3_step(statement) == SQLITE_ROW ? Int(sqlite3_column_int(statement, 0)) : nil
+                return stepRow(statement) ? Int(sqlite3_column_int(statement, 0)) : nil
             }
         }
     }
@@ -624,7 +638,7 @@ final class KanaKanjiSQLiteIndex {
 
         var results: [String] = []
 
-        while sqlite3_step(statement) == SQLITE_ROW {
+        while stepRow(statement) {
             guard let candidateCString = sqlite3_column_text(statement, 0) else {
                 continue
             }

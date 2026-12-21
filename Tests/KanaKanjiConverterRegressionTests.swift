@@ -37481,6 +37481,35 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 2026-12-21: 辞書ファイルが差し替わったら開き直す(4196 の活用の表の欠けを機に、ユーザ指示で入れた読み直し)
+    func testDictionaryReopensAfterFileReplaced() throws {
+        try prepareRealLMDictionary()
+        let fileManager = FileManager.default
+        let destination = testContainerURL.appendingPathComponent("kana_kanji_dictionary.sqlite")
+        let backup = testContainerURL.appendingPathComponent("kana_kanji_dictionary.reopen-backup.sqlite")
+        try? fileManager.removeItem(at: backup)
+        try fileManager.copyItem(at: destination, to: backup)
+        defer {
+            try? fileManager.removeItem(at: destination)
+            try? fileManager.moveItem(at: backup, to: destination)
+            converter.invalidateCandidateCache()
+        }
+        XCTAssertEqual(converter.candidates(for: "たべた", limit: 3, systemCandidateMode: .surface).first, "食べた")
+        // 食べる の活用を抜いた写しを作り、開いたままのファイルを差し替える(版の更新と同じく別の inode になる)
+        let broken = testContainerURL.appendingPathComponent("kana_kanji_dictionary.broken.sqlite")
+        try? fileManager.removeItem(at: broken)
+        try fileManager.copyItem(at: destination, to: broken)
+        var db: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(broken.path, &db), SQLITE_OK)
+        XCTAssertEqual(sqlite3_exec(db, "DELETE FROM inflection_classes WHERE reading = 'たべる'", nil, nil, nil), SQLITE_OK)
+        sqlite3_close(db)
+        try fileManager.removeItem(at: destination)
+        try fileManager.moveItem(at: broken, to: destination)
+        Thread.sleep(forTimeInterval: 2.2)
+        converter.invalidateCandidateCache()
+        XCTAssertNotEqual(converter.candidates(for: "たべた", limit: 3, systemCandidateMode: .surface).first, "食べた", "差し替えた辞書を開き直していない")
+    }
+
     /// 4199: 小説の検査 別の切り方(大和海岸・切りだしたい旨・センターライン悪・とおがわ・明かり)
     func testNovelAuditSegmentation4199() throws {
         try prepareRealLMDictionary()
