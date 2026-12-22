@@ -37495,6 +37495,28 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4206: 小説の検査 カタカナ等の割り込み(ユーザ指定)。カワサキ+持つ/押す/走らせる 等、羽織る、リフ、もみじ/ゆるやか/妙に/イガグリ頭 の並び
+    func testNovelKatakanaInterruption4206() throws {
+        try prepareRealLMDictionary()
+        XCTAssertEqual(Array(converter.candidates(for: "もみじ", limit: 5, systemCandidateMode: .surface).prefix(3)), ["もみじ", "モミジ", "紅葉"])
+        XCTAssertEqual(converter.candidates(for: "もみじがり", limit: 3, systemCandidateMode: .surface).first, "紅葉狩り")
+        XCTAssertEqual(Array(converter.candidates(for: "ゆるやかな", limit: 3, systemCandidateMode: .surface).prefix(2)), ["ゆるやかな", "緩やかな"])
+        XCTAssertEqual(Array(converter.candidates(for: "いがぐりあたま", limit: 3, systemCandidateMode: .surface).prefix(2)), ["イガグリ頭", "毬栗頭"])
+        for (reading, expected) in [("りょうてとりょうひざにかかっていたかわさきのぜんじゅうりょうが", "両手と両膝に掛かっていたカワサキの全重量が"),
+                                    ("よこだおしになるかわさきのうえをとびこえ", "横倒しになるカワサキの上を飛び越え"),
+                                    ("みちのはんたいがわにかわさきをもっていってせんたーをかけ", "道の反対側にカワサキを持っていってセンターをかけ"),
+                                    ("かわさきをおさせてあるいていけば", "カワサキを押させて歩いていけば"), ("ほんとにかわさきできたのね", "本当にカワサキで来たのね"),
+                                    ("ぼくはかわさきをはしらせ", "ぼくはカワサキを走らせ"), ("ぼくののったかわさきは", "ぼくの乗ったカワサキは"),
+                                    ("かわさきえきで", "川崎駅で"), ("ゆあがりにはおるがうんのようなふくだ", "湯上がりに羽織るが運のような服だ"),
+                                    ("そろのざいりょうとしてのりふなんだけど", "ソロの材料としてのリフなんだけど"),
+                                    ("やまのしゃめんをうめているもみじが", "山の斜面を埋めているもみじが"),
+                                    ("みょうになつかしいおもいがらすどをあけ", "妙に懐かしい重い硝子戸を開け"),
+                                    ("みなとからゆるやかなのぼりざかになりつつかーぶしていく", "港からゆるやかな上り坂になりつつカーブしていく"),
+                                    ("まるいおおきないがぐりあたま", "丸い大きなイガグリ頭")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first ?? converter.candidates(for: reading, limit: 3, systemCandidateMode: .surface).first, expected, reading)
+        }
+    }
+
     /// 4205: 小説の検査 別の切り方・カタカナ等の割り込み(ユーザ指摘)。たばこ/てりつけ の並び、250クラス
     func testNovelSegmentationAndKatakana4205() throws {
         try prepareRealLMDictionary()
