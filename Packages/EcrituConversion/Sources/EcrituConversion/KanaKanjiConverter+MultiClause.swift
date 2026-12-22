@@ -6726,6 +6726,7 @@ extension KanaKanjiConverter {
                                 cost -= entry.bonus
                             }
                         }
+                        cost += Self.multiClauseNumeralHeadFollowerPenalty(prevSurface: prevNode.surface, nodeSurface: node.surface)
                         // 名詞直後の なんか/なんて は副助詞(保存なんかしてない。定数コメント参照。2888)
                         if nodeStartsWithNankaReading {
                             cost += multiClauseNankaAfterNounCost(prev: prevNode, node: node)
@@ -8977,6 +8978,10 @@ extension KanaKanjiConverter {
                     for entry in prefixBonuses where nextNode.surface.hasPrefix(entry.prefix) {
                         nodeBonus += entry.bonus
                     }
+                }
+                nodeBonus -= Self.multiClauseNumeralHeadFollowerPenalty(prevSurface: prevSurface, nodeSurface: node.surface)
+                if let nextNode {
+                    nodeBonus -= Self.multiClauseNumeralHeadFollowerPenalty(prevSurface: node.surface, nodeSurface: nextNode.surface)
                 }
                 // 名詞直後の なんか/なんて(2888)も DP と同じく差分に入れる(3743)。無いと 佐藤なんか の次に 佐藤南下/佐藤何課/佐藤軟化
                 // が並び、さとう の兄弟(砂糖)が変種の枠に入らなかった

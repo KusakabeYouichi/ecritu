@@ -37495,6 +37495,22 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4209: おいしそうに撮れない(ユーザ指定)、小説の検査 数字
+    func testOishisouniTorenaiAndNovelNumerals4209() throws {
+        try prepareRealLMDictionary()
+        for (reading, expected) in [("おいしそうにとれない", "おいしそうに撮れない"), ("じゅうにめいにまでへって", "12名にまで減って"),
+                                    ("さきをいくにだいの", "先を行く2台の"), ("かたがわさんしゃせん", "片側3車線"), ("おうふくにしゃせん", "往復2車線"),
+                                    ("さらにさんどくりかえし", "さらに三度繰り返し"), ("ぼくたちごにんは", "ぼくたち五人は"),
+                                    ("ごかいからしたへ", "5階から下へ"), ("ごじゅういちまんえんになっていた", "51万円になっていた"),
+                                    ("じゅうろくまんくらいです", "16万くらいです"), ("いってやってくれ", "行ってやってくれ"),
+                                    ("みえつづけるんだ", "見え続けるんだ"), ("じっとうごかずに", "じっと動かずに"), ("さんじかんちかく", "三時間近く"),
+                                    ("みょうにせつない", "妙にせつない"), ("ごじゅうぶんたらず", "50分足らず")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, expected, reading)
+        }
+        XCTAssertFalse(converter.multiClauseCandidates(for: "ななつくらいに", systemCandidateMode: .surface).first?.contains("食らい") ?? true)
+        XCTAssertFalse(converter.multiClauseCandidates(for: "にじゅうよんほんのろうそく", systemCandidateMode: .surface).first?.contains("歩ん") ?? true)
+    }
+
     /// 4208: 戸 を ど と読むのは 井戸/木戸 の後ろだけ(さらに二戸 だった。ユーザ指摘)、たいおうがい は 対応外(ユーザ指定)
     func testDoNotStandaloneAndTaiougai4208() throws {
         try prepareRealLMDictionary()
