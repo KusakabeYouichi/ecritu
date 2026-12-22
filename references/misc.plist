@@ -157,6 +157,7 @@
 	<dict><key>phrase</key><string>出し忘れる</string><key>shortcut</key><string>だしわすれる</string><key>pos</key><string>一段</string></dict>
 	<dict><key>phrase</key><string>買い忘れる</string><key>shortcut</key><string>かいわすれる</string><key>pos</key><string>一段</string></dict>
 	<dict><key>phrase</key><string>書き終わる</string><key>shortcut</key><string>かきおわる</string><key>pos</key><string>五段</string></dict>
+	<dict><key>phrase</key><string>書き終える</string><key>shortcut</key><string>かきおえる</string><key>pos</key><string>一段</string></dict>	<!-- かきおえると が かき終えると だった(小説の検査、ユーザ指定) -->
 	<dict><key>phrase</key><string>言い終わる</string><key>shortcut</key><string>いいおわる</string><key>pos</key><string>五段</string></dict>
 	<dict><key>phrase</key><string>取り忘れ</string><key>shortcut</key><string>とりわすれ</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>撮り忘れ</string><key>shortcut</key><string>とりわすれ</string><key>pos</key><string>名詞</string></dict>
