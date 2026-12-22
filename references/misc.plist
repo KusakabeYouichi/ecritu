@@ -1529,6 +1529,8 @@
 	<dict><key>phrase</key><string>ガードレール</string><key>shortcut</key><string>がーどれーる</string><key>pos</key><string>名詞</string></dict>
 	<!-- レターメン(米国のコーラスグループ。れたーめんだけなんだ が レター面だけなんだ だった。小説の検査、ユーザ指定) -->
 	<dict><key>phrase</key><string>レターメン</string><key>shortcut</key><string>れたーめん</string><key>pos</key><string>名詞</string></dict>
+	<!-- ゼロヨン(0-400m の加速競走。ぜろよんの が ゼロ四の だった。小説の検査) -->
+	<dict><key>phrase</key><string>ゼロヨン</string><key>shortcut</key><string>ぜろよん</string><key>pos</key><string>名詞</string></dict>
 
 </array>
 </plist>
