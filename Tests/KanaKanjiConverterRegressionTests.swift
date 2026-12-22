@@ -37495,6 +37495,17 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4208: 戸 を ど と読むのは 井戸/木戸 の後ろだけ(さらに二戸 だった。ユーザ指摘)、たいおうがい は 対応外(ユーザ指定)
+    func testDoNotStandaloneAndTaiougai4208() throws {
+        try prepareRealLMDictionary()
+        XCTAssertEqual(converter.candidates(for: "たいおうがい", limit: 3, systemCandidateMode: .surface).first, "対応外")
+        for (reading, expected) in [("さらににど", "さらに二度"), ("にどつづけて", "二度つづけて"), ("いどのみず", "井戸の水"),
+                                    ("きどをあけ", "木戸を開け"), ("たいおうがいです", "対応外です")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first ?? converter.candidates(for: reading, limit: 3, systemCandidateMode: .surface).first, expected, reading)
+        }
+        XCTAssertFalse(converter.multiClauseCandidates(for: "さらににど", systemCandidateMode: .surface).contains("さらに二戸"))
+    }
+
     /// 4207: 小説の検査 両方向(ユーザ指定)。捨て去る、言いたい/言いながら、酔いが回る、他愛なく、出て来よう、声を上げ、入り込み、手の中、折りたたみ、こだまし
     func testNovelBothDirections4207() throws {
         try prepareRealLMDictionary()
