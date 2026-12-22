@@ -37495,6 +37495,20 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4207: 小説の検査 両方向(ユーザ指定)。捨て去る、言いたい/言いながら、酔いが回る、他愛なく、出て来よう、声を上げ、入り込み、手の中、折りたたみ、こだまし
+    func testNovelBothDirections4207() throws {
+        try prepareRealLMDictionary()
+        XCTAssertEqual(Array(converter.candidates(for: "おりたたみ", limit: 3, systemCandidateMode: .surface).prefix(2)), ["折りたたみ", "折り畳み"])
+        XCTAssertEqual(converter.candidates(for: "たあいなく", limit: 3, systemCandidateMode: .surface).first, "他愛なく")
+        for (reading, expected) in [("きみのおかげですてさることができる", "君のおかげで捨て去ることができる"), ("いいたいところ", "言いたいところ"),
+                                    ("よいがまわった", "酔いが回った"), ("なにかいいながら", "何か言いながら"), ("でてこようとした", "出て来ようとした"),
+                                    ("なくようなさけびごえをあげ", "なくような叫び声を上げ"), ("させつしてはいりこみ", "左折して入り込み"),
+                                    ("てのなかの", "手の中の"), ("はじめての", "初めての"), ("みてのとおり", "見ての通り"),
+                                    ("はしらにこだまし", "柱にこだまし"), ("いいですね", "いいですね")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first ?? converter.candidates(for: reading, limit: 3, systemCandidateMode: .surface).first, expected, reading)
+        }
+    }
+
     /// 4206: 小説の検査 カタカナ等の割り込み(ユーザ指定)。カワサキ+持つ/押す/走らせる 等、羽織る、リフ、もみじ/ゆるやか/妙に/イガグリ頭 の並び
     func testNovelKatakanaInterruption4206() throws {
         try prepareRealLMDictionary()
