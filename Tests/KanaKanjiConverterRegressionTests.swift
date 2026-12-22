@@ -37495,6 +37495,23 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4205: 小説の検査 別の切り方・カタカナ等の割り込み(ユーザ指摘)。たばこ/てりつけ の並び、250クラス
+    func testNovelSegmentationAndKatakana4205() throws {
+        try prepareRealLMDictionary()
+        XCTAssertEqual(Array(converter.candidates(for: "たばこ", limit: 5, systemCandidateMode: .surface).prefix(3)), ["たばこ", "タバコ", "煙草"])
+        XCTAssertEqual(Array(converter.candidates(for: "てりつけ", limit: 3, systemCandidateMode: .surface).prefix(2)), ["照りつけ", "照り付け"])
+        XCTAssertEqual(KanaKanjiConverter.digitContextAdditionalCounterSurfacesByReading["くらす"], ["クラス"])
+        for (reading, expected) in [("にでていたかった", "に出ていたかった"), ("ぼくはすごみをきかせた", "ぼくは凄味を利かせた"),
+                                    ("ひざしのあついきらめきが", "陽ざしの熱いきらめきが"), ("からだのないぶがあらわれていくようだ", "体の内部が洗われていくようだ"),
+                                    ("さがみわんにめんしたとかいにみずをきょうきゅうするため", "相模湾に面した都会に水を供給するため"),
+                                    ("ちゅうしゃじょうのようなところからだしがでてくるのにぶつかった", "駐車場のようなところから山車が出てくるのにぶつかった"),
+                                    ("かっとひがてりつけ", "カッと陽が照りつけ"), ("ねんりょうたんくにかん", "燃料タンクに缶"),
+                                    ("きのさんがなんぼんもついている", "木の桟が何本もついている"), ("すすきのはえたじめんがひろがり", "すすきの生えた地面が広がり"),
+                                    ("うみにめんしたまち", "海に面した町"), ("たなかさんがきた", "田中さんが来た"), ("にほんかいに", "日本海に")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first ?? converter.candidates(for: reading, limit: 3, systemCandidateMode: .surface).first, expected, reading)
+        }
+    }
+
     /// 4203: はんりょう の並び(ユーザ指定)と小説の検査 別の漢字(手を話/中に鎮め/自由が聞か/2機等)
     func testHanryouAndNovelKanji4203() throws {
         try prepareRealLMDictionary()
@@ -37854,7 +37871,7 @@ extension KanaKanjiConverterRegressionTests {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
         for (reading, expected) in [
-            ("ぼくはすごみをきかせた", "ぼくは凄みを利かせた"), ("すごみをきかせて", "凄みを利かせて"), ("すばやくこぶしでついた", "素早く拳で突いた"),
+            ("ぼくはすごみをきかせた", "ぼくは凄味を利かせた"), ("すごみをきかせて", "凄味を利かせて"), ("すばやくこぶしでついた", "素早く拳で突いた"),
             ("しののめをありあけへうせつした", "東雲を有明へ右折した"), ("ちばでひどくみちにまよったことがあるのだが", "千葉でひどく道に迷ったことがあるのだが"),
             ("しふとだうんもてきかくだ", "シフトダウンも的確だ"), ("あぱーとにかえるために", "アパートに帰るために"),
             ("びしょうがうかんでいる", "微笑が浮かんでいる"), ("めをふせ", "目を伏せ"), ("ふゆみはめをふせた", "冬美は目を伏せた"),
@@ -39834,7 +39851,7 @@ extension KanaKanjiConverterRegressionTests {
             ("おみやげやさん", ["お土産屋さん"]), ("それもってって", ["それ持ってって"]),
             ("でもにいく", ["でもに行く", "デモに行く"]),
             // 已める は活用の形と文の中では出さない
-            ("くるまやめなよ", ["車やめなよ", "車止めなよ", "車辞めなよ"]), ("たばこやめなよ", ["タバコ止めなよ", "タバコ辞めなよ", "タバコやめなよ"]),
+            ("くるまやめなよ", ["車やめなよ", "車止めなよ", "車辞めなよ"]), ("たばこやめなよ", ["タバコ止めなよ", "タバコ辞めなよ", "煙草止めなよ"]),
             ("しごとをやめた", ["仕事を辞めた", "仕事をやめた", "仕事を止めた"]), ("たべなよ", ["食べなよ"]), ("いきなよ", ["行きなよ"]),
             ("はやくねなよ", ["早く寝なよ"]), ("こっちにきなよ", ["こっちに来なよ"]), ("すきなように", ["好きなように"]),
             ("しんだらもともこもないし", ["死んだら元も子もないし"]), ("もともこもない", ["元も子もない"]), ("もともこもなくなる", ["元も子もなくなる"]),
