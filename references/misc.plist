@@ -1538,6 +1538,8 @@
 	<dict><key>phrase</key><string>フルフェイス</string><key>shortcut</key><string>ふるふぇいす</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>ミニパトカー</string><key>shortcut</key><string>みにぱとかー</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>ブタンガス</string><key>shortcut</key><string>ぶたんがす</string><key>pos</key><string>名詞</string></dict>
+	<!-- マーボロ(まーぼろ。たばこの銘柄の書き方のひとつ。まーぼろを が まーボロを だった。小説の検査) -->
+	<dict><key>phrase</key><string>マーボロ</string><key>shortcut</key><string>まーぼろ</string><key>pos</key><string>名詞</string></dict>
 
 </array>
 </plist>
