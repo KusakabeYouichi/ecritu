@@ -235,6 +235,9 @@
 	<dict><key>phrase</key><string>同ずる</string><key>shortcut</key><string>どうずる</string></dict>
 	<dict><key>phrase</key><string>同じ</string><key>shortcut</key><string>どうじ</string></dict>
 	<dict><key>phrase</key><string>撫ぜる</string><key>shortcut</key><string>なぜる</string></dict>	<!-- 撫ぜる(なぜる。撫でる の別の形で、ふつうは 撫でる)。疑問の なぜ を取り、なぜなくのか が 撫ぜなくのか だった(なぜ泣くのか のはず。小説の検査、ユーザ指摘 4213) -->
+	<dict><key>phrase</key><string>胡魔化す</string><key>shortcut</key><string>ごまかす</string></dict>	<!-- 胡魔化す(ごまかす の当て字。ふつうは 誤魔化す/ごまかす)。てきとうにごまかすことは が 適当に胡魔化すことは だった(小説の検査 4214) -->
+	<dict><key>phrase</key><string>引奪る</string><key>shortcut</key><string>ひったくる</string></dict>	<!-- 引奪る/引奪くる(ひったくる の当て字。ふつうは ひったくる/引っ手繰る)。さんぐらすをひったくった が サングラスを引奪った だった(小説の検査 4214) -->
+	<dict><key>phrase</key><string>引奪くる</string><key>shortcut</key><string>ひったくる</string></dict>
 	<dict><key>phrase</key><string>オユ</string><key>shortcut</key><string>おゆ</string></dict>	<!-- Sudachi の オユ(語コスト 5496 と安い)。お風呂にお湯ためながら が お風呂にオユ溜めながら だった(ユーザ報告 3661) -->
 	<dict><key>phrase</key><string>二六</string><key>shortcut</key><string>ふろ</string></dict>	<!-- 二六(ふろ、語呂合わせの読み)。お風呂に が お二六に だった(ユーザ報告 3661)。にろく の 二六 は残る -->
 	<dict><key>phrase</key><string>日間</string><key>shortcut</key><string>かかん</string><key>pos</key><string>名詞</string></dict>	<!-- 日間(かかん): 日間 の読みは にちかん/にっかん で かかん は雑音。可換代数/果敢に が 日間代数/日間に だった(一括検査 3640b、ユーザ指定 3641) -->
