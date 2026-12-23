@@ -3343,6 +3343,8 @@ extension KanaKanjiConverter {
             }
             return false
         }
+        // 文頭の 度(ど)+の(定数コメント参照。4213)。確定済みの数字の直後(3+どの)は助数詞なので外す
+        let sentenceInitialDegreeNounBeforeNo: Bool = !digitPrefixed && n >= 2 && chars[0] == "ど" && chars[1] == "の"
         // 文頭の は+しない…(定数コメント参照。4011)
         let sentenceInitialHaSuruNegation: Bool = n >= 4 && chars[0] == "は"
             && Self.multiClauseBOSHaSuruNegationHeads.contains { Self.spanString(chars, 1..<n).hasPrefix($0) }
@@ -3373,6 +3375,13 @@ extension KanaKanjiConverter {
                 return 0
             }
             return Self.multiClauseLeadingNoSwallowedAfterCommittedPenalty
+        }
+        // 文頭の 度(ど)+の(定数コメント参照。4213)
+        func sentenceInitialDegreeNounPenalty(for node: MultiClauseNode) -> Int {
+            guard sentenceInitialDegreeNounBeforeNo, node.start == 0, node.end == 1, node.surface == "度" else {
+                return 0
+            }
+            return Self.multiClauseSentenceInitialDegreeNounPenalty
         }
         func sentenceInitialParticleOverlapPenalty(for node: MultiClauseNode) -> Int {
             guard !digitLedParticleAllowed, hasScriptedDictWordFromStart, node.start == 0, node.isKanaIdentity,
@@ -5551,6 +5560,7 @@ extension KanaKanjiConverter {
                         ) - preferredInflectionBonus + substantivePenalty + nodeTanContractionPenalty
                             + sentenceInitialDeParticlePenalty(for: node)
                             + sentenceInitialParticleOverlapPenalty(for: node)
+                            + sentenceInitialDegreeNounPenalty(for: node)
                             + leadingNoSwallowedAfterCommittedPenalty(for: node)
                         // 助詞頭の稀動詞は文頭では助詞+動詞(定数コメント参照。2879)。助詞読みの 1 字漢字(歯/都)は
                         // 文字でなく直後のノードで判定するので遷移側(prevNode.start == 0 の分岐)へ移した(2885)
@@ -6730,6 +6740,10 @@ extension KanaKanjiConverter {
                             }
                         }
                         cost += Self.multiClauseNumeralHeadFollowerPenalty(prevSurface: prevNode.surface, nodeSurface: node.surface)
+                        // 文語の形容動詞の連体形 たる(猛然たる。定数コメント参照。4213)
+                        if node.readingID == Self.multiClauseTaruReadingID {
+                            cost += Self.multiClauseTaruAdjectiveFollowerPenalty(prevSurface: prevNode.surface, nodeSurface: node.surface)
+                        }
                         // 名詞直後の なんか/なんて は副助詞(保存なんかしてない。定数コメント参照。2888)
                         if nodeStartsWithNankaReading {
                             cost += multiClauseNankaAfterNounCost(prev: prevNode, node: node)
@@ -7928,7 +7942,7 @@ extension KanaKanjiConverter {
         let reuseEligible = Self.multiClauseViterbiReuseEnabled && literalKatakanaRuns.isEmpty && n > reuseMargin
             && !nodes.contains(where: { $0.end - $0.start > 12 })
         let reuseContextKey = "\(systemCandidateMode)|\(minReadingCountOverride ?? -1)|\(contextWord ?? "")|\(precedingCharacter.map { String($0) } ?? "")"
-        let reuseGlobalSignature = "\(hasSentenceInitialDeVerb)|\(hasScriptedDictWordFromStart)|\(hasInflectionDerivedWordFromStart)|\(sentenceInitialHaSuruNegation)"
+        let reuseGlobalSignature = "\(hasSentenceInitialDeVerb)|\(hasScriptedDictWordFromStart)|\(hasInflectionDerivedWordFromStart)|\(sentenceInitialHaSuruNegation)|\(sentenceInitialDegreeNounBeforeNo)"
         let reuseFingerprints: [String] = reuseEligible ? nodes.indices.map { index in
             let node = nodes[index]
             let reading = node.reading
@@ -8992,6 +9006,9 @@ extension KanaKanjiConverter {
                     }
                 }
                 nodeBonus -= Self.multiClauseNumeralHeadFollowerPenalty(prevSurface: prevSurface, nodeSurface: node.surface)
+                if node.readingID == Self.multiClauseTaruReadingID {
+                    nodeBonus -= Self.multiClauseTaruAdjectiveFollowerPenalty(prevSurface: prevSurface, nodeSurface: node.surface)
+                }
                 if let nextNode {
                     nodeBonus -= Self.multiClauseNumeralHeadFollowerPenalty(prevSurface: node.surface, nodeSurface: nextNode.surface)
                 }

@@ -19691,14 +19691,19 @@ extension KanaKanjiConverterRegressionTests {
 }
 
 extension KanaKanjiConverterRegressionTests {
-    // 2890: 稀な語幹の活用派生(動じよう)は同点の常用語(同じよう)の後ろ。格助詞直後の 何事にも動じない は無傷
+    // 2890: 稀な語幹の活用派生(動じよう)は同点の常用語(同じよう)の後ろ。格助詞直後の 何事にも動じない は無傷。
+    // 4213(ユーザ指摘): 読み どうじ で 同じ を出すのは変(同じ は おなじ。まれな動詞 同じる の連用形だった)。同じる/同ずる を抑制したので、
+    // どうじようにみえる → 同じように見える の期待は外した(同じ を出さないことは testTonatteKeepsKanaAndNanten4213 で確かめる)
     func testRegressionRareDerivedStemPenalty() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
 
         for mode in [KanaKanjiCandidateSourceMode.normalise, .surface] {
+            XCTAssertFalse(
+                converter.multiClauseCandidates(for: "どうじようにみえる", systemCandidateMode: mode).first?.hasPrefix("同じ") ?? false,
+                "mode=\(mode.rawValue)"
+            )
             for (reading, expected) in [
-                ("どうじようにみえる", "同じように見える"),
                 ("なにごとにもどうじない", "何事にも動じない")
             ] {
                 XCTAssertEqual(
@@ -27658,7 +27663,7 @@ extension KanaKanjiConverterRegressionTests {
     func testNumeralStyleKeepsLexicalNumeralWordsFirst() throws {
         try prepareRealLMDictionary()
         defer { converter.setNumeralStylePreference(.arabicFirst) }
-        let expected = [("いったい", "一体"), ("いっぽう", "一方"), ("じゅうぶん", "充分"), ("いちばん", "一番"), ("いっしょ", "一緒"),
+        let expected = [("いったい", "一体"), ("いっぽう", "一方"), ("じゅうぶん", "充分"), ("いちばん", "一番"), ("いっしょ", "いっしょ"),
                         ("ひとり", "ひとり"), ("さんかく", "三角"), ("まんいち", "万一")]
         for style in NumeralStylePreference.allCases {
             converter.setNumeralStylePreference(style)
@@ -36863,7 +36868,7 @@ extension KanaKanjiConverterRegressionTests {
                 } else {
                     // keepKana=表示の段でかなを変換候補の列に残す根拠があるか(無いと末尾のチップへ回る。4090)
                     let keepsKana = converter.shouldKeepKanaIdentityLeading(for: item)
-                    print("PROBE4041 \(item): \(SupplementaryCandidateMerger.promotingPresentationOrderSeed(leadingCandidates3879(item), reading: item).prefix(8)) keepKana=\(keepsKana)[\(converter.kanaIdentityGroundByReadingForDiagnostics[item] ?? "")]")
+                    print("PROBE4041 \(item): \(SupplementaryCandidateMerger.promotingPresentationOrderSeed(leadingCandidates3879(item), reading: item).prefix(8)) keepKana=\(keepsKana)[\(converter.kanaIdentityGroundByReadingForDiagnostics[item] ?? "")]\(converter.multiClauseCandidates(for: item, systemCandidateMode: .surface).isEmpty ? " 連文節=空(単文節の結果)" : "")")
                     // 短い読みは、候補欄の 24 件(単文節 48 件から)と候補の続きも出す(4099)
                     if item.count <= KanaKanjiConverter.overflowMaximumReadingLength {
                         let started = CFAbsoluteTimeGetCurrent()
@@ -36880,7 +36885,7 @@ extension KanaKanjiConverterRegressionTests {
             ("えんぶん", "塩分"), ("えんぶんおおい", "塩分多い"), ("えんぶんひかえめ", "塩分控えめ"),
             ("えんぶんがおおい", "塩分が多い"), ("せんえんぶん", "千円分"),
             // 行き/生き/活き の活用派生が同点で、表の順で 生きませんか が先頭だった
-            ("いっしょにいきませんか", "一緒に行きませんか"), ("いっしょにいきましょう", "一緒に行きましょう"),
+            ("いっしょにいきませんか", "いっしょに行きませんか"), ("いっしょにいきましょう", "いっしょに行きましょう"),
             ("がっこうにいきます", "学校に行きます"), ("いきませんか", "行きませんか"),
             // 生き が自然な組は 生き(ユーザ指定)
             ("ながくいきました", "長く生きました"), ("ともにいきましょう", "ともに生きましょう"),
@@ -37584,7 +37589,98 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(converter.candidates(for: "ふたり", limit: 3, systemCandidateMode: .surface).first, "ふたり")
         // いっしょに は かな が先頭で 一緒に が 2 番め(語だけの並び。ユーザ指定)。一生 を いっしょ と読む行は誤りなので抑制(suppr)
         XCTAssertEqual(SupplementaryCandidateMerger.promotingPresentationOrderSeed(["一緒に", "いっしょに"], reading: "いっしょに"), ["いっしょに", "一緒に"])
-        XCTAssertEqual(converter.multiClauseCandidates(for: "いっしょにいきませんか", systemCandidateMode: .surface).first, "一緒に行きませんか")
+        XCTAssertEqual(converter.multiClauseCandidates(for: "いっしょにいきませんか", systemCandidateMode: .surface).first, "いっしょに行きませんか")
+    }
+
+    /// 4213: となって/となっていれば は かな が先頭(実機では連文節が空で、かな が表示の段で外れ 十七って/隣っていれば が先頭だった。
+    /// 4211 のテストは単文節に落ちた結果を見ていて気づけなかったので、実機の語彙を読み込み、連文節と かな先頭の判定を直に見る)、
+    /// なんてん は 何点 が先頭、ちゅう の並び(ユーザ指定)
+    func testTonatteKeepsKanaAndNanten4213() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for reading in ["となって", "となっていれば", "となった", "となっています"] {
+            XCTAssertTrue(converter.shouldKeepKanaIdentityLeading(for: reading), reading)
+            // 連文節は空(か かな が先頭)で、単文節の先頭の かな を表示の段が残す
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            XCTAssertTrue(multi.isEmpty || multi.first == reading, "\(reading) \(multi.prefix(4))")
+            let single = converter.candidates(for: reading, limit: 48, systemCandidateMode: .surface)
+            XCTAssertEqual(single.first, reading, "\(reading) \(single.prefix(4))")
+        }
+        // 名詞の 隣 は変えない
+        XCTAssertEqual(converter.candidates(for: "となり", limit: 3, systemCandidateMode: .surface).first, "隣")
+        XCTAssertEqual(converter.multiClauseCandidates(for: "となりまちまでいく", systemCandidateMode: .surface).first, "隣町まで行く")
+        XCTAssertEqual(Array(converter.candidates(for: "なんてん", limit: 8, systemCandidateMode: .surface).prefix(4)), ["何点", "南天", "難点", "難転"])
+        XCTAssertEqual(converter.multiClauseCandidates(for: "なんてんとれた", systemCandidateMode: .surface).first?.hasPrefix("何点"), true)
+        // ちゅう の語だけの並び(表示の層)
+        let chuu = SupplementaryCandidateMerger.promotingPresentationOrderSeed(
+            converter.candidates(for: "ちゅう", limit: 48, systemCandidateMode: .surface), reading: "ちゅう"
+        )
+        XCTAssertEqual(Array(chuu.prefix(11)), ["中", "宙", "注", "註", "ちゅう", "柱", "虫", "酎", "忠", "誅", "鈕"])
+        XCTAssertEqual(converter.multiClauseCandidates(for: "ちゅうにうく", systemCandidateMode: .surface).first, "宙に浮く")
+        // どうじ に 同じ(まれな動詞 同じる の連用形)を出さない、連用形+は+しない の は を 派 にしない(小説の検査、ユーザ指摘)
+        XCTAssertEqual(converter.multiClauseCandidates(for: "どうじにきた", systemCandidateMode: .surface).first, "同時に来た")
+        for reading in ["どうじ", "どうじに", "どうじにきた"] {
+            let lists = [converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface), converter.candidates(for: reading, limit: 24, systemCandidateMode: .surface)]
+            XCTAssertFalse(lists.joined().contains(where: { $0.hasPrefix("同じ") }), "\(reading) \(lists)")
+        }
+        XCTAssertEqual(converter.multiClauseCandidates(for: "おなじにきた", systemCandidateMode: .surface).first?.hasPrefix("同じ"), true)
+        XCTAssertFalse(converter.multiClauseCandidates(for: "とどきはしない", systemCandidateMode: .surface).first?.contains("派") ?? true)
+        // 疑問の どの を 度の より強く(単独の名詞の 度 はほとんど使わない。ユーザ指定)。登録語の 度の強い/度の過ぎた は変えない
+        XCTAssertEqual(converter.multiClauseCandidates(for: "どのかでしょう", systemCandidateMode: .surface).first?.hasPrefix("どの"), true)
+        for (reading, expected) in [("どのつよいめがね", "度の強い眼鏡"), ("どのすぎたじょうだん", "度の過ぎた冗談"), ("どのほんですか", "どの本ですか")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, expected, reading)
+        }
+        // 文の頭の くれはじめ は 暮れ始め(ユーザ指摘)。してくれはじめた は変えない
+        XCTAssertEqual(converter.multiClauseCandidates(for: "くれはじめている", systemCandidateMode: .surface).first, "暮れ始めている")
+        XCTAssertFalse(converter.multiClauseCandidates(for: "してくれはじめた", systemCandidateMode: .surface).first?.contains("暮") ?? true)
+        // 形容詞の連用形の直後の おり は 折り(ユーザ指摘)。て の後ろの おり は かな のまま
+        XCTAssertEqual(converter.multiClauseCandidates(for: "かれえだをこまかくおり", systemCandidateMode: .surface).first?.hasSuffix("細かく折り"), true)
+        XCTAssertEqual(converter.multiClauseCandidates(for: "そうおもっており", systemCandidateMode: .surface).first?.hasSuffix("おり"), true)
+        // て形の直後の くさ も 草(ユーザ指摘)
+        XCTAssertEqual(converter.multiClauseCandidates(for: "てをつないでくさのなかにはいり", systemCandidateMode: .surface).first?.contains("草の中"), true)
+        // 文語の形容動詞の連体形 たる(ユーザ指定)。語幹の直後だけで、樽 の文は変えない
+        for (reading, expected) in [("もうぜんたるいきおい", "猛然たる勢い"), ("どうどうたるたいど", "堂々たる態度"), ("かっこたるしんねん", "確固たる信念"),
+                                    ("もうぜんたるはいきおんとともに", "猛然たる排気音とともに")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, expected, reading)
+        }
+        XCTAssertEqual(converter.multiClauseCandidates(for: "わいんのたるをあける", systemCandidateMode: .surface).first?.contains("樽"), true)
+        XCTAssertEqual(converter.candidates(for: "ぶんごてき", limit: 3, systemCandidateMode: .surface).first, "文語的")
+        XCTAssertEqual(converter.multiClauseCandidates(for: "ぶんごてきひょうげん", systemCandidateMode: .surface).first, "文語的表現")
+        // 家具 と並ぶ ちょうど は 調度(ユーザ指摘)。副詞の ちょうど は かな のまま
+        XCTAssertEqual(converter.multiClauseCandidates(for: "かぐやちょうどがなく", systemCandidateMode: .surface).first?.hasPrefix("家具や調度"), true)
+        XCTAssertEqual(converter.multiClauseCandidates(for: "ちょうどいい", systemCandidateMode: .surface).first, "ちょうどいい")
+        // 橋を吊る(連語表)、に の直後の もたれ は もたれる(ユーザ指摘)。を の後ろの 持たれ は変えない
+        let bridge = converter.multiClauseCandidates(for: "もくぞうのかんそなはしをつっているわいあろーぷにもたれ", systemCandidateMode: .surface).first ?? ""
+        XCTAssertTrue(bridge.contains("橋を吊っている") && bridge.hasSuffix("にもたれ"), bridge)
+        // いっしょ は単文節も連文節も かな が先頭(ユーザ指定)
+        XCTAssertEqual(Array(converter.candidates(for: "いっしょ", limit: 3, systemCandidateMode: .surface).prefix(2)), ["いっしょ", "一緒"])
+        XCTAssertEqual(converter.multiClauseCandidates(for: "かのじょといっしょに", systemCandidateMode: .surface).first, "彼女といっしょに")
+        // さする は かな が先頭(ユーザ指定)、文の終わりの をいい は を言い(ユーザ指摘)
+        XCTAssertEqual(converter.candidates(for: "さする", limit: 3, systemCandidateMode: .surface).first, "さする")
+        XCTAssertEqual(converter.multiClauseCandidates(for: "みぎてではらをさすった", systemCandidateMode: .surface).first?.hasSuffix("さすった"), true)
+        XCTAssertEqual(converter.multiClauseCandidates(for: "かのじょがなにかをいい", systemCandidateMode: .surface).first?.hasSuffix("を言い"), true)
+        // 疑問の なぜ を 撫ぜる(まれな形)に取られない、汗をかく は かな(小説の検査、ユーザ指摘)
+        for reading in ["なぜなくのか", "なぜこないの", "なぜなら"] {
+            XCTAssertFalse(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first?.contains("撫") ?? true, reading)
+        }
+        XCTAssertEqual(converter.multiClauseCandidates(for: "なぜなくのか", systemCandidateMode: .surface).first, "なぜ泣くのか")
+        XCTAssertEqual(converter.multiClauseCandidates(for: "あせをかいている", systemCandidateMode: .surface).first, "汗をかいている")
+        // みぎわきにいる が みぎわ+気に入る にならない(ユーザ指摘)。気に入る の文は変えない
+        XCTAssertFalse(converter.multiClauseCandidates(for: "すてーじのみぎわきにいるらいとまんに", systemCandidateMode: .surface).first?.contains("気に入る") ?? true)
+        XCTAssertEqual(converter.multiClauseCandidates(for: "とてもきにいる", systemCandidateMode: .surface).first, "とても気に入る")
+        // くだん は 九段 が先頭、くだんから も(ユーザ指定)
+        XCTAssertEqual(converter.candidates(for: "くだん", limit: 3, systemCandidateMode: .surface).first, "九段")
+        let kudanKara = converter.multiClauseCandidates(for: "くだんから", systemCandidateMode: .surface).first
+            ?? converter.candidates(for: "くだんから", limit: 3, systemCandidateMode: .surface).first
+        XCTAssertEqual(kudanKara, "九段から")
+        // 物音(もの音 でなく)、みよこ は 美代子(三代+この でなく)、右脇にいる、で+腹、届きはしない、ロープにもたれ(ユーザ指摘)
+        for (reading, expected) in [("ものおとがした", "物音がした"), ("なんのものおとも", "何の物音も"), ("みよこのいえがあった", "美代子の家があった"),
+                                    ("とどきはしない", "届きはしない")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, expected, reading)
+        }
+        XCTAssertEqual(converter.multiClauseCandidates(for: "みぎてではらをさすった", systemCandidateMode: .surface).first, "右手で腹をさすった")
+        XCTAssertEqual(converter.multiClauseCandidates(for: "わいあろーぷにもたれ", systemCandidateMode: .surface).first?.hasSuffix("にもたれ"), true)
+        XCTAssertEqual(converter.multiClauseCandidates(for: "すてーじのみぎわきにいるらいとまんに", systemCandidateMode: .surface).first, "ステージの右脇にいるライトマンに")
     }
 
     /// 4212: こすう は 個数 が先(単文節も連文節も。ユーザ指定)、小説の検査の続き(別の漢字・数字・カタカナ等の割り込み・別の切り方)
@@ -37868,7 +37964,7 @@ extension KanaKanjiConverterRegressionTests {
         try loadDeviceAddedVocabulary(includeSuppression: true)
         let list = converter.candidates(for: "いこう", limit: 24, systemCandidateMode: .surface)
         XCTAssertEqual(Array(list.prefix(11)), ["以降", "移行", "行こう", "意向", "威光", "遺稿", "遺構", "移項", "憩う", "衣桁", "偉功"], "\(list)")
-        XCTAssertEqual(leadingCandidates3879("いっしょにいこう").first, "一緒に行こう")
+        XCTAssertEqual(leadingCandidates3879("いっしょにいこう").first, "いっしょに行こう")
     }
 
     /// 4165(ユーザ指定): 人+が/は+いった で入力が終わり、前に行き先の助詞(に/へ/まで)が無いときは 言った を先頭に(行った は 2 番め)。
