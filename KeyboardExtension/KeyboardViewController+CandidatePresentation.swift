@@ -401,7 +401,8 @@ extension KeyboardViewController {
                     reading: reading,
                     precedingCharacter: precedingCharacter,
                     tailConversion: { converter.counterTailConversion($0) },
-                    isCommonWord: { converter.isCommonWordForCounterBlock($0) }
+                    isCommonWord: { converter.isCommonWordForCounterBlock($0) },
+                    verbTailConversion: { converter.counterVerbTailConversion($0) }
                 )
             }
             #if DEBUG
@@ -552,6 +553,10 @@ extension KeyboardViewController {
             },
             isCommonWord: { [weak self] surface in
                 self?.kanaKanjiConverter.isCommonWordForCounterBlock(surface) ?? false
+            },
+            // 助数詞の後ろの動詞の活用形(1+かいいこう→回行こう。4214)
+            verbTailConversion: { [weak self] tail in
+                self?.kanaKanjiConverter.counterVerbTailConversion(tail)
             }
         )
         // 助数詞「か」の表記(1か所/数か月)を設定順に(連文節混じりの一覧にも一様に効かせる。2816)

@@ -29303,7 +29303,8 @@ extension KanaKanjiConverterRegressionTests {
                             suppressedCandidates: converter.store.suppressedCandidatesByReading()[piece.kana] ?? [],
                             ordinalMeKanaFirst: !converter.withStateLock { converter.ordinalMeKanjiPreferred },
                             tailConversion: { self.converter.counterTailConversion($0) },
-                            isCommonWord: { self.converter.isCommonWordForCounterBlock($0) }
+                            isCommonWord: { self.converter.isCommonWordForCounterBlock($0) },
+                            verbTailConversion: { self.converter.counterVerbTailConversion($0) }
                         )
                         shown = converter.applyInflectionalKanaVariantPreference(
                             reading: piece.kana,
@@ -36862,7 +36863,8 @@ extension KanaKanjiConverterRegressionTests {
                         suppressedCandidates: converter.store.suppressedCandidatesByReading()[parts[1]] ?? [],
                         ordinalMeKanaFirst: true,
                         tailConversion: { [converter] in converter.counterTailConversion($0) },
-                        isCommonWord: { [converter] in converter.isCommonWordForCounterBlock($0) }
+                        isCommonWord: { [converter] in converter.isCommonWordForCounterBlock($0) },
+                        verbTailConversion: { [converter] in converter.counterVerbTailConversion($0) }
                     )
                     print("PROBE4041 \(item): boosted=\(boosted.prefix(8))")
                 } else {
@@ -37592,6 +37594,60 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(converter.multiClauseCandidates(for: "いっしょにいきませんか", systemCandidateMode: .surface).first, "いっしょに行きませんか")
     }
 
+    /// 4214: すでにてでいれて は すでに手で入れて(接続助詞の て の直後に格助詞は来ない。ユーザ報告)、1+かいいこう に 回行こう
+    /// (数字の直後の 助数詞+動詞の活用形。ユーザ報告)、小説の検査の一覧(両方向/原文は漢字・変換はかな/かな・カタカナの違い)と、
+    /// 作者が使わない漢字を機械で拾った分
+    func testTeBeforeCaseParticleCounterVerbAndNovelSweep4214() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [("すでにてでいれて", "すでに手で入れて"), ("ちゃんとてでいれて", "ちゃんと手で入れて"), ("さきにてでいれて", "先に手で入れて"),
+                                    ("もうてでいれて", "もう手で入れて"), ("すでにてにいれた", "すでに手に入れた"), ("てでいれて", "手で入れて"),
+                                    // て の直後が で/が/に で始まる別の語のときは変えない
+                                    ("たべてでかける", "食べて出かける"), ("みてがっかりした", "見てがっかりした"), ("きいてにっこりした", "聞いてにっこりした")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, expected, reading)
+        }
+        // 数字の直後の 助数詞+動詞(キーボードと同じ合成。動詞の形は verbTailConversion を渡したときだけ足す)
+        func boosted(_ digits: String, _ kana: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: kana, systemCandidateMode: .surface, precedingCharacter: digits.last, precedingText: digits)
+            let single = converter.candidates(for: kana, limit: 8, systemCandidateMode: .surface)
+            let merged = multi + single.filter { !multi.contains($0) }
+            return KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                KanaKanjiConverter.counterKanaTailPromotedCandidates(converter.applyMeSuffixPreferences(reading: kana, to: merged), reading: kana),
+                reading: kana, precedingCharacter: digits.last,
+                suppressedCandidates: converter.store.suppressedCandidatesByReading()[kana] ?? [],
+                ordinalMeKanaFirst: true,
+                tailConversion: { [converter] in converter.counterTailConversion($0) },
+                isCommonWord: { [converter] in converter.isCommonWordForCounterBlock($0) },
+                verbTailConversion: { [converter] in converter.counterVerbTailConversion($0) }
+            )
+        }
+        XCTAssertEqual(Array(boosted("1", "かいいこう").prefix(2)), ["回以降", "回行こう"])
+        XCTAssertEqual(boosted("1", "かいいく").first, "回行く")
+        XCTAssertEqual(boosted("1", "かいいった").first, "回行った")
+        XCTAssertEqual(boosted("2", "こたべた").first, "個食べた")
+        // 読み全体の語(雰囲気/段階)には動詞の形を足さない
+        XCTAssertEqual(boosted("5", "ふんいき").first, "雰囲気")
+        XCTAssertFalse(boosted("5", "ふんいき").contains("分行き"))
+        XCTAssertEqual(boosted("2", "だんかい").first, "段階")
+        XCTAssertFalse(boosted("2", "だんかい").contains("段買い"))
+        // 小説の検査の一覧から
+        for (reading, expected) in [("なくようなさけびごえをあげ", "泣くような叫び声を上げ"), ("おまえがくどいたからだ", "お前が口説いたからだ"),
+                                    ("とらっくにおいこしかけたんだ", "トラックに追い越しかけたんだ"), ("むしょうになつかしい", "無性に懐かしい"),
+                                    ("くろいかわらの", "黒い瓦の"), ("のれるようになりたい", "乗れるようになりたい"), ("どうなさるの", "どうなさるの"),
+                                    ("そらのぶるーがうつくしい", "空のブルーが美しい"), ("しろいらいんが", "白いラインが"), ("いなずまがひかり", "稲妻が光り"),
+                                    ("ころんだ", "転んだ"), ("あかるいひだ", "明るい日だ"), ("てきとうにごまかすことはできない", "適当にごまかすことはできない"),
+                                    ("もうぜんたるしふととあくせるわーくなのだが", "猛然たるシフトとアクセルワークなのだが"),
+                                    ("はしるとこがないわ", "走るとこがないわ"), ("かそくがどうの", "加速がどうの"),
+                                    ("ひとりですって", "ひとりですって"), ("げんこうのゆそうですってね", "原稿の輸送ですってね"),
+                                    ("こんなにきれいなおんなのこだったろうかと", "こんなにきれいな女の子だったろうかと")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, expected, reading)
+        }
+        XCTAssertEqual(converter.candidates(for: "ほらよ", limit: 3, systemCandidateMode: .surface).first, "ほらよ")
+        // かな 書きのご指定は変えない(ひさしぶりに/つぎつぎに/ひとしく)
+        XCTAssertEqual(converter.multiClauseCandidates(for: "ひさしぶりに", systemCandidateMode: .surface).first, "ひさしぶりに")
+        XCTAssertEqual(converter.multiClauseCandidates(for: "ぜんいんがひとしくさんせいした", systemCandidateMode: .surface).first, "全員がひとしく賛成した")
+    }
+
     /// 4213: となって/となっていれば は かな が先頭(実機では連文節が空で、かな が表示の段で外れ 十七って/隣っていれば が先頭だった。
     /// 4211 のテストは単文節に落ちた結果を見ていて気づけなかったので、実機の語彙を読み込み、連文節と かな先頭の判定を直に見る)、
     /// なんてん は 何点 が先頭、ちゅう の並び(ユーザ指定)
@@ -37749,7 +37805,7 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(converter.candidates(for: "たあいなく", limit: 3, systemCandidateMode: .surface).first, "他愛なく")
         for (reading, expected) in [("きみのおかげですてさることができる", "君のおかげで捨て去ることができる"), ("いいたいところ", "言いたいところ"),
                                     ("よいがまわった", "酔いが回った"), ("なにかいいながら", "何か言いながら"), ("でてこようとした", "出て来ようとした"),
-                                    ("なくようなさけびごえをあげ", "なくような叫び声を上げ"), ("させつしてはいりこみ", "左折して入り込み"),
+                                    ("なくようなさけびごえをあげ", "泣くような叫び声を上げ"), ("させつしてはいりこみ", "左折して入り込み"),
                                     ("てのなかの", "手の中の"), ("はじめての", "初めての"), ("みてのとおり", "見ての通り"),
                                     ("はしらにこだまし", "柱にこだまし"), ("いいですね", "いいですね")] {
             XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first ?? converter.candidates(for: reading, limit: 3, systemCandidateMode: .surface).first, expected, reading)
@@ -38139,7 +38195,7 @@ extension KanaKanjiConverterRegressionTests {
             ("なみだがほおからくさのなかに", "涙が頬から草の中に"), ("しゃたいをまだたおしきったまま", "車体をまだ倒し切ったまま"),
             ("おこたってなきをみるなんて", "怠って泣きを見るなんて"), ("とよんでもさしつかえないようなかまえだ", "と呼んでも差し支えないような構えだ"),
             ("なみはなつのひやけがぬけ", "波は夏の日焼けが抜け"), ("かわさきはじゅうじゅんにえいびんにはんのうし", "川崎は従順に鋭敏に反応し"),
-            ("かれじゅのようにみえる", "枯れ樹のように見える"), ("そんなにあんいにたいぷわけしないでくれ", "そんなに安易にタイプわけしないでくれ"),
+            ("かれじゅのようにみえる", "枯れ樹のように見える"), ("そんなにあんいにたいぷわけしないでくれ", "そんなに安易にタイプ分けしないでくれ"),
             ("なみのなかまのみゅーじしゃんたちがいえにきては", "波の仲間のミュージシャンたちが家に来ては"),
             ("うんともすんともいえはしない", "うんともすんとも言えはしない"),
         ] {
@@ -39666,7 +39722,7 @@ extension KanaKanjiConverterRegressionTests {
             ("とらっくのたいあの", "トラックのタイアの"), ("たいあおととともに", "タイア音とともに"), ("たいあがろめんをとらえなおした", "タイアが路面を捉え直した"), ("たんがんのごぐるをあごにはずし", "単眼のゴグルを顎に外し"),
             ("ごぐるのなかで", "ゴグルの中で"), ("のななはんなの", "のナナハンなの"), ("ろくはんっていうの", "ロクハンっていうの"), ("ごせんのーとをかかえ", "五線ノートを抱え"), ("ごせんし", "五線紙"),
             ("ほんのちょっとなのだが", "ほんのちょっとなのだが"), ("ほんのみじかいくちづけ", "ほんの短い口づけ"), ("りょうかたからくさのなかにおち", "両肩から草の中に落ち"), ("みぎてをこぶしににぎった", "右手を拳に握った"),
-            ("すぐにでてきてうしろでにどあをしめ", "すぐに出てきてうしろでにドアを閉め"), ("つなぎをきたぼくのからだを", "つなぎを着たぼくの体を"), ("にどめのてがみがすぐにとどいた", "二度目の手紙がすぐに届いた"), ("しぬおもいで", "死ぬ思いで"),
+            ("すぐにでてきてうしろでにどあをしめ", "すぐに出てきて後ろ手にドアを閉め"), ("つなぎをきたぼくのからだを", "つなぎを着たぼくの体を"), ("にどめのてがみがすぐにとどいた", "二度目の手紙がすぐに届いた"), ("しぬおもいで", "死ぬ思いで"),
             ("ひとびとはりくへあがった", "人々は陸へ上がった"), ("もっともあたいのはるものだ", "もっとも値の張るものだ"), ("にわへでてほしい", "庭へ出てほしい"), ("べたなぎだ", "べた凪だ"), ("つぎつぎに", "つぎつぎに"),
             ("おかしなかくどだ", "おかしな角度だ"), ("おかしないいかたをする", "おかしな言い方をする"), ("ふゆみとのことをかんがえなおすために", "冬美とのことを考え直すために"), ("ふじごこをまわった", "富士五湖を回った"),
             ("れいばんのさんぐらすをかけている", "レイバンのサングラスをかけている"), ("からだもろくにあらわず", "体もろくに洗わず"), ("おゆで", "お湯で"), ("むねをかくそうともしない", "胸を隠そうともしない"),
@@ -39690,12 +39746,12 @@ extension KanaKanjiConverterRegressionTests {
             ("しーとのうえでからだがななめにうしろへずれ", "シートの上で体が斜めにうしろへずれ"), ("よくゆうよ", "よく言うよ"), ("おいでいただきました", "おいでいただきました"), ("なつのさかりだし", "夏の盛りだし"),
             ("みっかかんだけなのだが", "3日間だけなのだが"), ("ひところひょうばんになったでしょ", "一頃評判になったでしょ"), ("とらっくにおいこしをかけた", "トラックに追い越しをかけた"), ("ごーんとばうんどさせ", "ゴーンとバウンドさせ"),
             ("すこしまって", "少し待って"), ("そのひょうしきにも", "その標識にも"), ("ぼくたちのきたほうから", "ぼくたちの来た方から"), ("みみにひびくかわいたはいきおんだ", "耳に響く乾いた排気音だ"),
-            ("いいおえたみーよのくちびるを", "いい終えたミーヨの唇を"), ("おりてへるめっとをとったころ", "下りてヘルメットを取った頃"), ("もっとちかみちがあるのだが", "もっと近道があるのだが"),
+            ("いいおえたみーよのくちびるを", "言い終えたミーヨの唇を"), ("おりてへるめっとをとったころ", "下りてヘルメットを取った頃"), ("もっとちかみちがあるのだが", "もっと近道があるのだが"),
             ("いきなかたちをしたこがたのらんぷに", "粋な形をした小型のランプに"), ("ひとはしりしよう", "一走りしよう"), ("おがわにかした", "小川に貸した"), ("いちどもきていない", "一度も来ていない"),
             ("あのろーどれーさーでみーよがまたはしるのを", "あのロードレーサーでミーヨがまた走るのを"), ("はきふるしたじーんずにかわぞうりはいて", "履き古したジーンズに皮草履履いて"),
             ("そうでもしないとさむくてのってられない", "そうでもしないと寒くて乗ってられない"), ("かわさきのみぎわきを", "川崎の右脇を"), ("のほんしゃへいき", "の本社へ行き"),
             ("じてんしゃとはいぜっとのあいだに", "自転車とハイゼットの間に"), ("あさがおのつるが", "朝顔の蔓が"), ("かいこてきなせつないうたを", "回顧的なせつない歌を"),
-            ("わかれりゃあいいってもんじゃないんだぞ", "わかれりゃあいいってもんじゃないんだぞ"),
+            ("わかれりゃあいいってもんじゃないんだぞ", "別れりゃあいいってもんじゃないんだぞ"),
         ] {
             let list = leadingCandidates3879(reading)
             XCTAssertEqual(list.first, expected, "\(reading): \(list.prefix(6))")
@@ -39799,7 +39855,7 @@ extension KanaKanjiConverterRegressionTests {
             ("はんえんけいのひとがきができた", "半円形の人垣ができた"),
             ("ひとがきが", "人垣が"), ("ほどなくおがわはよいつぶれるにきまっている", "ほどなく小川は酔いつぶれるに決まっている"),
             ("どうりょうたちのたまりであるちかいっかいのへやへいった", "同僚たちの溜まりである地下一階の部屋へ行った"),
-            ("どあをしめた", "ドアを閉めた"), ("たばこをくちびるにくわえたまま", "煙草をくちびるにくわえたまま"),
+            ("どあをしめた", "ドアを閉めた"), ("たばこをくちびるにくわえたまま", "煙草を唇にくわえたまま"),
             // 変えない: 気がする/黒い犬/正社員で雇用する
             ("きがする", "気がする"), ("くろいいぬ", "黒い犬"), ("せいしゃいんでこようする", "正社員で雇用する"),
         ] {

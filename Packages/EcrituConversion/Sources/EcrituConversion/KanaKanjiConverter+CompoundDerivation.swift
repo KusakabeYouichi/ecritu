@@ -1275,6 +1275,41 @@ extension KanaKanjiConverter {
         return converted
     }
 
+    // 数字の直後の 助数詞+動詞(1+かいいこう→1回行こう、1+かいいく→1回行く。4214、ユーザ報告)の、動詞の活用形。
+    // 末尾の変換形(counterTailConversion)は先頭の 1 つだけで、合成に使うのは全部漢字の形に絞っている(いこう は 以降。
+    // 分+いき の 分行き を作らないため)ので、回行こう が候補に無かった。こちらは末尾の候補から、よく使う動詞の
+    // 漢字 1 字+送り仮名 の形だけを 1 つ返す(送り仮名は読みの末尾と同じこと。勢い/幾つ のような語は字で外れる)
+    static let counterVerbTailStemCharacters: Set<Character> = Set(
+        "行来見会食飲買言聞読書乗使寝泊通走歩遊勝負撮打持待作休呼試続回出入帰落起押引送届受払当鳴吸泣笑転倒飛着売住働泳登降釣焼洗切貼塗訪観聴歌踊弾投抜追逃探取置付開閉始終変替選決頼"
+    )
+    public func counterVerbTailConversion(_ tail: String) -> String? {
+        let cacheKey = "動:" + tail
+        if let cached = withStateLock({ counterTailConversionCache[cacheKey] }) {
+            return cached
+        }
+        let converted = computeCounterVerbTailConversion(tail)
+        withStateLock {
+            if counterTailConversionCache.count >= 64 {
+                counterTailConversionCache.removeAll(keepingCapacity: true)
+            }
+            counterTailConversionCache[cacheKey] = .some(converted)
+        }
+        return converted
+    }
+
+    private func computeCounterVerbTailConversion(_ tail: String) -> String? {
+        guard tail.count >= 2, tail.count <= 8 else {
+            return nil
+        }
+        return candidates(for: tail, limit: 8, systemCandidateMode: .surface).first { candidate in
+            guard candidate != tail, let stem = candidate.first, Self.counterVerbTailStemCharacters.contains(stem) else {
+                return false
+            }
+            let okurigana = candidate.dropFirst()
+            return !okurigana.isEmpty && okurigana.allSatisfy { ("ぁ"..."ゖ").contains($0) } && tail.hasSuffix(String(okurigana))
+        }
+    }
+
     private func computeCounterTailConversion(_ tail: String) -> String? {
         // 助詞で始まる長い末尾(をきそい)は、助詞の後ろだけを変換して助詞を付け直す(3806)。助詞ごと連文節に掛けると、
         // 文頭の助詞として割られた形(を機沿い)が返り、2+いをきそい が 位を機沿い だった
@@ -1340,11 +1375,14 @@ extension KanaKanjiConverter {
         ordinalMeKanaFirst: Bool = false,
         tailConversion: ((String) -> String?)? = nil,
         // 語が常用か(語 LM の値段が低いか)。読み全体の本来の語より 助数詞+かな の合成を前に出さない判定に使う(3807)
-        isCommonWord: ((String) -> Bool)? = nil
+        isCommonWord: ((String) -> Bool)? = nil,
+        // 助数詞の後ろの動詞の活用形(counterVerbTailConversion。渡したときだけ 回行こう/回行く の形を足す。4214)
+        verbTailConversion: ((String) -> String?)? = nil
     ) -> [String] {
         var boosted = digitContextCounterBoostedCandidatesBody(
             candidates, reading: reading, precedingCharacter: precedingCharacter, suppressedCandidates: suppressedCandidates,
-            ordinalMeKanaFirst: ordinalMeKanaFirst, tailConversion: tailConversion, isCommonWord: isCommonWord
+            ordinalMeKanaFirst: ordinalMeKanaFirst, tailConversion: tailConversion, isCommonWord: isCommonWord,
+            verbTailConversion: verbTailConversion
         )
         if let precedingCharacter, isCounterBoostDigit(precedingCharacter) {
             boosted = digitContextToCounterOrdered(boosted, reading: reading, suppressedCandidates: suppressedCandidates)
@@ -1392,7 +1430,8 @@ extension KanaKanjiConverter {
         suppressedCandidates: Set<String>,
         ordinalMeKanaFirst: Bool,
         tailConversion: ((String) -> String?)?,
-        isCommonWord: ((String) -> Bool)?
+        isCommonWord: ((String) -> Bool)?,
+        verbTailConversion: ((String) -> String?)?
     ) -> [String] {
         guard let precedingCharacter,
             isCounterBoostDigit(precedingCharacter) else {
@@ -1689,6 +1728,19 @@ extension KanaKanjiConverter {
                             matched.append(convertedForm)
                         }
                     }
+                    // 助数詞+動詞の活用形(1+かいいこう→回行こう、1+かいいく→回行く。counterVerbTailConversion のコメント参照。4214、
+                    // ユーザ報告)。全部漢字の変換形(回以降)の次、かな のままの形(回いく)より前に足す
+                    // 読み全体が 助数詞の字+漢字 1 字 の辞書語(だんかい→段階、じかん→時間)のときは作らない(段+買い を作らない)。
+                    // 回以降/回移行 のような 助数詞+2 字以上 の合成は辞書語ではないので、止めない(回行こう が止まっていた)
+                    let hasShortDictionaryCompound = candidates.contains {
+                        $0.count == surface.count + 1 && $0.hasPrefix(surface) && KanaKanjiConverter.isAllKanjiSurface($0)
+                    }
+                    var verbForm: String?
+                    if !particleLedTail, !hasShortDictionaryCompound, !tsuReadingIsKanaWord, tail.count >= 2,
+                        let verbTail = verbTailConversion?(tail), verbTail != tail,
+                        !suppressedCandidates.contains(surface + verbTail) {
+                        verbForm = surface + verbTail
+                    }
                     // 末尾が助詞 1 字(に/が/で…)のときは 助数詞+助詞 のかな形だけを前置する。助数詞の字で始まるだけの
                     // 辞書語(円爾=えんに の僧名、円賀=えんが)は助詞を漢字に当てた別語で、84円に で 円に より前に出ていた
                     // (ユーザ報告 2825)。長い末尾(まえの→前の)の漢字残りは従来どおり合成として扱う
@@ -1697,6 +1749,10 @@ extension KanaKanjiConverter {
                             && (tail.count > 1 || $0.dropFirst(surface.count).allSatisfy({ ("ぁ"..."ゖ").contains($0) }))
                     }
                     if existing.isEmpty {
+                        // 動詞の形(回行く)は かな のままの形(回いく)より前
+                        if let verbForm, !matched.contains(verbForm) {
+                            matched.append(verbForm)
+                        }
                         // 助数詞が辞書 rank 圏外だと合成候補自体が立たない(回ぐらい 等)。
                         // 数字文脈なら 助数詞+かな末尾 を合成供給する(抑制済みは復活させない)
                         let synthesized = surface + tail
@@ -1707,6 +1763,10 @@ extension KanaKanjiConverter {
                         }
                     } else {
                         matched.append(contentsOf: existing)
+                        // この助数詞で始まる候補が既にあるとき(回以降/回移行)は、その先頭の次に動詞の形(回行こう)を置く
+                        if let verbForm, !matched.contains(verbForm) {
+                            matched.insert(verbForm, at: min(1, matched.count))
+                        }
                     }
                 }
                 if !matched.isEmpty {
