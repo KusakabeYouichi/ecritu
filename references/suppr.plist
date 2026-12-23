@@ -231,6 +231,10 @@
 	<dict><key>phrase</key><string>見谷</string><key>shortcut</key><string>みたに</string></dict>
 
 	<!-- ■ 収穫ノイズ: レア語・レア読み(実在するが日常入力では雑音) -->
+	<dict><key>phrase</key><string>同じる</string><key>shortcut</key><string>どうじる</string></dict>	<!-- 同じる/同ずる(どうじる/どうずる。賛成する の意のまれな動詞)。連用形が 同じ になり、どうじにきた が 同じに来た だった(同時に のはず。小説の検査、ユーザ指摘 4213)。連用形の 同じ(どうじ)も止める -->
+	<dict><key>phrase</key><string>同ずる</string><key>shortcut</key><string>どうずる</string></dict>
+	<dict><key>phrase</key><string>同じ</string><key>shortcut</key><string>どうじ</string></dict>
+	<dict><key>phrase</key><string>撫ぜる</string><key>shortcut</key><string>なぜる</string></dict>	<!-- 撫ぜる(なぜる。撫でる の別の形で、ふつうは 撫でる)。疑問の なぜ を取り、なぜなくのか が 撫ぜなくのか だった(なぜ泣くのか のはず。小説の検査、ユーザ指摘 4213) -->
 	<dict><key>phrase</key><string>オユ</string><key>shortcut</key><string>おゆ</string></dict>	<!-- Sudachi の オユ(語コスト 5496 と安い)。お風呂にお湯ためながら が お風呂にオユ溜めながら だった(ユーザ報告 3661) -->
 	<dict><key>phrase</key><string>二六</string><key>shortcut</key><string>ふろ</string></dict>	<!-- 二六(ふろ、語呂合わせの読み)。お風呂に が お二六に だった(ユーザ報告 3661)。にろく の 二六 は残る -->
 	<dict><key>phrase</key><string>日間</string><key>shortcut</key><string>かかん</string><key>pos</key><string>名詞</string></dict>	<!-- 日間(かかん): 日間 の読みは にちかん/にっかん で かかん は雑音。可換代数/果敢に が 日間代数/日間に だった(一括検査 3640b、ユーザ指定 3641) -->
