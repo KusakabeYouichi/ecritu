@@ -1540,6 +1540,8 @@
 	<dict><key>phrase</key><string>ブタンガス</string><key>shortcut</key><string>ぶたんがす</string><key>pos</key><string>名詞</string></dict>
 	<!-- マーボロ(まーぼろ。たばこの銘柄の書き方のひとつ。まーぼろを が まーボロを だった。小説の検査) -->
 	<dict><key>phrase</key><string>マーボロ</string><key>shortcut</key><string>まーぼろ</string><key>pos</key><string>名詞</string></dict>
+	<!-- マスケット銃(ますけっとじゅう。じゅう の 銃 が 8 番めで、ますけっとじゅう が マスケット中 だった。ユーザ指定) -->
+	<dict><key>phrase</key><string>マスケット銃</string><key>shortcut</key><string>ますけっとじゅう</string><key>pos</key><string>名詞</string></dict>
 
 </array>
 </plist>
