@@ -29334,6 +29334,12 @@ extension KanaKanjiConverterRegressionTests {
             for candidate in single.dropFirst() where !shown.contains(candidate) {
                 shown.append(candidate)
             }
+            // 表示の層の 語だけの並び(presentationOrderSeed)も実機と同じに通す(だしは の並びを直しても検査は 出しは のままだった。4211)。
+            // この検査は かな先頭を見ないので、並びが先頭に持ってきた かな は外す
+            let presented = SupplementaryCandidateMerger.promotingPresentationOrderSeed(shown, reading: reading)
+            if presented != shown {
+                shown = presented.first == reading && shown.first != reading ? Array(presented.dropFirst()) : presented
+            }
             // AUDIT_OVERFLOW=1: 候補欄と同じに、24 件の後ろへ短い読みの候補の続きを足す(4099)
             if ProcessInfo.processInfo.environment["AUDIT_OVERFLOW"] != nil {
                 shown = SupplementaryCandidateMerger.appendingOverflowTail(
@@ -36857,7 +36863,7 @@ extension KanaKanjiConverterRegressionTests {
                 } else {
                     // keepKana=表示の段でかなを変換候補の列に残す根拠があるか(無いと末尾のチップへ回る。4090)
                     let keepsKana = converter.shouldKeepKanaIdentityLeading(for: item)
-                    print("PROBE4041 \(item): \(leadingCandidates3879(item).prefix(8)) keepKana=\(keepsKana)[\(converter.kanaIdentityGroundByReadingForDiagnostics[item] ?? "")]")
+                    print("PROBE4041 \(item): \(SupplementaryCandidateMerger.promotingPresentationOrderSeed(leadingCandidates3879(item), reading: item).prefix(8)) keepKana=\(keepsKana)[\(converter.kanaIdentityGroundByReadingForDiagnostics[item] ?? "")]")
                     // 短い読みは、候補欄の 24 件(単文節 48 件から)と候補の続きも出す(4099)
                     if item.count <= KanaKanjiConverter.overflowMaximumReadingLength {
                         let started = CFAbsoluteTimeGetCurrent()
@@ -37507,13 +37513,78 @@ extension KanaKanjiConverterRegressionTests {
                                     ("すとがあけたら", "ストが明けたら"), ("とてもながいようにおもえた", "とても長いように思えた")] {
             XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, expected, reading)
         }
-        // 下げた語を使う言い回しは残る(余人をもって代えがたい、君の名は)
-        XCTAssertTrue(converter.multiClauseCandidates(for: "よにんをもってかえがたい", systemCandidateMode: .surface).first?.hasPrefix("余人") ?? false)
+        // 余人 の読みは よじん(4211、ユーザ指摘。よにん は 四人)
+        XCTAssertTrue(converter.multiClauseCandidates(for: "よじんをもってかえがたい", systemCandidateMode: .surface).first?.hasPrefix("余人") ?? false)
         XCTAssertFalse(converter.multiClauseCandidates(for: "にじゅうよじかんやすみなしで", systemCandidateMode: .surface).first?.contains("二重") ?? true)
         XCTAssertFalse(converter.multiClauseCandidates(for: "これまでのじゅっきょくで", systemCandidateMode: .surface).first?.contains("きょ") ?? true)
         for (reading, expected) in [("おもや", "母屋"), ("ぶしょうひげ", "無精ひげ"), ("こぶちざわ", "小淵沢"), ("いっかいてん", "1回転")] {
             XCTAssertEqual(converter.candidates(for: reading, limit: 3, systemCandidateMode: .surface).first, expected, reading)
         }
+    }
+
+    /// 4211: よにん は 四人(余人 は よじん。ユーザ指摘)、かっとてっている だけでも かっと照っている(ユーザ指定)、
+    /// かっとなった が カットなった、人数+いる が 3人居る だった
+    func testYoninAndKattoTetteiru4211() throws {
+        try prepareRealLMDictionary()
+        // 数字の書き方(4人/四人)は決めない
+        for reading in ["よにん", "よにんが", "よにんで"] {
+            let first = converter.candidates(for: reading, limit: 3, systemCandidateMode: .surface).first ?? ""
+            XCTAssertTrue(first.hasPrefix("4人") || first.hasPrefix("四人"), "\(reading) \(first)")
+        }
+        for (reading, heads) in [("じゅうよにん", ["14人", "十四人"]), ("にじゅうよにん", ["24人", "二十四人"])] {
+            XCTAssertTrue(heads.contains(converter.candidates(for: reading, limit: 3, systemCandidateMode: .surface).first ?? ""), reading)
+        }
+        XCTAssertEqual(converter.candidates(for: "よじん", limit: 3, systemCandidateMode: .surface).first, "余人")
+        for reading in ["よにんをもってかえがたい", "よにんいる", "よにんいて", "さんにんいる"] {
+            let first = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first ?? ""
+            XCTAssertFalse(first.contains("余人") || first.contains("居") || first.contains("射") || first.contains("任意"), "\(reading) \(first)")
+        }
+        for (reading, expected) in [("かっとてっている", "かっと照っている"), ("かっとてっていた", "かっと照っていた"), ("たいようがかっとてって", "太陽がかっと照って"),
+                                    ("かっとなった", "かっとなった"), ("ついかっとなって", "ついかっとなって"), ("かみをかっとして", "髪をカットして")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, expected, reading)
+        }
+        // 動詞の終止形+かい は 2 番め(先頭の 会 は変えない)。文の終わりの くうかい は 食うかい
+        for (reading, top, second) in [("たべるかい", "食べる会", "食べるかい"), ("のむかい", "飲む会", "飲むかい"), ("みるかい", "見る会", "見るかい")] {
+            let candidates = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            XCTAssertEqual(Array(candidates.prefix(2)), [top, second], reading)
+        }
+        XCTAssertEqual(converter.multiClauseCandidates(for: "なにかくうかい", systemCandidateMode: .surface).first, "何か食うかい")
+        XCTAssertEqual(converter.multiClauseCandidates(for: "めしでもくうかい", systemCandidateMode: .surface).first, "飯でも食うかい")
+        // 語だけの並び(表示の層): だし は 出し が 4 番め、くうかい は 空海 の次に 食うかい
+        XCTAssertEqual(SupplementaryCandidateMerger.promotingPresentationOrderSeed(["だし", "出し", "山車", "出汁", "打し"], reading: "だし"),
+                       ["だし", "山車", "出汁", "出し", "打し"])
+        XCTAssertEqual(SupplementaryCandidateMerger.promotingPresentationOrderSeed(["だしは", "出しは", "山車は", "出汁は"], reading: "だしは"),
+                       ["だしは", "山車は", "出汁は", "出しは"])
+        XCTAssertEqual(Array(SupplementaryCandidateMerger.promotingPresentationOrderSeed(["空海"], reading: "くうかい").prefix(2)), ["空海", "食うかい"])
+        // 時間+かかる は助詞が無くても かな(ユーザ指定)
+        for (reading, expected) in [("じかんかかる", "時間かかる"), ("じかんかからない", "時間かからない"), ("じかんかかった", "時間かかった"),
+                                    ("てまかからない", "手間かからない")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, expected, reading)
+        }
+        // 動詞の 隣る の活用の形は末尾(ユーザ指定)。名詞の 隣 は先頭のまま
+        for reading in ["となる", "となって", "となっていれば", "となった"] {
+            for list in [converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface), converter.candidates(for: reading, limit: 12, systemCandidateMode: .surface)]
+            where list.contains(where: { $0.hasPrefix("隣") }) {
+                XCTAssertTrue(list.count >= 2 && list.last?.hasPrefix("隣") == true && list.first?.hasPrefix("隣") == false, "\(reading) \(list)")
+            }
+        }
+        XCTAssertEqual(converter.candidates(for: "となり", limit: 3, systemCandidateMode: .surface).first, "隣")
+        XCTAssertEqual(converter.multiClauseCandidates(for: "となりまでいく", systemCandidateMode: .surface).first?.hasPrefix("隣"), true)
+        // どうしか に ウシ科 の形は出さない(ユーザ指定)。語だけの並びは表示の層
+        for list in [converter.multiClauseCandidates(for: "どうしか", systemCandidateMode: .surface), converter.candidates(for: "どうしか", limit: 12, systemCandidateMode: .surface)] {
+            XCTAssertFalse(list.contains(where: { $0.contains("ウシ科") }), "\(list)")
+        }
+        XCTAssertEqual(Array(SupplementaryCandidateMerger.promotingPresentationOrderSeed(["同士か"], reading: "どうしか").prefix(3)), ["動詞か", "同士か", "動詞化"])
+        // ふたり は数える意味の語が続くときだけ 二人(小説の検査、ユーザ指定)。語だけと ふたりで は かな のまま(4120)
+        for (reading, expected) in [("ふたりとも", "二人とも"), ("ふたりぶんのおおきさになっている", "二人分の大きさになっている"),
+                                    ("ふたりではいれるねぶくろがある", "二人で入れる寝袋がある"), ("ふたりで", "ふたりで"), ("ふたりのかおを", "ふたりの顔を"),
+                                    ("よにんいた", "4人いた"), ("じゅうよにんいる", "14人いる")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, expected, reading)
+        }
+        XCTAssertEqual(converter.candidates(for: "ふたり", limit: 3, systemCandidateMode: .surface).first, "ふたり")
+        // いっしょに は かな が先頭で 一緒に が 2 番め(語だけの並び。ユーザ指定)。一生 を いっしょ と読む行は誤りなので抑制(suppr)
+        XCTAssertEqual(SupplementaryCandidateMerger.promotingPresentationOrderSeed(["一緒に", "いっしょに"], reading: "いっしょに"), ["いっしょに", "一緒に"])
+        XCTAssertEqual(converter.multiClauseCandidates(for: "いっしょにいきませんか", systemCandidateMode: .surface).first, "一緒に行きませんか")
     }
 
     /// 4209: おいしそうに撮れない(ユーザ指定)、小説の検査 数字

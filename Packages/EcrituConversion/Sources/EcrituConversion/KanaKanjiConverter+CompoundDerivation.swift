@@ -172,7 +172,7 @@ extension KanaKanjiConverter {
         "に": ["ほん", "ひき", "へん", "はく", "ねんせい", "かいせい", "ほ", "わ", "しゅるい"],
         "なな": ["ほん", "ひき", "へん", "はく", "ねんせい", "かいせい", "ほ", "ぱ", "わ", "しゅるい"],
         "はち": ["ねんせい", "しゅるい"],
-        "よ": ["ねんせい"],
+        "よ": ["ねんせい", "にん"],  // よにん(四人)。無いと よにん の先頭が 余人(普通は よじん)だった(4211、ユーザ指摘)
         "ろく": ["ねんせい", "しゅるい"],
         // 数詞に付く助数詞は大抵「何」にも付く(ユーザ指摘 2597)。もん を足して 何問 を生成する
         // (辞書に 何N があるのは 何階/何月/何度 だけで、それ以外は生成しないと出ない)
@@ -381,6 +381,22 @@ extension KanaKanjiConverter {
         return total
     }
 
+    // よ で終わる数詞(4)は 年生 と 人 の前だけ(よねんせい→4年生 3967、よにん→4人/じゅうよにん→14人 4211)。
+    // 一般の数詞の読みに足すと よかん→4巻 のように崩れる。2 桁以上(じゅうよ/にじゅうよ)は 人 の前だけ
+    static func yoEndingNumberValue(numberReading: String, counterReading: String) -> Int? {
+        guard numberReading.hasSuffix("よ"), counterReading == "ねんせい" || counterReading == "にん" else {
+            return nil
+        }
+        let head = String(numberReading.dropLast())
+        if head.isEmpty {
+            return 4
+        }
+        guard counterReading == "にん", head.hasSuffix("じゅう"), let tens = japaneseNumberReadingValue(head) else {
+            return nil
+        }
+        return tens + 4
+    }
+
     // 漢語数詞+助数詞の漢数字表記(にまい→二枚、だいにかい→第二回、にじゅうさんぼん→二十三本。3694)。
     // 算用(arabicNumericCompoundCandidates)と同じ切り方で、呼び出し側が辞書に無いものだけ漢数字複合の帯に足す
     // (辞書にある 一枚/三本 は辞書の点数のまま。算用の帯に混ぜると点数が重なって 二百個 が 200個 を抜く。
@@ -434,7 +450,8 @@ extension KanaKanjiConverter {
             where body.count > counterReading.count && body.hasSuffix(counterReading) {
                 let numberReading = String(body.dropLast(counterReading.count))
                 guard numberReading != "し", numberReading != "く",
-                    let value = Self.japaneseNumberReadingValue(numberReading) else {
+                    let value = Self.japaneseNumberReadingValue(numberReading)
+                        ?? Self.yoEndingNumberValue(numberReading: numberReading, counterReading: counterReading) else {
                     continue
                 }
                 let ordinalSurfaces = ordinalPrefix.isEmpty ? [] : Self.ordinalPrefixCounterSurfacesByReading[counterReading] ?? []
@@ -682,7 +699,7 @@ extension KanaKanjiConverter {
                 let numberReading = String(body.dropLast(counterReading.count))
                 // よ(4)は 年生 の前だけ(よねんせい→4年生。3967)。一般の数詞の読みに足すと よかん→4巻 のように崩れる
                 guard let value = Self.japaneseNumberReadingValue(numberReading)
-                    ?? (numberReading == "よ" && counterReading == "ねんせい" ? 4 : nil) else {
+                    ?? Self.yoEndingNumberValue(numberReading: numberReading, counterReading: counterReading) else {
                     continue
                 }
                 for surface in counterSurfaces {

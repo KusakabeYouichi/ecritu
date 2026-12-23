@@ -553,6 +553,7 @@ public final class KanaKanjiConverter {
         for rule in Self.contextCuedDroppedSurfaces where normalizedReading.contains(rule.cue) {
             finalCandidates.removeAll { $0.contains(rule.surface) }
         }
+        finalCandidates = Self.rareTonaruVerbLast(reading: normalizedReading, candidates: finalCandidates)
         // 星座の標準和名(さそり座)を先頭へ(2897、実機報告 さそりざ→蠍座)。Sudachi の別表記(蠍座 wc 3703)は辞書点 1200、
         // 標準名(18554)は収穫底値点 1030 で負け、normalise モードでは正規化形(魚座)の並び替えにも押される。
         // 点数でなく最終列で動かす(連文節側の標準名供給と対)。学習・追加語彙がある読みは触らない

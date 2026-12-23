@@ -756,7 +756,8 @@ extension KeyboardViewController {
     // うそつく/うそついて/うそついた: 嘘つく の次に かな(3840、ユーザ指定)
     static let kanaKeptAtSeedPositionReadings: Set<String> = ["かぶ", "ひろし", "しょう", "たこ", "きが", "うそつく", "うそついて", "うそついた"]
     // かなを変換候補の列のエンジンの位置に残す読み(seed の無い連文節の読み。3824、ユーザ指定)
-    static let kanaKeptAtEnginePositionReadings: Set<String> = ["なんでしたっけ", "なんでしたっけね", "なんでしたか"]
+    // いっしょに: 表示の並び(presentationOrderSeed)で先頭に置いた かな を残す(4211、ユーザ指定)
+    static let kanaKeptAtEnginePositionReadings: Set<String> = ["なんでしたっけ", "なんでしたっけね", "なんでしたか", "いっしょに"]
 
     func isKanaOnlyText(_ text: String) -> Bool {
         guard !text.isEmpty else {

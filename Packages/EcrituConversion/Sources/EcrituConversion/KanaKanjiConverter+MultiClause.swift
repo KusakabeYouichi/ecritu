@@ -519,6 +519,9 @@ extension KanaKanjiConverter {
         candidates = Self.kanaLastOrdered(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates, removes: true)
         candidates = Self.leadingSurfaceOrdered(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates)
         candidates = Self.teHoshiiKanaFirstOrdered(candidates)
+        // 動詞の終止形+終助詞の かい を 2 番めに(4211)。開いただけの形を 3 番めへ回す段(kanaOpenedSecondYieldsToHomophone)より後ろに置く
+        candidates = Self.verbPlainFormKaiSecond(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates)
+        candidates = Self.rareTonaruVerbLast(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates)
         // 候補の後ろのほうに足す語(旧国名・州・藩。3862)を連文節の側にも 2 番めに足す。単文節の側だけだと、連文節の候補が多い読みで
         // 7 番め以降に落ちた(あわのくに の 阿波国、さしゅう の 佐州)。読み全体に辞書の語がほかに無いとき(単文節の先頭が表の語)は
         // 表の語が先頭(じゃくしゅう が 弱集、ぐうしゅう が ぐう集 と、区切った当て字が 若州/隅州 の前に来ていた)
