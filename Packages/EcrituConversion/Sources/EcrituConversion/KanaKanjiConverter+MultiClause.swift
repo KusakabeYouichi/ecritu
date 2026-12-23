@@ -8807,6 +8807,15 @@ extension KanaKanjiConverter {
                 let before = prefixReadingByStart[node.start]
                 return before.hasSuffix("ないで") || before.hasSuffix("して")
             })
+            // て/で の直後の いい(していい/でいい の許可・評価)を選んだ全かなは、かなが正書(4212、ユーザ報告)。し+て+いい+のですが の
+            // 全かなが最良なのに捨てられ、すっきりしていいのですが が すっきりして唯々のですが、していいのですが が 指定医のですが だった
+            // 手前が助詞の て/で のノードのときだけ(かえって+いい の全かなまで残すと、かえっていい の先頭が 帰っていい から かな に替わる)
+            && !pathIndices.indices.contains(where: { position in
+                let node = nodes[pathIndices[position]]
+                guard position > 0, node.isKanaIdentity, node.reading == "いい" else { return false }
+                let prevNode = nodes[pathIndices[position - 1]]
+                return prevNode.surface == "て" || prevNode.surface == "で"
+            })
             // 文頭の は+しない…(はしないで/はしませんでした)を選んだ全かなは、かなが正書(定数コメント参照。4011)。しないで は辞書語でなく
             // 素通りのノードなので、捨てられて単文節の 派しないで が先頭になった
             && !(sentenceInitialHaSuruNegation && pathIndices.count >= 2 && nodes[pathIndices[0]].surfaceID == SID.は
