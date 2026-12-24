@@ -574,6 +574,9 @@
 	<dict><key>phrase</key><string>FIB</string><key>shortcut</key><string>えふあいびー</string><key>pos</key><string>名詞</string></dict>	<!-- フィブリノゲン -->
 	<dict><key>phrase</key><string>フィブリノーゲン</string><key>shortcut</key><string>ふぃぶりのーげん</string><key>pos</key><string>名詞</string></dict>	<!-- フィブリノゲン -->
 	<dict><key>phrase</key><string>FBG</string><key>shortcut</key><string>えふびーじー</string><key>pos</key><string>名詞</string></dict>	<!-- フィブリノゲン -->
+	<dict><key>phrase</key><string>抗体値</string><key>shortcut</key><string>こうたいち</string><key>pos</key><string>名詞</string></dict>	<!-- 元の表に無い語(こうたいち が こうた位置/こうた一/こうた市 だった。ユーザ報告 4216) -->
+	<dict><key>phrase</key><string>抗体価</string><key>shortcut</key><string>こうたいか</string><key>pos</key><string>名詞</string></dict>	<!-- 元の表に無い語(こうたいか が 鋼体化/鋼大火 だった。抗体値 と並べて足した 4216) -->
+	<dict><key>phrase</key><string>尿酸値</string><key>shortcut</key><string>にょうさんち</string><key>pos</key><string>名詞</string></dict>	<!-- 元の表に無い語(にょうさんち が 尿産地 だった。抗体値 と並べて足した 4216) -->
 
 	<!-- □ 尿 -->
 	<dict><key>phrase</key><string>尿蛋白</string><key>shortcut</key><string>にょうたんぱく</string><key>pos</key><string>名詞</string></dict>	<!-- 尿蛋白 -->
@@ -748,6 +751,7 @@
 	<dict><key>phrase</key><string>血圧拡張期</string><key>shortcut</key><string>けつあつかくちょうき</string><key>pos</key><string>名詞</string></dict>	<!-- 拡張期血圧 -->
 	<dict><key>phrase</key><string>血圧最低</string><key>shortcut</key><string>けつあつさいてい</string><key>pos</key><string>名詞</string></dict>	<!-- 拡張期血圧 -->
 	<dict><key>phrase</key><string>DBP</string><key>shortcut</key><string>でぃーびーぴー</string><key>pos</key><string>名詞</string></dict>	<!-- 拡張期血圧 -->
+	<dict><key>phrase</key><string>血圧値</string><key>shortcut</key><string>けつあつち</string><key>pos</key><string>名詞</string></dict>	<!-- 元の表に無い語(けつあつち が 血圧地 だった。抗体値 と並べて足した 4216) -->
 	<dict><key>phrase</key><string>脈拍</string><key>shortcut</key><string>みゃくはく</string><key>pos</key><string>名詞</string></dict>	<!-- 脈拍 -->
 	<dict><key>phrase</key><string>脈拍数</string><key>shortcut</key><string>みゃくはくすう</string><key>pos</key><string>名詞</string></dict>	<!-- 脈拍 -->
 	<dict><key>phrase</key><string>心拍数</string><key>shortcut</key><string>しんぱくすう</string><key>pos</key><string>名詞</string></dict>	<!-- 脈拍 -->
