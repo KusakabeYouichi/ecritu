@@ -37648,6 +37648,46 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(converter.multiClauseCandidates(for: "ぜんいんがひとしくさんせいした", systemCandidateMode: .surface).first, "全員がひとしく賛成した")
     }
 
+    /// 4216: なんでかなと は なんでかなと/何でかなと(なんで叶人 だった)、こうたいち は 抗体値(こうた位置 だった)、さておき は さておき/さて置き
+    /// (扠置き が先頭だった)。どれもユーザ報告・指定。検診項目の語彙(médical.plist)を入れても よく使う語の並びは変えない
+    func testNandeKanaToSateokiAndCheckupTerms4216() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func multi(_ reading: String) -> [String] {
+            converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+        }
+        // 終助詞の かな+引用の と。名前の かなと(叶人)にしない
+        XCTAssertEqual(Array(multi("なんでかなと").prefix(2)), ["なんでかなと", "何でかなと"])
+        XCTAssertTrue(converter.shouldKeepKanaIdentityLeading(for: "なんでかなと"))
+        XCTAssertEqual(multi("どうしてかなと").first, "どうしてかなと")
+        XCTAssertEqual(multi("なんでかなとおもう").first, "なんでかなと思う")
+        XCTAssertEqual(multi("いこうかなと").first, "行こうかなと")
+        XCTAssertEqual(Array(multi("なんでかな").prefix(2)), ["なんでかな", "何でかな"])
+        // 文頭の かな は 仮名(終助詞ではない)。敬称の前の かなと は名前のまま
+        XCTAssertEqual(multi("かなとかんじ").first, "仮名と漢字")
+        XCTAssertEqual(multi("かなとくん").first, "かなと君")
+        // さておき/さておいて は かな、2 番めが さて置き
+        for (reading, expected) in [("さておき", ["さておき", "さて置き"]), ("さておいて", ["さておいて", "さて置いて"])] {
+            XCTAssertEqual(Array(converter.candidates(for: reading, limit: 8, systemCandidateMode: .surface).prefix(2)), expected, reading)
+            XCTAssertTrue(converter.shouldKeepKanaIdentityLeading(for: reading), reading)
+        }
+        XCTAssertEqual(multi("それはさておき").first, "それはさておき")
+        XCTAssertEqual(multi("じょうだんはさておき").first, "冗談はさておき")
+        XCTAssertEqual(multi("じょうだんはやめて").first, "冗談はやめて")
+        // 抗体値 ほか(検診項目の節に足した語)
+        for (reading, expected) in [("こうたいち", "抗体値"), ("けつあつち", "血圧値"), ("にょうさんち", "尿酸値"), ("こうたいか", "抗体価"),
+                                    ("だぶりゅーびーしー", "WBC"), ("えいちびー", "Hb"), ("しゅうしゅくきけつあつ", "収縮期血圧"),
+                                    ("こうえんききゅう", "好塩基球"), ("にょうちんさせっけっきゅう", "尿沈渣-赤血球"), ("がんまじーてぃーぴー", "γ-GTP")] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, reading)
+        }
+        XCTAssertEqual(multi("こうたいちがたかい").first, "抗体値が高い")
+        // よく使う語の並びは変えない(潜血 と 混濁-尿 はコメントアウトにしてある)
+        for (reading, expected) in [("せんけつ", "先決"), ("たんきゅう", "探求"), ("ふくい", "福井"), ("さいきん", "最近"), ("しんちょう", "慎重"),
+                                    ("こうたい", "交代"), ("こんだくにょう", "混濁尿"), ("からー", "カラー"), ("いんすりん", "インスリン")] {
+            XCTAssertEqual(converter.candidates(for: reading, limit: 8, systemCandidateMode: .surface).first { $0 != reading }, expected, reading)
+        }
+    }
+
     /// 4215: うすいじ は 薄い字(かなで終わる語の後ろの 時(じ)は 字。ユーザ報告)、じゅう の並び(ユーザ指定)、生活習慣病 は 1 語(ユーザ指定)、
     /// 小説の検査の残り(述語の後ろの よう/たびに/なり、入力の終わりの し/あげ/おえ/おり/かい、居る/無く/床 は かな、橋(ばし)の接尾、連語の追加)
     func testJiLetterJuuOrderAndNovelRemainder4215() throws {

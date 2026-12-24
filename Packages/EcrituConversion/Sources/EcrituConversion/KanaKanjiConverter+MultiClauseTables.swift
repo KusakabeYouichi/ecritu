@@ -2631,10 +2631,10 @@ extension KanaKanjiConverter {
             demotedSurfaces: []
         ),
         // じょうだん+(は/が/を/に、助詞なし)抜き/言う/やめる/通じる/半分 は 冗談(じょうだんはぬきで が 上段は抜きで にならないように。
-        // 上段→は 1832 で、冗談→は は未観測。ユーザ指定 3958)
+        // 上段→は 1832 で、冗談→は は未観測。ユーザ指定 3958)。さておき/よせ/よして も同じ(じょうだんはさておき が 上段はさておき だった。4216)
         "じょうだん": (
             surface: "冗談",
-            verbPrefixes: ["ぬき", "いう", "いわ", "いっ", "やめ", "つうじ", "はんぶん"],
+            verbPrefixes: ["ぬき", "いう", "いわ", "いっ", "やめ", "つうじ", "はんぶん", "さてお", "よせ", "よし"],
             preferredVerbSurfacePrefixes: [],
             demotedSurfaces: []
         ),
@@ -6979,6 +6979,9 @@ extension KanaKanjiConverter {
     static let multiClauseSentenceFinalNounShiAfterCaseParticlePenalty = 4500
     // 連体の形の後ろの とこ(ところ のくだけた形)。かな を上げ、床 を同じだけ下げる
     static let multiClauseColloquialTokoAfterAdnominalBonus = 2500
+    // 終助詞の かな+引用の と(なんでかなと が なんで叶人、どうしてかなと が どうして叶人 だった。名前の かなと(叶人/奏斗…)の
+    // 1 ノードが かな+と より 230〜375 安い。いいかなと/そうかなと は元から かな。4216、ユーザ報告)。文頭の かな(仮名と漢字)には掛けない
+    static let multiClauseFinalKanaQuotativeToBonus = 1500
     // 文頭の で/と+漢字 2 字以上の派生述語への加点(3502)。追加語彙のかな語の床(1500)に勝つ幅
     static let multiClauseBOSDeToKanjiPredicateBonus = 2500
     // 文頭助詞に割った代替経路(適用箇所のコメント参照。3142)を出す上限。はいったばかり で

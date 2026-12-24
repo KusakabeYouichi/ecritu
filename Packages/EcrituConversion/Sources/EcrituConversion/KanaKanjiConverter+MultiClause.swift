@@ -142,6 +142,7 @@ extension KanaKanjiConverter {
     //   詩(し)は登録語(3968)で強く、あんぷのすいっちをおんにし が オンに詩 だった。かな の し を持ち上げ、に/を の後ろの名詞の し は下げる。
     //   連体の形の後ろ(彼の詩/美しいし)や が/は/と の後ろ(これが詩)は変えない
     // ・読み とこ: 連体の形の後ろの とこ は ところ のくだけた形。かな を持ち上げ、床 を下げる
+    // ・読み と: 終助詞の かな の後ろの と は引用の と(なんでかなと が なんで叶人 だった。4216、ユーザ報告)
     func multiClauseFunctionWordRivalCost(prev: MultiClauseNode, node: MultiClauseNode, isSentenceEnd: Bool) -> Int {
         if node.readingID == SID.じ {
             guard node.surfaceID == SID.時 || node.surfaceID == SID.地 || node.surfaceID == SID.字, let last = prev.surface.last else {
@@ -184,6 +185,11 @@ extension KanaKanjiConverter {
             }
             // 名詞の し(詩/市/死/氏…)は に/を の直後の入力の終わりには来ない
             return afterCaseParticle ? Self.multiClauseSentenceFinalNounShiAfterCaseParticlePenalty : 0
+        }
+        if node.readingID == SID.と {
+            // 終助詞の かな+引用の と(定数コメント参照。4216)。文頭の かな は 仮名 の読みなので対象外
+            guard node.isKanaIdentity, prev.isKanaIdentity, prev.readingID == SID.かな, prev.start > 0 else { return 0 }
+            return -Self.multiClauseFinalKanaQuotativeToBonus
         }
         if node.readingID == SID.とこ {
             // 連体の形の後ろの とこ は ところ のくだけた形(私のとこは/裸になったとこ/走っていくとこで が 床 だった)。床 を下げるだけだと
