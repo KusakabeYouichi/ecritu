@@ -1296,6 +1296,13 @@ extension KanaKanjiConverter {
         ("まるいみが", "まるいみが", "丸意味が", "丸い実が"), ("あかるいひのなか", "あかるいひのなか", "明るい火の", "明るい日の"),
         ("ぼくをみていった", "ぼくをみていった", "を見て行った", "を見て言った"), ("かっとひがて", "かっとひがて", "^カッと", "かっと"),
         ("るようにいった", "るようにいった", "るように行った$", "るように言った"), ("ないようにいった", "ないようにいった", "ないように行った$", "ないように言った"),
+        // 階に住む(じゅうごかいにすんでいる が 15回に住んでいる だった。数+かい は 回 が先で、住む の前だけ 階 に。4218)
+        ("かいにすん", "かいにすん", "回に住ん", "階に住ん"), ("かいにすむ", "かいにすむ", "回に住む", "階に住む"),
+        ("ごかいにすん", "ごかいにすん", "誤解に住ん", "5階に住ん"), ("ごかいにすむ", "ごかいにすむ", "誤解に住む", "5階に住む"),
+        // 階建ての山車(にかいだてのだし。かなの数詞+階建て を 1 語に組むようにしたら 2階建てのだし になった。4218)
+        ("かいだてのだし", "だし", "階建てのだし", "階建ての山車"),
+        // 未の刻(ひつじのこく が 羊の刻 だった。時刻の ひつじ は 未。4218)
+        ("ひつじのこく", "ひつじのこく", "|羊の刻", "未の刻"),
         // 語幹をカタカナにした動詞の形(ぼやけている が ボヤけている、文の中の ふらつく が フラつく)。語だけの ぼやける/ふらつく は かな が先頭。
         // 同音語の減点だと かな の形が候補に残らなかったので、書き換えで。俗語の イカれてる はカタカナのまま(4112 のテストで守っている)
         ("ぼやけ", "ぼやけ", "ボヤけ", "ぼやけ"), ("ふらつ", "ふらつ", "フラつ", "ふらつ"),
@@ -1588,9 +1595,126 @@ extension KanaKanjiConverter {
         return candidates.filter { !isTonaruVerb($0) } + rare
     }
 
+    // 帰る の言い回し(早く帰る/もう帰る/先に帰る/そろそろ帰る/私は帰る/帰る時間だ。4218)。文の中の かえる は LM の 変える が先で、
+    // 早く変える/もう変える/先に変える/私は変える になっていた(語だけの かえる は 帰る が先頭。かえろう/かえらない/かえれ は 帰)。
+    // 読みに cue があり、先頭の候補に from があるとき to に差し替える。from の直前が を のとき(設定を早く変える)は変えない。
+    // 目的語が離れている文(設定は早く変える)までは見分けられないので、帰る と組むことが多い語だけを並べる。
+    // ^ で始まる from は候補の頭だけ(かえるじかんだ→帰る時間だ。色を変える時間/入れ替える時間 は変えない)
+    static let goHomeKaeruRewrites: [(cue: String, from: String, to: String)] = [
+        ("はやくかえる", "早く変える", "早く帰る"), ("もうかえる", "もう変える", "もう帰る"), ("すぐかえる", "すぐ変える", "すぐ帰る"),
+        ("まっすぐかえる", "真っ直ぐ変える", "真っ直ぐ帰る"), ("さきにかえる", "先に変える", "先に帰る"),
+        ("そろそろかえる", "そろそろ変える", "そろそろ帰る"), ("いっしょにかえる", "いっしょに変える", "いっしょに帰る"),
+        ("いっしょにかえる", "一緒に変える", "一緒に帰る"), ("きょうはかえる", "今日は変える", "今日は帰る"),
+        ("にほんにかえる", "日本に変える", "日本に帰る"),
+        ("わたしはかえる", "は変える", "は帰る"), ("わたしもかえる", "も変える", "も帰る"), ("ぼくはかえる", "は変える", "は帰る"),
+        ("ぼくもかえる", "も変える", "も帰る"), ("おれはかえる", "は変える", "は帰る"), ("おれもかえる", "も変える", "も帰る"),
+        ("かえるじかん", "^変える時間", "帰る時間"),
+    ]
+
+    // 足/脚 の書き分け(4218、ユーザ指定)。手がかりが無ければ 足(両足/片足/右足/左足 も)。脚の全体の形や姿勢を言う語が前後にあるときだけ
+    // 脚 に差し替える。小説の検査の原文では 両足 11 か所/両脚 13 か所で、踏んばる/ステップ/つく/蹴る(足先・接地)は 足、
+    // 開く/組む/投げ出す/つけ根/自由がきかない/すくむ/太い/腰(脚の全体)は 脚 と分かれていた。
+    // あし の直後に続く読みと、その表記(裸の 足 は表記まで一致したときだけ差し替える。両足/片足/右足/左足 は語ごと)。
+    // 入れないもの: をのば(足を延ばす=遠出)、をくじ(足首)。をのせ/がもつれ/をひきず は 足 と書くことも多いが、ユーザ指定で 脚 に
+    static let legSenseAshiFollowers: [(reading: String, surfaces: [String])] = [
+        ("をのせ", ["を乗せ", "を載せ", "をのせ"]), ("がもつれ", ["がもつれ", "が縺れ"]), ("をひきず", ["を引きず", "を引き摺", "をひきず"]),
+        ("をくむ", ["を組む"]), ("をくみ", ["を組み"]), ("をくん", ["を組ん"]), ("をくま", ["を組ま"]), ("をくめ", ["を組め"]), ("をくも", ["を組も"]),
+        ("をひら", ["を開"]), ("をおおきくひら", ["を大きく開"]), ("をひろげ", ["を広げ", "を拡げ"]), ("をおおきくひろげ", ["を大きく広げ"]),
+        ("をとじ", ["を閉じ"]), ("をまげ", ["を曲げ"]), ("をなげだ", ["を投げ出", "を投げだ"]), ("をつっぱ", ["を突っ張", "を突っぱ", "をつっぱ"]),
+        ("をかつ", ["を担", "をかつ"]), ("をもちあげ", ["を持ち上げ"]), ("をかかえ", ["を抱え"]), ("をからめ", ["を絡め"]), ("をからま", ["を絡ま"]),
+        ("のつけね", ["の付け根", "のつけ根", "の付根"]), ("のじゆう", ["の自由"]), ("のあいだ", ["の間"]), ("のきんにく", ["の筋肉"]),
+        ("のながさ", ["の長さ"]), ("のふとさ", ["の太さ"]),
+        // がふと だけだと 両足がふと止まった(副詞の ふと)を巻き込むので、形容詞の形まで書く
+        ("がすく", ["が竦", "がすく"]), ("がながい", ["が長い"]), ("がながく", ["が長く"]), ("がほそい", ["が細い"]), ("がほそく", ["が細く"]),
+        ("がふとい", ["が太い"]), ("がふとく", ["が太く"]), ("がみじかい", ["が短い"]),
+        ("とこし", ["と腰"]), ("やこし", ["や腰"]), ("とうで", ["と腕"]), ("やうで", ["や腕"]),
+        ("につたわ", ["に伝わ"]), ("からはぎと", ["からはぎ取", "から剥ぎ取", "からはぎと"]), ("ではさ", ["で挟", "ではさ"]),
+    ]
+    // あし の直前に付く読みと、その表記(太い脚/長い脚/伸びた脚/ストッキングに包まれた脚/腕と脚/腰と脚)。手と足 は 足 のまま
+    static let legSenseAshiPrecedents: [(reading: String, surfaces: [String])] = [
+        ("ふとい", ["太い"]), ("ほそい", ["細い"]), ("ながい", ["長い"]), ("みじかい", ["短い"]), ("すらりとした", ["すらりとした"]),
+        ("のびた", ["伸びた", "のびた"]), ("のびている", ["伸びている", "のびている"]), ("つつまれた", ["包まれた", "つつまれた"]),
+        ("うでと", ["腕と"]), ("うでや", ["腕や"]), ("こしと", ["腰と"]), ("こしや", ["腰や"]),
+    ]
+    static let legSenseAshiPrefixedWords: [(reading: String, foot: String, leg: String)] = [
+        ("りょうあし", "両足", "両脚"), ("かたあし", "片足", "片脚"), ("みぎあし", "右足", "右脚"), ("ひだりあし", "左足", "左脚"),
+    ]
+    static func legSenseAshiRewritten(reading: String, top: String) -> String {
+        guard reading.contains("あし"), top.contains("足") else {
+            return top
+        }
+        var result = top
+        for word in legSenseAshiPrefixedWords where reading.contains(word.reading) && result.contains(word.foot) {
+            let hit = legSenseAshiFollowers.contains { reading.contains(word.reading + $0.reading) }
+                || legSenseAshiPrecedents.contains { reading.contains($0.reading + word.reading) }
+            if hit, let range = result.range(of: word.foot) {
+                result.replaceSubrange(range, with: word.leg)
+            }
+        }
+        // 裸の 足(語の頭にあるものだけ: 文頭か、ひらがなの直後。満足/両足/土足 の 足 は別の語)
+        func replacingBareFoot(_ text: String, before tail: String) -> String {
+            var text = text
+            var searchStart = text.startIndex
+            while let range = text.range(of: "足" + tail, range: searchStart..<text.endIndex) {
+                let isWordStart = range.lowerBound == text.startIndex
+                    || text[text.index(before: range.lowerBound)].unicodeScalars.allSatisfy { (0x3041...0x309F).contains($0.value) }
+                guard isWordStart else {
+                    searchStart = range.upperBound
+                    continue
+                }
+                let offset = text.distance(from: text.startIndex, to: range.lowerBound) + 1 + tail.count
+                text.replaceSubrange(range, with: "脚" + tail)
+                searchStart = text.index(text.startIndex, offsetBy: offset)
+            }
+            return text
+        }
+        for follower in legSenseAshiFollowers where reading.contains("あし" + follower.reading) {
+            for surface in follower.surfaces {
+                result = replacingBareFoot(result, before: surface)
+            }
+        }
+        // 前に付く語: 表記+足 を 表記+脚 に。足 の後ろが漢字(長い足取り/腕と足首)なら別の語なので変えない
+        for precedent in legSenseAshiPrecedents where reading.contains(precedent.reading + "あし") {
+            for surface in precedent.surfaces {
+                guard let range = result.range(of: surface + "足") else {
+                    continue
+                }
+                if range.upperBound < result.endIndex,
+                    result[range.upperBound].unicodeScalars.contains(where: { (0x4E00...0x9FFF).contains($0.value) }) {
+                    continue
+                }
+                result.replaceSubrange(range, with: surface + "脚")
+            }
+        }
+        return result
+    }
+
+    // 漢数字を 1 字ずつ並べた数(一六三/二一五)の直後のアラビア数字は漢数字にそろえる(いちろくさんせんち が 一六3センチ になった。
+    // 最後の 1 字+単位 だけが 数+単位 の 1 語に組まれる。4218)
+    static func kanjiDigitRunConsistent(_ text: String) -> String {
+        guard text.unicodeScalars.contains(where: { (0x30...0x39).contains($0.value) }) else {
+            return text
+        }
+        let kanjiDigits: [Character] = ["〇", "一", "二", "三", "四", "五", "六", "七", "八", "九"]
+        var result = ""
+        var previousIsKanjiDigit = false
+        for character in text {
+            if previousIsKanjiDigit, let value = character.wholeNumberValue, character.isASCII {
+                result.append(kanjiDigits[value])
+                continue
+            }
+            result.append(character)
+            previousIsKanjiDigit = kanjiDigits.contains(character)
+        }
+        return result
+    }
+
     // from の先頭が ^ の規則は、先頭の候補の頭にあるときだけ差し替える(持って来たが の 来たが を巻き込まない)
 
-    static func contextCuedHomophoneOrdered(reading: String, candidates: [String]) -> [String] {
+    static func contextCuedHomophoneOrdered(reading: String, candidates rawCandidates: [String]) -> [String] {
+        // 漢数字の並びの直後のアラビア数字を漢数字にそろえる(定義コメント参照。4218)
+        var seenConsistent = Set<String>()
+        let candidates = rawCandidates.map(kanjiDigitRunConsistent).filter { seenConsistent.insert($0).inserted }
         guard var rewritten = candidates.first else { return candidates }
         for rule in contextCuedHomophoneRewrites
         where reading.contains(rule.cue) && reading.contains(rule.targetReading) {
@@ -1626,6 +1750,23 @@ extension KanaKanjiConverter {
                 rewritten.replaceSubrange(range, with: rule.to)
             }
         }
+        // 帰る の言い回し(定義コメント参照。4218)。直前が を のときは変えない
+        for rule in goHomeKaeruRewrites where reading.contains(rule.cue) {
+            if rule.from.hasPrefix("^") {
+                let head = rule.from.dropFirst()
+                if rewritten.hasPrefix(head) {
+                    rewritten = rule.to + rewritten.dropFirst(head.count)
+                }
+                continue
+            }
+            guard let range = rewritten.range(of: rule.from),
+                range.lowerBound == rewritten.startIndex || rewritten[rewritten.index(before: range.lowerBound)] != "を" else {
+                continue
+            }
+            rewritten.replaceSubrange(range, with: rule.to)
+        }
+        // 足/脚 の書き分け(定義コメント参照。4218)
+        rewritten = legSenseAshiRewritten(reading: reading, top: rewritten)
         var ordered = candidates
         if rewritten != candidates.first {
             ordered = [rewritten] + candidates.filter { $0 != rewritten }

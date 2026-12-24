@@ -1071,6 +1071,11 @@ public final class KanaKanjiConverter {
             }
         }
         addCandidates(kanjiNumeralCompound, baseScore: kanjiBand, to: &scores)
+        // 助数詞の無い数(にじゅうなな→二十七。定義コメント参照。4218)は辞書の語の帯に置く。数詞の帯(400)だと 二重+なな の合成(1040)の
+        // 後ろになる。X.14 の設定に関わらず漢数字(二十/十五 と同じ)
+        if let bareNumeral = Self.bareKanaNumeralKanji(for: reading) {
+            addCandidates([bareNumeral], baseScore: CandidateScore.systemDictionary, to: &scores)
+        }
         // 日付・日数の和語の読み(ふつか。3793): 漢数字の形(二日)は misc の登録語や辞書の語として高い点で入っているので、
         // 生成したアラビア数字の形(2日)をその点に揃え、X.14 の順の分(帯の差)だけ前後させる
         if numeralStyle.includesArabic, let day = Self.nativeWordDayComposition(for: reading) {

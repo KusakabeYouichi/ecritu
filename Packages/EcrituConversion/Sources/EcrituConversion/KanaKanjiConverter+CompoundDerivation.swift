@@ -478,6 +478,15 @@ extension KanaKanjiConverter {
                     results.append(text)
                 }
             }
+            // 数+単位(二百十五キロ)、2 つ以上の数詞の数+番/名/度…(十五番)。算用の側と同じ切り方(4218)
+            if ordinalPrefix.isEmpty {
+                for composition in Self.kanaNumeralExtendedCompositions(for: body) {
+                    let text = "\(Self.kanjiNumeralString(composition.value))\(composition.tail)"
+                    if seen.insert(text).inserted {
+                        results.append(text)
+                    }
+                }
+            }
         }
         return results
     }
@@ -697,8 +706,10 @@ extension KanaKanjiConverter {
                 let baseSurfaces = Self.numericCompoundCounterSurfaces(for: counterReading) ?? []
                 let counterSurfaces = ordinalSurfaces + baseSurfaces.filter { !ordinalSurfaces.contains($0) }
                 let numberReading = String(body.dropLast(counterReading.count))
-                // よ(4)は 年生 の前だけ(よねんせい→4年生。3967)。一般の数詞の読みに足すと よかん→4巻 のように崩れる
-                guard let value = Self.japaneseNumberReadingValue(numberReading)
+                // よ(4)は 年生 の前だけ(よねんせい→4年生。3967)。一般の数詞の読みに足すと よかん→4巻 のように崩れる。
+                // し(4)の 1 音の数詞からは組まない(漢数字の側と同じ。4 台は よんだい で、しだい は 次第:
+                // こととしだいによっては が ことと4台によっては、あなたしだいです の 2 番めが あなた4台です だった。4218)
+                guard numberReading != "し", let value = Self.japaneseNumberReadingValue(numberReading)
                     ?? Self.yoEndingNumberValue(numberReading: numberReading, counterReading: counterReading) else {
                     continue
                 }
@@ -713,6 +724,12 @@ extension KanaKanjiConverter {
             }
             if ordinalPrefix.isEmpty, let value = Self.sokuonTensAgeValue(body) {
                 emit("\(value)歳")
+            }
+            // 数+単位(215キロ)、2 つ以上の数詞の数+番/名/度…(15番)。定義コメント参照(4218)
+            if ordinalPrefix.isEmpty {
+                for composition in Self.kanaNumeralExtendedCompositions(for: body) {
+                    emit("\(composition.value)\(composition.tail)")
+                }
             }
         }
         return results
@@ -1078,6 +1095,104 @@ extension KanaKanjiConverter {
     // 2 つの表はどちらも固定なので 1 回だけ作る(呼ぶたびに集合を作り直していて、連文節の 2.5% を占めた。3828)
     static let numericCompoundCounterReadings: Set<String> = Set(numericCounterSuffixCandidatesByReading.keys)
         .union(supplementalCounterSurfacesByReading.keys)
+
+    // かなの数詞の後ろでも組む単位(にひゃくじゅうごきろ→215キロ、ごじゅっきろ→50キロ、ひゃくごじゅうめーとる→150メートル。4218)。
+    // きろ/めーとる などは数字の直後だけの表にあり、かなの数詞からは 二百十後キロ/十輝露/百五中メートル だった。パーセント/ドル は表に無く、
+    // にじゅっぱーせんと が にジュッパー遷都 だった。カタカナの単位は読みが普通の語とぶつからないので、1 つの数詞(さんきろ→3キロ)からも組む。
+    // 本表(numericCounterSuffixCandidatesByReading)に足すと 何N/第N/序数の判定にも流れるので、数+単位 を作る所だけで引く。
+    // とん/めが/ぎが は入れない(ごとん は音、にめがない は 目がない)
+    static let kanaNumeralUnitSurfacesByReading: [(reading: String, surfaces: [String])] = [
+        ("きろめーとる", ["キロメートル"]), ("せんちめーとる", ["センチメートル"]), ("みりめーとる", ["ミリメートル"]),
+        ("きろぐらむ", ["キログラム"]), ("みりりっとる", ["ミリリットル"]), ("きろかろりー", ["キロカロリー"]),
+        ("きろ", ["キロ"]), ("めーとる", ["メートル"]), ("せんち", ["センチ"]), ("みり", ["ミリ"]), ("ぐらむ", ["グラム"]),
+        ("りっとる", ["リットル"]), ("ぺーじ", ["ページ"]), ("いんち", ["インチ"]), ("まいる", ["マイル"]), ("ふぃーと", ["フィート"]),
+        ("やーど", ["ヤード"]), ("ぽんど", ["ポンド"]), ("ぱーせんと", ["パーセント"]), ("どる", ["ドル"]), ("ゆーろ", ["ユーロ"]),
+        ("かろりー", ["カロリー"]),
+        // 階建て(にじゅうかいだて が 20回+盾、じゅっかいだて が 述懐+盾、さんがいだて が 酸が井立 だった)。読みがほかの語とぶつからない
+        ("かいだて", ["階建て"]), ("がいだて", ["階建て"])
+    ]
+    // 2 つ以上の数詞からなる数(じゅうご/にじゅうご/ひゃくにじゅう)の後ろでだけ組む助数詞(じゅうごばん→15番 が 獣語版、
+    // にじゅうごめい→25名 が 二重五明、じゅうごど→15度 が 獣語度 だった。4218)。どれも数字の直後だけの表にある短い助数詞で、
+    // 1 つの数詞(さんばん/さんめい/じゅうど)からは今までどおり組まない(三番/山名/重度 などの語とぶつかる)。
+    // かい は本表の 回 の後ろに 階 を足す。数詞と同じ読みの助数詞(はち=鉢、きゅう=級、じゅう=重、せん=銭)は入れない(にじゅうはち が 20鉢 になる)
+    static let compoundNumeralCounterSurfacesByReading: [(reading: String, surfaces: [String])] = [
+        ("ばん", ["番"]), ("めい", ["名"]), ("ど", ["度"]), ("てん", ["点"]), ("かい", ["階"]), ("だん", ["段"]),
+        ("ぎょう", ["行"]), ("きょく", ["曲"]), ("しゅうねん", ["周年"])
+    ]
+    // 数詞の読みの頭になる字(いち/に/さん/よん/ご/ろく/なな/はち/きゅう/し/く と、じゅう/ひゃく/せん)。ぜん/びゃく/ぴゃく は数字の後ろにしか来ない
+    static let numeralLeadingCharacters: Set<Character> = ["い", "に", "さ", "よ", "ご", "ろ", "な", "は", "き", "し", "く", "じ", "ひ", "せ"]
+    // 数詞の数(215=に/ひゃく/じゅう/ご の 4 つ、25=3 つ、15/20/110=2 つ、5/10/100=1 つ)
+    static func numeralTokenCount(_ value: Int) -> Int {
+        var count = 0
+        var rest = value
+        for unit in [1000, 100, 10] {
+            let digit = rest / unit
+            if digit > 0 {
+                count += digit > 1 ? 2 : 1
+            }
+            rest %= unit
+        }
+        return count + (rest > 0 ? 1 : 0)
+    }
+    // 読みが 数+単位、2 つ以上の数詞の数+助数詞 なら (数, 後ろの表記)
+    static func kanaNumeralExtendedCompositions(for body: String) -> [(value: Int, tail: String)] {
+        // 数詞で始まらない読みは先に外す(連文節の格子の全区間で呼ばれる)
+        guard let first = body.first, numeralLeadingCharacters.contains(first) else {
+            return []
+        }
+        var results: [(value: Int, tail: String)] = []
+        for (counterReading, surfaces) in kanaNumeralUnitSurfacesByReading
+        where body.count > counterReading.count && body.hasSuffix(counterReading) {
+            let numberReading = String(body.dropLast(counterReading.count))
+            guard numberReading != "し", numberReading != "く", let value = japaneseNumberReadingValue(numberReading) else {
+                continue
+            }
+            results.append(contentsOf: surfaces.map { (value, $0) })
+            break
+        }
+        for (counterReading, surfaces) in compoundNumeralCounterSurfacesByReading
+        where body.count > counterReading.count && body.hasSuffix(counterReading) {
+            let numberReading = String(body.dropLast(counterReading.count))
+            guard let value = japaneseNumberReadingValue(numberReading), numeralTokenCount(value) >= 2 else {
+                continue
+            }
+            results.append(contentsOf: surfaces.map { (value, $0) })
+        }
+        return results
+    }
+    // 助数詞の無い数(3 つ以上の数詞。にじゅうご→二十五、にひゃくじゅうご→二百十五、せんきゅうひゃく→千九百)の漢数字(4218)。
+    // にじゅうご が 二重後、ひゃくにじゅう が 百二重、せんきゅうひゃく が 線きゅうひゃく だった(さんじゅうご は 三十+五 で元から 三十五)。
+    // 数だけの語は X.14 の組にしない(二十/十五 と同じく漢数字。4120 のユーザ指摘: にじゅうなな は 二十七)。2 つの数詞
+    // (じゅうご/にじゅう/ひゃくじゅう)は辞書の語(十五/二十/二重/百獣/始終)に任せる。し(4)/く(9)で終わる読みも作らない(さんじゅうし=三銃士、にじゅうく=二重苦)
+    static func bareKanaNumeralKanji(for reading: String) -> String? {
+        guard reading.count >= 4, let first = reading.first, numeralLeadingCharacters.contains(first), !reading.hasSuffix("っ"),
+            let value = japaneseNumberReadingValue(reading), numeralTokenCount(value) >= 3,
+            !(value % 10 == 4 && reading.hasSuffix("し")), !(value % 10 == 9 && reading.hasSuffix("く")) else {
+            return nil
+        }
+        return kanjiNumeralString(value)
+    }
+    // 読みの先頭から数詞の読み(に/ひゃく/じゅう…)が何字続くか。1 区間の上限(12 字)を超える数(せんきゅうひゃくはちじゅうねん)を
+    // 連文節の格子に立てる前の足切りに使う(4218)
+    static let numeralTokenReadingCharacters: [[Character]] = {
+        var seen = Set<String>()
+        let readings = arabicPlaceDigitReadings.map(\.reading) + arabicUnitDigitReadings.map(\.reading) + arabicPlaceMarkers.flatMap(\.markers)
+        return readings.filter { seen.insert($0).inserted }.sorted { $0.count > $1.count }.map(Array.init)
+    }()
+    static func numeralTokenPrefixLength(_ chars: [Character], from start: Int) -> Int {
+        var position = start
+        while position < chars.count {
+            guard let token = numeralTokenReadingCharacters.first(where: { token in
+                position + token.count <= chars.count && !token.indices.contains(where: { chars[position + $0] != token[$0] })
+            }) else {
+                break
+            }
+            position += token.count
+        }
+        return position - start
+    }
+    // 長い数の区間で、数詞の後ろに続く助数詞・単位の読みの長さの上限(きろめーとる/せんちめーとる の 6〜7 字まで)
+    static let longNumeralSpanCounterMaxReadingCount = 7
 
     // 第 が付くときだけ使う助数詞(第3章/第2話/第1部 等。ユーザ報告 3342: だいさんしょう→台参照)。
     // 本表に置くと 3しょう→3章 や 何章/数章 以外の合成(さんわ→3話 等)に波及するので、序数接頭のときに限る
