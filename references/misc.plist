@@ -1551,6 +1551,8 @@
 	<dict><key>phrase</key><string>大政奉還</string><key>shortcut</key><string>たいせいほうかん</string><key>pos</key><string>名詞</string></dict>
 	<!-- ポーク・アンド・ビーンズ(ぽーくあんどびーんず。豚肉と豆の煮込み。ユーザ指定 4218) -->
 	<dict><key>phrase</key><string>ポーク・アンド・ビーンズ</string><key>shortcut</key><string>ぽーくあんどびーんず</string><key>pos</key><string>名詞</string></dict>
+	<!-- アルミ・サッシ(あるみさっし。辞書は アルミサッシ だけ。アルミ・サッシ を先頭に、アルミサッシ を次に: 並びは seed。ユーザ指定 4218) -->
+	<dict><key>phrase</key><string>アルミ・サッシ</string><key>shortcut</key><string>あるみさっし</string><key>pos</key><string>名詞</string></dict>
 
 </array>
 </plist>
