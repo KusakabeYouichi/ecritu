@@ -1549,6 +1549,8 @@
 	<dict><key>phrase</key><string>生活習慣病</string><key>shortcut</key><string>せいかつしゅうかんびょう</string><key>pos</key><string>名詞</string></dict>
 	<!-- 大政奉還(たいせいほうかん。体制奉還/大西奉還/体制宝冠/耐性奉還 で、大政奉還 が出なかった。辞書は 大政 と 奉還 が別。1 語で登録。ユーザ指定 4218) -->
 	<dict><key>phrase</key><string>大政奉還</string><key>shortcut</key><string>たいせいほうかん</string><key>pos</key><string>名詞</string></dict>
+	<!-- ポーク・アンド・ビーンズ(ぽーくあんどびーんず。豚肉と豆の煮込み。ユーザ指定 4218) -->
+	<dict><key>phrase</key><string>ポーク・アンド・ビーンズ</string><key>shortcut</key><string>ぽーくあんどびーんず</string><key>pos</key><string>名詞</string></dict>
 
 </array>
 </plist>
