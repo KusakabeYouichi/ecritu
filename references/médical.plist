@@ -72,6 +72,7 @@
 	<dict><key>phrase</key><string>呼吸筋</string><key>shortcut</key><string>こきゅうきん</string><key>pos</key><string>名詞</string></dict>	<!-- 筋総称 -->
 	<dict><key>phrase</key><string>回旋筋腱板</string><key>shortcut</key><string>かいせんきんけんばん</string><key>pos</key><string>名詞</string></dict>	<!-- 筋総称 -->
 	<dict><key>phrase</key><string>ローテーターカフ</string><key>shortcut</key><string>ろーてーたーかふ</string><key>pos</key><string>名詞</string></dict>	<!-- 筋総称 -->
+	<dict><key>phrase</key><string>ローテイターカフ</string><key>shortcut</key><string>ろーていたーかふ</string><key>pos</key><string>名詞</string></dict>	<!-- 筋総称 -->
 	<dict><key>phrase</key><string>大腿四頭筋</string><key>shortcut</key><string>だいたいしとうきん</string><key>pos</key><string>名詞</string></dict>	<!-- 筋総称 -->
 	<dict><key>phrase</key><string>下腿三頭筋</string><key>shortcut</key><string>かたいさんとうきん</string><key>pos</key><string>名詞</string></dict>	<!-- 筋総称 -->
 	<dict><key>phrase</key><string>内転筋群</string><key>shortcut</key><string>ないてんきんぐん</string><key>pos</key><string>名詞</string></dict>	<!-- 筋総称 -->
@@ -302,6 +303,7 @@
 	<dict><key>phrase</key><string>AG比</string><key>shortcut</key><string>えーじーひ</string><key>pos</key><string>名詞</string></dict>	<!-- A/G比 -->
 	<dict><key>phrase</key><string>AG比</string><key>shortcut</key><string>えいじーひ</string><key>pos</key><string>名詞</string></dict>	<!-- A/G比 -->
 	<dict><key>phrase</key><string>アルブミン/グロブリン比</string><key>shortcut</key><string>あるぶみんぐろぶりんひ</string><key>pos</key><string>名詞</string></dict>	<!-- A/G比 -->
+	<dict><key>phrase</key><string>グロブリン</string><key>shortcut</key><string>ぐろぶりん</string><key>pos</key><string>名詞</string></dict>	<!-- A/G比 -->
 	<dict><key>phrase</key><string>総ビリルビン</string><key>shortcut</key><string>そうびりるびん</string><key>pos</key><string>名詞</string></dict>	<!-- 総ビリルビン -->
 	<dict><key>phrase</key><string>T-BIL</string><key>shortcut</key><string>てぃーびーあいえる</string><key>pos</key><string>名詞</string></dict>	<!-- 総ビリルビン -->
 	<dict><key>phrase</key><string>TB</string><key>shortcut</key><string>てぃーびー</string><key>pos</key><string>名詞</string></dict>	<!-- 総ビリルビン -->
@@ -341,12 +343,15 @@
 	<dict><key>phrase</key><string>乳酸脱水素酵素</string><key>shortcut</key><string>にゅうさんだっすいそこうそ</string><key>pos</key><string>名詞</string></dict>	<!-- LDH -->
 	<dict><key>phrase</key><string>ALP</string><key>shortcut</key><string>えーえるぴー</string><key>pos</key><string>名詞</string></dict>	<!-- ALP(IFCC)、ALP(JSCC) -->
 	<dict><key>phrase</key><string>ALP</string><key>shortcut</key><string>えいえるぴー</string><key>pos</key><string>名詞</string></dict>	<!-- ALP(IFCC)、ALP(JSCC) -->
+	<dict><key>phrase</key><string>IFCC</string><key>shortcut</key><string>あいえふしーしー</string><key>pos</key><string>名詞</string></dict>	<!-- ALP(IFCC) -->
 	<dict><key>phrase</key><string>ALP/IFCC</string><key>shortcut</key><string>えーえるぴーあいえふしーしー</string><key>pos</key><string>名詞</string></dict>	<!-- ALP(IFCC) -->
 	<dict><key>phrase</key><string>ALP/IFCC</string><key>shortcut</key><string>えいえるぴーあいえふしーしー</string><key>pos</key><string>名詞</string></dict>	<!-- ALP(IFCC) -->
 	<dict><key>phrase</key><string>アルカリフォスファターゼ</string><key>shortcut</key><string>あるかりふぉすふぁたーぜ</string><key>pos</key><string>名詞</string></dict>	<!-- ALP(IFCC) -->
 	<dict><key>phrase</key><string>アルカリホスファターゼ</string><key>shortcut</key><string>あるかりほすふぁたーぜ</string><key>pos</key><string>名詞</string></dict>	<!-- ALP(IFCC)、ALP(JSCC) -->
 	<dict><key>phrase</key><string>ALP/JSCC</string><key>shortcut</key><string>えーえるぴーじぇーえすしーしー</string><key>pos</key><string>名詞</string></dict>	<!-- ALP(JSCC) -->
 	<dict><key>phrase</key><string>ALP/JSCC</string><key>shortcut</key><string>えいえるぴーじぇいえすしーしー</string><key>pos</key><string>名詞</string></dict>	<!-- ALP(JSCC) -->
+	<dict><key>phrase</key><string>JSCC</string><key>shortcut</key><string>じぇーえすしーしー</string><key>pos</key><string>名詞</string></dict>	<!-- ALP(JSCC) -->
+	<dict><key>phrase</key><string>JSCC</string><key>shortcut</key><string>じぇいえすしーしー</string><key>pos</key><string>名詞</string></dict>	<!-- ALP(JSCC) -->
 	<dict><key>phrase</key><string>γ-GTP</string><key>shortcut</key><string>がんまじーてぃーぴー</string><key>pos</key><string>名詞</string></dict>	<!-- γ-GTP -->
 	<dict><key>phrase</key><string>γ-GT</string><key>shortcut</key><string>がんまじーてぃー</string><key>pos</key><string>名詞</string></dict>	<!-- γ-GTP -->
 	<dict><key>phrase</key><string>γGT</string><key>shortcut</key><string>がんまじーてぃー</string><key>pos</key><string>名詞</string></dict>	<!-- γ-GTP -->
@@ -512,6 +517,8 @@
 	<dict><key>phrase</key><string>HBA1C-JDS</string><key>shortcut</key><string>へもぐろびんえいわんしーじぇいでぃーえす</string><key>pos</key><string>名詞</string></dict>	<!-- HbA1c(JDS) -->
 	<dict><key>phrase</key><string>HBA1C/JDS</string><key>shortcut</key><string>へもぐろびんえーわんしーじぇーでぃーえす</string><key>pos</key><string>名詞</string></dict>	<!-- HbA1c(JDS) -->
 	<dict><key>phrase</key><string>HBA1C/JDS</string><key>shortcut</key><string>へもぐろびんえいわんしーじぇいでぃーえす</string><key>pos</key><string>名詞</string></dict>	<!-- HbA1c(JDS) -->
+	<dict><key>phrase</key><string>JDS</string><key>shortcut</key><string>じぇーでぃーえす</string><key>pos</key><string>名詞</string></dict>	<!-- HbA1c(JDS) -->
+	<dict><key>phrase</key><string>JDS</string><key>shortcut</key><string>じぇいでぃーえす</string><key>pos</key><string>名詞</string></dict>	<!-- HbA1c(JDS) -->
 	<dict><key>phrase</key><string>グリコアルブミン</string><key>shortcut</key><string>ぐりこあるぶみん</string><key>pos</key><string>名詞</string></dict>	<!-- グリコアルブミン -->
 	<dict><key>phrase</key><string>GA</string><key>shortcut</key><string>じーえー</string><key>pos</key><string>名詞</string></dict>	<!-- グリコアルブミン -->
 	<dict><key>phrase</key><string>GA</string><key>shortcut</key><string>じーえい</string><key>pos</key><string>名詞</string></dict>	<!-- グリコアルブミン -->
@@ -686,8 +693,12 @@
 	<dict><key>phrase</key><string>ウロビリノーゲン定性</string><key>shortcut</key><string>うろびりのーげんていせい</string><key>pos</key><string>名詞</string></dict>	<!-- 尿ウロビリノーゲン -->
 	<dict><key>phrase</key><string>尿ウロビリノゲン</string><key>shortcut</key><string>にょううろびりのげん</string><key>pos</key><string>名詞</string></dict>	<!-- 尿ウロビリノーゲン -->
 	<dict><key>phrase</key><string>尿pH</string><key>shortcut</key><string>にょうぴーえいち</string><key>pos</key><string>名詞</string></dict>	<!-- 尿pH -->
+	<dict><key>phrase</key><string>尿pH</string><key>shortcut</key><string>にょうぺーはー</string><key>pos</key><string>名詞</string></dict>	<!-- 尿pH -->
 	<dict><key>phrase</key><string>PH</string><key>shortcut</key><string>ぴーえいち</string><key>pos</key><string>名詞</string></dict>	<!-- 尿pH -->
+	<dict><key>phrase</key><string>PH</string><key>shortcut</key><string>ぺーはー</string><key>pos</key><string>名詞</string></dict>	<!-- 尿pH -->
+	<dict><key>phrase</key><string>pH</string><key>shortcut</key><string>ぺーはー</string><key>pos</key><string>名詞</string></dict>	<!-- 尿pH -->
 	<dict><key>phrase</key><string>U-PH</string><key>shortcut</key><string>ゆーぴーえいち</string><key>pos</key><string>名詞</string></dict>	<!-- 尿pH -->
+	<dict><key>phrase</key><string>U-PH</string><key>shortcut</key><string>ゆーぺーはー</string><key>pos</key><string>名詞</string></dict>	<!-- 尿pH -->
 	<dict><key>phrase</key><string>酸度</string><key>shortcut</key><string>さんど</string><key>pos</key><string>名詞</string></dict>	<!-- 尿pH -->
 	<dict><key>phrase</key><string>尿比重</string><key>shortcut</key><string>にょうひじゅう</string><key>pos</key><string>名詞</string></dict>	<!-- 尿比重 -->
 	<dict><key>phrase</key><string>比重</string><key>shortcut</key><string>ひじゅう</string><key>pos</key><string>名詞</string></dict>	<!-- 尿比重 -->
@@ -835,5 +846,6 @@
 	<dict><key>phrase</key><string>眼圧左</string><key>shortcut</key><string>がんあつひだり</string><key>pos</key><string>名詞</string></dict>	<!-- 眼圧(左) -->
 	<dict><key>phrase</key><string>左眼圧検査</string><key>shortcut</key><string>ひだりがんあつけんさ</string><key>pos</key><string>名詞</string></dict>	<!-- 眼圧(左) -->
 	<dict><key>phrase</key><string>眼圧検査左</string><key>shortcut</key><string>がんあつけんさひだり</string><key>pos</key><string>名詞</string></dict>	<!-- 眼圧(左) -->
+
 </array>
 </plist>
