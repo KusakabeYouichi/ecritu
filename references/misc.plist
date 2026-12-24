@@ -839,6 +839,9 @@
 	<dict><key>phrase</key><string>フィグ</string><key>shortcut</key><string>ふぃぐ</string><key>pos</key><string>名詞</string></dict>	<!-- figue(いちじく)の片仮名。Sudachi 未収録(ユーザ指定 2814) -->
 	<dict><key>phrase</key><string>銀だこ</string><key>shortcut</key><string>ぎんだこ</string><key>pos</key><string>名詞</string></dict>	<!-- たこ焼きチェーン(築地銀だこ)。Sudachi 未収録(ユーザ指定 2826) -->
 	<dict><key>phrase</key><string>UNIQLO</string><key>shortcut</key><string>ゆにくろ</string><key>pos</key><string>名詞</string></dict>	<!-- 辞書は ユニクロ のみ。欧文表記を足す(ユーザ指定 2826) -->
+	<dict><key>phrase</key><string>NAUTICA</string><key>shortcut</key><string>のーてぃか</string><key>pos</key><string>名詞</string></dict>	<!-- 衣料品のブランド。ラテン文字を先、カタカナを次に(ユーザ指定 4218) -->
+	<dict><key>phrase</key><string>ノーティカ</string><key>shortcut</key><string>のーてぃか</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ノーチカ</string><key>shortcut</key><string>のーちか</string><key>pos</key><string>名詞</string></dict>	<!-- ノーティカ の別の書き方。のーちか が ノー地下 だった(小説の検査、ユーザ指定 4218) -->
 	<dict><key>phrase</key><string>°C</string><key>shortcut</key><string>せっし</string></dict>	<!-- 温度の単位記号(2773)。内部は SI 形 °C で持ち、設定 degré で ℃ にも置換される。℃ 自体は読みで一切出なかった -->
 	<dict><key>phrase</key><string>°F</string><key>shortcut</key><string>かし</string></dict>
 	<dict><key>phrase</key><string>°C</string><key>shortcut</key><string>せるしうす</string></dict>
