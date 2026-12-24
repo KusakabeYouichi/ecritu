@@ -1542,6 +1542,8 @@
 	<dict><key>phrase</key><string>マーボロ</string><key>shortcut</key><string>まーぼろ</string><key>pos</key><string>名詞</string></dict>
 	<!-- マスケット銃(ますけっとじゅう。じゅう の 銃 が 8 番めで、ますけっとじゅう が マスケット中 だった。ユーザ指定) -->
 	<dict><key>phrase</key><string>マスケット銃</string><key>shortcut</key><string>ますけっとじゅう</string><key>pos</key><string>名詞</string></dict>
+	<!-- 生活習慣病(せいかつしゅうかんびょう。生活習慣秒 が先頭で 病 が 2 番めだった。1 語で登録。ユーザ指定) -->
+	<dict><key>phrase</key><string>生活習慣病</string><key>shortcut</key><string>せいかつしゅうかんびょう</string><key>pos</key><string>名詞</string></dict>
 
 </array>
 </plist>
