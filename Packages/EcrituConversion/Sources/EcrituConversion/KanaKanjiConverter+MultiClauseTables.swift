@@ -149,7 +149,9 @@ extension KanaKanjiConverter {
         // 接尾辞も同じ扱い(名前は接頭辞のままだが、TopK から漏れる生産的な語を立てる表)。港(こう)は Sudachi core に読みが無く
         // references/suffixes.plist で辞書の後ろに足したため wc が弱く TopK に入らない。ノードが立てば LM(港 5079、
         // 横浜→港 1978)が効く(よこはまこう→横浜こう、ユーザ報告 3397)
-        "こう": ["港"]
+        "こう": ["港"],
+        // 橋(ばし)も同じ(えいたいばし が 永代ばし、しおはまばし が 塩浜ばし だった。日本橋/神田橋 のように 1 語で辞書にある橋だけ出ていた。4215)
+        "ばし": ["橋"]
     ]
     // 変種の並びだけを下げる隣接ペア(prev\t表層 → 加算)。DP の最良経路は別の規則で守られている
     // (三分の一 は直前が 分 のとき免除)が、変種順は各ノードの素のコスト差で決まるため DP 側の減点が
@@ -4373,11 +4375,12 @@ extension KanaKanjiConverter {
     static let multiClauseKanaSpellingNoUnigramKanaOffsetByReading: [String: Int] = ["ひさしぶり": -200, "とうぶん": 50]
     // 同じ減点を当てる かな 1 語(名詞の直後には単独で来ない接尾辞の読み)。こう は 港/工/高 の接尾で、七類こう/日本こう が
     // 七類港/日本港 を抜いていた(かな こう 4590 < 港 5079、地名→港 の bigram が無い。ユーザ報告 3397)
-    static let multiClauseKanaSuffixAfterNounSurfaces: Set<String> = ["せい", "こう"]
+    static let multiClauseKanaSuffixAfterNounSurfaces: Set<String> = ["せい", "こう", "ばし"]
     // 名詞(漢字・カタカナ)の直後の接尾辞への加点。港 は地名の後ろに付く生産的な接尾辞だが、珍しい地名(七類 wc10000)では
     // 地名→港 の bigram が無く、し+散る+以降 のような分割に 404 差で負けていた(しちるいこう、ユーザ報告 3397)
     // 員 も同じ(げんこうゆそういんが が 原稿輸送因果、かんぱんいんに が 乾板韻に だった。4127)
-    static let multiClauseNounSuffixAfterNounBonusSurfaces: Set<String> = ["港", "員"]
+    // 橋(4215): 地名+ばし(永代橋/塩浜橋)。加点は読み ばし のときだけ(読み はし の 橋 は対象外。transitionCost 側で読みを見る)
+    static let multiClauseNounSuffixAfterNounBonusSurfaces: Set<String> = ["港", "員", "橋"]
     static let multiClauseNounSuffixAfterNounBonus = 1500
     // 述語の直後の人名(姓/名)で、読みが助詞で終わり、助詞を除いた読みに人名でない辞書語が立つもの(八束=やつ+か)。
     // 述語の連体形の後ろは普通の名詞(やつ/こと/もの)+助詞が自然で、人名が助詞を飲み込んだ形に 263 差で負けていた
@@ -6133,7 +6136,8 @@ extension KanaKanjiConverter {
     static let multiClauseHomophoneDemotionUnderivedOnlyReadings: Set<String> = ["わかどり", "ていしょく", "きょうよう"]
     // 下の表の読みのうち、活用形でも表記の完全一致(居た)だけを減点し、接頭一致(居たい/居たら)には掛けない読み(3576。
     // いた を前方一致で下げると ここにいたい が ここに遺体 に崩れた)
-    static let multiClauseHomophoneDemotionExactOnlyReadings: Set<String> = ["いた", "やめ", "まし", "かた"]   // かた: 形 だけを下げ 形作る などは下げない(4182)
+    // あげ/おえ/はり/まつり(4215): 連用形で止まる 挙げ/追え、送り仮名の無い 張/祭 だけを下げ、挙げて/追える/張ります/祭り上げる は下げない
+    static let multiClauseHomophoneDemotionExactOnlyReadings: Set<String> = ["いた", "やめ", "まし", "かた", "あげ", "おえ", "はり", "まつり"]   // かた: 形 だけを下げ 形作る などは下げない(4182)
     static let multiClauseHomophoneDemotionsByReading: [String: [String: Int]] = [
         // 地名・まれな語が助詞ごと読みを取る(きょうのおひるは が 京尾昼は、めもりーもくうように が メモリー沐雨用に、すうように が 数葉に だった。4066、ユーザ報告)
         "きょうのお": ["京尾": 6000], "もくう": ["沐雨": 6000], "すうよう": ["数葉": 6000],
@@ -6145,7 +6149,7 @@ extension KanaKanjiConverter {
         "とみさと": ["十三里": 4000], "ばんく": ["万句": 5000], "たえられる": ["絶えられる": 3000],
         // 小説の検査 別の切り方・別の漢字・カタカナ等の割り込み(4210)
         "いまじぶん": ["今時分": 3000], "たきのみず": ["滝ノ水": 4000], "てんと": ["奠都": 5000], "にゅうじゃく": ["入寂": 3000],
-        "てんがい": ["天外": 3000, "天界": 3000], "せんたい": ["戦隊": 2000], "こうさ": ["交叉": 3000], "あつくるしい": ["熱苦しい": 2000],
+        "てんがい": ["天外": 3000, "天界": 3000], "せんたい": ["戦隊": 3500], "こうさ": ["交叉": 3000], "あつくるしい": ["熱苦しい": 2000],
         "いかり": ["碇": 2000], "くびれ": ["縊れ": 3000, "括れ": 2000], "かんさつ": ["監察": 2000], "なかご": ["仲子": 3000],
         // 1字で単独の名詞としてはまず使わない(〜観・海〜・サン)。タンクに観/と海に/木のサン だった(4205、ユーザ指摘)
         "かん": ["観": 4000], "かい": ["海": 4000],
@@ -6704,6 +6708,25 @@ extension KanaKanjiConverter {
         // ほら(間投詞)が 洞(ほらよ が 洞よ。4214)。です+って を取る 擦って(すって)は下げない(下げると 吸って に替わるだけで、
         // まっちをすって も マッチを吸って になった)。ですって は書き換えの表で
         "ほら": ["洞": 4000],
+        // 小説の検査の残り(4215)。原文はかな・変換は漢字 の一覧に隠れていた、語として誤りの形:
+        // 用だった(見えたようだった が 見えた用だった。活用形の 1 ノードが かな の よう+だった より安い。何の用だ は書き換えの表で戻す)
+        "ようだ": ["用だ": 4000],
+        // 連用形で止まる あげ は 上げ(顔を挙げ/スピードを挙げ/悲鳴を挙げ だった。上げて は元から 上げ)。挙げ(手・例・候補)は連語の表で
+        "あげ": ["挙げ": 2500],
+        // 連用形で止まる おえ は 終え(仕事を追え/ターンを追え だった)。命令の 追え(犯人を追え)は書き換えの表で戻す
+        "おえ": ["追え": 3000, "負え": 3000],
+        // 主屋 はまれ(おもやとははんたいに が 主屋とは反対に。語だけなら 母屋 が先頭)。祭/張 は送り仮名の無い形(祭のため/腰の張 だった)
+        "おもや": ["主屋": 3000], "まつり": ["祭": 2500], "はり": ["張": 3000],
+        // 床(とこ)/無く は この表で下げない: 下げると別の漢字に替わった(裸になったと子/すてきな常世、危なげ泣く/頓着鳴く)。
+        // とこ は連体の形の後ろの かな を持ち上げ(multiClauseFunctionWordRivalCost)、無く は書き換えの表で かな に
+        // 送り仮名の無い形・古い字の形・まれな字(傍のギター/振向き/手拭/片附け/膨脛/飛切り/上目使い/追付けない だった)
+        "かたわら": ["傍": 3000], "ふりむき": ["振向き": 3000], "てぬぐい": ["手拭": 2500], "かたづけ": ["片附け": 4000],
+        "ふくらはぎ": ["膨脛": 4000, "脹ら脛": 3000, "ふくら脛": 3000, "脹脛": 3000], "とびきり": ["飛切り": 3000], "うわめづかい": ["上目使い": 3000, "上目使": 3000],
+        "おいつけ": ["追付け": 3000],
+        // お の付く語の 御(御前でも/御上手なのね/御陀仏だと/御辞儀しろ だった)
+        "おまえ": ["御前": 3500], "おじょうず": ["御上手": 3000], "おだぶつ": ["御陀仏": 3000], "おじぎ": ["御辞儀": 3000],
+        // 居る は かな(どこに居るんだ/誰か人が居る/うじゃうじゃ居る/東京に居るんだい だった。文頭は 3994 の規則で かな)
+        "いる": ["居る": 3000],
         // learningBOX 検査 3684 の [直す] で残っていた行(3696)。まれな語・人名が連文節で先頭になっていた:
         // 歌碑(果汁とともに果皮。seed は 果皮 先頭)、記譜(わずかな貴腐)、秀明(州名ではありません。seed は 州名 先頭)、
         // 薄伽(Baga は黒ぶどう品種です。seed は Baga 先頭)、絡まん/搦まん(デザレーとCalamin)
@@ -6939,6 +6962,23 @@ extension KanaKanjiConverter {
     static let multiClauseSentenceInitialDegreeNounPenalty = 3000
     // 文語の形容動詞の連体形 たる の読み(遷移ごとの判定を整数の比較で済ませる。multiClauseTaruAdjectiveFollowerPenalty)
     static let multiClauseTaruReadingID = MultiClauseSymbols.id("たる")
+    // 付属の語と同じ読みの名詞の加減点(multiClauseFunctionWordRivalCost。4215)。
+    // 連体の形の直後の 時(じ)/地(じ)は下げ、字 を少し上げる(うすいじ は 薄い字。ユーザ報告)。薄い+時 は 薄い+字 より 2,100 ほど安かったので、
+    // 上げ下げの合計(4,500)はそれを越える幅。この幅だと 時 は別の候補の枠(差 4,000 まで)からも外れる(大きな時で。4120 のテストを合わせた)
+    static let multiClauseJiTimeAfterKanaModifierPenalty = 3500
+    static let multiClauseJiGroundAfterKanaModifierPenalty = 3000
+    static let multiClauseJiLetterAfterKanaModifierBonus = 1000
+    // 述語の直後の 用(よう)。なった+用+に が なった+よう+に に勝っていた差(1,600 ほど)を越える幅
+    static let multiClausePurposeNounAfterPredicatePenalty = 4000
+    // 連体の形の末尾の字(彼の/きれいな/美しい/書いた/読んだ/走る/行く…)。この後ろの とこ は ところ のくだけた形
+    static let multiClauseAdnominalTailCharacters: Set<Character> = ["の", "な", "い", "た", "だ", "る", "う", "く", "ぐ", "す", "つ", "ぬ", "ぶ", "む"]
+    static let multiClauseSentenceFinalSuruStemBonus = 4500
+    // 入力の終わりの し を する の連用形と見る、連用形の名詞の末尾の字(上書き/一回り/横向け)。し/い/て/に は別の語と紛れるので入れない
+    static let multiClauseContinuativeNounTailCharacters: Set<Character> = ["き", "ぎ", "ち", "び", "み", "り", "け", "げ", "せ", "べ", "め", "れ", "え"]
+    // に/を の直後の入力の終わりの名詞の し(詩/市/死)を下げる幅(かな の し の持ち上げと同じ)
+    static let multiClauseSentenceFinalNounShiAfterCaseParticlePenalty = 4500
+    // 連体の形の後ろの とこ(ところ のくだけた形)。かな を上げ、床 を同じだけ下げる
+    static let multiClauseColloquialTokoAfterAdnominalBonus = 2500
     // 文頭の で/と+漢字 2 字以上の派生述語への加点(3502)。追加語彙のかな語の床(1500)に勝つ幅
     static let multiClauseBOSDeToKanjiPredicateBonus = 2500
     // 文頭助詞に割った代替経路(適用箇所のコメント参照。3142)を出す上限。はいったばかり で
@@ -7353,6 +7393,8 @@ extension KanaKanjiConverter {
             add("なまり")
             // 文語の形容動詞の連体形 たる(multiClauseTaruReadingID。4213)
             add("たる")
+            // 付属の語と同じ読みの名詞(multiClauseFunctionWordRivalCost。4215)
+            for s in ["じ", "時", "地", "とこ", "床"] { add(s) }
             add("方が")
             add("など")
             add("中")
@@ -7721,6 +7763,11 @@ extension KanaKanjiConverter {
         static let 産 = MultiClauseSymbols.id("産")
         static let 様 = MultiClauseSymbols.id("様")
         static let 用 = MultiClauseSymbols.id("用")
+        static let じ = MultiClauseSymbols.id("じ")
+        static let 時 = MultiClauseSymbols.id("時")
+        static let 地 = MultiClauseSymbols.id("地")
+        static let とこ = MultiClauseSymbols.id("とこ")
+        static let 床 = MultiClauseSymbols.id("床")
         static let 行って = MultiClauseSymbols.id("行って")
     }
 

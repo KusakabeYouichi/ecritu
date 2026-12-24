@@ -133,6 +133,68 @@ extension KanaKanjiConverter {
         return 0
     }
 
+    // 付属の語と同じ読みの名詞が、付属の語の位置に立ったときの加減点(4215、ユーザ報告・小説の検査)。DP と変種の差分の両方で使う。
+    // ・読み じ: 時(じ)は 3時/到着時 のように数字か漢語の名詞に付く。かなで終わる語(薄い/きれいな/彼の/書いた)の後ろの 時 は とき と
+    //   読むので、読み じ なら 字(うすいじ が 薄い時 で、薄い字 が候補に無かった。ユーザ報告)。地(じ)も同じ位置では まれ
+    // ・読み よう: 用 は 来客用/祝い用 のように名詞に付く。述語(辞書形、た/だ/る で終わる活用形、かなの た)の後ろは ように/ような の よう
+    //   (すこしゆるやかになったようにかんじられる が なった用に感じられる だった)。用だった の 1 ノードは同音語の減点の表で下げる
+    // ・読み し: 入力の終わりの し は、助詞 に/を の後ろと連用形の名詞(上書き/一回り)の後ろなら する の連用形(オンにし/上書きし)。
+    //   詩(し)は登録語(3968)で強く、あんぷのすいっちをおんにし が オンに詩 だった。かな の し を持ち上げ、に/を の後ろの名詞の し は下げる。
+    //   連体の形の後ろ(彼の詩/美しいし)や が/は/と の後ろ(これが詩)は変えない
+    // ・読み とこ: 連体の形の後ろの とこ は ところ のくだけた形。かな を持ち上げ、床 を下げる
+    func multiClauseFunctionWordRivalCost(prev: MultiClauseNode, node: MultiClauseNode, isSentenceEnd: Bool) -> Int {
+        if node.readingID == SID.じ {
+            guard node.surfaceID == SID.時 || node.surfaceID == SID.地 || node.surfaceID == SID.字, let last = prev.surface.last else {
+                return 0
+            }
+            // 連体の形だけ: 助詞 の/な、た/だ で終わる活用形、形容詞・動詞の辞書形。かなで終わる語を一律に見ると、連用形の名詞の後ろの
+            // 時(申し込み時/支払い時)まで 字 になった(全テストで 2 本)
+            let adnominal: Bool
+            switch last {
+            case "の", "な": adnominal = true
+            case "た", "だ": adnominal = prev.isInflectionDerived || prev.isKanaIdentity
+            case "い": adnominal = store.isDictionaryFormIAdjective(reading: prev.reading, candidate: prev.surface)
+            case "る", "う", "く", "ぐ", "す", "つ", "ぬ", "ぶ", "む": adnominal = prev.isDictionaryFormPredicate
+            default: adnominal = false
+            }
+            guard adnominal else { return 0 }
+            if node.surfaceID == SID.時 { return Self.multiClauseJiTimeAfterKanaModifierPenalty }
+            if node.surfaceID == SID.地 { return Self.multiClauseJiGroundAfterKanaModifierPenalty }
+            return -Self.multiClauseJiLetterAfterKanaModifierBonus
+        }
+        if node.readingID == SID.よう {
+            guard node.surfaceID == SID.用 else { return 0 }
+            // かな の述語は た そのものと、った/んだ で終わる形(になった/だった/読んだ)だけ。あなた用に の あなた を巻き込まない
+            let afterPredicate = prev.isDictionaryFormPredicate
+                || (prev.isKanaIdentity && (prev.readingID == SID.た || prev.surface.hasSuffix("った") || prev.surface.hasSuffix("んだ")))
+                || (prev.isInflectionDerived && (prev.surface.hasSuffix("た") || prev.surface.hasSuffix("だ") || prev.surface.hasSuffix("る")))
+            return afterPredicate ? Self.multiClausePurposeNounAfterPredicatePenalty : 0
+        }
+        if node.readingID == SID.し {
+            guard isSentenceEnd else { return 0 }
+            // 助詞 に/を の直後か、漢字で始まる連用形の名詞(上書き/一回り)の直後だけ。と/が/も の後ろまで広げると、
+            // すぴーどをおとし が 尾+と+し(落とし より安くなった)、これが詩 のような名詞の文も崩れる
+            let afterCaseParticle = prev.isKanaIdentity && (prev.surfaceID == SID.に || prev.surfaceID == SID.を)
+            if node.isKanaIdentity {
+                guard afterCaseParticle || (!prev.isKanaIdentity && !prev.isInflectionDerived && prev.surface.count >= 2
+                    && prev.surface.last.map { Self.multiClauseContinuativeNounTailCharacters.contains($0) } == true) else {
+                    return 0
+                }
+                return -Self.multiClauseSentenceFinalSuruStemBonus
+            }
+            // 名詞の し(詩/市/死/氏…)は に/を の直後の入力の終わりには来ない
+            return afterCaseParticle ? Self.multiClauseSentenceFinalNounShiAfterCaseParticlePenalty : 0
+        }
+        if node.readingID == SID.とこ {
+            // 連体の形の後ろの とこ は ところ のくだけた形(私のとこは/裸になったとこ/走っていくとこで が 床 だった)。床 を下げるだけだと
+            // と+子/常世/常葉 に替わったので、かな の とこ を持ち上げる。文頭の 床に就く/床の間 は変えない
+            guard let last = prev.surface.last, Self.multiClauseAdnominalTailCharacters.contains(last) else { return 0 }
+            if node.isKanaIdentity { return -Self.multiClauseColloquialTokoAfterAdnominalBonus }
+            return node.surfaceID == SID.床 ? Self.multiClauseColloquialTokoAfterAdnominalBonus : 0
+        }
+        return 0
+    }
+
     // 表記がカタカナ(と長音)だけの語か(ビール)。1 字だけのものは外す(助詞と紛れるカナ 1 字を名詞扱いしない)
     static func isAllKatakanaWord(_ surface: String) -> Bool {
         surface.count >= 2 && surface.allSatisfy { ("ァ"..."ヺ").contains($0) || $0 == "ー" }
@@ -1750,7 +1812,8 @@ extension KanaKanjiConverter {
                     if let prefixes = Self.multiClauseAlwaysSuppliedPrefixSurfacesByReading[segmentReading] {
                         for surface in prefixes where !suppressedByReading[segmentReading, default: []].contains(surface) {
                             if let cost = costMap[surface] {
-                                add(surface, isDictWord: true, isCurated: false, wordCost: cost, isDictionaryFormPredicate: false)
+                                // 橋(ばし)は はし の連濁の形なので、連濁収穫として弾かれないよう免除して立てる(永代橋/塩浜橋。4215)
+                                add(surface, isDictWord: true, isCurated: false, exemptDecorative: true, wordCost: cost, isDictionaryFormPredicate: false)
                             }
                         }
                     }
@@ -4231,10 +4294,12 @@ extension KanaKanjiConverter {
                 penalty += Self.multiClauseKanaSeiAfterNounPenalty
             }
             // 名詞の直後の接尾辞 港(定数コメント参照。3397)。条件は上の かな せい/こう と同じ
+            // 橋 は読み ばし のときだけ(読み はし の 橋 まで上げると わたしはし が 私橋 になった。4215)
             if !isKanaIdentity, Self.multiClauseNounSuffixAfterNounBonusSurfaces.contains(surface), !prevIsBOS, !prevIsKanaIdentity,
                 !prevIsInflectionDerived, !prevIsDictionaryFormPredicate,
                 containsKanji(prev) || Self.isKatakanaString(prev),
-                !Self.multiClauseCaseParticleSurfacesID.contains(prevID) {
+                !Self.multiClauseCaseParticleSurfacesID.contains(prevID),
+                surface != "橋" || reading == "ばし" {
                 penalty -= Self.multiClauseNounSuffixAfterNounBonus
             }
             // 形式名詞の直後の ある の漢字表層(聞いたこと会った。定数コメント参照。3262)
@@ -6744,6 +6809,8 @@ extension KanaKanjiConverter {
                         if node.readingID == Self.multiClauseTaruReadingID {
                             cost += Self.multiClauseTaruAdjectiveFollowerPenalty(prevSurface: prevNode.surface, nodeSurface: node.surface)
                         }
+                        // 付属の語と同じ読みの名詞(時=じ/用=よう/詩=し。定数コメント参照。4215)
+                        cost += multiClauseFunctionWordRivalCost(prev: prevNode, node: node, isSentenceEnd: node.end == n)
                         // 名詞直後の なんか/なんて は副助詞(保存なんかしてない。定数コメント参照。2888)
                         if nodeStartsWithNankaReading {
                             cost += multiClauseNankaAfterNounCost(prev: prevNode, node: node)
@@ -9008,6 +9075,13 @@ extension KanaKanjiConverter {
                 nodeBonus -= Self.multiClauseNumeralHeadFollowerPenalty(prevSurface: prevSurface, nodeSurface: node.surface)
                 if node.readingID == Self.multiClauseTaruReadingID {
                     nodeBonus -= Self.multiClauseTaruAdjectiveFollowerPenalty(prevSurface: prevSurface, nodeSurface: node.surface)
+                }
+                // 付属の語と同じ読みの名詞(時=じ/用=よう/詩=し。4215)も DP と同じく差分に入れる
+                if pos >= 1 {
+                    nodeBonus -= multiClauseFunctionWordRivalCost(prev: nodes[pathIndices[pos - 1]], node: node, isSentenceEnd: node.end == n)
+                }
+                if let nextNode {
+                    nodeBonus -= multiClauseFunctionWordRivalCost(prev: node, node: nextNode, isSentenceEnd: nextNode.end == n)
                 }
                 if let nextNode {
                     nodeBonus -= Self.multiClauseNumeralHeadFollowerPenalty(prevSurface: node.surface, nodeSurface: nextNode.surface)

@@ -171,11 +171,14 @@ def main():
                         continue
                     # 組に bare_continuative があれば、五段の連用形で止まる形(穴をのぞき)も含める。入力の終わりの連用形は
                     # 続きの字が無く、連用の接頭(のぞきま/のぞきた)に当たらない(4137)。全部の組には効かせない
+                    bare = None
                     if g.get("bare_continuative") and ctype.startswith("五段") and vr[-1] in GODAN_ROWS:
-                        prefixes = prefixes + [vr[:-1] + GODAN_ROWS[vr[-1]][1]]
+                        bare = vr[:-1] + GODAN_ROWS[vr[-1]][1]
                     # 一段は語幹そのもの(ドアをしめ)
                     if g.get("bare_continuative") and (ctype.startswith("上一段") or ctype.startswith("下一段")):
-                        prefixes = prefixes + [vr[:-1]]
+                        bare = vr[:-1]
+                    if bare:
+                        prefixes = prefixes + [bare]
                     # 組に kana があれば、かなの表記の頭を先に優先にする(音楽をかける。4050)
                     # 漢字の形(音楽を掛けて)を 2 番めに置くのは連文節の後段(kanaFirstCollocationSecondForms)
                     heads = [head_of(vr if g.get("kana") else verb, ctype)]
@@ -196,6 +199,10 @@ def main():
                             if noun not in row[3]:
                                 row[3].append(noun)
                             row[4] = max(row[4], bonus)
+                            # 先の行(判定の表や前の組)に連用形で止まる形が無ければ足す(手を挙げ/オートバイを降り。4215)。
+                            # 行の接頭の並びは他の行と共有していることがあるので、足すときは写しを作る
+                            if bare and bare not in row[1]:
+                                row[1] = row[1] + [bare]
                             continue
                         row = [p, prefixes, heads, [noun], bonus, key + "(手)"]
                         decided[(nr, p, vr)] = row
