@@ -1615,9 +1615,10 @@ extension KanaKanjiConverter {
     // 脚 に差し替える。小説の検査の原文では 両足 11 か所/両脚 13 か所で、踏んばる/ステップ/つく/蹴る(足先・接地)は 足、
     // 開く/組む/投げ出す/つけ根/自由がきかない/すくむ/太い/腰(脚の全体)は 脚 と分かれていた。
     // あし の直後に続く読みと、その表記(裸の 足 は表記まで一致したときだけ差し替える。両足/片足/右足/左足 は語ごと)。
-    // 入れないもの: をのば(足を延ばす=遠出)、をくじ(足首)。をのせ/がもつれ/をひきず は 足 と書くことも多いが、ユーザ指定で 脚 に
+    // 入れないもの: をのば(足を延ばす=遠出)、をくじ(足首)。がもつれ/をひきず は 足 と書くことも多いが、ユーザ指定で 脚 に。
+    // をのせ は りょうあし だけ 脚(椅子に両脚を乗せる)。裸の あし と 片足/右足/左足 は足先を乗せる言い方なので 足 のまま(4219、ユーザ指定)
     static let legSenseAshiFollowers: [(reading: String, surfaces: [String])] = [
-        ("をのせ", ["を乗せ", "を載せ", "をのせ"]), ("がもつれ", ["がもつれ", "が縺れ"]), ("をひきず", ["を引きず", "を引き摺", "をひきず"]),
+        ("がもつれ", ["がもつれ", "が縺れ"]), ("をひきず", ["を引きず", "を引き摺", "をひきず"]),
         ("をくむ", ["を組む"]), ("をくみ", ["を組み"]), ("をくん", ["を組ん"]), ("をくま", ["を組ま"]), ("をくめ", ["を組め"]), ("をくも", ["を組も"]),
         ("をひら", ["を開"]), ("をおおきくひら", ["を大きく開"]), ("をひろげ", ["を広げ", "を拡げ"]), ("をおおきくひろげ", ["を大きく広げ"]),
         ("をとじ", ["を閉じ"]), ("をまげ", ["を曲げ"]), ("をなげだ", ["を投げ出", "を投げだ"]), ("をつっぱ", ["を突っ張", "を突っぱ", "をつっぱ"]),
@@ -1646,6 +1647,7 @@ extension KanaKanjiConverter {
         var result = top
         for word in legSenseAshiPrefixedWords where reading.contains(word.reading) && result.contains(word.foot) {
             let hit = legSenseAshiFollowers.contains { reading.contains(word.reading + $0.reading) }
+                || (word.reading == "りょうあし" && reading.contains("りょうあしをのせ"))
                 || legSenseAshiPrecedents.contains { reading.contains($0.reading + word.reading) }
             if hit, let range = result.range(of: word.foot) {
                 result.replaceSubrange(range, with: word.leg)
