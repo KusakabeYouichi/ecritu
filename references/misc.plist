@@ -1553,6 +1553,8 @@
 	<dict><key>phrase</key><string>ポーク・アンド・ビーンズ</string><key>shortcut</key><string>ぽーくあんどびーんず</string><key>pos</key><string>名詞</string></dict>
 	<!-- アルミ・サッシ(あるみさっし。辞書は アルミサッシ だけ。アルミ・サッシ を先頭に、アルミサッシ を次に: 並びは seed。ユーザ指定 4218) -->
 	<dict><key>phrase</key><string>アルミ・サッシ</string><key>shortcut</key><string>あるみさっし</string><key>pos</key><string>名詞</string></dict>
+	<!-- 二重苦(にじゅうく。辞書は 三重苦 だけで、二重句/二十句 が先頭だった。4220) -->
+	<dict><key>phrase</key><string>二重苦</string><key>shortcut</key><string>にじゅうく</string><key>pos</key><string>名詞</string></dict>
 
 </array>
 </plist>
