@@ -340,5 +340,6 @@
 	<dict><key>phrase</key><string>単漢字</string><key>shortcut</key><string>たんかんじ</string></dict>
 	<dict><key>phrase</key><string>デベロッパ</string><key>shortcut</key><string>でべろっぱ</string><key>pos</key><string>名詞</string></dict>	<!-- Apple の書き方(語末の ー なし)。でべろっぱ が変換されなかった(4134、ユーザ指定) -->
 	<dict><key>phrase</key><string>デヴェロッパー</string><key>shortcut</key><string>でゔぇろっぱー</string><key>pos</key><string>名詞</string></dict>	<!-- 4134、ユーザ指定 -->
+	<dict><key>phrase</key><string>TV</string><key>shortcut</key><string>てぃーゔぃー</string></dict>
 </array>
 </plist>
