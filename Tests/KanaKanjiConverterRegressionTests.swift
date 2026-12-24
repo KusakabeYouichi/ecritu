@@ -37756,6 +37756,23 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertTrue(lacking.first?.hasPrefix("食糧にも事欠く") ?? false, "\(lacking.prefix(3))")
     }
 
+    /// 4220: 発話の 言う、着ろ、数+単位+超え、足を乗せる、絵を描く面と 描く、二重苦(ユーザ承認の束)
+    func testSpokenIuKiroUnitExcessAndDrawSurfaces4220() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("おおごえでいう", "大声で言う"), ("おおごえでいった", "大声で言った"), ("こごえでいう", "小声で言う"), ("きらくにいうけれど", "気楽に言うけれど"),
+            ("くちでいうのはかんたんだ", "口で言うのは簡単だ"), ("はやくきろ", "早く着ろ"), ("さっさときろ", "さっさと着ろ"), ("さんきろ", "3キロ"),
+            ("はちきろこえ", "8キロ超え"), ("ひゃくめーとるこえ", "100メートル超え"), ("じゅっぱーせんとこえ", "10パーセント超え"),
+            ("にじゅうく", "二重苦"), ("さんじゅうく", "三重苦"),
+            ("きゃんばすにかく", "キャンバスに描く"), ("ちずをかく", "地図を描く"), ("ふうけいをかく", "風景を描く"), ("なまえをがようしにかく", "名前を画用紙に書く"),
+            ("あしをのせる", "足を乗せる"), ("すてっぷにりょうあしをのせる", "ステップに両脚を乗せる"), ("にもつをのせる", "荷物を載せる"),
+            ("かたにあたまをのせる", "肩に頭を載せる"), ("かたにてをのせる", "肩に手を載せる"), ("にじゅうくにち", "29日"),
+        ] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, reading)
+        }
+    }
+
     /// 4217: 小説の検査の残り(語の違い)。語だけなら かな が先頭の擬態語は文の中でも かな(にっこり笑う が ニッコリ笑う だった)、
     /// しじゅう は し中 にしない(接尾の 中 は読みが かな 1 字の語に付かない)、カワサキの手がかりの追加
     func testMimeticKanaInSentencesAndNovelWordDifferences4217() throws {
