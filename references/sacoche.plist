@@ -61,6 +61,10 @@
 	        <dict><key>phrase</key><string>宿儺かぼちゃ</string><key>shortcut</key><string>すぐなかぼちゃ</string></dict>
 	        <dict><key>phrase</key><string>宿儺かぼちゃ</string><key>shortcut</key><string>すくなかぼちゃ</string></dict>
 	        <dict><key>phrase</key><string>両面宿儺</string><key>shortcut</key><string>りょうめんすくな</string></dict>
+	        <dict><key>phrase</key><string>飛騨鰤</string><key>shortcut</key><string>ひだぶり</string></dict>
+	        <dict><key>phrase</key><string>飛騨ぶり</string><key>shortcut</key><string>ひだぶり</string></dict>
+	        <dict><key>phrase</key><string>ひだ鰤</string><key>shortcut</key><string>ひだぶり</string></dict>
+	        <dict><key>phrase</key><string>ひだぶり</string><key>shortcut</key><string>ひだぶり</string></dict>
 	<!-- その他の地方 -->
 	        <dict><key>phrase</key><string>五六八</string><key>shortcut</key><string>いろは</string></dict>	<!-- 店名(4074、ユーザ指定) -->
 	        <dict><key>phrase</key><string>能作</string><key>shortcut</key><string>のうさく</string></dict>
