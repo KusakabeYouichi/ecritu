@@ -49,6 +49,18 @@ final class ConversionSettingsModel: ObservableObject {
         }
     }
 
+    /// 自分で登録した語。打っている間に増えるので、設定画面を開いたときと、手前に戻したときに読み直す
+    @Published private(set) var registeredWords: [RegisteredWord] = []
+
+    func reloadRegisteredWords() {
+        registeredWords = conversionService.registeredWords()
+    }
+
+    func removeRegisteredWord(_ word: RegisteredWord) {
+        conversionService.removeRegisteredWord(word)
+        reloadRegisteredWords()
+    }
+
     /// reload の間は ConversionService へ書き戻さない(読んだ値をそのまま書くだけになる)
     private var isReloading = false
 
@@ -62,5 +74,6 @@ final class ConversionSettingsModel: ObservableObject {
         isReloading = true
         settings = conversionService.settings
         isReloading = false
+        reloadRegisteredWords()
     }
 }

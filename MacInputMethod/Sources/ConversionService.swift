@@ -185,6 +185,27 @@ final class ConversionService: ConversionProviding {
         memoLock.unlock()
     }
 
+    /// 自分で登録した語(末尾のカタカナの候補を選んで追加語彙に入ったもの)。設定画面の一覧に出す
+    func registeredWords() -> [RegisteredWord] {
+        converterLock.lock()
+        defer { converterLock.unlock() }
+        return converter.store.userRegisteredAjoutEntries().map { RegisteredWord(reading: $0.reading, surface: $0.surface) }
+    }
+
+    /// 自分で登録した語を、追加語彙と学習から消す
+    func removeRegisteredWord(_ word: RegisteredWord) {
+        converterLock.lock()
+        defer { converterLock.unlock() }
+        guard converter.removeUserRegisteredAjoutEntry(reading: word.reading, surface: word.surface) else {
+            return
+        }
+        // 直前の確定の取り消しで、消した語の学習が戻らないようにする
+        lastLearningSnapshot = nil
+        memoLock.lock()
+        memo.removeAll()
+        memoLock.unlock()
+    }
+
     /// 学習の置き場のキー(エンジンの KanaKanjiStore と同じ名前。iOS の SettingsKeys と同じ)
     static let learningScoresKey = "kanaKanjiLearningScores"
     static let learnedVocabularyKey = "kanaKanjiLearnedVocabulary"
@@ -321,4 +342,11 @@ extension ConversionSettings {
     init(defaults: UserDefaults) {
         self.init(fallback: .contemporary, basePresetRawValue: nil) { defaults.object(forKey: $0) }
     }
+}
+
+/// 自分で登録した語(読みと表記)
+struct RegisteredWord: Identifiable, Hashable {
+    let reading: String
+    let surface: String
+    var id: Self { self }
 }

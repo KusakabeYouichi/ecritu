@@ -156,6 +156,37 @@ final class ConversionServiceTests: XCTestCase {
         XCTAssertNil(try JSONDecoder().decode([String: [String]].self, from: data2)["きゃべつばたけ"])
     }
 
+    // 自分で登録した語の一覧と削除: 消すと並びが登録の前に戻り(学習も残らない)、ほかの登録と、同じ読みのほかの学習は残る
+    func testRemovingRegisteredWordRestoresTheOrderBeforeRegistration() throws {
+        XCTAssertEqual(service.registeredWords(), [])
+        let before = candidates("じゅう")
+        XCTAssertEqual(before.last, "ジュウ", "\(before)")
+        service.learn(reading: "じゅう", candidate: "ジュウ")
+        _ = candidates("ほし")
+        service.learn(reading: "ほし", candidate: "ホシ")
+        XCTAssertEqual(service.registeredWords().map(\.surface), ["ジュウ", "ホシ"])
+        XCTAssertEqual(candidates("じゅう").first, "ジュウ")
+
+        service.removeRegisteredWord(RegisteredWord(reading: "じゅう", surface: "ジュウ"))
+        XCTAssertEqual(service.registeredWords().map(\.surface), ["ホシ"])
+        XCTAssertEqual(candidates("じゅう"), before)
+        // 取り消しても戻らない
+        service.undoLastLearning()
+        XCTAssertEqual(candidates("じゅう"), before)
+
+        // 登録していない語(出荷時の追加語彙)は消せない
+        let okonau = candidates("おこなう")
+        service.removeRegisteredWord(RegisteredWord(reading: "おこなう", surface: "行なう"))
+        XCTAssertEqual(candidates("おこなう"), okonau)
+
+        // 同じ読みのほかの語の学習は残る
+        _ = candidates("ほし")
+        service.learn(reading: "ほし", candidate: "干し")
+        service.removeRegisteredWord(RegisteredWord(reading: "ほし", surface: "ホシ"))
+        XCTAssertEqual(candidates("ほし").first, "干し")
+        XCTAssertEqual(service.registeredWords(), [])
+    }
+
     // 記号の読み(ほし→★、しかく→■)は、合成(補し/帆し/歩偲)や収穫帯の名前より前に出す。ほし の ★/☆ は 24 件の枠の外で
     // 出ていなかった(ユーザ報告 2026-12-14)。辞書の語(星/干し/資格/四角)は記号より前のまま
     func testSymbolReadingsComeBeforeCompositions() {

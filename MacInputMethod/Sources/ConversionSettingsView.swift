@@ -16,6 +16,7 @@ struct ConversionSettingsView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
+            registeredWordsSection
             candidateSourceModeSection
             historicalKanaSection
             iterationMarkSection
@@ -41,6 +42,9 @@ struct ConversionSettingsView: View {
         }
         .formStyle(.grouped)
         .frame(minWidth: 480, minHeight: 360)
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+            model.reloadRegisteredWords()
+        }
     }
 
     // MARK: - 見出し
@@ -94,6 +98,34 @@ struct ConversionSettingsView: View {
         let month = rawValue.dropFirst(4).prefix(2)
         let day = rawValue.dropFirst(6).prefix(2)
         return "\(year)-\(month)-\(day)"
+    }
+
+    // MARK: - 自分で登録した語
+
+    private var registeredWordsSection: some View {
+        Section {
+            if model.registeredWords.isEmpty {
+                Text("自分で登録した語はありません。")
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(model.registeredWords) { word in
+                HStack {
+                    Text(word.surface)
+                        .textSelection(.enabled)
+                    Text(word.reading)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("削除", role: .destructive) {
+                        model.removeRegisteredWord(word)
+                    }
+                    .accessibilityLabel("\(word.surface)を削除")
+                }
+            }
+        } header: {
+            SettingsSectionHeader(title: "自分で登録した語")
+        } footer: {
+            Footnote("候補の最後に出るカタカナ(ほし の ホシ など)を選んで確定すると、ここに登録され、次からは先に出ます。[学習をリセット…]では消えません。[削除]を押すと、登録とその語の学習をすぐに消します。")
+        }
     }
 
     // MARK: - X.1〜X.5
