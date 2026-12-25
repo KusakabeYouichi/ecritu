@@ -37919,6 +37919,42 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(converter.candidates(for: "いわねえ", limit: 8, systemCandidateMode: .surface).first, "言わねえ")
     }
 
+    /// 4226: Mac 版(pour-mac)から取り込んだ変換の直し。うぃ/とろっと は かな が先頭、書きかえ前の語が 2 つある組の並びが揺れない
+    func testMergedFromMac4226() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let single = converter.candidates(for: reading, limit: 24, systemCandidateMode: .surface)
+            let multi = converter.multiClauseCandidatesWithShortReadingFallback(
+                for: reading, systemCandidateMode: .surface, precedingCharacter: nil, precedingText: nil,
+                composingText: reading, singleIsEmpty: single.isEmpty
+            )
+            return converter.contextOrderedCandidates(
+                converter.candidatesForPresentation(
+                    from: converter.mergedCandidates(multiClause: multi, single: single, reading: reading),
+                    reading: reading, composingText: reading, multiClauseLeadingKana: multi.first == reading
+                ),
+                reading: reading, precedingCharacter: nil
+            )
+        }
+        XCTAssertEqual(Array(presented("うぃ").prefix(2)), ["うぃ", "ウィ"])
+        XCTAssertEqual(Array(presented("とろっと").prefix(2)), ["とろっと", "トロット"])
+        for (reading, expected) in [
+            ("とろっとした", "とろっとした"), ("とろっとしたあじ", "とろっとした味"),
+            // 合流と提示の整えを共通の手順へ移しても並びが変わらない(4225 までの指定)
+            ("なってます", "なってます"), ("しらねえ", "知らねえ"), ("あいふぉんだけど", "iPhoneだけど"), ("かぶ", "株"),
+            ("なんでしたっけ", "何でしたっけ"), ("いっしょに", "いっしょに"), ("きょうと", "京都"), ("のいみ", "の意味")
+        ] {
+            XCTAssertEqual(presented(reading).first, expected, reading)
+        }
+        XCTAssertEqual(presented("ていしょくする").first, "抵触する")
+        let conflict = presented("ていしょく").filter { ["抵触", "牴触", "觝触"].contains($0) }
+        for _ in 0..<3 {
+            converter.clearAllCaches()
+            XCTAssertEqual(presented("ていしょく").filter { ["抵触", "牴触", "觝触"].contains($0) }, conflict)
+        }
+    }
+
     func testLeftoverHomophones4222() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
