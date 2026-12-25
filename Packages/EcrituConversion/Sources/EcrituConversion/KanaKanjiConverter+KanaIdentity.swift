@@ -288,6 +288,13 @@ extension KanaKanjiConverter {
                 return keepKanaGround("L173")
             }
         }
+        // 連体詞+の+だ/です の文(はどんなのでした/はあんなのでしたっけ)はかなが正書。連文節のかなの最良に根拠が無く、
+        // はどんなのでした は候補が空、はあんなのでした は アンナのでした が先頭だった(4227、ユーザ報告)
+        for head in ["こんな", "そんな", "あんな", "どんな"] {
+            for copula in ["ので", "のだ"] where normalized.contains(head + copula) {
+                return keepKanaGround("L4227")
+            }
+        }
         // かな正書の語+助詞1字+かな正書の語(2683): いまだとまだ が keepKana=false で提示層に
         // 降格され、実機だけ 今だとまだ が先頭になっていた(いまだ/まだ 単独はどちらも true)。
         // 連結部は格助詞・接続助詞の1字に限り、両側とも根拠のある語のときだけ成立させる

@@ -37955,6 +37955,33 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4227: 連体詞(こんな/そんな/あんな/どんな)+の+です/だ を ドン/案/来ん+なの と切らない。誤植+を/に(どちらもユーザ報告)
+    func testDemonstrativeNoCopulaAndMisprint4227() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for head in ["はどんな", "はあんな", "はこんな", "どんな", "こんな", "あんな", "そんな", "これはどんな", "これはあんな"] {
+            for tail in ["の", "ので", "のでし", "のでした", "のでしたっけ", "のでしたか", "のです", "のですか", "のだ", "のだっけ", "のだけど"] {
+                let reading = head + tail
+                XCTAssertEqual(leadingCandidates3879(reading).first, reading, reading)
+            }
+        }
+        for (reading, expected) in [
+            ("いろがこんなので", "色がこんなので"), ("くるまはどんなのですか", "車はどんなのですか"),
+            ("きょうのはどんなのでしたっけ", "今日のはどんなのでしたっけ"), ("こんなのでいいの", "こんなのでいいの"),
+            ("どんなのでしたかね", "どんなのでしたかね"), ("それはそんなので", "それはそんなので"),
+            // 名詞を修飾しているときと、1 語の名詞は変えない
+            ("このあんなので", "この案なので"), ("いいあんなので", "いい案なので"), ("わたしのあんなのです", "私の案なのです"),
+            ("しゅうせいあんなので", "修正案なので"), ("かいせんどんなので", "海鮮丼なので"), ("おやこどんなのです", "親子丼なのです"),
+            ("こんなあんなので", "こんな案なので"), ("だしたあんなので", "出した案なので"), ("ぱそこんなので", "パソコンなので"),
+            ("ぎゅうどんなので", "牛丼なので"), ("けっこんなので", "結婚なので"), ("せんせいのでし", "先生の弟子"), ("こんなんで", "困難で"),
+            ("ごしょくをみつけました", "誤植を見つけました"), ("ごしょくを", "誤植を"), ("ごしょくに", "誤植に"), ("ごしょく", "誤植"),
+            ("ごしょくをなおす", "誤植を直す"), ("ごしょくをなおして", "誤植を直して"), ("ごしょくをなくす", "誤植をなくす"), ("ごしょくをしてきした", "誤植を指摘した"), ("ごしょくにきづく", "誤植に気づく"),
+            ("ごしょくとだつじ", "誤植と脱字"), ("ごしょくからはじまる", "誤植から始まる")
+        ] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, reading)
+        }
+    }
+
     func testLeftoverHomophones4222() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)

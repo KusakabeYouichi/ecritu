@@ -140,6 +140,28 @@ extension KanaKanjiConverter {
         return scalars.allSatisfy { (0x1F1E6...0x1F1FF).contains($0.value) }
     }
 
+    // どん+なので のように、連体詞(どんな)の頭だけを別の語にした切り方か(multiClauseSplitDemonstrativePenalty のコメント参照。4227)。
+    // かなの どん+なので は どんなので と同じ文字列なので数えない。ドン/来ん は手前によらず、案/丼 等は修飾されていなければ割れとみなす
+    static func splitsDemonstrative(_ head: MultiClauseNode, before node: MultiClauseNode, after previous: MultiClauseNode?) -> Bool {
+        if head.isKanaIdentity {
+            return !node.isKanaIdentity
+        }
+        if isKatakanaString(head.surface) || head.isInflectionDerived {
+            return true
+        }
+        guard let previous else {
+            return true
+        }
+        if previous.isInflectionDerived || previous.isDictionaryFormPredicate
+            || ["の", "な", "この", "その", "あの", "どの"].contains(previous.surface)
+            || multiClauseDemonstrativeSurfaces.contains(previous.surface) {
+            return false
+        }
+        // 修正+案、海鮮+丼
+        return !(["案", "餡", "丼"].contains(head.surface) && containsKanjiCandidate(previous.surface)
+            && !multiClauseTemporalNounSurfacesBeforeAu.contains(previous.surface))
+    }
+
     static func isKatakanaString(_ text: String) -> Bool {
         guard !text.isEmpty else {
             return false

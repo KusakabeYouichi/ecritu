@@ -5792,6 +5792,9 @@ extension KanaKanjiConverter {
                     lazy var nodeIsGreetingHead = Self.multiClauseGreetingAfterAddressPrefixes.contains(where: { node.surface.hasPrefix($0) })
                     lazy var nodeTatsuKanji = Self.tatsuVerbLeadingKanji(of: node.surface)
                     lazy var nodeReadingStartsWithMashi = node.reading.hasPrefix("まし")
+                    // どん+なので のように、連体詞の末尾の な を取り込みうるノード(4227)
+                    lazy var nodeMayStealDemonstrativeNa = (node.isKanaIdentity && (node.reading.hasPrefix("なの") || node.reading.hasPrefix("なん")))
+                        || (node.surface.hasPrefix("何") && node.reading.hasPrefix("なん"))
                     lazy var nodeIsKataruForm = node.reading.hasPrefix("かた") && (node.surface.hasPrefix("語") || node.surface.hasPrefix("騙"))
                     // 前の語の点がその位置の最良より大きく離れている組は調べない(定数コメント参照。3849)。
                     // node.start で終わる語は、この語より前の境界で点が決まっている
@@ -7577,6 +7580,23 @@ extension KanaKanjiConverter {
                             !node.isKanaIdentity, node.isInflectionDerived || node.isDictionaryFormPredicate,
                             Self.multiClauseQuotativeIuKanaPrefixes.contains(where: { node.reading.hasPrefix($0) }) {
                             cost += Self.multiClauseQuotativeIuKanjiPenalty
+                        }
+                        // 連体詞 こんな/そんな/あんな/どんな を こん+な… と切る経路と、その後ろの でし→弟子 に減点(定数コメント参照。4227)
+                        if nodeMayStealDemonstrativeNa,
+                            Self.multiClauseDemonstrativeHeadReadings.contains(prevNode.reading),
+                            Self.splitsDemonstrative(
+                                prevNode, before: node, after: backPointer[prevIdx] >= 0 ? nodes[backPointer[prevIdx]] : nil
+                            ) {
+                            cost += Self.multiClauseSplitDemonstrativePenalty
+                        }
+                        if prevNode.surfaceID == SID.の, node.surface == "弟子", backPointer[prevIdx] >= 0,
+                            Self.multiClauseDemonstrativeSurfacesID.contains(nodes[backPointer[prevIdx]].surfaceID) {
+                            cost += Self.multiClauseSplitDemonstrativePenalty
+                        }
+                        // それは+そんな… を それ+破損 と切らない(4227)
+                        if prevNode.isKanaIdentity, node.surface == "破損",
+                            Self.kanaOrthographyDemonstrativePronounStems.contains(prevNode.surface) {
+                            cost += Self.multiClauseSplitDemonstrativePenalty
                         }
                         // 連体詞直後の かんじ→漢字 に小減点(定数コメント参照。こんな感じ を最良に)。
                         if node.readingID == SID.かんじ,
