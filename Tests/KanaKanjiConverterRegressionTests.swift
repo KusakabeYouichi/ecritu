@@ -23228,11 +23228,16 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 病名(médicaux)入りの辞書か。病名は手元だけで、出荷する辞書には入れない。prepareRealLMDictionary の後に呼ぶ
+    private func dictionaryIncludesMedicaux() -> Bool {
+        converter.candidates(for: "がいいんちつえん", limit: 6, systemCandidateMode: .surface).contains("外陰腟炎")
+    }
+
     // 3367: 病名を入れた辞書(ECRITU_INCLUDE_MEDICAUX=1)では、切り分けた病名が単独でも続けても出る
     func testMedicauxConvertWhenIncluded() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary()
-        guard converter.candidates(for: "がいいんちつえん", limit: 6, systemCandidateMode: .surface).contains("外陰腟炎") else {
+        guard dictionaryIncludesMedicaux() else {
             throw XCTSkip("病名(médicaux)を入れていない辞書")
         }
         func shown(_ reading: String) -> [String] {
@@ -29070,13 +29075,14 @@ extension KanaKanjiConverterRegressionTests {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
         converter.setLateStandardizedRewritePreference(.afterOnly)
+        // 肝腎症候群 は病名(médicaux、手元だけ)に頼らず misc に登録し、肝心症候群 は抑制した(ユーザ指定 4224)
         for (reading, kept, made) in [("かんじんしょうこうぐん", "肝腎症候群", "肝心症候群"), ("けんまざい", "研磨材", "研摩材")] {
             let list = lateStandardizedSingle(reading)
             XCTAssertTrue(list.contains(kept), "\(reading): \(list)")
             XCTAssertFalse(list.contains(made), "\(reading): \(list)")
         }
         let multi = converter.multiClauseCandidates(for: "かんじんしょうこうぐんのちりょう", systemCandidateMode: .surface)
-        XCTAssertTrue(multi.contains { $0.contains("肝腎症候群") }, "\(multi)")
+        XCTAssertEqual(multi.first, "肝腎症候群の治療", "\(multi)")
         XCTAssertFalse(multi.contains { $0.contains("肝心症候群") }, "\(multi)")
     }
 
@@ -37815,6 +37821,63 @@ extension KanaKanjiConverterRegressionTests {
     }
 
     /// 4222: 距離をキロ、メートル級、足がふと止まった、蛙が好き、手と足(ユーザ指定の 5 件と、その周りの形)
+    /// 4224: 五段の否定のくだけた形 〜ねえ(使わねえ。塚輪ねえ だった)と、終止形+わねえ(寒いわねえ。サム言わねえ にしない)の両立、
+    /// しちゅう/はりつけ/ひそちゅうどく の並び、市中引き回し(ユーザ報告・指定)
+    func testNegativeNeeAndShichuu4224() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("つかわねえ", "使わねえ"), ("ひはつかわねえ", "火は使わねえ"), ("つかわねえよ", "使わねえよ"), ("つかわねえから", "使わねえから"),
+            ("のまねえ", "飲まねえ"), ("おもわねえ", "思わねえ"), ("なにもいわねえ", "何も言わねえ"), ("おれはしらねえよ", "俺は知らねえよ"),
+            ("もういかねえ", "もう行かねえ"), ("いかねえよ", "行かねえよ"), ("めしはくわねえ", "飯は食わねえ"), ("たばこはすわねえ", "タバコは吸わねえ"),
+            ("ちがわねえ", "違わねえ"), ("はなしにならねえ", "話にならねえ"), ("わかんねえ", "わかんねえ"), ("わかんねえよ", "わかんねえよ"), ("いけねえ", "いけねえ"),
+            // 終止形・名詞・助詞+ねえ/わねえ は割らない
+            ("さむいわねえ", "寒いわねえ"), ("たかいわねえ", "高いわねえ"), ("おもいわねえ", "重いわねえ"), ("ながいわねえ", "長いわねえ"),
+            ("いくわねえ", "行くわねえ"), ("はなすわねえ", "話すわねえ"), ("しぬわねえ", "死ぬわねえ"), ("くるわねえ", "来るわねえ"),
+            ("くつをはくわねえ", "靴を履くわねえ"), ("それしかねえ", "それしかねえ"), ("しょうがねえ", "しょうがねえ"), ("かねがねえ", "金がねえ"),
+            ("さむいからねえ", "寒いからねえ"), ("だったわねえ", "だったわねえ"), ("そうかねえ", "そうかねえ"),
+            // 市中/支柱、磔の刑
+            ("しちゅうひきまわしのけい", "市中引き回しの刑"), ("しちゅうのやっきょく", "市中の薬局"), ("しちゅうのながさ", "支柱の長さ"),
+            ("しちゅうをたてる", "支柱を立てる"), ("しちゅうかんせん", "市中感染"), ("はりつけのけい", "磔の刑")
+        ] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, reading)
+        }
+        func single(_ reading: String) -> [String] {
+            converter.candidates(for: reading, limit: 24, systemCandidateMode: .surface)
+        }
+        XCTAssertEqual(Array(single("しちゅう").prefix(9)), ["支柱", "市中", "死中", "私註", "仔虫", "司厨", "私鋳", "至忠", "四仲"])
+        XCTAssertEqual(leadingCandidates3879("しちゅうひきまわし"), ["市中引き回し"])
+        // 貼付け/貼付/張付け は送り仮名の設定(本則だけ)で出ない。磔 は 貼り付け の後ろ、張り付け の前
+        XCTAssertEqual(Array(single("はりつけ").prefix(3)), ["貼り付け", "磔", "張り付け"])
+        XCTAssertEqual(single("ひそちゅうどく"), ["ヒ素中毒", "砒素中毒"])
+        // かな を先頭に残す根拠は 〜ない と同じ
+        XCTAssertFalse(converter.shouldKeepKanaIdentityLeading(for: "つかわねえ"))
+        XCTAssertTrue(converter.shouldKeepKanaIdentityLeading(for: "わかんねえ"))
+    }
+
+    /// 4224: まんこ の単独は 1万個 が先頭(数字の直後は 万個)、きょうと は 京都→教徒→競渡→凶徒、ユダヤ教徒(ユーザ指定)
+    func testBareManKoAndKyouto4224() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let bare = leadingCandidates3879("まんこ")
+        XCTAssertEqual(Array(bare.prefix(2)), ["1万個", "万個"], "\(bare)")
+        for digit in ["1", "3", "0"] {
+            let boosted = KanaKanjiConverter.digitContextCounterBoostedCandidates(bare, reading: "まんこ", precedingCharacter: Character(digit))
+            XCTAssertEqual(boosted.first, "万個", "\(boosted)")
+            XCTAssertFalse(boosted.contains("1万個"), "\(boosted)")
+        }
+        XCTAssertEqual(Array(converter.candidates(for: "きょうと", limit: 12, systemCandidateMode: .surface).prefix(4)), ["京都", "教徒", "競渡", "凶徒"])
+        for (reading, expected) in [
+            ("いちまんこ", "1万個"), ("なんまんこ", "何万個"), ("きょうとの", "京都の"), ("きょうとにいく", "京都に行く"), ("きょうとし", "京都市"),
+            ("ゆだやきょうと", "ユダヤ教徒"), ("ゆだやきょうとの", "ユダヤ教徒の"), ("ゆだやきょうとが", "ユダヤ教徒が"), ("ゆだやきょうとたち", "ユダヤ教徒たち"),
+            ("ゆだやきょうとのかんけい", "ユダヤ教との関係"), ("きりすときょうとのかんけい", "キリスト教との関係"),
+            ("ゆだやきょうときりすときょう", "ユダヤ教とキリスト教"), ("ゆだやきょうというしゅうきょう", "ユダヤ教という宗教"), ("ゆだやきょうといすらむきょう", "ユダヤ教とイスラム教"),
+            ("いすらーむきょうと", "イスラーム教徒"), ("ひんどぅーきょうと", "ヒンドゥー教徒")
+        ] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, reading)
+        }
+    }
+
     func testLeftoverHomophones4222() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
@@ -37938,9 +38001,11 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(multi("こうたいちがたかい").first, "抗体値が高い")
         // よく使う語の並びは変えない(潜血 と 混濁-尿 はコメントアウトにしてある)
         for (reading, expected) in [("せんけつ", "先決"), ("たんきゅう", "探求"), ("ふくい", "福井"), ("さいきん", "最近"), ("しんちょう", "慎重"),
-                                    ("こうたい", "交代"), ("こんだくにょう", "混濁尿"), ("からー", "カラー"), ("いんすりん", "インスリン")] {
+                                    ("こうたい", "交代"), ("からー", "カラー"), ("いんすりん", "インスリン")] {
             XCTAssertEqual(converter.candidates(for: reading, limit: 8, systemCandidateMode: .surface).first { $0 != reading }, expected, reading)
         }
+        // 混濁尿 の 1 語の登録は病名(médicaux、手元だけ)にしか無い。出荷する辞書では合成で先頭に出るので、表示される先頭で見る(4224)
+        XCTAssertEqual(leadingCandidates3879("こんだくにょう").first, "混濁尿")
     }
 
     /// 4215: うすいじ は 薄い字(かなで終わる語の後ろの 時(じ)は 字。ユーザ報告)、じゅう の並び(ユーザ指定)、生活習慣病 は 1 語(ユーザ指定)、
