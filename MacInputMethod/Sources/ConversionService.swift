@@ -351,7 +351,8 @@ final class ConversionService: ConversionProviding {
     // うそつく/うそついて/うそついた: 嘘つく の次に かな(3840、ユーザ指定)
     private static let kanaKeptAtSeedPositionReadings: Set<String> = ["かぶ", "ひろし", "しょう", "たこ", "きが", "うそつく", "うそついて", "うそついた"]
     // かなを変換候補の列のエンジンの位置に残す読み(seed の無い連文節の読み。3824、ユーザ指定)
-    private static let kanaKeptAtEnginePositionReadings: Set<String> = ["なんでしたっけ", "なんでしたっけね", "なんでしたか"]
+    // いっしょに: 表示の並び(presentationOrderSeed)で先頭に置いた かな を残す(4211、ユーザ指定)
+    private static let kanaKeptAtEnginePositionReadings: Set<String> = ["なんでしたっけ", "なんでしたっけね", "なんでしたか", "いっしょに"]
 
     private func candidatesForPresentation(
         from candidates: [String],
@@ -435,7 +436,9 @@ final class ConversionService: ConversionProviding {
             suppressedCandidates: converter.store.suppressedCandidatesByReading()[reading] ?? [],
             ordinalMeKanaFirst: !converter.withStateLock { converter.ordinalMeKanjiPreferred },
             tailConversion: { tail in converter.counterTailConversion(tail) },
-            isCommonWord: { surface in converter.isCommonWordForCounterBlock(surface) }
+            isCommonWord: { surface in converter.isCommonWordForCounterBlock(surface) },
+            // 助数詞の後ろの動詞の活用形(1+かいいこう→回行こう。4214)
+            verbTailConversion: { tail in converter.counterVerbTailConversion(tail) }
         )
         // 助数詞「か」の表記と、活用のかなの表記を設定順に
         let kaOrdered = converter.applyInflectionalKanaVariantPreference(

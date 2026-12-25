@@ -34,6 +34,12 @@ final class ConversionServiceTests: XCTestCase {
         service.candidates(reading: reading, precedingText: precedingText)
     }
 
+    // iPhone 版の提示の層から写した分(マージでは入らない): いっしょに は かな が先頭(4211)、1+かいいこう は 回以降 の次に 回行こう(4214)
+    func testPresentationRulesCopiedFromPhone4222() {
+        XCTAssertEqual(candidates("いっしょに").first, "いっしょに")
+        XCTAssertEqual(Array(candidates("かいいこう", after: "1").prefix(2)), ["回以降", "回行こう"])
+    }
+
     // 確定したラテン文字の語の直後は、その語を連文節の文頭の文脈にする(Mac→版 の bigram)。
     // Mac と打って確定してから ばんでは と打つと ばんでは、iPad の後の ばんとは が バントは だった(ユーザ報告 2026-12-06)。
     // 直前がかなや句読点なら今までどおり。語が直前の文字列の長さいっぱいなら、途中で切れているかもしれないので使わない
