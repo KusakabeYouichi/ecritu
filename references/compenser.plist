@@ -971,6 +971,8 @@
 	<!-- 高山屋台保存会に所属する残り2台 -->
 	        <dict><key>phrase</key><string>飛騨総社 神楽台</string><key>shortcut</key><string>ひだそうしゃかぐらたい</string></dict>
 	        <dict><key>phrase</key><string>東山白山神社 神楽台</string><key>shortcut</key><string>ひがしやまはくさんじんじゃかぐらたい</string></dict>
+	<!-- 喫茶店 -->
+	        <dict><key>phrase</key><string>イノダコーヒ</string><key>shortcut</key><string>いのだこーひ</string></dict>	<!-- 店名は末尾に ー が付かない。ユーザ指定 -->
 	<!-- アンパンマン -->
 	        <dict><key>phrase</key><string>アンパンマン</string><key>shortcut</key><string>あんぱんまん</string></dict>
 </array>
