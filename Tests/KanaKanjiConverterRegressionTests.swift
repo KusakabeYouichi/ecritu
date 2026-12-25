@@ -13233,7 +13233,8 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
     func testRegressionSupplementalVocabularyPromotedOnlyWithoutCommonWord() throws {
         try prepareRealLMDictionary()
         let itoman = converter.candidates(for: "いちまん", limit: 5, systemCandidateMode: .surface)
-        XCTAssertEqual(itoman.first, "糸満", "itoman=\(itoman)")
+        // いちまん の並びは seed で 1万、一万、糸満(ユーザ指定 4222)。昇格そのものは あかさき で見る
+        XCTAssertEqual(Array(itoman.prefix(3)), ["1万", "一万", "糸満"], "itoman=\(itoman)")
         let akasaki = converter.candidates(for: "あかさき", limit: 5, systemCandidateMode: .surface)
         XCTAssertEqual(akasaki.first, "赤崎", "akasaki=\(akasaki)")
         // 語LM実在の一般語がある読みは従来どおり(昇格しない)
@@ -37784,7 +37785,7 @@ extension KanaKanjiConverterRegressionTests {
         ] {
             XCTAssertEqual(Array(leadingCandidates3879(reading).prefix(2)), expected, reading)
         }
-        XCTAssertEqual(Array(leadingCandidates3879("いちまん").prefix(2)), ["糸満", "一万"])
+        XCTAssertEqual(Array(leadingCandidates3879("いちまん").prefix(3)), ["1万", "一万", "糸満"])
         XCTAssertEqual(leadingCandidates3879("やくいちまんぼん").first, "約1万本")
         XCTAssertEqual(leadingCandidates3879("ごまんと").first, "ごまんと")
         XCTAssertEqual(leadingCandidates3879("1まんぼん").first, "万本")
@@ -37810,6 +37811,23 @@ extension KanaKanjiConverterRegressionTests {
                     for: reading, systemCandidateMode: .surface, precedingCharacter: text.last, precedingText: text)
                 XCTAssertEqual(list.first, expected, "\(text)+\(reading): \(list.prefix(4))")
             }
+        }
+    }
+
+    /// 4222: 距離をキロ、メートル級、足がふと止まった、蛙が好き、手と足(ユーザ指定の 5 件と、その周りの形)
+    func testLeftoverHomophones4222() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("きょりをきろ", "距離をキロ"), ("ふくをきろ", "服を着ろ"), ("きょりをきろくする", "距離を記録する"),
+            ("さんぜんめーとるきゅう", "3000メートル級"), ("にせんめーとるきゅうのやま", "2000メートル級の山"),
+            ("ひゃくとんきゅう", "百トン級"), ("せかいきゅう", "世界級"), ("さんめーとるきゅうじゅう", "3メートル九十"),
+            ("りょうあしがふととまった", "両足がふと止まった"), ("あしがふととまった", "足がふと止まった"), ("あしがふとい", "脚が太い"),
+            ("わたしはかえるがすき", "私は蛙が好き"), ("かえるがきらい", "蛙が嫌い"), ("かえるがいる", "蛙がいる"), ("かえるのこ", "蛙の子"),
+            ("かえるをみた", "蛙を見た"), ("かえる", "帰る"), ("わたしはかえるが", "私は帰るが"),
+            ("てとあし", "手と足"), ("てとあしをあらう", "手と足を洗う"), ("てとかお", "手と顔"), ("てとめ", "手と目"),
+        ] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, reading)
         }
     }
 
