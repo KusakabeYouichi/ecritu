@@ -1532,7 +1532,9 @@ public final class KanaKanjiConverter {
             }
             return nil
         }
-        for (candidate, score) in original where !exempt.contains(candidate) {
+        // 点の高い順に見る。Dictionary の順は起動ごとに変わり、書きかえ前の語が 2 つある組(牴触・觝触→抵触)の並びが揺れていた
+        let ordered = original.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
+        for (candidate, score) in ordered where !exempt.contains(candidate) {
             let beforeForm: String
             let afterForm: String
             let isLateStandardized: Bool

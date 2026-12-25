@@ -40,6 +40,11 @@ final class ConversionServiceTests: XCTestCase {
         XCTAssertEqual(Array(candidates("かいいこう", after: "1").prefix(2)), ["回以降", "回行こう"])
     }
 
+    // 書きかえ前の語が 2 つある組(牴触・觝触→抵触)の並びが、起動ごとに変わらない
+    func testRewriteGroupWithTwoOldSpellingsHasStableOrder() {
+        XCTAssertEqual(Array(candidates("ていしょく").prefix(6)), ["定食", "定職", "停職", "牴触", "抵触", "觝触"])
+    }
+
     // 確定したラテン文字の語の直後は、その語を連文節の文頭の文脈にする(Mac→版 の bigram)。
     // Mac と打って確定してから ばんでは と打つと ばんでは、iPad の後の ばんとは が バントは だった(ユーザ報告 2026-12-06)。
     // 直前がかなや句読点なら今までどおり。語が直前の文字列の長さいっぱいなら、途中で切れているかもしれないので使わない
