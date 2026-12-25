@@ -172,7 +172,7 @@ extension KanaKanjiConverter {
         "に": ["ほん", "ひき", "へん", "はく", "ねんせい", "かいせい", "ほ", "わ", "しゅるい"],
         "なな": ["ほん", "ひき", "へん", "はく", "ねんせい", "かいせい", "ほ", "ぱ", "わ", "しゅるい"],
         "はち": ["ねんせい", "しゅるい"],
-        "よ": ["ねんせい"],
+        "よ": ["ねんせい", "にん"],  // よにん(四人)。無いと よにん の先頭が 余人(普通は よじん)だった(4211、ユーザ指摘)
         "ろく": ["ねんせい", "しゅるい"],
         // 数詞に付く助数詞は大抵「何」にも付く(ユーザ指摘 2597)。もん を足して 何問 を生成する
         // (辞書に 何N があるのは 何階/何月/何度 だけで、それ以外は生成しないと出ない)
@@ -288,7 +288,7 @@ extension KanaKanjiConverter {
     // (ユーザ指摘で確認)。後ろに続いてよい語は下の表だけ(ふつかめ→2日目、ふつかかん→2日間)
     static let arabicNativeWordDayReadings: [(reading: String, value: Int)] = [
         ("ついたち", 1), ("ふつか", 2), ("みっか", 3), ("よっか", 4), ("いつか", 5), ("むいか", 6), ("なのか", 7), ("ようか", 8),
-        ("ここのか", 9), ("とおか", 10), ("はつか", 20)
+        ("ここのか", 9), ("とおか", 10), ("はつか", 20), ("じゅうよっか", 14), ("にじゅうよっか", 24)  // 14/24 は よっか(4204、ユーザ報告: 十四日から16日まで と混ざった)
     ]
     // 月名の読み(いちがつ→一月/1月。3804、ユーザ指定: 12 しかないのでどれもアラビア数字の形も出す)。短い助数詞 がつ は
     // 数字の直後だけの表にあり(さんま→3間 の防止)、かなの数詞からは作られないので、月名は読みごとに持つ。
@@ -381,6 +381,22 @@ extension KanaKanjiConverter {
         return total
     }
 
+    // よ で終わる数詞(4)は 年生 と 人 の前だけ(よねんせい→4年生 3967、よにん→4人/じゅうよにん→14人 4211)。
+    // 一般の数詞の読みに足すと よかん→4巻 のように崩れる。2 桁以上(じゅうよ/にじゅうよ)は 人 の前だけ
+    static func yoEndingNumberValue(numberReading: String, counterReading: String) -> Int? {
+        guard numberReading.hasSuffix("よ"), counterReading == "ねんせい" || counterReading == "にん" else {
+            return nil
+        }
+        let head = String(numberReading.dropLast())
+        if head.isEmpty {
+            return 4
+        }
+        guard counterReading == "にん", head.hasSuffix("じゅう"), let tens = japaneseNumberReadingValue(head) else {
+            return nil
+        }
+        return tens + 4
+    }
+
     // 漢語数詞+助数詞の漢数字表記(にまい→二枚、だいにかい→第二回、にじゅうさんぼん→二十三本。3694)。
     // 算用(arabicNumericCompoundCandidates)と同じ切り方で、呼び出し側が辞書に無いものだけ漢数字複合の帯に足す
     // (辞書にある 一枚/三本 は辞書の点数のまま。算用の帯に混ぜると点数が重なって 二百個 が 200個 を抜く。
@@ -434,7 +450,8 @@ extension KanaKanjiConverter {
             where body.count > counterReading.count && body.hasSuffix(counterReading) {
                 let numberReading = String(body.dropLast(counterReading.count))
                 guard numberReading != "し", numberReading != "く",
-                    let value = Self.japaneseNumberReadingValue(numberReading) else {
+                    let value = Self.japaneseNumberReadingValue(numberReading)
+                        ?? Self.yoEndingNumberValue(numberReading: numberReading, counterReading: counterReading) else {
                     continue
                 }
                 let ordinalSurfaces = ordinalPrefix.isEmpty ? [] : Self.ordinalPrefixCounterSurfacesByReading[counterReading] ?? []
@@ -459,6 +476,22 @@ extension KanaKanjiConverter {
                 let text = "\(Self.kanjiNumeralString(value))歳"
                 if seen.insert(text).inserted {
                     results.append(text)
+                }
+            }
+            // 万・億 の数+助数詞(一万本/十億円。定義コメント参照。4221)
+            for composition in Self.largeUnitNumeralCompositions(for: body) {
+                let text = "\(ordinalPrefix)\(composition.kanji)"
+                if seen.insert(text).inserted {
+                    results.append(text)
+                }
+            }
+            // 数+単位(二百十五キロ)、2 つ以上の数詞の数+番/名/度…(十五番)。算用の側と同じ切り方(4218)
+            if ordinalPrefix.isEmpty {
+                for composition in Self.kanaNumeralExtendedCompositions(for: body) {
+                    let text = "\(Self.kanjiNumeralString(composition.value))\(composition.tail)"
+                    if seen.insert(text).inserted {
+                        results.append(text)
+                    }
                 }
             }
         }
@@ -680,9 +713,11 @@ extension KanaKanjiConverter {
                 let baseSurfaces = Self.numericCompoundCounterSurfaces(for: counterReading) ?? []
                 let counterSurfaces = ordinalSurfaces + baseSurfaces.filter { !ordinalSurfaces.contains($0) }
                 let numberReading = String(body.dropLast(counterReading.count))
-                // よ(4)は 年生 の前だけ(よねんせい→4年生。3967)。一般の数詞の読みに足すと よかん→4巻 のように崩れる
-                guard let value = Self.japaneseNumberReadingValue(numberReading)
-                    ?? (numberReading == "よ" && counterReading == "ねんせい" ? 4 : nil) else {
+                // よ(4)は 年生 の前だけ(よねんせい→4年生。3967)。一般の数詞の読みに足すと よかん→4巻 のように崩れる。
+                // し(4)の 1 音の数詞からは組まない(漢数字の側と同じ。4 台は よんだい で、しだい は 次第:
+                // こととしだいによっては が ことと4台によっては、あなたしだいです の 2 番めが あなた4台です だった。4218)
+                guard numberReading != "し", let value = Self.japaneseNumberReadingValue(numberReading)
+                    ?? Self.yoEndingNumberValue(numberReading: numberReading, counterReading: counterReading) else {
                     continue
                 }
                 for surface in counterSurfaces {
@@ -696,6 +731,15 @@ extension KanaKanjiConverter {
             }
             if ordinalPrefix.isEmpty, let value = Self.sokuonTensAgeValue(body) {
                 emit("\(value)歳")
+            }
+            for composition in Self.largeUnitNumeralCompositions(for: body) {
+                emit("\(ordinalPrefix)\(composition.arabic)")
+            }
+            // 数+単位(215キロ)、2 つ以上の数詞の数+番/名/度…(15番)。定義コメント参照(4218)
+            if ordinalPrefix.isEmpty {
+                for composition in Self.kanaNumeralExtendedCompositions(for: body) {
+                    emit("\(composition.value)\(composition.tail)")
+                }
             }
         }
         return results
@@ -785,6 +829,10 @@ extension KanaKanjiConverter {
         // 駄目 を N駄目 の序数と誤解して 駄め を補生成していた(だめ→駄め が先頭。ユーザ報告 2851)。
         // 読み だ はコピュラと同音の 1 かななので、と/て/で と同じく数字直後だけで作る
         "だ": ["駄"],
+        // 2気筒(エンジン。小説の検査で 直立2機等 だった。4203)。数字の直後だけ
+        "きとう": ["気筒"],
+        // 250クラス(排気量などの区分。小説の検査で 250区らす だった。4205 ユーザ指定)。数字の直後だけ
+        "くらす": ["クラス"],
         "かい": ["階"],
         // 歳/才(年齢)と 菜(品数: 一汁三菜)。本表(numericCounter…)に足すと 第2歳 等の
         // 序数誤生成に波及するため数字直後ブースト専用にする(2さい→2歳。2535)
@@ -1058,6 +1106,171 @@ extension KanaKanjiConverter {
     static let numericCompoundCounterReadings: Set<String> = Set(numericCounterSuffixCandidatesByReading.keys)
         .union(supplementalCounterSurfacesByReading.keys)
 
+    // かなの数詞の後ろでも組む単位(にひゃくじゅうごきろ→215キロ、ごじゅっきろ→50キロ、ひゃくごじゅうめーとる→150メートル。4218)。
+    // きろ/めーとる などは数字の直後だけの表にあり、かなの数詞からは 二百十後キロ/十輝露/百五中メートル だった。パーセント/ドル は表に無く、
+    // にじゅっぱーせんと が にジュッパー遷都 だった。カタカナの単位は読みが普通の語とぶつからないので、1 つの数詞(さんきろ→3キロ)からも組む。
+    // 本表(numericCounterSuffixCandidatesByReading)に足すと 何N/第N/序数の判定にも流れるので、数+単位 を作る所だけで引く。
+    // とん/めが/ぎが は入れない(ごとん は音、にめがない は 目がない)
+    static let kanaNumeralUnitSurfacesByReading: [(reading: String, surfaces: [String])] = [
+        ("きろめーとる", ["キロメートル"]), ("せんちめーとる", ["センチメートル"]), ("みりめーとる", ["ミリメートル"]),
+        ("きろぐらむ", ["キログラム"]), ("みりりっとる", ["ミリリットル"]), ("きろかろりー", ["キロカロリー"]),
+        ("きろ", ["キロ"]), ("めーとる", ["メートル"]), ("せんち", ["センチ"]), ("みり", ["ミリ"]), ("ぐらむ", ["グラム"]),
+        ("りっとる", ["リットル"]), ("ぺーじ", ["ページ"]), ("いんち", ["インチ"]), ("まいる", ["マイル"]), ("ふぃーと", ["フィート"]),
+        ("やーど", ["ヤード"]), ("ぽんど", ["ポンド"]), ("ぱーせんと", ["パーセント"]), ("どる", ["ドル"]), ("ゆーろ", ["ユーロ"]),
+        ("かろりー", ["カロリー"]),
+        // 階建て(にじゅうかいだて が 20回+盾、じゅっかいだて が 述懐+盾、さんがいだて が 酸が井立 だった)。読みがほかの語とぶつからない
+        ("かいだて", ["階建て"]), ("がいだて", ["階建て"])
+    ]
+    // 2 つ以上の数詞からなる数(じゅうご/にじゅうご/ひゃくにじゅう)の後ろでだけ組む助数詞(じゅうごばん→15番 が 獣語版、
+    // にじゅうごめい→25名 が 二重五明、じゅうごど→15度 が 獣語度 だった。4218)。どれも数字の直後だけの表にある短い助数詞で、
+    // 1 つの数詞(さんばん/さんめい/じゅうど)からは今までどおり組まない(三番/山名/重度 などの語とぶつかる)。
+    // かい は本表の 回 の後ろに 階 を足す。数詞と同じ読みの助数詞(はち=鉢、きゅう=級、じゅう=重、せん=銭)は入れない(にじゅうはち が 20鉢 になる)
+    static let compoundNumeralCounterSurfacesByReading: [(reading: String, surfaces: [String])] = [
+        ("ばん", ["番"]), ("めい", ["名"]), ("ど", ["度"]), ("てん", ["点"]), ("かい", ["階"]), ("だん", ["段"]),
+        ("ぎょう", ["行"]), ("きょく", ["曲"]), ("しゅうねん", ["周年"])
+    ]
+    // 数詞の読みの頭になる字(いち/に/さん/よん/ご/ろく/なな/はち/きゅう/し/く と、じゅう/ひゃく/せん)。ぜん/びゃく/ぴゃく は数字の後ろにしか来ない
+    static let numeralLeadingCharacters: Set<Character> = ["い", "に", "さ", "よ", "ご", "ろ", "な", "は", "き", "し", "く", "じ", "ひ", "せ"]
+    // 数詞の数(215=に/ひゃく/じゅう/ご の 4 つ、25=3 つ、15/20/110=2 つ、5/10/100=1 つ)
+    static func numeralTokenCount(_ value: Int) -> Int {
+        var count = 0
+        var rest = value
+        for unit in [1000, 100, 10] {
+            let digit = rest / unit
+            if digit > 0 {
+                count += digit > 1 ? 2 : 1
+            }
+            rest %= unit
+        }
+        return count + (rest > 0 ? 1 : 0)
+    }
+    // 読みが 数+単位、2 つ以上の数詞の数+助数詞 なら (数, 後ろの表記)
+    static func kanaNumeralExtendedCompositions(for body: String) -> [(value: Int, tail: String)] {
+        // 数詞で始まらない読みは先に外す(連文節の格子の全区間で呼ばれる)
+        guard let first = body.first, numeralLeadingCharacters.contains(first) else {
+            return []
+        }
+        var results: [(value: Int, tail: String)] = []
+        for (counterReading, surfaces) in kanaNumeralUnitSurfacesByReading
+        where body.count > counterReading.count && body.hasSuffix(counterReading) {
+            let numberReading = String(body.dropLast(counterReading.count))
+            guard numberReading != "し", numberReading != "く", let value = japaneseNumberReadingValue(numberReading) else {
+                continue
+            }
+            results.append(contentsOf: surfaces.map { (value, $0) })
+            break
+        }
+        for (counterReading, surfaces) in compoundNumeralCounterSurfacesByReading
+        where body.count > counterReading.count && body.hasSuffix(counterReading) {
+            let numberReading = String(body.dropLast(counterReading.count))
+            guard let value = japaneseNumberReadingValue(numberReading), numeralTokenCount(value) >= 2 else {
+                continue
+            }
+            results.append(contentsOf: surfaces.map { (value, $0) })
+        }
+        return results
+    }
+    // 万・億 の数+助数詞(いちまんぼん→1万本/一万本、いちまんにせんぼん→1万2000本、じゅうおくえん→10億円。4221、ユーザ報告)。
+    // japaneseNumberReadingValue は 9999 までで、一万本 は出るのに 1万本 が無かった(1億円/10億円/5万人 も同じ)。
+    // 万・億 は字のまま残す(10000本 にはしない)。数だけの読み(いちまん)は組まない
+    static let largeUnitNumeralMarkers: [(reading: String, surface: String)] = [("おく", "億"), ("まん", "万")]
+    // 普通の語とぶつかる読み(ご満足/ご満悦/ごまんと)
+    static let largeUnitNumeralExcludedPrefixes: [String] = ["ごまんぞく", "ごまんえつ", "ごまんと"]
+    // 1 字の助数詞は助詞や語尾(いちまんと/いちまんか)と紛れるので、この読みだけ
+    static let largeUnitSingleCharacterCounterReadings: Set<String> = ["こ", "ほ", "ぽ"]
+    static func largeUnitNumeralCompositions(for body: String) -> [(arabic: String, kanji: String)] {
+        // 数詞で始まらない読み・万/億 の無い読みは先に外す(連文節の格子の全区間で呼ばれる)
+        guard let first = body.first, numeralLeadingCharacters.contains(first), body.count >= 4,
+            body.contains("まん") || body.contains("おく"),
+            !largeUnitNumeralExcludedPrefixes.contains(where: { body.hasPrefix($0) }) else {
+            return []
+        }
+        var results: [(arabic: String, kanji: String)] = []
+        for length in 1..<(body.count - 2) {
+            let counterReading = String(body.suffix(length))
+            // 円札 は漢数字の通称(一万円札)のまま
+            guard counterReading != "えんさつ",
+                length >= 2 || largeUnitSingleCharacterCounterReadings.contains(counterReading) else {
+                continue
+            }
+            let surfaces = (digitBoostCounterSurfaces(for: counterReading) ?? [])
+                + (kanaNumeralUnitSurfacesByReading.first(where: { $0.reading == counterReading })?.surfaces ?? [])
+            guard !surfaces.isEmpty else { continue }
+            let numberReading = String(body.dropLast(length))
+            guard let number = largeUnitNumber(for: numberReading) else { continue }
+            var seen = Set<String>()
+            for surface in surfaces where seen.insert(surface).inserted {
+                guard isKanaNumeralCounterVoicingAllowed(numberReading: numberReading, counterReading: counterReading, counterSurface: surface) else {
+                    continue
+                }
+                results.append((number.arabic + surface, number.kanji + surface))
+            }
+        }
+        return results
+    }
+    // 万・億 を含む数の読み(いちまんにせん)の 2 つの表記(1万2000/一万二千)。含まない・数として読めないなら nil
+    static func largeUnitNumber(for reading: String) -> (arabic: String, kanji: String)? {
+        var rest = Substring(reading)
+        var arabic = ""
+        var kanji = ""
+        for (marker, surface) in largeUnitNumeralMarkers {
+            guard let range = rest.range(of: marker) else { continue }
+            let head = String(rest[..<range.lowerBound])
+            guard head != "し", head != "く", let value = japaneseNumberReadingValue(head) else {
+                return nil
+            }
+            arabic += "\(value)\(surface)"
+            kanji += kanjiNumeralString(value) + surface
+            rest = rest[range.upperBound...]
+        }
+        guard !arabic.isEmpty else {
+            return nil
+        }
+        if !rest.isEmpty {
+            let tail = String(rest)
+            guard tail != "し", tail != "く", let value = japaneseNumberReadingValue(tail) else {
+                return nil
+            }
+            arabic += String(value)
+            kanji += kanjiNumeralString(value)
+        }
+        return (arabic, kanji)
+    }
+
+    // 助数詞の無い数(3 つ以上の数詞。にじゅうご→二十五、にひゃくじゅうご→二百十五、せんきゅうひゃく→千九百)の漢数字(4218)。
+    // にじゅうご が 二重後、ひゃくにじゅう が 百二重、せんきゅうひゃく が 線きゅうひゃく だった(さんじゅうご は 三十+五 で元から 三十五)。
+    // 数だけの語は X.14 の組にしない(二十/十五 と同じく漢数字。4120 のユーザ指摘: にじゅうなな は 二十七)。2 つの数詞
+    // (じゅうご/にじゅう/ひゃくじゅう)は辞書の語(十五/二十/二重/百獣/始終)に任せる。し(4)/く(9)で終わる読みも作らない(さんじゅうし=三銃士、にじゅうく=二重苦)
+    static func bareKanaNumeralKanji(for reading: String) -> String? {
+        guard reading.count >= 4, let first = reading.first, numeralLeadingCharacters.contains(first), !reading.hasSuffix("っ"),
+            let value = japaneseNumberReadingValue(reading), numeralTokenCount(value) >= 3,
+            !(value % 10 == 4 && reading.hasSuffix("し")), !(value % 10 == 9 && reading.hasSuffix("く")) else {
+            return nil
+        }
+        return kanjiNumeralString(value)
+    }
+    // 読みの先頭から数詞の読み(に/ひゃく/じゅう…)が何字続くか。1 区間の上限(12 字)を超える数(せんきゅうひゃくはちじゅうねん)を
+    // 連文節の格子に立てる前の足切りに使う(4218)
+    static let numeralTokenReadingCharacters: [[Character]] = {
+        var seen = Set<String>()
+        let readings = arabicPlaceDigitReadings.map(\.reading) + arabicUnitDigitReadings.map(\.reading) + arabicPlaceMarkers.flatMap(\.markers)
+        return readings.filter { seen.insert($0).inserted }.sorted { $0.count > $1.count }.map(Array.init)
+    }()
+    static func numeralTokenPrefixLength(_ chars: [Character], from start: Int) -> Int {
+        var position = start
+        while position < chars.count {
+            guard let token = numeralTokenReadingCharacters.first(where: { token in
+                position + token.count <= chars.count && !token.indices.contains(where: { chars[position + $0] != token[$0] })
+            }) else {
+                break
+            }
+            position += token.count
+        }
+        return position - start
+    }
+    // 長い数の区間で、数詞の後ろに続く助数詞・単位の読みの長さの上限(きろめーとる/せんちめーとる の 6〜7 字まで)
+    static let longNumeralSpanCounterMaxReadingCount = 7
+
     // 第 が付くときだけ使う助数詞(第3章/第2話/第1部 等。ユーザ報告 3342: だいさんしょう→台参照)。
     // 本表に置くと 3しょう→3章 や 何章/数章 以外の合成(さんわ→3話 等)に波及するので、序数接頭のときに限る
     static let ordinalPrefixCounterSurfacesByReading: [String: [String]] = [
@@ -1078,6 +1291,8 @@ extension KanaKanjiConverter {
 
     static let digitContextPreferredSurfacesByReading: [String: [String]] = [
         "かいそう": ["階層"],
+        // 2+どあ は 2ドア(車の扉の数。2度あだ だった。小説の検査 4210)
+        "どあ": ["ドア"], "どあだ": ["ドアだ"], "どあの": ["ドアの"],
         // 5+のうち は 5のうち3 の のうち(農地 が先頭だった。4169 の確認中に見つけた、ユーザ指示で直す)
         "のうち": ["のうち", "の内"],
         // 100+だけん は 打鍵(100駄犬 だった。数える単位として使う。ユーザ指定 3859)
@@ -1252,6 +1467,41 @@ extension KanaKanjiConverter {
         return converted
     }
 
+    // 数字の直後の 助数詞+動詞(1+かいいこう→1回行こう、1+かいいく→1回行く。4214、ユーザ報告)の、動詞の活用形。
+    // 末尾の変換形(counterTailConversion)は先頭の 1 つだけで、合成に使うのは全部漢字の形に絞っている(いこう は 以降。
+    // 分+いき の 分行き を作らないため)ので、回行こう が候補に無かった。こちらは末尾の候補から、よく使う動詞の
+    // 漢字 1 字+送り仮名 の形だけを 1 つ返す(送り仮名は読みの末尾と同じこと。勢い/幾つ のような語は字で外れる)
+    static let counterVerbTailStemCharacters: Set<Character> = Set(
+        "行来見会食飲買言聞読書乗使寝泊通走歩遊勝負撮打持待作休呼試続回出入帰落起押引送届受払当鳴吸泣笑転倒飛着売住働泳登降釣焼洗切貼塗訪観聴歌踊弾投抜追逃探取置付開閉始終変替選決頼"
+    )
+    public func counterVerbTailConversion(_ tail: String) -> String? {
+        let cacheKey = "動:" + tail
+        if let cached = withStateLock({ counterTailConversionCache[cacheKey] }) {
+            return cached
+        }
+        let converted = computeCounterVerbTailConversion(tail)
+        withStateLock {
+            if counterTailConversionCache.count >= 64 {
+                counterTailConversionCache.removeAll(keepingCapacity: true)
+            }
+            counterTailConversionCache[cacheKey] = .some(converted)
+        }
+        return converted
+    }
+
+    private func computeCounterVerbTailConversion(_ tail: String) -> String? {
+        guard tail.count >= 2, tail.count <= 8 else {
+            return nil
+        }
+        return candidates(for: tail, limit: 8, systemCandidateMode: .surface).first { candidate in
+            guard candidate != tail, let stem = candidate.first, Self.counterVerbTailStemCharacters.contains(stem) else {
+                return false
+            }
+            let okurigana = candidate.dropFirst()
+            return !okurigana.isEmpty && okurigana.allSatisfy { ("ぁ"..."ゖ").contains($0) } && tail.hasSuffix(String(okurigana))
+        }
+    }
+
     private func computeCounterTailConversion(_ tail: String) -> String? {
         // 助詞で始まる長い末尾(をきそい)は、助詞の後ろだけを変換して助詞を付け直す(3806)。助詞ごと連文節に掛けると、
         // 文頭の助詞として割られた形(を機沿い)が返り、2+いをきそい が 位を機沿い だった
@@ -1317,11 +1567,14 @@ extension KanaKanjiConverter {
         ordinalMeKanaFirst: Bool = false,
         tailConversion: ((String) -> String?)? = nil,
         // 語が常用か(語 LM の値段が低いか)。読み全体の本来の語より 助数詞+かな の合成を前に出さない判定に使う(3807)
-        isCommonWord: ((String) -> Bool)? = nil
+        isCommonWord: ((String) -> Bool)? = nil,
+        // 助数詞の後ろの動詞の活用形(counterVerbTailConversion。渡したときだけ 回行こう/回行く の形を足す。4214)
+        verbTailConversion: ((String) -> String?)? = nil
     ) -> [String] {
         var boosted = digitContextCounterBoostedCandidatesBody(
             candidates, reading: reading, precedingCharacter: precedingCharacter, suppressedCandidates: suppressedCandidates,
-            ordinalMeKanaFirst: ordinalMeKanaFirst, tailConversion: tailConversion, isCommonWord: isCommonWord
+            ordinalMeKanaFirst: ordinalMeKanaFirst, tailConversion: tailConversion, isCommonWord: isCommonWord,
+            verbTailConversion: verbTailConversion
         )
         if let precedingCharacter, isCounterBoostDigit(precedingCharacter) {
             boosted = digitContextToCounterOrdered(boosted, reading: reading, suppressedCandidates: suppressedCandidates)
@@ -1369,7 +1622,8 @@ extension KanaKanjiConverter {
         suppressedCandidates: Set<String>,
         ordinalMeKanaFirst: Bool,
         tailConversion: ((String) -> String?)?,
-        isCommonWord: ((String) -> Bool)?
+        isCommonWord: ((String) -> Bool)?,
+        verbTailConversion: ((String) -> String?)?
     ) -> [String] {
         guard let precedingCharacter,
             isCounterBoostDigit(precedingCharacter) else {
@@ -1588,6 +1842,11 @@ extension KanaKanjiConverter {
                 if let head = tail.first, "ぁぃぅぇぉゃゅょゎっーん".contains(head) {
                     continue
                 }
+                // 数の直後の では/でも は助詞の連なり(650+ではひっしの が 手は必死の だった。で を助数詞の 手 と見ていた。
+                // 小説の検査 4210)。助数詞の 手 に は/も が付く形(3手は)は て のほうで作れる
+                if counterReading == "で", let head = tail.first, "はも".contains(head) {
+                    continue
+                }
                 // 1字のかな末尾は助詞(で/に/も…)か付属語の頭だけ許す。それ以外の1字(る/す/ら 等)は
                 // 助数詞+活用語尾の断片(1どる→度る/°Cる)を作るだけで、読み全体の語(ドル/$)を
                 // 数字直後に押し下げていた(ユーザ報告 2778)
@@ -1661,6 +1920,19 @@ extension KanaKanjiConverter {
                             matched.append(convertedForm)
                         }
                     }
+                    // 助数詞+動詞の活用形(1+かいいこう→回行こう、1+かいいく→回行く。counterVerbTailConversion のコメント参照。4214、
+                    // ユーザ報告)。全部漢字の変換形(回以降)の次、かな のままの形(回いく)より前に足す
+                    // 読み全体が 助数詞の字+漢字 1 字 の辞書語(だんかい→段階、じかん→時間)のときは作らない(段+買い を作らない)。
+                    // 回以降/回移行 のような 助数詞+2 字以上 の合成は辞書語ではないので、止めない(回行こう が止まっていた)
+                    let hasShortDictionaryCompound = candidates.contains {
+                        $0.count == surface.count + 1 && $0.hasPrefix(surface) && KanaKanjiConverter.isAllKanjiSurface($0)
+                    }
+                    var verbForm: String?
+                    if !particleLedTail, !hasShortDictionaryCompound, !tsuReadingIsKanaWord, tail.count >= 2,
+                        let verbTail = verbTailConversion?(tail), verbTail != tail,
+                        !suppressedCandidates.contains(surface + verbTail) {
+                        verbForm = surface + verbTail
+                    }
                     // 末尾が助詞 1 字(に/が/で…)のときは 助数詞+助詞 のかな形だけを前置する。助数詞の字で始まるだけの
                     // 辞書語(円爾=えんに の僧名、円賀=えんが)は助詞を漢字に当てた別語で、84円に で 円に より前に出ていた
                     // (ユーザ報告 2825)。長い末尾(まえの→前の)の漢字残りは従来どおり合成として扱う
@@ -1669,6 +1941,10 @@ extension KanaKanjiConverter {
                             && (tail.count > 1 || $0.dropFirst(surface.count).allSatisfy({ ("ぁ"..."ゖ").contains($0) }))
                     }
                     if existing.isEmpty {
+                        // 動詞の形(回行く)は かな のままの形(回いく)より前
+                        if let verbForm, !matched.contains(verbForm) {
+                            matched.append(verbForm)
+                        }
                         // 助数詞が辞書 rank 圏外だと合成候補自体が立たない(回ぐらい 等)。
                         // 数字文脈なら 助数詞+かな末尾 を合成供給する(抑制済みは復活させない)
                         let synthesized = surface + tail
@@ -1679,6 +1955,10 @@ extension KanaKanjiConverter {
                         }
                     } else {
                         matched.append(contentsOf: existing)
+                        // この助数詞で始まる候補が既にあるとき(回以降/回移行)は、その先頭の次に動詞の形(回行こう)を置く
+                        if let verbForm, !matched.contains(verbForm) {
+                            matched.insert(verbForm, at: min(1, matched.count))
+                        }
                     }
                 }
                 if !matched.isEmpty {

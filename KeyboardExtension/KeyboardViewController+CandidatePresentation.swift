@@ -401,7 +401,8 @@ extension KeyboardViewController {
                     reading: reading,
                     precedingCharacter: precedingCharacter,
                     tailConversion: { converter.counterTailConversion($0) },
-                    isCommonWord: { converter.isCommonWordForCounterBlock($0) }
+                    isCommonWord: { converter.isCommonWordForCounterBlock($0) },
+                    verbTailConversion: { converter.counterVerbTailConversion($0) }
                 )
             }
             #if DEBUG
@@ -552,6 +553,10 @@ extension KeyboardViewController {
             },
             isCommonWord: { [weak self] surface in
                 self?.kanaKanjiConverter.isCommonWordForCounterBlock(surface) ?? false
+            },
+            // 助数詞の後ろの動詞の活用形(1+かいいこう→回行こう。4214)
+            verbTailConversion: { [weak self] tail in
+                self?.kanaKanjiConverter.counterVerbTailConversion(tail)
             }
         )
         // 助数詞「か」の表記(1か所/数か月)を設定順に(連文節混じりの一覧にも一様に効かせる。2816)
@@ -756,7 +761,8 @@ extension KeyboardViewController {
     // うそつく/うそついて/うそついた: 嘘つく の次に かな(3840、ユーザ指定)
     static let kanaKeptAtSeedPositionReadings: Set<String> = ["かぶ", "ひろし", "しょう", "たこ", "きが", "うそつく", "うそついて", "うそついた"]
     // かなを変換候補の列のエンジンの位置に残す読み(seed の無い連文節の読み。3824、ユーザ指定)
-    static let kanaKeptAtEnginePositionReadings: Set<String> = ["なんでしたっけ", "なんでしたっけね", "なんでしたか"]
+    // いっしょに: 表示の並び(presentationOrderSeed)で先頭に置いた かな を残す(4211、ユーザ指定)
+    static let kanaKeptAtEnginePositionReadings: Set<String> = ["なんでしたっけ", "なんでしたっけね", "なんでしたか", "いっしょに"]
 
     func isKanaOnlyText(_ text: String) -> Bool {
         guard !text.isEmpty else {

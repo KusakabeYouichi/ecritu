@@ -553,6 +553,7 @@ public final class KanaKanjiConverter {
         for rule in Self.contextCuedDroppedSurfaces where normalizedReading.contains(rule.cue) {
             finalCandidates.removeAll { $0.contains(rule.surface) }
         }
+        finalCandidates = Self.rareTonaruVerbLast(reading: normalizedReading, candidates: finalCandidates)
         // 星座の標準和名(さそり座)を先頭へ(2897、実機報告 さそりざ→蠍座)。Sudachi の別表記(蠍座 wc 3703)は辞書点 1200、
         // 標準名(18554)は収穫底値点 1030 で負け、normalise モードでは正規化形(魚座)の並び替えにも押される。
         // 点数でなく最終列で動かす(連文節側の標準名供給と対)。学習・追加語彙がある読みは触らない
@@ -635,6 +636,10 @@ public final class KanaKanjiConverter {
         // このとき …だけ の設定でも、もう一方の形を除くことはしない(変更前と同じ)
         if !numeralStyleArrangement.pairs.isEmpty, !hasDigitPrefix {
             let suppressed = context.suppressedCandidatesByReading[normalizedReading] ?? []
+            // 五万 の数+助数詞では、接頭の ご+万… は出さない(ごまんにん の先頭が ご万人 だった。4221)
+            if normalizedReading.hasPrefix("ごまん") {
+                finalCandidates.removeAll { $0.hasPrefix("ご万") }
+            }
             finalCandidates = Self.numeralStyleOrdered(
                 finalCandidates,
                 pairs: numeralStyleArrangement.pairs.filter { !suppressed.contains($0.arabic) && !suppressed.contains($0.kanji) },
@@ -1070,6 +1075,11 @@ public final class KanaKanjiConverter {
             }
         }
         addCandidates(kanjiNumeralCompound, baseScore: kanjiBand, to: &scores)
+        // 助数詞の無い数(にじゅうなな→二十七。定義コメント参照。4218)は辞書の語の帯に置く。数詞の帯(400)だと 二重+なな の合成(1040)の
+        // 後ろになる。X.14 の設定に関わらず漢数字(二十/十五 と同じ)
+        if let bareNumeral = Self.bareKanaNumeralKanji(for: reading) {
+            addCandidates([bareNumeral], baseScore: CandidateScore.systemDictionary, to: &scores)
+        }
         // 日付・日数の和語の読み(ふつか。3793): 漢数字の形(二日)は misc の登録語や辞書の語として高い点で入っているので、
         // 生成したアラビア数字の形(2日)をその点に揃え、X.14 の順の分(帯の差)だけ前後させる
         if numeralStyle.includesArabic, let day = Self.nativeWordDayComposition(for: reading) {
