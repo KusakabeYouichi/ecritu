@@ -5068,7 +5068,9 @@ extension KanaKanjiConverter {
                 Self.multiClauseNounCopulaClusterReadingsID.contains(readingID),
                 !prevIsBOS,
                 !prevIsKanaIdentity,
-                Self.isKatakanaString(prev),
+                // ラテン文字の語(iPhone/Android/YouTube)も同じ。カタカナだけ安くしていたので、iPhoneだ/iPhoneだけ なのに
+                // アイフォンだけど/アイフォンだから だった(4225、ユーザ報告)。短い読み(あい=AI)は同音の語とぶつかるので 4 字から
+                Self.isKatakanaString(prev) || ((prevReading?.count ?? 0) >= 4 && Self.isLatinWordSurface(prev)),
                 !prevIsInflectionDerived, !prevIsDictionaryFormPredicate,
                 !Self.multiClauseCaseParticleSurfacesID.contains(prevID),
                 !Self.multiClauseCompoundParticlesID.contains(prevID),
