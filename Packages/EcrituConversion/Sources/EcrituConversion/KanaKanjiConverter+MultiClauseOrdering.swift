@@ -1307,6 +1307,15 @@ extension KanaKanjiConverter {
         ("こえでいっ", "こえでいっ", "声で行っ", "声で言っ"), ("ごえでいっ", "ごえでいっ", "声で行っ", "声で言っ"),
         ("くちでいう", "くちでいう", "口でいう", "口で言う"), ("きらくにいう", "きらくにいう", "気楽にいう", "気楽に言う"),
         ("かんたんにいう", "かんたんにいう", "簡単にいう", "簡単に言う"), ("しょうじきにいう", "しょうじきにいう", "正直にいう", "正直に言う"),
+        // ひとことでいう/いえば も 言う(ひとことでいうと だけが 言う だった)、ほんのひとこと が 本の一言 だった(4221)
+        ("ひとことでいう", "ひとことでいう", "一言でいう", "一言で言う"), ("ひとことでいえ", "ひとことでいえ", "一言でいえ", "一言で言え"),
+        ("ほんのひとこと", "ほんのひとこと", "本の", "ほんの"),
+        // 数字の無い まんぼん も 万本(万ボン/マンボン だけだった。4221、ユーザ報告)
+        ("まんぼん", "まんぼん", "^万ボン", "万本"),
+        // 抹茶+や の加点(4221)を まっちゃやだ には効かせない
+        ("まっちゃやだ", "まっちゃやだ", "抹茶やだ", "待っちゃやだ"),
+        // 約+万・億 の数(やくいちまんぼん が 役1万本。4221)
+        ("やくいちまん", "やく", "^役1万", "約1万"), ("やくいちおく", "やく", "^役1億", "約1億"),
         // 着ろ(はやくきろ が 早くキロ、さっさときろ が さっさとキロ だった。文の終わりだけ。4220)
         ("はやくきろ", "はやくきろ", "くキロ$", "く着ろ"), ("さっさときろ", "さっさときろ", "とキロ$", "と着ろ"), ("ちゃんときろ", "ちゃんときろ", "とキロ$", "と着ろ"),
         // 頭を乗せるのは 肩(かたにあたまをのせる が 方に頭を だった。4220 の確認中に見つけた)
@@ -2032,6 +2041,33 @@ extension KanaKanjiConverter {
         }
         guard rewritten != top else { return candidates }
         return [rewritten] + candidates.filter { $0 != rewritten }
+    }
+
+    // ひとこと は ひと言、一言 の順(ユーザ指定 4221)。言葉の統計は 一言 が大きく安く(で/も/を などの後続の組も 一言 だけ)、
+    // 文の中では重みの調整で ひと言 を先頭にできないため、先頭の候補を書き換える。語だけの並びは seed。
+    // 一言葉(ひとことば)と神名の 一言主(ひとことぬし)は触らない
+    static func hitokotoOrthographyOrdered(reading: String, candidates: [String]) -> [String] {
+        guard reading.contains("ひとこと"), !reading.contains("ひとことぬし"),
+            !reading.contains("いちげん"), !reading.contains("いちごん"),
+            let top = candidates.first, !top.contains("一言葉"), !top.contains("ひと言葉"),
+top.contains("一言") || top.contains("ひとこと") || top.contains("ひと言") else {
+            return candidates
+        }
+        func form(_ one: String, _ two: String) -> String {
+            var result = top
+            for surface in ["一言", "ひとこと"] {
+                result = result.replacingOccurrences(of: surface, with: "ひと言")
+            }
+            // ひとことふたこと は 2 つの表記をそろえる(一言ふたこと だった)
+            if reading.contains("ひとことふたこと") {
+                for surface in ["ふたこと", "二言", "ふた言"] {
+                    result = result.replacingOccurrences(of: "ひと言" + surface, with: "ひと言" + two)
+                }
+            }
+            return result.replacingOccurrences(of: "ひと言", with: one)
+        }
+        let leading = [form("ひと言", "ふた言"), form("一言", "二言")]
+        return leading + candidates.filter { !leading.contains($0) }
     }
 
     // ワインや酒の話では つくる を 造る に(ユーザ指定 3675)。目的語の名詞が無い文(ブランから作るアイス/から作られます)は

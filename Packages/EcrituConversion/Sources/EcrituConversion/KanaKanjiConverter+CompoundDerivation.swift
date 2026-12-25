@@ -478,6 +478,13 @@ extension KanaKanjiConverter {
                     results.append(text)
                 }
             }
+            // 万・億 の数+助数詞(一万本/十億円。定義コメント参照。4221)
+            for composition in Self.largeUnitNumeralCompositions(for: body) {
+                let text = "\(ordinalPrefix)\(composition.kanji)"
+                if seen.insert(text).inserted {
+                    results.append(text)
+                }
+            }
             // 数+単位(二百十五キロ)、2 つ以上の数詞の数+番/名/度…(十五番)。算用の側と同じ切り方(4218)
             if ordinalPrefix.isEmpty {
                 for composition in Self.kanaNumeralExtendedCompositions(for: body) {
@@ -724,6 +731,9 @@ extension KanaKanjiConverter {
             }
             if ordinalPrefix.isEmpty, let value = Self.sokuonTensAgeValue(body) {
                 emit("\(value)歳")
+            }
+            for composition in Self.largeUnitNumeralCompositions(for: body) {
+                emit("\(ordinalPrefix)\(composition.arabic)")
             }
             // 数+単位(215キロ)、2 つ以上の数詞の数+番/名/度…(15番)。定義コメント参照(4218)
             if ordinalPrefix.isEmpty {
@@ -1160,6 +1170,73 @@ extension KanaKanjiConverter {
         }
         return results
     }
+    // 万・億 の数+助数詞(いちまんぼん→1万本/一万本、いちまんにせんぼん→1万2000本、じゅうおくえん→10億円。4221、ユーザ報告)。
+    // japaneseNumberReadingValue は 9999 までで、一万本 は出るのに 1万本 が無かった(1億円/10億円/5万人 も同じ)。
+    // 万・億 は字のまま残す(10000本 にはしない)。数だけの読み(いちまん)は組まない
+    static let largeUnitNumeralMarkers: [(reading: String, surface: String)] = [("おく", "億"), ("まん", "万")]
+    // 普通の語とぶつかる読み(ご満足/ご満悦/ごまんと)
+    static let largeUnitNumeralExcludedPrefixes: [String] = ["ごまんぞく", "ごまんえつ", "ごまんと"]
+    // 1 字の助数詞は助詞や語尾(いちまんと/いちまんか)と紛れるので、この読みだけ
+    static let largeUnitSingleCharacterCounterReadings: Set<String> = ["こ", "ほ", "ぽ"]
+    static func largeUnitNumeralCompositions(for body: String) -> [(arabic: String, kanji: String)] {
+        // 数詞で始まらない読み・万/億 の無い読みは先に外す(連文節の格子の全区間で呼ばれる)
+        guard let first = body.first, numeralLeadingCharacters.contains(first), body.count >= 4,
+            body.contains("まん") || body.contains("おく"),
+            !largeUnitNumeralExcludedPrefixes.contains(where: { body.hasPrefix($0) }) else {
+            return []
+        }
+        var results: [(arabic: String, kanji: String)] = []
+        for length in 1..<(body.count - 2) {
+            let counterReading = String(body.suffix(length))
+            // 円札 は漢数字の通称(一万円札)のまま
+            guard counterReading != "えんさつ",
+                length >= 2 || largeUnitSingleCharacterCounterReadings.contains(counterReading) else {
+                continue
+            }
+            let surfaces = (digitBoostCounterSurfaces(for: counterReading) ?? [])
+                + (kanaNumeralUnitSurfacesByReading.first(where: { $0.reading == counterReading })?.surfaces ?? [])
+            guard !surfaces.isEmpty else { continue }
+            let numberReading = String(body.dropLast(length))
+            guard let number = largeUnitNumber(for: numberReading) else { continue }
+            var seen = Set<String>()
+            for surface in surfaces where seen.insert(surface).inserted {
+                guard isKanaNumeralCounterVoicingAllowed(numberReading: numberReading, counterReading: counterReading, counterSurface: surface) else {
+                    continue
+                }
+                results.append((number.arabic + surface, number.kanji + surface))
+            }
+        }
+        return results
+    }
+    // 万・億 を含む数の読み(いちまんにせん)の 2 つの表記(1万2000/一万二千)。含まない・数として読めないなら nil
+    static func largeUnitNumber(for reading: String) -> (arabic: String, kanji: String)? {
+        var rest = Substring(reading)
+        var arabic = ""
+        var kanji = ""
+        for (marker, surface) in largeUnitNumeralMarkers {
+            guard let range = rest.range(of: marker) else { continue }
+            let head = String(rest[..<range.lowerBound])
+            guard head != "し", head != "く", let value = japaneseNumberReadingValue(head) else {
+                return nil
+            }
+            arabic += "\(value)\(surface)"
+            kanji += kanjiNumeralString(value) + surface
+            rest = rest[range.upperBound...]
+        }
+        guard !arabic.isEmpty else {
+            return nil
+        }
+        if !rest.isEmpty {
+            let tail = String(rest)
+            guard tail != "し", tail != "く", let value = japaneseNumberReadingValue(tail) else {
+                return nil
+            }
+            arabic += String(value)
+            kanji += kanjiNumeralString(value)
+        }
+        return (arabic, kanji)
+    }
+
     // 助数詞の無い数(3 つ以上の数詞。にじゅうご→二十五、にひゃくじゅうご→二百十五、せんきゅうひゃく→千九百)の漢数字(4218)。
     // にじゅうご が 二重後、ひゃくにじゅう が 百二重、せんきゅうひゃく が 線きゅうひゃく だった(さんじゅうご は 三十+五 で元から 三十五)。
     // 数だけの語は X.14 の組にしない(二十/十五 と同じく漢数字。4120 のユーザ指摘: にじゅうなな は 二十七)。2 つの数詞

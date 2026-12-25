@@ -636,6 +636,10 @@ public final class KanaKanjiConverter {
         // このとき …だけ の設定でも、もう一方の形を除くことはしない(変更前と同じ)
         if !numeralStyleArrangement.pairs.isEmpty, !hasDigitPrefix {
             let suppressed = context.suppressedCandidatesByReading[normalizedReading] ?? []
+            // 五万 の数+助数詞では、接頭の ご+万… は出さない(ごまんにん の先頭が ご万人 だった。4221)
+            if normalizedReading.hasPrefix("ごまん") {
+                finalCandidates.removeAll { $0.hasPrefix("ご万") }
+            }
             finalCandidates = Self.numeralStyleOrdered(
                 finalCandidates,
                 pairs: numeralStyleArrangement.pairs.filter { !suppressed.contains($0.arabic) && !suppressed.contains($0.kanji) },

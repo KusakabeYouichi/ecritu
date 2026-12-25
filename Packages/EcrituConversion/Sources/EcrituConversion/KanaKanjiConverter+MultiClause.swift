@@ -590,6 +590,8 @@ extension KanaKanjiConverter {
         candidates = kanaOpenedSecondYieldsToHomophone(candidates)
         candidates = Self.kanaSecondVariantOrdered(candidates)
         candidates = Self.kanaScriptVariantSecond(candidates)
+        // ひと言、一言 の順(4221、ユーザ指定)
+        candidates = Self.hitokotoOrthographyOrdered(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates)
         candidates = Self.kanaLastOrdered(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates, removes: true)
         candidates = Self.leadingSurfaceOrdered(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates)
         candidates = Self.teHoshiiKanaFirstOrdered(candidates)
@@ -639,6 +641,17 @@ extension KanaKanjiConverter {
             isRegistered: { [initial = store.initialAjoutVocabulary(), manual = store.ajoutVocabulary()] in
                 (initial[$0]?.contains($1) ?? false) || (manual[$0]?.contains($1) ?? false)
             })
+        // 数字(未確定の頭か、確定済みの直前)の後ろの 単位+助数詞(1+まんぼん→万本)。単文節と表示の段には前からあるが(3492)、
+        // 連文節は 万ボン/マンボン だけで、列の先頭に出なかった(4221、ユーザ報告)
+        if !candidates.isEmpty,
+            [precedingCharacter, reading.first].contains(where: { $0.map(Self.isCounterBoostDigit) ?? false }) {
+            let normalized = KanaTextNormalizer.normalizedReading(reading)
+            let suppressed = store.suppressedCandidatesByReading()[normalized] ?? []
+            let units = (Self.numeralUnitCompositions(for: normalized) ?? []).filter { !suppressed.contains($0) }
+            if !units.isEmpty {
+                candidates = units + candidates.filter { !units.contains($0) }
+            }
+        }
         // 月と日の表記は揃える(五月2日 は出さず、5月2日 か 五月二日。3804、ユーザ指定)
         candidates = Self.monthDayNumeralStyleUnified(candidates, style: withStateLock { numeralStylePreference })
         // 読みの全体が数詞+助数詞(じゅうねん/ひゃくえん/いちまい)なら、格子が返した 十年 も X.14 の順と有無に揃える(単文節と同じ関数)。
@@ -3490,7 +3503,11 @@ extension KanaKanjiConverter {
         // 頭から立つ活用の動詞(煮出して)があっても減点しない。ひらがな・句読点の直後は今までどおり。
         // は/も(ほかの読みの頭も)は数字の直後と同じ条件で減点しない。頭から活用の動詞が立つときは今までどおり
         // (東京+はいった は 入った のまま。foo/bar+はふるぱす が 屠るパス だった。4139、ユーザ報告)
-        let nounLikePreceding = precedingCharacter.map(Self.isNounLikePrecedingCharacter) ?? false
+        // 部屋中/部屋から/部屋まで は、名詞の直後でも へ を助詞と読まない(学校+へやじゅう が へ野獣、へやから が へ族、へやまで が へ山で
+        // だった。学校へ野菜を/へ役所に は今までどおり。4221、ユーザ報告)
+        let roomLed = Self.multiClauseRoomLedHeadsAfterCommittedNoun.contains(where: { normalized.hasPrefix($0) })
+            && !normalized.hasPrefix("へやまでら")
+        let nounLikePreceding = !roomLed && (precedingCharacter.map(Self.isNounLikePrecedingCharacter) ?? false)
         // 2 字の格助詞(から/まで/より)も同じ(Mac+からだと が 体と だった。4144、ユーザ報告)
         let nounLedCaseParticle: Bool = nounLikePreceding
             && ((chars.first.map { Self.multiClauseCaseParticlesAfterCommittedNoun.contains($0) } ?? false)

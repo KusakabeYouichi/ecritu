@@ -37756,6 +37756,77 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertTrue(lacking.first?.hasPrefix("食糧にも事欠く") ?? false, "\(lacking.prefix(3))")
     }
 
+    /// 4221: ひとこと は ひと言、一言 の順(ユーザ指定)。文の中でも同じ。神名の 一言主 と 一言葉 は触らない
+    func testHitokotoPrefersMixedKanaSpelling4221() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("ひとこと", ["ひと言", "一言"]), ("ひとことで", ["ひと言で", "一言で"]), ("ひとことだけ", ["ひと言だけ", "一言だけ"]),
+            ("もうひとこと", ["もうひと言", "もう一言"]), ("ひとことおおい", ["ひと言多い", "一言多い"]),
+            ("ひとことでいうと", ["ひと言で言うと", "一言で言うと"]), ("ひとことでいう", ["ひと言で言う", "一言で言う"]),
+            ("ひとことでいえば", ["ひと言で言えば", "一言で言えば"]), ("さいごにひとこと", ["最後にひと言", "最後に一言"]),
+            ("ひとこともいわない", ["ひと言も言わない", "一言も言わない"]), ("ほんのひとこと", ["ほんのひと言", "ほんの一言"]),
+            ("ひとことふたこと", ["ひと言ふた言", "一言二言"]), ("ひとことばかり", ["ひと言ばかり", "一言ばかり"]),
+        ] {
+            XCTAssertEqual(Array(leadingCandidates3879(reading).prefix(2)), expected, reading)
+        }
+        XCTAssertEqual(leadingCandidates3879("ひとことぬし").first, "一言主")
+    }
+
+    /// 4221: 万・億 の数+助数詞も アラビア数字の形を出す(いちまんぼん に 1万本 が無かった。ユーザ報告)
+    func testLargeUnitNumeralsHaveArabicForms4221() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("いちまんぼん", ["1万本", "一万本"]), ("いちまんにん", ["1万人", "一万人"]), ("ごまんにん", ["5万人", "五万人"]),
+            ("じゅうまんぼん", ["10万本", "十万本"]), ("いちまんにせんぼん", ["1万2000本", "一万二千本"]),
+            ("いちおくえん", ["1億円", "一億円"]), ("じゅうおくえん", ["10億円", "十億円"]),
+        ] {
+            XCTAssertEqual(Array(leadingCandidates3879(reading).prefix(2)), expected, reading)
+        }
+        XCTAssertEqual(Array(leadingCandidates3879("いちまん").prefix(2)), ["糸満", "一万"])
+        XCTAssertEqual(leadingCandidates3879("やくいちまんぼん").first, "約1万本")
+        XCTAssertEqual(leadingCandidates3879("ごまんと").first, "ごまんと")
+        XCTAssertEqual(leadingCandidates3879("1まんぼん").first, "万本")
+        XCTAssertTrue(KanaKanjiConverter.largeUnitNumeralCompositions(for: "ごまんぞく").isEmpty)
+        for digit in ["1", "3"] {
+            let list = converter.multiClauseCandidates(
+                for: "まんぼん", systemCandidateMode: .surface, precedingCharacter: Character(digit), precedingText: digit)
+            XCTAssertEqual(list.first, "万本", "\(digit): \(list.prefix(4))")
+        }
+    }
+
+    /// 4221: 名詞の直後の へや(学校+へやじゅう が へ野獣 だった。ユーザ報告)。へ+野菜/役所/山登り は助詞のまま
+    func testRoomReadingAfterCommittedNoun4221() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("へやじゅう", "部屋中"), ("へやじゅうの", "部屋中の"), ("へやじゅうがくらい", "部屋中が暗い"), ("へやからでる", "部屋から出る"),
+            ("へやまでいく", "部屋まで行く"),
+            ("へやさいを", "へ野菜を"), ("へやくしょに", "へ役所に"), ("へやまのぼりに", "へ山登りに"), ("へやってきた", "へやってきた"),
+        ] {
+            for text in ["学校", "Mac"] {
+                let list = converter.multiClauseCandidates(
+                    for: reading, systemCandidateMode: .surface, precedingCharacter: text.last, precedingText: text)
+                XCTAssertEqual(list.first, expected, "\(text)+\(reading): \(list.prefix(4))")
+            }
+        }
+    }
+
+    /// 4221: まっちゃ+助詞は 抹茶(待っちゃが/俟っちゃが だった。ユーザ報告)。待っちゃだめ/待っちゃった はそのまま
+    func testMatchaBeforeParticles4221() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("まっちゃ", "抹茶"), ("まっちゃが", "抹茶が"), ("まっちゃを", "抹茶を"), ("まっちゃに", "抹茶に"), ("まっちゃは", "抹茶は"),
+            ("まっちゃの", "抹茶の"), ("まっちゃから", "抹茶から"), ("まっちゃをのむ", "抹茶を飲む"), ("まっちゃあじ", "抹茶味"),
+            ("まっちゃだめ", "待っちゃだめ"), ("まっちゃいけない", "待っちゃいけない"), ("まっちゃいや", "待っちゃいや"),
+            ("まっちゃやだ", "待っちゃやだ"), ("まっちゃった", "待っちゃった"), ("まっちゃう", "待っちゃう"),
+        ] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, reading)
+        }
+    }
+
     /// 4220: 発話の 言う、着ろ、数+単位+超え、足を乗せる、絵を描く面と 描く、二重苦(ユーザ承認の束)
     func testSpokenIuKiroUnitExcessAndDrawSurfaces4220() throws {
         try prepareRealLMDictionary()

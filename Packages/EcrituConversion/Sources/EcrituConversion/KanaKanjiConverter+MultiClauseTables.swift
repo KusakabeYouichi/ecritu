@@ -5285,6 +5285,8 @@ extension KanaKanjiConverter {
     static let multiClauseCaseParticleAfterCommittedNounBonus = 2500
     // 2 字の格助詞(Mac+からだと が 体と だった。4144、ユーザ報告)
     static let multiClauseTwoCharCaseParticlesAfterCommittedNoun: Set<String> = ["から", "まで", "より"]
+    // 名詞の直後でも へ を助詞と読まない読みの頭(部屋。4221、ユーザ報告)
+    static let multiClauseRoomLedHeadsAfterCommittedNoun: [String] = ["へやじゅう", "へやから", "へやまで"]
     // かな だし(接続の 〜だし)の直後に立てない て/た 系のかな(適用箇所のコメント参照。3640)。だし+て/た/てる は だして/だした/だしてる
     // (出して/出した/出してる と、そのかな)の 1 ノードが担う。たぶん/たまに のような副詞の頭は含めない
     static let multiClauseDashiBannedFollowerReadings: Set<String> = [
@@ -5584,6 +5586,10 @@ extension KanaKanjiConverter {
     static let multiClauseBigramPrefixPairBonuses: [String: Int] = [
         // 空+よう/用/様(くうように が 空用に だった。食うように を先に。4066、ユーザ報告)
         "空\tよう": -6000, "空\t用": -6000, "空\t様": -6000,
+        // 抹茶+助詞・味/色 など(まっちゃが が 待っちゃが だった。待っちゃ の後ろに来るのは だめ/いけない/いや の類だけ。4221、ユーザ報告)
+        "抹茶\tが": 2500, "抹茶\tを": 2500, "抹茶\tに": 2500, "抹茶\tは": 2500, "抹茶\tも": 2500, "抹茶\tの": 2500, "抹茶\tで": 2500,
+        "抹茶\tと": 2500, "抹茶\tや": 2500, "抹茶\tから": 4000, "抹茶\t味": 2500, "抹茶\t色": 2500, "抹茶\t系": 2500, "抹茶\t風味": 2500,
+        "抹茶\tラテ": 4000, "抹茶\tアイス": 2500, "抹茶\tケーキ": 2500, "抹茶\tプリン": 2500, "抹茶\tチョコ": 2500,
         // と+仲(となかがいい。4083、ユーザ報告)
         "と\t仲": 1500,
         // の+綴じ(本の綴じ/書類の綴じ方。閉じ は の の後ろに来ない。4089)
