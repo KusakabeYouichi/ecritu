@@ -513,18 +513,8 @@ final class KeyboardViewController: UIInputViewController {
         // P.1 iPad の列の並び(値は PadColumnOrder.encoded)。アプリの SettingsKeys と同じ文字列
         static let padPortraitColumnOrder = "padPortraitColumnOrder"
         static let padLandscapeColumnOrder = "padLandscapeColumnOrder"
-        static let kanaKanjiCandidateSourceMode = "kanaKanjiCandidateSourceMode"
-        static let historicalKanaCandidatesEnabled = "historicalKanaCandidatesEnabled"
-        static let katakanaEmphasisCandidateMode = "katakanaEmphasisCandidateMode"
-        static let mixedScriptCandidateMode = "mazegakiCandidateMode"
-        // 旧字体・異体字の抑制(小分類ごと。2991)。値は ScriptVariantSuppressionCategory.settingsKey
-        static let scriptVariantSuppressKyujitai = "scriptVariantSuppressKyujitai"
-        static let scriptVariantSuppressItaiji = "scriptVariantSuppressItaiji"
-        static let scriptVariantSuppressRyakuji = "scriptVariantSuppressRyakuji"
-        static let scriptVariantSuppressConfusable = "scriptVariantSuppressConfusable"
-        static let scriptVariantSuppressLookalike = "scriptVariantSuppressLookalike"
-        static let scriptVariantSuppressPersonNameVariant = "scriptVariantSuppressPersonNameVariant"
-        static let iterationMarkCandidatesEnabled = "iterationMarkCandidatesEnabled"
+        // 変換の設定(X.1〜X.14)のキーは共通パッケージの ConversionSettings.Key にある
+        static let kanaKanjiCandidateSourceMode = ConversionSettings.Key.candidateSourceMode
         static let latinLexiconEnglishEnabled = "latinLexiconEnglishEnabled"
         static let degreeSymbol = DegreeSymbolStyle.sharedDefaultsKey
         // 書式化数値モード(KeyboardRootView+FormattedNumberLayout)が読む書式設定。App 側 SettingsKeys と同じ文字列(2805 で直書きを集約)
@@ -553,15 +543,6 @@ final class KeyboardViewController: UIInputViewController {
         static let lookalikeSymbolEmojisSuppressed = "lookalikeSymbolEmojisSuppressed"
         static let buttonCharacterEmojisSuppressed = "buttonCharacterEmojisSuppressed"
         static let radicalStrokeCountStyle = "radicalStrokeCountStyle"
-        static let ordinalMeKanjiPreferred = "ordinalMeKanjiPreferred"
-        static let kaCounterVariantPreference = "kaCounterVariantPreference"
-        static let numeralStylePreference = "numeralStylePreference"
-        static let inflectionalKanaVariantPreference = "okuriganaVariantPreference"
-        static let kanjiRewritePreference = "kakikaePreference"
-        static let kanjiRewriteEverydayException = "kakikaeEverydayException"
-        static let lateStandardizedRewritePreference = "lateStandardizedRewritePreference"
-        static let adjectiveMeKanjiCandidatesEnabled = "adjectiveMeKanjiCandidatesEnabled"
-        static let formalNounMeKanaCandidatesEnabled = "formalNounMeKanaCandidatesEnabled"
         static let suspendMemorySlimmingEnabled = "suspendMemorySlimmingEnabled"
         static let kaomojiCandidateDisplayEnabled = "kaomojiCandidateDisplayEnabled"
         static let contactCandidatesByReadingCacheCompactSealedStamp = "contactCandidatesByReadingCacheCompactSealedStamp"

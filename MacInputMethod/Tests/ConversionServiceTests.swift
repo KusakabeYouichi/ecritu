@@ -34,8 +34,8 @@ final class ConversionServiceTests: XCTestCase {
         service.candidates(reading: reading, precedingText: precedingText)
     }
 
-    // iPhone 版の提示の層から写した分(マージでは入らない): いっしょに は かな が先頭(4211)、1+かいいこう は 回以降 の次に 回行こう(4214)
-    func testPresentationRulesCopiedFromPhone4222() {
+    // 提示の整えと後処理(共通パッケージの KanaKanjiConverter+CandidateAssembly)を通っている: いっしょに は かな が先頭(4211)、1+かいいこう は 回以降 の次に 回行こう(4214)
+    func testSharedPresentationRulesAreApplied() {
         XCTAssertEqual(candidates("いっしょに").first, "いっしょに")
         XCTAssertEqual(Array(candidates("かいいこう", after: "1").prefix(2)), ["回以降", "回行こう"])
     }

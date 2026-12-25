@@ -30091,7 +30091,7 @@ extension KanaKanjiConverterRegressionTests {
         let tako = converter.candidates(for: "たこ", limit: 20, systemCandidateMode: .surface)
         XCTAssertEqual(Array(tako.prefix(13)), ["蛸", "タコ", "凧", "鮹", "章魚", "胼胝", "胝", "胼", "腓胝", "たこ", "多古", "太古", "田子"], "\(tako)")
         XCTAssertEqual(SupplementaryCandidateMerger.emojiWindowIndex(forReading: "たこ"), 5)
-        XCTAssertTrue(KeyboardViewController.kanaKeptAtSeedPositionReadings.contains("たこ"))
+        XCTAssertTrue(KanaKanjiConverter.kanaKeptAtSeedPositionReadings.contains("たこ"))
         XCTAssertTrue(converter.candidates(for: "いか", limit: 10, systemCandidateMode: .surface).contains("イカ"))
     }
 
@@ -30153,7 +30153,7 @@ extension KanaKanjiConverterRegressionTests {
         try loadDeviceAddedVocabulary(includeSuppression: true)
         let kiga = converter.candidates(for: "きが", limit: 20, systemCandidateMode: .surface)
         XCTAssertEqual(Array(kiga.prefix(12)), ["気が", "木が", "期が", "饑餓", "飢餓", "帰臥", "起臥", "木香", "きが", "気賀", "木賀", "紀が"], "\(kiga)")
-        XCTAssertTrue(KeyboardViewController.kanaKeptAtSeedPositionReadings.contains("きが"))
+        XCTAssertTrue(KanaKanjiConverter.kanaKeptAtSeedPositionReadings.contains("きが"))
         func multi(_ reading: String) -> [String] { converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface) }
         XCTAssertEqual(converter.candidates(for: "きがする", limit: 5, systemCandidateMode: .surface).first, "気がする")
         XCTAssertEqual(multi("きがのくるしみ").first, "飢餓の苦しみ")
@@ -31189,7 +31189,7 @@ extension KanaKanjiConverterRegressionTests {
         // 3823: 何でしたっけ/なんでしたっけ/ナンでしたっけ、靄る/もやる は〜ましょう を作らない、こうしましょう はかな
         XCTAssertEqual(Array(multi("なんでしたっけ").prefix(3)), ["何でしたっけ", "なんでしたっけ", "ナンでしたっけ"])
         // 表示層でも かな を 2 番めに残す(末尾のチップに回して ナン が 2 番めになっていた。3824)
-        XCTAssertTrue(KeyboardViewController.kanaKeptAtEnginePositionReadings.contains("なんでしたっけ"))
+        XCTAssertTrue(KanaKanjiConverter.kanaKeptAtEnginePositionReadings.contains("なんでしたっけ"))
         XCTAssertEqual(Array(SupplementaryCandidateMerger.promotingPresentationOrderSeed(single("あわなかった"), reading: "あわなかった").prefix(2)),
                        ["合わなかった", "会わなかった"])
         XCTAssertEqual(top("かれにあわなかった"), "彼に会わなかった")
