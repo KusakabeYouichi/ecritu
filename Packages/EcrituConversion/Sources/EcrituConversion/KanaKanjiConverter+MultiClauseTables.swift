@@ -7205,7 +7205,7 @@ extension KanaKanjiConverter {
     // 活用派生のうち、終助詞 よ/ね が付く終止の形の末尾(行った/読んだ/行こう/行きます。4096)。
     // 連用形・て形・仮定形は入れない(て形は別の規則)。〜たい/〜ない も入れない(いたいよ が 射たいよ になり、
     // 砥げない/研げない の決めた並び(3779)が入れ替わった)
-    static let multiClauseTerminalFormTailsBeforeFinalParticle: [String] = ["た", "だ", "う", "ます"]
+    static let multiClauseTerminalFormTailsBeforeFinalParticle: [String] = ["ねえ", "た", "だ", "う", "ます"]
     // かなで書くのがふつうの動詞(いる/ある/なる/する/やる)の漢字表記の頭の字。かなの いる/ある は用言の印が無く上の規則に
     // 掛からないので、漢字の側だけ安くすると いるよ が 居るよ、いたいよ が 居たいよ、なったよ の変種に 成ったよ が出た(4096)
     static let multiClauseKanaPreferredVerbKanjiHeads: Set<Character> = ["居", "有", "在", "成", "為", "要", "遣"]

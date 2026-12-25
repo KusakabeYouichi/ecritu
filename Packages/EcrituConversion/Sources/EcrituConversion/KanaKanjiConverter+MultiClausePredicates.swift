@@ -184,4 +184,10 @@ extension KanaKanjiConverter {
         guard character.isLetter, let scalar = character.unicodeScalars.first else { return false }
         return scalar.value < 0x0250
     }
+
+    // ラテン文字の語か(iPhone、iPhone 17 Pro、YouTube)。数字と空白は語の途中なら許す
+    static func isLatinWordSurface(_ surface: String) -> Bool {
+        guard let first = surface.first, isLatinLetterForWordSpacing(first) else { return false }
+        return surface.allSatisfy { isLatinLetterForWordSpacing($0) || $0.isNumber || $0 == " " }
+    }
 }

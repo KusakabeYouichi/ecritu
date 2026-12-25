@@ -37855,12 +37855,14 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertTrue(converter.shouldKeepKanaIdentityLeading(for: "わかんねえ"))
     }
 
-    /// 4224: まんこ の単独は 1万個 が先頭(数字の直後は 万個)、きょうと は 京都→教徒→競渡→凶徒、ユダヤ教徒(ユーザ指定)
+    /// 4224: まんこ の単独は 万個 が先頭(4225 で 1万個 から変更)、きょうと は 京都→教徒→競渡→凶徒、ユダヤ教徒(ユーザ指定)
     func testBareManKoAndKyouto4224() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
         let bare = leadingCandidates3879("まんこ")
-        XCTAssertEqual(Array(bare.prefix(2)), ["1万個", "万個"], "\(bare)")
+        XCTAssertEqual(Array(bare.prefix(2)), ["万個", "まんこ"], "\(bare)")
+        XCTAssertFalse(bare.contains("1万個"), "\(bare)")
+        XCTAssertEqual(leadingCandidates3879("まんこを").first, "万個を")
         for digit in ["1", "3", "0"] {
             let boosted = KanaKanjiConverter.digitContextCounterBoostedCandidates(bare, reading: "まんこ", precedingCharacter: Character(digit))
             XCTAssertEqual(boosted.first, "万個", "\(boosted)")
@@ -37876,6 +37878,45 @@ extension KanaKanjiConverterRegressionTests {
         ] {
             XCTAssertEqual(leadingCandidates3879(reading).first, expected, reading)
         }
+    }
+
+    /// 4225: 単独の 〜ねえ は 〜ない と同じく漢字が先頭(ユーザ指定)。〜ねえ+よ が 白ねえよ/岩ねえよ/川ねえよ に割れない
+    func testNegativeNeeLeadsKanji4225() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("しらねえ", "知らねえ"), ("いわねえ", "言わねえ"), ("かわねえ", "買わねえ"), ("あらわねえ", "洗わねえ"), ("すわねえ", "吸わねえ"),
+            ("くわねえ", "食わねえ"), ("たりねえ", "足りねえ"), ("おきねえ", "起きねえ"), ("こねえ", "来ねえ"), ("できねえ", "できねえ"),
+            ("しらねえよ", "知らねえよ"), ("いわねえよ", "言わねえよ"), ("かわねえよ", "買わねえよ"), ("とらねえよ", "取らねえよ"),
+            ("きかねえよ", "聞かねえよ"), ("しなねえよ", "死なねえよ"), ("よまねえよ", "読まねえよ"), ("もたねえよ", "持たねえよ"),
+            ("あらわねえよ", "洗わねえよ"), ("たりねえよ", "足りねえよ"), ("やらねえよ", "やらねえよ"), ("ならねえよ", "ならねえよ"),
+            ("いらねえよ", "いらねえよ"), ("わからねえよ", "わからねえよ"), ("くだらねえよ", "くだらねえよ"),
+            ("さむいわねえ", "寒いわねえ"), ("それしかねえよ", "それしかねえよ"), ("かねがねえよ", "金がねえよ"), ("しょうがねえよ", "しょうがねえよ")
+        ] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, reading)
+        }
+        for (reading, expected) in [
+            ("はなさねえよ", "話さねえよ"), ("かからねえよ", "かからねえよ"), ("ゆるさねえ", "許さねえ"), ("ゆるさねえよ", "許さねえよ"),
+            ("よめねえ", "読めねえ"), ("みせねえ", "見せねえ"), ("わらわねえ", "笑わねえ"), ("うらねえ", "売らねえ"), ("なかねえ", "泣かねえ"),
+            // ラテン文字の語+だけど/だから/だよ(アイフォンだけど だった。ユーザ報告)。カタカナの語と短い読みは変えない
+            ("あいふぉんだけど", "iPhoneだけど"), ("あいふぉんだから", "iPhoneだから"), ("あいふぉんだよ", "iPhoneだよ"), ("あいふぉんだね", "iPhoneだね"),
+            ("あいふぉんだけれど", "iPhoneだけれど"), ("あいふぉんだ", "iPhoneだ"), ("あいふぉんだけ", "iPhoneだけ"),
+            ("あいぱっどだけれど", "iPadだけれど"), ("あんどろいどだけど", "Androidだけど"), ("ゆーちゅーぶだけど", "YouTubeだけど"),
+            ("あんどろいどなんだけど", "Androidなんだけど"), ("まいくろそふとだけど", "Microsoftだけど"), ("よめねえよ", "読めねえよ"),
+            ("おせわになってまして", "お世話になってまして"), ("なってまして", "なってまして"),
+            ("てれびだけど", "テレビだけど"), ("かめらだから", "カメラだから"), ("あいだけど", "あいだけど"),
+            ("でんわがなってます", "電話が鳴ってます"), ("おせわになってます", "お世話になってます"), ("こうなってます", "こうなってます")
+        ] {
+            XCTAssertEqual(leadingCandidates3879(reading).first, expected, reading)
+        }
+        for tail in ["ます", "ました", "ません", "る", "た"] {
+            XCTAssertEqual(
+                Array(converter.candidates(for: "なって" + tail, limit: 12, systemCandidateMode: .surface).prefix(4)),
+                ["なって", "鳴って", "成って", "為って"].map { $0 + tail }
+            )
+        }
+        // かなの根拠があっても、提示層はエンジンの先頭がかなのときだけかなを残す
+        XCTAssertEqual(converter.candidates(for: "いわねえ", limit: 8, systemCandidateMode: .surface).first, "言わねえ")
     }
 
     func testLeftoverHomophones4222() throws {
