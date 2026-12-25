@@ -140,6 +140,12 @@ else
   # 活用の表(4196 の審査用は 650 行しか無く、たべた が 食べた にならなかった。2026-12-21)
   INFL=$(sqlite3 "file:$APPEX/kana_kanji_dictionary.sqlite?mode=ro&immutable=1" "SELECT count(*) FROM inflection_classes" 2>/dev/null || echo 0)
   (( INFL > 30000 )) && ok "活用の表 $INFL 行" || bad "活用の表が欠けている: $INFL 行"
+  # 4196 では人名の表(6 行、正常 230,260)・地名の表(1 行、正常 22,242)・あふれの表(1,158 行、正常 3,112)も欠けていた(2026-12-25)
+  for SPEC in "person_names:150000:人名の表" "place_names:15000:地名の表" "dictionary_overflow:2000:あふれの表" "candidate_min_word_costs:400000:語の費用の表" "word_lm_unigram:100000:言語モデル(1語)" "word_lm_bigram:700000:言語モデル(2語)"; do
+    IFS=: read -r TBL MIN LABEL <<< "$SPEC"
+    CNT=$(sqlite3 "file:$APPEX/kana_kanji_dictionary.sqlite?mode=ro&immutable=1" "SELECT count(*) FROM $TBL" 2>/dev/null || echo 0)
+    (( CNT > MIN )) && ok "$LABEL $CNT 行" || bad "$LABEL が欠けている: $CNT 行"
+  done
   # 病名(references/médicaux.plist)は配布の許諾が無いうちは配らない(references/ReadMe 参照)。病名にしか無い語を目印に見る
   MED=$(sqlite3 "file:$APPEX/kana_kanji_dictionary.sqlite?mode=ro&immutable=1" \
     "SELECT count(*) FROM dictionary_entries WHERE candidate IN ('女性骨盤炎','外陰腟炎','クラミジア性','人工授精後')" 2>/dev/null || echo 0)
