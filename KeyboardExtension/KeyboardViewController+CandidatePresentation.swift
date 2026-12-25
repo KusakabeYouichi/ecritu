@@ -280,28 +280,14 @@ extension KeyboardViewController {
                 #if DEBUG
                 ConversionPhaseRecorder.restart()
                 #endif
-                var multiClause = autoreleasepool {
-                    converter.multiClauseCandidates(
-                        for: reading,
-                        systemCandidateMode: systemCandidateMode,
-                        precedingCharacter: precedingCharacter,
-                        precedingText: precedingLatinWord,
-                        // 未確定にカタカナで打った部分はカタカナのまま 1 語に(4056、ユーザ指定)
-                        composingText: composingRawText
-                    )
-                }
-                // 候補ゼロ救済(2642): 単文節も連文節(4かな以上)も空の短い読み
-                // (のいみ 等の助詞始まり断片)は、連文節を短読みで再試行して
-                // 断片解釈(の+意味)を出す。通常読みには影響しない。
-                if multiClause.isEmpty, converterCandidates.isEmpty, reading.count >= 2 {
-                    multiClause = autoreleasepool {
-                        converter.multiClauseCandidates(
-                            for: reading,
-                            systemCandidateMode: systemCandidateMode,
-                            minReadingCountOverride: 2
-                        )
-                    }
-                }
+                let multiClause = converter.multiClauseCandidatesWithShortReadingFallback(
+                    for: reading,
+                    systemCandidateMode: systemCandidateMode,
+                    precedingCharacter: precedingCharacter,
+                    precedingText: precedingLatinWord,
+                    composingText: composingRawText,
+                    singleIsEmpty: converterCandidates.isEmpty
+                )
                 #if DEBUG
                 ConversionPhaseRecorder.pause()
                 let timingMultiEndAt = CFAbsoluteTimeGetCurrent()
@@ -350,39 +336,8 @@ extension KeyboardViewController {
                 // 全ノード辞書語/keepKana)を通しているので、提示層が別基準で覆すと
                 // なるといいなー→成るといいなー のような食い違いになる。2688)
                 multiClauseLeadingKana = (multiClause.first == pendingKey.composingRawText)
-                if !multiClause.isEmpty {
-                    // 連文節の並び(最良+変種)を先頭にそのまま置き、単文節候補を後ろに
-                    // 続ける(重複は単文節側から除去)。連文節が返せる読み(4文字以上)では
-                    // 大域最適の方が単文節合成より信頼できるため。
-                    let multiSet = Set(multiClause)
-                    var merged: [String] = multiClause
-                    // 単文節#1 は連文節最良の「直後(2位)」に挿入する(消えない保険は維持しつつ、
-                    // 先頭は常に連文節の大域最適)。以前は先頭に前置していたが、基底列挙順の悪い
-                    // 単文節#1(はってある→這ってある 等)が連文節の正解(貼ってある)を潰していた。
-                    // かな正書ケース(ところもあるが)もこの一般形に包含される。
-                    // ただし単文節#1 が読みそのままの全かなで、かな正書の根拠(keepKana)も無いなら差し込まない。
-                    // あらためてみてみたい で 連文節 あらためて見てみたい の直後に 全かな が入っていた(3758、ユーザ報告)。
-                    // 全かなは後ろの単文節の並びと末尾のかなチップに残る
-                    let singleBestIsBareKanaEcho = converterCandidates.first == reading
-                        && !converter.shouldKeepKanaIdentityLeading(for: reading)
-                    if let first = converterCandidates.first,
-                        !multiSet.contains(first),
-                        !singleBestIsBareKanaEcho {
-                        // 例外: 〜しゃ/〜車 の全読み接辞複合(フランス車)は連文節の
-                        // LM合成(フランス社)より先頭に置く(2522)。
-                        let insertionIndex = converter.shouldPromoteSingleBestAboveMultiClause(
-                            reading: reading,
-                            singleBest: first
-                        ) ? 0 : (merged.count >= 2 && KanaKanjiConverter.keepsSecondAgainstSingleBest(merged[0], merged[1]) ? 2 : min(1, merged.count))
-                        merged.insert(first, at: insertionIndex)
-                    }
-                    for candidate in converterCandidates where !multiSet.contains(candidate) {
-                        if !merged.contains(candidate) {
-                            merged.append(candidate)
-                        }
-                    }
-                    converterCandidates = merged
-                }
+                converterCandidates = converter.mergedCandidates(
+                    multiClause: multiClause, single: converterCandidates, reading: reading)
             }
 
             // 仕上げ(main の applyAsyncCandidateGenerationResult)が引く重い問い合わせを、ここ(変換のキュー)で先に済ませて
@@ -396,14 +351,8 @@ extension KeyboardViewController {
                 ? converter.overflowCandidates(for: reading, systemCandidateMode: systemCandidateMode)
                 : []
             if precedingCharacter != nil {
-                _ = KanaKanjiConverter.digitContextCounterBoostedCandidates(
-                    converterCandidates,
-                    reading: reading,
-                    precedingCharacter: precedingCharacter,
-                    tailConversion: { converter.counterTailConversion($0) },
-                    isCommonWord: { converter.isCommonWordForCounterBlock($0) },
-                    verbTailConversion: { converter.counterVerbTailConversion($0) }
-                )
+                _ = converter.digitContextOrderedCandidates(
+                    converterCandidates, reading: reading, precedingCharacter: precedingCharacter)
             }
             #if DEBUG
             let timingQueueEndAt = CFAbsoluteTimeGetCurrent()
@@ -519,64 +468,21 @@ extension KeyboardViewController {
             totalLimit: ExternalCandidateLimits.overflowExtendedLimit
         )
 
-        let filtered = candidatesForPresentation(
+        // 並びの規則は共通パッケージ(KanaKanjiConverter+CandidateAssembly)にある。Mac 版も同じものを呼ぶ
+        let presented = kanaKanjiConverter.candidatesForPresentation(
             from: merged,
+            reading: composingReading,
             composingText: cacheKey.composingRawText,
             multiClauseLeadingKana: multiClauseLeadingKana
         )
-
-        // め終わり読みの『め/目』選好(序数/形容詞語幹)。連文節混じりの一覧にも一様に効かせる。
-        let mePreferred = kanaKanjiConverter.applyMeSuffixPreferences(
-            reading: cacheKey.reading,
-            to: filtered
-        )
-        // 助数詞+付属語(回しか 等)を先頭候補の直後へ。直前確定が数字ならさらに先頭へ
-        // (90確定→びょう→秒、1確定→かいしか→回しか)。main 実行なので proxy 可。
-        let promoted = KanaKanjiConverter.counterKanaTailPromotedCandidates(
-            mePreferred,
-            reading: cacheKey.reading
-        )
-        let boosted = KanaKanjiConverter.digitContextCounterBoostedCandidates(
-            KanaKanjiConverter.latinContextPreferredCandidates(
-                promoted,
-                reading: cacheKey.reading,
-                precedingCharacter: precedingCharacter
-            ),
-            reading: cacheKey.reading,
-            precedingCharacter: precedingCharacter,
-            suppressedCandidates: kanaKanjiConverter.store
-                .suppressedCandidatesByReading()[cacheKey.reading] ?? [],
-            ordinalMeKanaFirst: !kanaKanjiConverter.withStateLock { kanaKanjiConverter.ordinalMeKanjiPreferred },
-            tailConversion: { [weak self] tail in
-                // 助数詞の後ろの読みを変換した形(しけん→試験、まえの→前の)を合成供給に使う(2645/2700/2820)
-                self?.kanaKanjiConverter.counterTailConversion(tail)
-            },
-            isCommonWord: { [weak self] surface in
-                self?.kanaKanjiConverter.isCommonWordForCounterBlock(surface) ?? false
-            },
-            // 助数詞の後ろの動詞の活用形(1+かいいこう→回行こう。4214)
-            verbTailConversion: { [weak self] tail in
-                self?.kanaKanjiConverter.counterVerbTailConversion(tail)
-            }
-        )
-        // 助数詞「か」の表記(1か所/数か月)を設定順に(連文節混じりの一覧にも一様に効かせる。2816)
-        let kaOrdered = kanaKanjiConverter.applyInflectionalKanaVariantPreference(
-            reading: cacheKey.reading,
-            to: kanaKanjiConverter.applyKaCounterVariantPreference(
-                reading: cacheKey.reading, to: boosted,
-                precedingCharacter: precedingCharacter
-            )
-        )
-
-        // 文頭の感動詞(おっと 等)はかなを先頭へ(定数コメント参照。2846)。main 実行なので proxy 可
-        let interjectionOrdered = KanaKanjiConverter.sentenceInitialInterjectionPromotedCandidates(
-            kaOrdered,
+        let ordered = kanaKanjiConverter.contextOrderedCandidates(
+            presented,
             reading: cacheKey.reading,
             precedingCharacter: precedingCharacter
         )
 
         // 温度の度記号を設定の字形へ(内部正規形 °C/°F → ℃/℉ 等。同じになった候補は畳む。2773)
-        let styled = degreeSymbolStyle.styled(interjectionOrdered)
+        let styled = degreeSymbolStyle.styled(ordered)
 
         // あさって→10月10日(土) 等の実際の日付(カレンダーの日付書式に合わせる。3445)
         let dated = RelativeDateCandidates.inserting(
@@ -677,101 +583,6 @@ extension KeyboardViewController {
     var currentDateFormatStyle: DateFormatStyle {
         let raw = sharedDefaults?.string(forKey: SharedDefaultsKeys.dateFormatStyle) ?? ""
         return DateFormatStyle(rawValue: raw) ?? .japanese
-    }
-
-    func candidatesForPresentation(
-        from candidates: [String],
-        composingText: String,
-        multiClauseLeadingKana: Bool = false
-    ) -> [String] {
-        // どの経路から来ても表示リストに同一文字列が二度出ないようにする(先勝ち)。
-        var seen = Set<String>()
-        var candidates = candidates.filter { seen.insert($0).inserted }
-
-        // ユーザ方針: 「出来る」は候補に出してよいが、必ず「できる」より後ろ。
-        // 「出来」の直後がひらがな(できる活用の頭 る/た/て/ま/な/ち/れ)で、同一リストに
-        // 「でき」に置換した版が存在する場合のみ、漢字版をかな版の直後へ回す。
-        // 出来事/出来高/出来上がる 等(直後が漢字 or あ 等)は対象外。
-        candidates = SupplementaryCandidateMerger.demotingDekiKanjiBelowKana(candidates)
-
-        // 読みが完全一致するときだけ、指定表層を表示リストの最後尾(絵文字・顔文字より後ろ)へ回す
-        // (ほんと→本当。抑制すると ほんとだ 等の合成から消えるので、順位だけ落とす。2810)
-        candidates = SupplementaryCandidateMerger.demotingPresentationTailSeed(candidates, reading: composingReading)
-        // 読みが完全一致するときだけ、指定表層をこの順で先頭に並べる(そう→添う,沿う。seed だと連文節が崩れる。3772)
-        candidates = SupplementaryCandidateMerger.promotingPresentationOrderSeed(candidates, reading: composingReading)
-
-        guard !composingText.isEmpty else {
-            return candidates
-        }
-
-        // かな識別(候補==入力かな)の扱い:
-        // かなが正書とみなせる根拠(辞書に実在するかな語=ちゃんと、追加語彙=だが/なのに、
-        // 学習済み)がある読みだけ変換候補側にも残す。活用+postfix の合成で組み上がった
-        // かな全文一致(かってみようかな 等)は変換意図の入力なので末尾チップに一本化する。
-        // 合流済みリストの先頭がかな識別=エンジンが変換の最良としてかなを選んだ場合でも、
-        // かな正書の根拠(shouldKeepKanaIdentityLeading)がある時だけ先頭で残す。根拠が無い
-        // のに先頭に来ているのはエンジンのかな識別スコアの偶発的先行(ずかんで→ずかんで が
-        // 図鑑で より前 等)で、これは下の (B)/(C) で末尾寄せ・除去する。やってそうな/
-        // のことです/あるのね 等は keepLeading=true なのでここで先頭維持される。
-        if let first = candidates.first,
-            first == composingText,
-            isKanaOnlyText(first),
-            multiClauseLeadingKana
-                || kanaKanjiConverter.shouldKeepKanaIdentityLeading(for: composingReading) {
-            return candidates
-        }
-        // かなを変換候補の列の seed の位置に残す読み(かぶ: 株/カブ/蕪/下部/かぶ/🫜 の順。ユーザ指定 3688)。
-        // seed が 2 番目以降にかなを並べている読みは 454 あるので、一律にはせず名指しの読みだけ
-        if Self.kanaKeptAtSeedPositionReadings.contains(composingReading), isKanaOnlyText(composingText),
-            KanaKanjiSeedDictionary.seed[composingReading]?.dropFirst().contains(composingText) == true {
-            return candidates
-        }
-        // かなを変換候補の列のエンジンの位置(2 番め)に残す読み(何でしたっけ/なんでしたっけ/ナンでしたっけ。かなが末尾のチップに
-        // 回って ナン が 2 番めになっていた。3824、ユーザ指定)
-        if Self.kanaKeptAtEnginePositionReadings.contains(composingReading), isKanaOnlyText(composingText),
-            let kanaIndex = candidates.firstIndex(of: composingText), kanaIndex <= 2 {
-            return candidates
-        }
-        if kanaKanjiConverter.shouldKeepKanaIdentityLeading(for: composingReading) {
-            // かな正書の根拠があり、かつ合流後の上位(3位以内=ひらがなのは/あったが 等、
-            // 会った/合った 等の妥当な漢字候補の直後に置きたいかな)に居るかな識別は位置維持。
-            if let kanaIndex = candidates.firstIndex(where: {
-                $0 == composingText && isKanaOnlyText($0)
-            }), kanaIndex <= 2 {
-                return candidates
-            }
-            // それより下位のかな識別は末尾へ回す。うってしまって 等で 売ってしまって
-            // (1位)の直後にかなが挟まるのを防ぎ、かな確定チップに近い位置に揃える
-            // (候補としては残す)。
-            var reordered = candidates.filter { candidate in
-                !(candidate == composingText && isKanaOnlyText(candidate))
-            }
-            if reordered.count != candidates.count, isKanaOnlyText(composingText) {
-                reordered.append(composingText)
-            }
-            return reordered
-        }
-
-        return candidates.filter { candidate in
-            !(candidate == composingText && isKanaOnlyText(candidate))
-        }
-    }
-
-    // たこ: 胼胝/胝/胼/腓胝 の次に かな(3749、ユーザ指定)。きが: 起臥/木香 の次に かな(3752、ユーザ指定)
-    // うそつく/うそついて/うそついた: 嘘つく の次に かな(3840、ユーザ指定)
-    static let kanaKeptAtSeedPositionReadings: Set<String> = ["かぶ", "ひろし", "しょう", "たこ", "きが", "うそつく", "うそついて", "うそついた"]
-    // かなを変換候補の列のエンジンの位置に残す読み(seed の無い連文節の読み。3824、ユーザ指定)
-    // いっしょに: 表示の並び(presentationOrderSeed)で先頭に置いた かな を残す(4211、ユーザ指定)
-    static let kanaKeptAtEnginePositionReadings: Set<String> = ["なんでしたっけ", "なんでしたっけね", "なんでしたか", "いっしょに"]
-
-    func isKanaOnlyText(_ text: String) -> Bool {
-        guard !text.isEmpty else {
-            return false
-        }
-
-        return text.allSatisfy { character in
-            KanaTextNormalizer.normalizedKanaCharacter(from: String(character)) != nil
-        }
     }
 
     func trailingLatinSuggestionToken(from context: String) -> String {

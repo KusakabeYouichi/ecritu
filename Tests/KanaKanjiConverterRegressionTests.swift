@@ -30097,7 +30097,7 @@ extension KanaKanjiConverterRegressionTests {
         let tako = converter.candidates(for: "たこ", limit: 20, systemCandidateMode: .surface)
         XCTAssertEqual(Array(tako.prefix(13)), ["蛸", "タコ", "凧", "鮹", "章魚", "胼胝", "胝", "胼", "腓胝", "たこ", "多古", "太古", "田子"], "\(tako)")
         XCTAssertEqual(SupplementaryCandidateMerger.emojiWindowIndex(forReading: "たこ"), 5)
-        XCTAssertTrue(KeyboardViewController.kanaKeptAtSeedPositionReadings.contains("たこ"))
+        XCTAssertTrue(KanaKanjiConverter.kanaKeptAtSeedPositionReadings.contains("たこ"))
         XCTAssertTrue(converter.candidates(for: "いか", limit: 10, systemCandidateMode: .surface).contains("イカ"))
     }
 
@@ -30159,7 +30159,7 @@ extension KanaKanjiConverterRegressionTests {
         try loadDeviceAddedVocabulary(includeSuppression: true)
         let kiga = converter.candidates(for: "きが", limit: 20, systemCandidateMode: .surface)
         XCTAssertEqual(Array(kiga.prefix(12)), ["気が", "木が", "期が", "饑餓", "飢餓", "帰臥", "起臥", "木香", "きが", "気賀", "木賀", "紀が"], "\(kiga)")
-        XCTAssertTrue(KeyboardViewController.kanaKeptAtSeedPositionReadings.contains("きが"))
+        XCTAssertTrue(KanaKanjiConverter.kanaKeptAtSeedPositionReadings.contains("きが"))
         func multi(_ reading: String) -> [String] { converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface) }
         XCTAssertEqual(converter.candidates(for: "きがする", limit: 5, systemCandidateMode: .surface).first, "気がする")
         XCTAssertEqual(multi("きがのくるしみ").first, "飢餓の苦しみ")
@@ -31195,7 +31195,7 @@ extension KanaKanjiConverterRegressionTests {
         // 3823: 何でしたっけ/なんでしたっけ/ナンでしたっけ、靄る/もやる は〜ましょう を作らない、こうしましょう はかな
         XCTAssertEqual(Array(multi("なんでしたっけ").prefix(3)), ["何でしたっけ", "なんでしたっけ", "ナンでしたっけ"])
         // 表示層でも かな を 2 番めに残す(末尾のチップに回して ナン が 2 番めになっていた。3824)
-        XCTAssertTrue(KeyboardViewController.kanaKeptAtEnginePositionReadings.contains("なんでしたっけ"))
+        XCTAssertTrue(KanaKanjiConverter.kanaKeptAtEnginePositionReadings.contains("なんでしたっけ"))
         XCTAssertEqual(Array(SupplementaryCandidateMerger.promotingPresentationOrderSeed(single("あわなかった"), reading: "あわなかった").prefix(2)),
                        ["合わなかった", "会わなかった"])
         XCTAssertEqual(top("かれにあわなかった"), "彼に会わなかった")
@@ -37917,6 +37917,42 @@ extension KanaKanjiConverterRegressionTests {
         }
         // かなの根拠があっても、提示層はエンジンの先頭がかなのときだけかなを残す
         XCTAssertEqual(converter.candidates(for: "いわねえ", limit: 8, systemCandidateMode: .surface).first, "言わねえ")
+    }
+
+    /// 4226: Mac 版(pour-mac)から取り込んだ変換の直し。うぃ/とろっと は かな が先頭、書きかえ前の語が 2 つある組の並びが揺れない
+    func testMergedFromMac4226() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let single = converter.candidates(for: reading, limit: 24, systemCandidateMode: .surface)
+            let multi = converter.multiClauseCandidatesWithShortReadingFallback(
+                for: reading, systemCandidateMode: .surface, precedingCharacter: nil, precedingText: nil,
+                composingText: reading, singleIsEmpty: single.isEmpty
+            )
+            return converter.contextOrderedCandidates(
+                converter.candidatesForPresentation(
+                    from: converter.mergedCandidates(multiClause: multi, single: single, reading: reading),
+                    reading: reading, composingText: reading, multiClauseLeadingKana: multi.first == reading
+                ),
+                reading: reading, precedingCharacter: nil
+            )
+        }
+        XCTAssertEqual(Array(presented("うぃ").prefix(2)), ["うぃ", "ウィ"])
+        XCTAssertEqual(Array(presented("とろっと").prefix(2)), ["とろっと", "トロット"])
+        for (reading, expected) in [
+            ("とろっとした", "とろっとした"), ("とろっとしたあじ", "とろっとした味"),
+            // 合流と提示の整えを共通の手順へ移しても並びが変わらない(4225 までの指定)
+            ("なってます", "なってます"), ("しらねえ", "知らねえ"), ("あいふぉんだけど", "iPhoneだけど"), ("かぶ", "株"),
+            ("なんでしたっけ", "何でしたっけ"), ("いっしょに", "いっしょに"), ("きょうと", "京都"), ("のいみ", "の意味")
+        ] {
+            XCTAssertEqual(presented(reading).first, expected, reading)
+        }
+        XCTAssertEqual(presented("ていしょくする").first, "抵触する")
+        let conflict = presented("ていしょく").filter { ["抵触", "牴触", "觝触"].contains($0) }
+        for _ in 0..<3 {
+            converter.clearAllCaches()
+            XCTAssertEqual(presented("ていしょく").filter { ["抵触", "牴触", "觝触"].contains($0) }, conflict)
+        }
     }
 
     func testLeftoverHomophones4222() throws {

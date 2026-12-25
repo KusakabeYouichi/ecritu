@@ -5,130 +5,20 @@ import Darwin
 
 extension KeyboardViewController {
     func applyConverterFeatureFlagsFromSharedDefaults() {
-        let historicalKanaAllowed = sharedBoolValue(
-            from: sharedDefaults,
-            key: SharedDefaultsKeys.historicalKanaCandidatesEnabled,
-            fallback: false
-        )
-        kanaKanjiConverter.setHistoricalKanaSurfaceAllowed(historicalKanaAllowed)
-
-        let iterationMarkAllowed = sharedBoolValue(
-            from: sharedDefaults,
-            key: SharedDefaultsKeys.iterationMarkCandidatesEnabled,
-            fallback: false
-        )
-        kanaKanjiConverter.setIterationMarkSurfaceAllowed(iterationMarkAllowed)
-
-        let katakanaEmphasisMode = ScriptVariantCandidateMode(
-            rawValue: sharedStringValue(
-                from: sharedDefaults,
-                key: SharedDefaultsKeys.katakanaEmphasisCandidateMode,
-                fallback: ScriptVariantCandidateMode.suppress.rawValue
-            )
-        ) ?? .suppress
-        kanaKanjiConverter.setKatakanaEmphasisCandidateMode(katakanaEmphasisMode)
-
-        let mixedScriptMode = ScriptVariantCandidateMode(
-            rawValue: sharedStringValue(
-                from: sharedDefaults,
-                key: SharedDefaultsKeys.mixedScriptCandidateMode,
-                fallback: ScriptVariantCandidateMode.suppress.rawValue
-            )
-        ) ?? .suppress
-        kanaKanjiConverter.setMixedScriptCandidateMode(mixedScriptMode)
-
-        // 旧字体・異体字の抑制(小分類ごと。人名で生きている異体字だけ初期設定オフ。2991)
-        var variantCategories = Set<ScriptVariantSuppressionCategory>()
-        for category in ScriptVariantSuppressionCategory.allCases {
-            let fallback = ScriptVariantSuppressionCategory.defaultEnabled.contains(category)
-            if sharedBoolValue(from: sharedDefaults, key: category.settingsKey, fallback: fallback) {
-                variantCategories.insert(category)
-            }
+        // X.1〜X.14。キー・値の読み方・エンジンへの入れ方は共通パッケージの ConversionSettings(Mac 版も同じものを使う)。
+        // X.1 は変換のたびに currentKanaKanjiCandidateSourceMode で渡す
+        ConversionSettings(
+            fallback: .existingInstall,
+            basePresetRawValue: sharedDefaults?.string(forKey: CompoundReadingInitialSetting.basePresetSettingsKey)
+        ) { key in
+            cachedSharedSettingObject(from: sharedDefaults, key: key)
         }
-        kanaKanjiConverter.setScriptVariantSuppressionCategories(variantCategories)
-
-        // かなで書く言葉(仲間ごと。初期設定は 副詞(漢字も残す) 以外は抑制。3404、3552)
-        var kanaSpellingSuppressed = Set<KanaSpellingCategory>()
-        for category in KanaSpellingCategory.allCases
-        where sharedBoolValue(from: sharedDefaults, key: category.settingsKey, fallback: category.suppressedByDefault) {
-            kanaSpellingSuppressed.insert(category)
-        }
-        kanaKanjiConverter.setKanaSpellingSuppressedCategories(kanaSpellingSuppressed)
-
-        // 名詞以外の熟字訓やそれに類するものの抑制(X.7。仲間ごと+よく使うものの例外。4073)。値の無い端末は、
-        // 基準の初期設定と X.8 の[副詞]から決めた値(アプリが開かれたときに書く値と同じ決め方)
-        let compoundReadingInitial = CompoundReadingInitialSetting.value(
-            basePresetRawValue: sharedDefaults?.string(forKey: CompoundReadingInitialSetting.basePresetSettingsKey),
-            kanaSpellingAdverbSuppressed: kanaSpellingSuppressed.contains(.adverb)
-        )
-        var compoundReadingSuppressed = Set<CompoundReadingCategory>()
-        for category in CompoundReadingCategory.allCases
-        where sharedBoolValue(
-            from: sharedDefaults, key: category.settingsKey, fallback: compoundReadingInitial.categories.contains(category)
-        ) {
-            compoundReadingSuppressed.insert(category)
-        }
-        // [よく使うので例外にする(1)/(2)](添字 0 が (1))
-        var keptCommonGroups = Set<Int>()
-        for (index, key) in CompoundReadingTable.keepCommonSettingsKeys.enumerated()
-        where sharedBoolValue(from: sharedDefaults, key: key, fallback: compoundReadingInitial.keptCommonGroups.contains(index + 1)) {
-            keptCommonGroups.insert(index + 1)
-        }
-        kanaKanjiConverter.setCompoundReadingSuppression(categories: compoundReadingSuppressed, keptCommonGroups: keptCommonGroups)
+        .apply(to: kanaKanjiConverter)
 
         // 国旗・学習した絵文字も emoji 候補(C.1)に従う(3423)
         kanaKanjiConverter.setEmojiCandidatesEnabled(currentEmojiCandidateDisplayEnabled(from: sharedDefaults))
         // 記号・文字に紛れやすい絵文字の抑制(C.1、4135)
         kanaKanjiConverter.setSuppressedConfusableEmojiGroups(currentSuppressedConfusableEmojiGroups(from: sharedDefaults))
-
-        // 同音の漢字による書きかえ(3422)。値が無い(アプリを開く前の更新直後)ときは 両方(前を先に。KanjiRewritePreference.existingInstallDefault)
-        kanaKanjiConverter.setKanjiRewritePreference(
-            KanjiRewritePreference.decode(sharedDefaults?.string(forKey: SharedDefaultsKeys.kanjiRewritePreference))
-        )
-        // 例外グループ(了解/回復/連想 等)。値が無い端末(この設定より前から使っている人)は オン(3611 以来の動作を守る)
-        kanaKanjiConverter.setKanjiRewriteEverydayException(
-            sharedBoolValue(
-                from: sharedDefaults,
-                key: SharedDefaultsKeys.kanjiRewriteEverydayException,
-                fallback: true
-            )
-        )
-        // 報告の後に常用漢字に加わった字の組(臆測/肝腎。X.10、3570)。値が無い端末は 両方(本来の漢字を先に)
-        kanaKanjiConverter.setLateStandardizedRewritePreference(
-            KanjiRewritePreference.decode(sharedDefaults?.string(forKey: SharedDefaultsKeys.lateStandardizedRewritePreference))
-        )
-
-        kanaKanjiConverter.setOrdinalMeKanjiPreferred(
-            sharedBoolValue(
-                from: sharedDefaults,
-                key: SharedDefaultsKeys.ordinalMeKanjiPreferred,
-                fallback: true
-            )
-        )
-        kanaKanjiConverter.setKaCounterVariantPreference(
-            KaCounterVariantPreference.decode(sharedDefaults?.string(forKey: SharedDefaultsKeys.kaCounterVariantPreference))
-        )
-        kanaKanjiConverter.setNumeralStylePreference(
-            NumeralStylePreference.decode(sharedDefaults?.string(forKey: SharedDefaultsKeys.numeralStylePreference))
-        )
-        kanaKanjiConverter.setInflectionalKanaVariantPreference(
-            InflectionalKanaVariantPreference.decode(sharedDefaults?.string(forKey: SharedDefaultsKeys.inflectionalKanaVariantPreference))
-        )
-        kanaKanjiConverter.setAdjectiveMeKanjiCandidatesEnabled(
-            sharedBoolValue(
-                from: sharedDefaults,
-                key: SharedDefaultsKeys.adjectiveMeKanjiCandidatesEnabled,
-                fallback: false
-            )
-        )
-        // 形式名詞の 目 に め の候補も出す(X.13 のサブ項目。3790)。値が無い端末は組み込みの値(オン)
-        kanaKanjiConverter.setFormalNounMeKanaCandidatesEnabled(
-            sharedBoolValue(
-                from: sharedDefaults,
-                key: SharedDefaultsKeys.formalNounMeKanaCandidatesEnabled,
-                fallback: true
-            )
-        )
         #if DEBUG
         // ワイン用語優先(デバッグ版専用。3805)。値が無い端末はオン
         kanaKanjiConverter.setWineTermPriorityEnabled(

@@ -1,4 +1,5 @@
 import XCTest
+@testable import EcrituConversion
 
 // コンテナーアプリの設定のキーは、次の表に別々に書かれている。片方だけ足すと、初期設定に戻しても
 // 残る項目や、書き出しに出ない項目ができるので、集合が同じであることを見る(3830)。
@@ -163,5 +164,59 @@ final class SettingsKeyTableConsistencyTests: XCTestCase {
         let fill = try slice(body, from: "if stashedBase == .strategic {", to: "\n        }\n")
         XCTAssertTrue(fill.contains("for key in Self.userSettingsKeys where defaults.object(forKey: key) == nil"))
         XCTAssertTrue(fill.contains("Self.builtInDefaultValues[key]"))
+    }
+
+    // アプリが書くキーと、キーボード・Mac 版が読むキー(共通パッケージの ConversionSettings)が同じ文字列。
+    // アプリは変換エンジンを含まないので、キーの表はアプリの側にもある
+    func testAppKeysMatchSharedConversionSettingsKeys() throws {
+        let appKeys = Set(try settingsKeyValuesByName().values)
+        let suiteName = "ConversionSettingsKeys-\(UUID().uuidString)"
+        let recorder = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { recorder.removePersistentDomain(forName: suiteName) }
+        ConversionSettings.contemporary.save(to: recorder)
+        let sharedKeys = [
+            ConversionSettings.Key.candidateSourceMode, ConversionSettings.Key.historicalKana, ConversionSettings.Key.iterationMark,
+            ConversionSettings.Key.katakanaEmphasis, ConversionSettings.Key.mixedScript, ConversionSettings.Key.kanjiRewrite,
+            ConversionSettings.Key.kanjiRewriteEverydayException, ConversionSettings.Key.lateStandardizedRewrite,
+            ConversionSettings.Key.kaCounterVariants, ConversionSettings.Key.inflectionalKanaVariants,
+            ConversionSettings.Key.ordinalMeKanjiPreferred, ConversionSettings.Key.formalNounMeKana,
+            ConversionSettings.Key.adjectiveMeKanji, ConversionSettings.Key.numeralStyle
+        ] + ScriptVariantSuppressionCategory.allCases.map(\.settingsKey) + CompoundReadingCategory.allCases.map(\.settingsKey)
+            + CompoundReadingTable.keepCommonSettingsKeys + KanaSpellingCategory.allCases.map(\.settingsKey)
+        XCTAssertEqual(sharedKeys.filter { !appKeys.contains($0) }, [], "アプリの SettingsKeys に無いキー")
+        XCTAssertEqual(sharedKeys.filter { recorder.object(forKey: $0) == nil }, [], "save が書かないキー")
+    }
+
+    // 値の無い iPhone のキーボードが使う値(共通化する前の applyConverterFeatureFlagsFromSharedDefaults と同じ)
+    func testExistingInstallConversionSettings() {
+        func loaded(_ values: [String: Any] = [:], basePreset: String? = nil) -> ConversionSettings {
+            ConversionSettings(fallback: .existingInstall, basePresetRawValue: basePreset) { values[$0] }
+        }
+        let settings = loaded()
+        XCTAssertEqual(settings.candidateSourceMode, .surface)
+        XCTAssertFalse(settings.historicalKanaAllowed)
+        XCTAssertFalse(settings.iterationMarkAllowed)
+        XCTAssertEqual(settings.katakanaEmphasisMode, .suppress)
+        XCTAssertEqual(settings.mixedScriptMode, .suppress)
+        XCTAssertEqual(settings.suppressedScriptVariants, [.kyujitai, .itaiji, .ryakuji, .confusable, .lookalike])
+        XCTAssertEqual(settings.suppressedKanaSpellings, Set(KanaSpellingCategory.allCases.filter(\.suppressedByDefault)))
+        XCTAssertEqual(settings.suppressedCompoundReadings, Set(CompoundReadingCategory.allCases))
+        XCTAssertEqual(settings.keptCommonCompoundReadingGroups, [1])
+        XCTAssertEqual(settings.kanjiRewrite, .bothBeforeFirst)
+        XCTAssertTrue(settings.kanjiRewriteEverydayException)
+        XCTAssertEqual(settings.lateStandardizedRewrite, .bothBeforeFirst)
+        XCTAssertEqual(settings.kaCounterVariants, .default)
+        XCTAssertEqual(settings.inflectionalKanaVariants, .default)
+        XCTAssertTrue(settings.ordinalMeKanjiPreferred)
+        XCTAssertTrue(settings.formalNounMeKanaEnabled)
+        XCTAssertFalse(settings.adjectiveMeKanjiEnabled)
+        XCTAssertEqual(settings.numeralStyle, .arabicOnly)
+        // X.7 の値が無いときは、基準の初期設定と X.8 の[副詞]から決める
+        XCTAssertEqual(loaded(basePreset: "stratégique").keptCommonCompoundReadingGroups, [])
+        XCTAssertEqual(loaded(basePreset: "conservateur").suppressedCompoundReadings, [])
+        XCTAssertEqual(loaded([KanaSpellingCategory.adverb.settingsKey: false]).suppressedCompoundReadings, [])
+        // 保存した値が優先
+        XCTAssertEqual(loaded([ConversionSettings.Key.numeralStyle: "kanjiOnly"]).numeralStyle, .kanjiOnly)
+        XCTAssertTrue(loaded([ConversionSettings.Key.adjectiveMeKanji: true]).adjectiveMeKanjiEnabled)
     }
 }
