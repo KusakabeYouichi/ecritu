@@ -1555,6 +1555,8 @@
 	<dict><key>phrase</key><string>アルミ・サッシ</string><key>shortcut</key><string>あるみさっし</string><key>pos</key><string>名詞</string></dict>
 	<!-- 二重苦(にじゅうく。辞書は 三重苦 だけで、二重句/二十句 が先頭だった。4220) -->
 	<dict><key>phrase</key><string>二重苦</string><key>shortcut</key><string>にじゅうく</string><key>pos</key><string>名詞</string></dict>
+	<!-- オールウエイズ(おーるうえいず。辞書は おーるうぇいず の オールウェイズ だけで、オール上伊豆 が先頭だった。4222) -->
+	<dict><key>phrase</key><string>オールウエイズ</string><key>shortcut</key><string>おーるうえいず</string><key>pos</key><string>名詞</string></dict>
 
 </array>
 </plist>
