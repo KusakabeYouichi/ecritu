@@ -33,6 +33,20 @@ extension KanaKanjiConverter {
     static let kanaNegativeAuxiliaryCuratedSuffixes: Set<String> = ["なかった", "なくて", "ない"]
 
     // 読みが辞書の用言(漢字表記を持つ基底)へ脱活用できるか。活用形の判別に使う。
+    /// 五段動詞の未然形の読みか(しら→知る、かわ→買う)。〜ねえ の判定に使う(4224)
+    func isConsonantStemNegativeStem(_ stem: String) -> Bool {
+        guard stem.count >= 2 else { return false }
+        for pattern in Self.consonantStemPatterns where stem.hasSuffix(pattern.aForm) {
+            let base = String(stem.dropLast(pattern.aForm.count)) + pattern.dictionaryEnding
+            if systemCandidates(for: base, mode: .lesDeux).contains(where: {
+                inferredInflectionClass(for: $0, baseReading: base) == pattern.inflectionClass
+            }) {
+                return true
+            }
+        }
+        return false
+    }
+
     func deinflectsToDictionaryPredicate(_ reading: String) -> Bool {
         guard let lastCharacter = reading.last,
             let ruleIndices = Self.deinflectionRulesByReadingLastCharacter[lastCharacter] else {
@@ -375,6 +389,13 @@ extension KanaKanjiConverter {
                          "よね", "よねえ", "よねー", "わね", "わよ", "もんね"]
         where normalized.count > particle.count && normalized.hasSuffix(particle) {
             let stem = String(normalized.dropLast(particle.count))
+            // 五段の否定 〜ねえ(知らねえ/買わねえ)は 白+ねえ/川+ねえ ではないので、〜ない と同じ根拠で決める(4224)
+            if particle == "ねえ", isConsonantStemNegativeStem(stem), !Self.particleNeeReadings.contains(normalized) {
+                if computeShouldKeepKanaIdentityLeading(normalized: stem + "ない") {
+                    return keepKanaGround("ねえ")
+                }
+                continue
+            }
             if stem.count >= 2, systemCandidates(for: stem, mode: .lesDeux).contains(stem) {
                 return keepKanaGround("L278")
             }

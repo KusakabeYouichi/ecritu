@@ -1233,6 +1233,9 @@ extension KanaKanjiConverter {
 
             var suffixes = [
                 pattern.aForm + "ない",
+                // 否定のくだけた形(使わねえ/知らねえ/行かねえ)。一段は 連用形+ねえ(食べねえ)で出るが、五段は未然形の供給が無く
+                // 塚輪ねえ/都川ねえ だった(4224、ユーザ報告)
+                pattern.aForm + "ねえ",
                 // 否定の様態(使わなさそう。一段側のコメント参照。3238)
                 pattern.aForm + "なさそう",
                 pattern.aForm + "なさそうだ",
@@ -1430,6 +1433,7 @@ extension KanaKanjiConverter {
             if pattern.inflectionClass == InflectionClass.consonantStemRu {
                 suffixes.append(contentsOf: [
                     "んない",
+                    "んねえ",
                     "んなかった",
                     "んなくて",
                     "んなくちゃ",
@@ -2460,7 +2464,7 @@ extension KanaKanjiConverter {
         "がり",
         "たがった", "たがって", "たがる", "がった", "がって", "がる",
         "って", "った", "いて", "いた", "いで", "いだ", "んで", "んだ", "して", "した",
-        "なさそうです", "なさそうだ", "なさそうな", "なさそう", "ない", "きて", "きた", "くて", "て", "た"
+        "なさそうです", "なさそうだ", "なさそうな", "なさそう", "ない", "ねえ", "きて", "きた", "くて", "て", "た"
     ]
 
     static let ikuIrregularInflectionSuffixes: [String] = {

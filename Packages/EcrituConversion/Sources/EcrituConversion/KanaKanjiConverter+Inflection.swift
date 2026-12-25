@@ -358,8 +358,11 @@ extension KanaKanjiConverter {
     // 動詞(蹴る→蹴んない/刈る→刈んない/遣る→やんない)には組まない: けんない/かんない の候補列に
     // 蹴んない/刈んない が混ざり、県内/管内 が先頭から落ちた(全網テストで検出)
     static let consonantStemRuNnaiContractionSuffixes: Set<String> = [
-        "んない", "んなかった", "んなくて", "んなくちゃ", "んなきゃ", "んなければ"
+        "んない", "んなかった", "んなくて", "んなくちゃ", "んなきゃ", "んなければ", "んねえ"
     ]
+    // 名詞・副詞・助詞+終助詞 ねえ が普通の読み。五段の否定(敷かねえ/忌まねえ/居着かねえ/刈らねえ/待たねえ)を組まない(4224)。
+    // それしかねえ が それ敷かねえ になった
+    static let particleNeeReadings: Set<String> = ["しかねえ", "いまねえ", "いつかねえ", "からねえ", "またねえ"]
 
     // ウ音便の五段う動詞(促音便形 った/って を作らず、うた/うて が正)。
     // 現代語で頻出の 問う/請う/乞う を中心に、辞書に載る同型のみ
@@ -441,6 +444,9 @@ extension KanaKanjiConverter {
         // 形容詞の 連用+する(くして/くしても。3778)は ない(無い)には組まない。かな なくして が 失くす/亡くす の活用
         // (財布をなくして)を塞ぐ
         if baseReading == "ない", rule.readingSuffix.hasPrefix("くし") {
+            return ([], Int.max)
+        }
+        if rule.readingSuffix.hasSuffix("ねえ"), Self.particleNeeReadings.contains(reading) {
             return ([], Int.max)
         }
 

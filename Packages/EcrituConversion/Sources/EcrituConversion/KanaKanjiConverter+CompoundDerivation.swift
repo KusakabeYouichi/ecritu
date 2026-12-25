@@ -1578,6 +1578,10 @@ extension KanaKanjiConverter {
         )
         if let precedingCharacter, isCounterBoostDigit(precedingCharacter) {
             boosted = digitContextToCounterOrdered(boosted, reading: reading, suppressedCandidates: suppressedCandidates)
+            // 単独の まんこ の先頭に置いた 1万個 は、数字の直後では 31万個 になるので出さない(4224)
+            if numeralUnitCompositions(for: reading)?.isEmpty == false {
+                boosted.removeAll { $0.first.map { ("0"..."9").contains($0) } ?? false }
+            }
         }
         // X.13 が『ひらがなが先』のとき、数字の直後の 助数詞+目+かな(4+かいめに の 回目に)も め の形を先に(3982、ユーザ報告)。
         // 読みが め で終わる形(回目/回め)は単文節の段で並んでいるので、め を含みそれで終わらない読みだけ

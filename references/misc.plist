@@ -895,6 +895,7 @@
 	<dict><key>phrase</key><string>十二月</string><key>shortcut</key><string>じゅうにがつ</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>ヨウ化</string><key>shortcut</key><string>ようか</string><key>pos</key><string>名詞</string></dict>	<!-- ヨウ化: 辞書に 沃化 しか無く、元素名のカタカナが出なかった(ようかかりうむ→八鹿カリウム。ユーザ指定 3610) -->
 	<dict><key>phrase</key><string>ヒ素中毒</string><key>shortcut</key><string>ひそちゅうどく</string><key>pos</key><string>名詞</string></dict>	<!-- ヒ素中毒: 辞書に 砒素中毒 しか無かった(元素名はカタカナが普通。ユーザ指定 3610) -->
+	<dict><key>phrase</key><string>砒素中毒</string><key>shortcut</key><string>ひそちゅうどく</string><key>pos</key><string>名詞</string></dict>	<!-- 砒素中毒: 出荷する辞書に無く(手元の病名の語彙だけ)、公開版では候補に出なかった。ヒ素中毒 の次に出す(ユーザ指定 4224) -->
 	<dict><key>phrase</key><string>主回線</string><key>shortcut</key><string>しゅかいせん</string></dict>	<!-- 主回線: 辞書に無く 酒海戦/主海戦 だった -->
 	<dict><key>phrase</key><string>貯め方</string><key>shortcut</key><string>ためかた</string></dict>	<!-- 貯め方/溜め方: 辞書に無く 単語のため方は だった(貯め方 を先頭に) -->
 	<dict><key>phrase</key><string>溜め方</string><key>shortcut</key><string>ためかた</string></dict>
@@ -1557,6 +1558,16 @@
 	<dict><key>phrase</key><string>二重苦</string><key>shortcut</key><string>にじゅうく</string><key>pos</key><string>名詞</string></dict>
 	<!-- オールウエイズ(おーるうえいず。辞書は おーるうぇいず の オールウェイズ だけで、オール上伊豆 が先頭だった。4222) -->
 	<dict><key>phrase</key><string>オールウエイズ</string><key>shortcut</key><string>おーるうえいず</string><key>pos</key><string>名詞</string></dict>
+	<!-- 市中引き回し(しちゅうひきまわし。辞書に無く 支柱引き回し だけだった。ユーザ報告 4224) -->
+	<dict><key>phrase</key><string>市中引き回し</string><key>shortcut</key><string>しちゅうひきまわし</string><key>pos</key><string>名詞</string></dict>
+	<!-- 肝腎症候群(かんじんしょうこうぐん。1 語の登録は手元の病名の語彙だけで、公開版では 肝心/寛仁/漢人 との合成が並んだ。4224) -->
+	<dict><key>phrase</key><string>肝腎症候群</string><key>shortcut</key><string>かんじんしょうこうぐん</string><key>pos</key><string>名詞</string></dict>
+	<!-- 宗教の名+教徒(辞書は キリスト教徒/仏教徒/イスラム教徒 だけで、ユダヤ教と になった。ユダヤ教徒 はユーザ指定、ほかは同じ形。4224) -->
+	<dict><key>phrase</key><string>ユダヤ教徒</string><key>shortcut</key><string>ゆだやきょうと</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>イスラーム教徒</string><key>shortcut</key><string>いすらーむきょうと</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ヒンドゥー教徒</string><key>shortcut</key><string>ひんどぅーきょうと</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ヒンズー教徒</string><key>shortcut</key><string>ひんずーきょうと</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>カトリック教徒</string><key>shortcut</key><string>かとりっくきょうと</string><key>pos</key><string>名詞</string></dict>
 
 </array>
 </plist>

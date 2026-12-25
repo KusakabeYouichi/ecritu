@@ -2305,7 +2305,23 @@ extension KanaKanjiConverter {
     // にしないと全かな best が捨てられ、名前収穫の変種(菜亜 wc10000)が繰り上がる。
     // だけ は副助詞(かなが正書)。非かな変種(抱け/竹/丈/岳)は文中でも不要で、
     // これだけ 等の全かな best のエコー例外にも効かせる。
-    static let multiClauseFinalParticleReadings: Set<String> = ["かな", "かなあ", "かも", "よね", "かしら", "よな", "かー", "ねー", "なー", "よー", "わー", "のー", "かなー", "よねー", "よねえ", "のよね", "のよねー", "し", "な", "ね", "よ", "や", "けど", "けどー", "なあ", "ねえ", "よお", "わあ", "だけ",
+    /// 五段わ行の 2 字の動詞の否定 〜わねえ(言わねえ/食わねえ/吸わねえ/縫わねえ)を、入力の途中に立ててよいか(4224)。
+    /// 終止形+わねえ(寒いわねえ/行くわねえ/話すわねえ/死ぬわねえ)と同じ読みになるので、頭の字が い/く/す/ぬ のときは、助詞(は/も/を/と/が/に)の
+    /// 直後だけに限る(何も言わねえ/飯は食わねえ)。重い/長い のように助詞と同じ字で終わる語幹と、文の頭の 吐く/履く は終止形として扱う
+    static func allowsNegativeWaNee(before: ArraySlice<Character>, head: Character) -> Bool {
+        guard "いくすぬ".contains(head) else { return true }
+        guard before.count >= 2, let last = before.last, "はもをとがに".contains(last) else { return false }
+        let previous = before[before.endIndex - 2]
+        switch (last, head) {
+        case ("も", "い"): return previous != "お"  // 重い
+        case ("が", "い"): return previous != "な"  // 長い
+        case ("は", "く"): return !"をに".contains(previous)  // 靴を履く/息を吐く
+        case ("と", "く"), ("に", "く"): return false  // 解く/説く、憎い は い が頭
+        default: return true
+        }
+    }
+
+    static let multiClauseFinalParticleReadings: Set<String> = ["わねえ", "かな", "かなあ", "かも", "よね", "かしら", "よな", "かー", "ねー", "なー", "よー", "わー", "のー", "かなー", "よねー", "よねえ", "のよね", "のよねー", "し", "な", "ね", "よ", "や", "けど", "けどー", "なあ", "ねえ", "よお", "わあ", "だけ",
         // 接続助詞の言いさし終止(〜だから。/〜なので。=チャットで頻出)。EOS未観測の から が
         // 空(から=Wikipediaで文末頻出)に負ける じゃない空 対策
         "から", "ので",
@@ -4534,6 +4550,9 @@ extension KanaKanjiConverter {
     // 終助詞の表の ろー(すごいだろー)は入力の末尾だけ述語の直後の 1200 に抑える。文中で効くと
     // 正解は+嵌める+ろー+です/メル+ろー+です のように述語(る で終わる読み)の後ろで断片を作っていた(ユーザ指摘 3674)
     static let multiClauseRoLongReadingID = MultiClauseSymbols.id("ろー")
+    // わねえ は終止形(寒い/行く/だ)に付く。名詞の後ろ(伯わねえ/句わねえ/思いわねえ の 句)を下げる(4224)
+    static let multiClauseWaNeeReadingID = MultiClauseSymbols.id("わねえ")
+    static let multiClauseWaNeeAfterNonPredicatePenalty = 8000
     static let multiClauseKaraKanjiSurfaces: Set<String> = ["唐"]
     static let multiClauseKaraKanjiSurfacesID = MultiClauseIDSet(multiClauseKaraKanjiSurfaces)
     static let multiClauseKaraReadingID = MultiClauseSymbols.id("から")

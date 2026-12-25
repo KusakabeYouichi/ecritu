@@ -1916,7 +1916,12 @@ extension KanaKanjiConverter {
                 //      行きだけ買ったぜ」型の分割を可能にする。コスト抑制のため span 長 2〜12(multiClauseInflectionMaxSegmentReadingCount)、
                 //      活用ルール末尾文字に一致する読みのみ、上位3件に限定。
                 if inflectionSupplyGateSatisfied {
-                    let inflected = cachedInflectedCandidates()
+                    var inflected = cachedInflectedCandidates()
+                    // 終止形+わねえ(寒いわねえ/話すわねえ/行くわねえ)を 言わねえ/吸わねえ/食わねえ に割らない(4224)
+                    if start > 0, len == 4, segmentReading.hasSuffix("わねえ"),
+                        !Self.allowsNegativeWaNee(before: chars[..<start], head: chars[start]) {
+                        inflected = []
+                    }
                     // 「直前ノード+て」が連用形接続かの判定に使う(定数コメント参照)
                     inflectedSurfacesBySpan[spanKeyByStart[start][end]] = Set(inflected)
                     // する+たい の連用形の直後に する の活用は来ない(破約したく+しなさい)。派生ノードを減点する(定数コメント参照。3953)。
@@ -5113,6 +5118,10 @@ extension KanaKanjiConverter {
                 !(prevIsInflectionDerived && prev.hasSuffix("し")
                     && Self.multiClauseTerminalConjunctiveParticleReadings.contains(reading)) {
                 base = min(base, Self.multiClauseFinalParticleAfterPredicateCost)
+            }
+            if isKanaIdentity, readingID == Self.multiClauseWaNeeReadingID, !prevIsBOS,
+                !prevIsInflectionDerived, !prevIsDictionaryFormPredicate, !hasPredicateTail(prevID, prev) {
+                penalty += Self.multiClauseWaNeeAfterNonPredicatePenalty
             }
             // て形(活用派生の 〜て/〜で)+終助詞 1 字 よ/ね/な は依頼・念押し(読んでよ/見てね/待ってな)。上の 2 字以上のクランプから外れ、
             // 読んで→よ が未観測の 5551 で、四+で+よ(で→よ の bigram が安い)に負けて よんでよ が 四でよ だった(3727、ユーザ報告)
