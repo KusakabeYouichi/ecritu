@@ -88,6 +88,7 @@
 	        <dict><key>phrase</key><string>チュリヤ</string><key>shortcut</key><string>ちゅりや</string></dict>
 	        <dict><key>phrase</key><string>チュリヤカナック</string><key>shortcut</key><string>ちゅりやかなっく</string></dict>
 	        <dict><key>phrase</key><string>波佐見焼</string><key>shortcut</key><string>はさみやき</string></dict>
+	        <dict><key>phrase</key><string>叙々苑</string><key>shortcut</key><string>じょじょえん</string></dict>
 	<!-- 音楽 -->
 	        <dict><key>phrase</key><string>iReal b</string><key>shortcut</key><string>あいりあるびー</string></dict>
 	        <dict><key>phrase</key><string>iReal Pro</string><key>shortcut</key><string>あいりあるぷろ</string></dict>
