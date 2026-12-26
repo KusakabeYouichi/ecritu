@@ -37644,7 +37644,7 @@ extension KanaKanjiConverterRegressionTests {
                                     ("くろいかわらの", "黒い瓦の"), ("のれるようになりたい", "乗れるようになりたい"), ("どうなさるの", "どうなさるの"),
                                     ("そらのぶるーがうつくしい", "空のブルーが美しい"), ("しろいらいんが", "白いラインが"), ("いなずまがひかり", "稲妻が光り"),
                                     ("ころんだ", "転んだ"), ("あかるいひだ", "明るい日だ"), ("てきとうにごまかすことはできない", "適当にごまかすことはできない"),
-                                    ("もうぜんたるしふととあくせるわーくなのだが", "猛然たるシフトとアクセルワークなのだが"),
+                                    ("もうぜんたるしふととあくせるわーくなのだが", "猛然たるシフトとアクセル・ワークなのだが"),
                                     ("はしるとこがないわ", "走るとこがないわ"), ("かそくがどうの", "加速がどうの"),
                                     ("ひとりですって", "ひとりですって"), ("げんこうのゆそうですってね", "原稿の輸送ですってね"),
                                     ("こんなにきれいなおんなのこだったろうかと", "こんなにきれいな女の子だったろうかと")] {
@@ -38076,6 +38076,67 @@ extension KanaKanjiConverterRegressionTests {
             let actual = try JSONDecoder().decode([String: [String]].self, from: data).mapValues(Set.init)
             let different = Set(expected.keys).union(actual.keys).filter { expected[$0] != actual[$0] }.sorted()
             XCTAssertEqual(different, [], "\(json).json が plist と違う読み")
+        }
+    }
+
+    /// 4232(ユーザ報告): 出荷時の追加語彙(sacoche)の語をアプリの「追加語彙」で消したら、変換にも出さない
+    func testShippedWordRemovedFromAddedVocabularyLeavesConversion4232() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: defaultsSuiteName))
+        let keys = SeededVocabularyMigration.initialAjoutVocabularyKeys
+        let shipped = ["ためしやき": ["試焼"], "ためしぬり": ["試塗"]]
+        SeededVocabularyMigration.run(defaults: defaults, bundled: shipped, keys: keys, firstRunRemovalBaseline: { _ in [:] })
+        let store = KanaKanjiStore(appGroupID: defaultsSuiteName)
+        store.shippedAjoutVocabularyOverride = shipped
+        let converter = KanaKanjiConverter(store: store)
+        func shown(_ reading: String) -> [String] { converter.candidates(for: reading, limit: 24, systemCandidateMode: .surface) }
+        XCTAssertTrue(shown("ためしやき").contains("試焼"))
+        SeededVocabularyMigration.saveEntries(["ためしぬり": ["試塗"]], defaults: defaults, key: keys.vocabulary)
+        converter.clearSharedDataCaches()
+        XCTAssertFalse(shown("ためしやき").contains("試焼"), "\(shown("ためしやき"))")
+        XCTAssertTrue(shown("ためしぬり").contains("試塗"), "消していない語は残る")
+        SeededVocabularyMigration.saveEntries(shipped, defaults: defaults, key: keys.vocabulary)
+        converter.clearSharedDataCaches()
+        XCTAssertTrue(shown("ためしやき").contains("試焼"), "足し直せば戻る")
+    }
+
+    /// 4232(ユーザ指定): 焼き物・漆器の名前(references/artisanat.plist)。どの読みでも、登録した名前のどれかが先頭に出る
+    func testArtisanatNames4232() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            return multi.isEmpty ? converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface) : multi
+        }
+        let data = try Data(contentsOf: URL(fileURLWithPath: "\(ecrituRepositoryRoot)/references/artisanat.plist"))
+        let list = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [[String: String]])
+        XCTAssertGreaterThanOrEqual(list.count, 266)
+        let phrases = Set(list.compactMap { $0["phrase"] })
+        var names: [String: [String]] = [:]
+        var okuriganaForms: [String: [String]] = [:]   // 送り仮名付き(笠間焼き)は正式な名前の次
+        for entry in list {
+            let phrase = try XCTUnwrap(entry["phrase"]), reading = try XCTUnwrap(entry["shortcut"])
+            if phrases.contains(String(phrase.dropLast())) {
+                okuriganaForms[reading, default: []].append(phrase)
+            } else {
+                names[reading, default: []].append(phrase)
+            }
+        }
+        for (reading, forms) in okuriganaForms.sorted(by: { $0.key < $1.key }) {
+            for form in forms { XCTAssertTrue(presented(reading).contains(form), "\(reading): \(form) \(presented(reading).prefix(9))") }
+        }
+        for (reading, expected) in names.sorted(by: { $0.key < $1.key }) {
+            let shown = presented(reading)
+            XCTAssertTrue(shown.first.map(expected.contains) == true, "\(reading): \(expected) \(shown.prefix(5))")
+            for name in expected { XCTAssertTrue(shown.contains(name), "\(reading): \(name) \(shown.prefix(9))") }
+        }
+        XCTAssertFalse(converter.candidates(for: "たたら", limit: 48, systemCandidateMode: .surface).contains { $0.hasPrefix("たた") && $0 != "たたら" }, "\(presented("たたら"))")
+        for (reading, expected) in [
+            ("あいすこーひーをのむ", "アイス・コーヒーを飲む"), ("こいんろっかーにいれる", "コイン・ロッカーに入れる"), ("みっきーまうす", "ミッキー・マウス"),
+            ("せんたーらいん", "センター・ライン"), ("せんたーらいんをわって", "センター・ラインを割って"),
+            ("わじまぬりのわん", "輪島塗の椀"), ("わかさぬりのはし", "若狭塗の箸"), ("かまくらぼりのぼん", "鎌倉彫の盆"), ("たんばやきぐり", "丹波焼き栗"), ("おおうちぬりえ", "大内塗り絵"),
+            ("たこやきをたべた", "たこやきを食べた"), ("やまだやきゅうぶ", "山田野球部"), ("きょうやきにくをたべる", "今日焼肉を食べる")
+        ] {
+            XCTAssertEqual(presented(reading).first, expected, "\(reading) \(presented(reading).prefix(5))")
         }
     }
 
@@ -38688,7 +38749,7 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(converter.candidates(for: "あかり", limit: 5, systemCandidateMode: .surface).prefix(3)), ["明かり", "灯り", "灯"])
         XCTAssertEqual(Array(converter.candidates(for: "はば", limit: 5, systemCandidateMode: .surface).prefix(2)), ["幅", "巾"])  // 4199 ユーザ指定
         for (reading, expected) in [("やまとかいがんといえなみが", "山と海岸と家並みが"), ("きりだしたいしをふねにつむ", "切り出した石を船に積む"),
-                                    ("せんたーらいんわるうっすらとんかちが", "センターライン割るうっすらとんかちが"), ("とおがわはいっていた", "と小川は言っていた"),
+                                    ("せんたーらいんわるうっすらとんかちが", "センター・ライン割るうっすらとんかちが"), ("せんたーらいんわるうすらとんかちが", "センター・ライン割る薄らとんかちが"), ("とおがわはいっていた", "と小川は言っていた"),
                                     ("あかりがともっていた", "明かりが灯っていた"), ("びるのあかりも", "ビルの明かりも"), ("あかりをけす", "明かりを消す"),
                                     // 周りが崩れていないこと
                                     ("やまとがわ", "大和川"), ("とうだいのあかり", "灯台の明かり")] {

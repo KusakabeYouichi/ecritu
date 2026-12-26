@@ -1604,6 +1604,9 @@ public final class KanaKanjiConverter {
         }
     }
 
+    // 名前の一部なのでかなに開かない続き(多々良/多々羅 が たた良/たた羅 になり、たたらやき で 多々良焼 より先に出ていた。4232)
+    static let kanaSpellingNameContinuations: [String: [String]] = ["多々": ["良", "羅"], "多多": ["良", "羅"]]
+
     // かなで書く言葉(KanaSpellingTable、3404)。抑制する仲間は漢字の候補を落としてかなに置き換え、抑制しない仲間は
     // かなを漢字の上に置く。読み全体が一致する語(いわゆる→所謂)に加えて、2 字以上の語は合成の中でも置き換える
     // (所謂風邪→いわゆる風邪、して下さい→してください)。1 字の語(事/為/時)は 事件/為替/時計 を巻き込むので読み全体の一致だけ。
@@ -1641,7 +1644,11 @@ public final class KanaKanjiConverter {
         for (category, items) in KanaSpellingTable.entries {
             for item in items where item.surface.count >= 2 && reading.count > item.reading.count
                 && reading.contains(item.reading) {
+                let nameContinuations = Self.kanaSpellingNameContinuations[item.surface] ?? []
                 for (candidate, score) in scores where candidate.contains(item.surface) && !exempt.contains(candidate) {
+                    if nameContinuations.contains(where: { candidate.contains(item.surface + $0) }) {
+                        continue
+                    }
                     let replaced = candidate.replacingOccurrences(of: item.surface, with: item.reading)
                     if suppressed.contains(category) {
                         scores.removeValue(forKey: candidate)
