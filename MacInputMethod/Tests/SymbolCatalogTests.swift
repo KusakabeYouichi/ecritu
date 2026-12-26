@@ -10,9 +10,9 @@ final class SymbolCatalogTests: XCTestCase {
         try XCTUnwrap(SymbolCatalog.sections.first { $0.title == title }, title).symbols
     }
 
-    func testSectionsAreTheNineHeadingsInOrder() {
+    func testSectionsAreTheTenHeadingsInOrder() {
         XCTAssertEqual(SymbolCatalog.sections.map(\.title), [
-            "よく使う記号", "図形", "括弧と引用符", "通貨", "単位", "数学", "矢印", "音楽", "囲み文字",
+            "よく使う記号", "図形", "括弧と引用符", "通貨", "単位", "数学", "上付き・下付き", "矢印", "音楽", "囲み文字",
         ])
     }
 

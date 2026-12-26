@@ -46,6 +46,7 @@ enum SymbolCatalog {
         ("通貨", currencySymbols + bitcoinSymbols + cryptoAlternativeSymbols),
         ("単位", ["℃", "℉"] + unitSymbolsTail + numeroSymbols),
         ("数学", mathSymbols),
+        ("上付き・下付き", superscriptDigits + subscriptDigits),
         ("矢印", arrowSymbols),
         ("音楽", musicNoteSymbols + musicAccidentalSymbols + musicStaffSymbols),
         ("囲み文字", enclosedSymbols),
@@ -95,6 +96,10 @@ enum SymbolCatalog {
         "∀", "∃", "∞", "√", "∛", "∜", "∑", "∏", "∫", "∬", "∮", "∂", "∇",
         "∈", "∉", "∋", "∌", "∩", "∪", "⊂", "⊃", "⊆", "⊇", "⊄", "⊅", "∝", "∴", "∵", "⊥", "∠"
     ]
+
+    // iPhone 版では記号の面でなく、clavier の数字キーのシフト(上付き)と長押し(下付き)にある(4000)
+    private static let superscriptDigits: [String] = ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"]
+    private static let subscriptDigits: [String] = ["₀", "₁", "₂", "₃", "₄", "₅", "₆", "₇", "₈", "₉"]
 
     private static let arrowSymbols: [String] = [
         "←", "↑", "→", "↓", "↔", "↕", "↖", "↗", "↘", "↙",

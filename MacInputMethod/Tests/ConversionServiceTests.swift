@@ -156,6 +156,22 @@ final class ConversionServiceTests: XCTestCase {
         XCTAssertNil(try JSONDecoder().decode([String: [String]].self, from: data2)["きゃべつばたけ"])
     }
 
+    // 上付き・下付きの数字を使う単位と化学式は、漢字の語の次に出す。文の中では漢字の語のまま
+    func testUnitsAndFormulasWithRaisedAndLoweredDigits() {
+        for (reading, expected) in [
+            ("へいほうめーとる", ["平方メートル", "m²"]), ("りっぽうめーとる", ["立方メートル", "m³"]),
+            ("へいほうせんちめーとる", ["平方センチメートル", "cm²"]), ("りっぽうせんちめーとる", ["立方センチメートル", "cm³"]),
+            ("へいほうきろめーとる", ["平方キロメートル", "km²"]), ("へいべい", ["平米", "m²"]), ("りゅうべい", ["立米", "m³"]),
+            ("にさんかたんそ", ["二酸化炭素", "CO₂"]), ("しーおーつー", ["CO₂"]), ("えいちつーおー", ["H₂O"]), ("えっちつーおー", ["H₂O"]),
+        ] {
+            let list = candidates(reading)
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(list)")
+        }
+        XCTAssertEqual(candidates("にさんかたんそをへらす").first, "二酸化炭素を減らす")
+        XCTAssertEqual(Array(candidates("にじゅうへいべいのへや").prefix(2)), ["20平米の部屋", "二十平米の部屋"])
+        XCTAssertEqual(candidates("ひゃくへいほうめーとるのへや").first?.hasSuffix("平方メートルの部屋"), true)
+    }
+
     // 自分で登録した語の一覧と削除: 消すと並びが登録の前に戻り(学習も残らない)、ほかの登録と、同じ読みのほかの学習は残る
     func testRemovingRegisteredWordRestoresTheOrderBeforeRegistration() throws {
         XCTAssertEqual(service.registeredWords(), [])
