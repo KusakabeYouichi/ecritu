@@ -37985,8 +37985,8 @@ extension KanaKanjiConverterRegressionTests {
         for (reading, expected) in [
             ("あかいすとっぷらんぷがてんとうする", "赤いストップ・ランプが点灯する"), ("らんぷがてんとうする", "ランプが点灯する"),
             ("へっどらんぷをてんとうさせる", "ヘッド・ランプを点灯させる"),
-            // 乗り物は 点灯 にしない(上の設定が 本来の漢字を先に なので 転倒 は 顚倒 が先)
-            ("ばいくがてんとうする", "バイクが顚倒する"), ("おーとばいがてんとうした", "オートバイが顚倒した")
+            // 乗り物は 点灯 にしない(転倒 は日常語の例外で 顚倒 より先。4230)
+            ("ばいくがてんとうする", "バイクが転倒する"), ("おーとばいがてんとうした", "オートバイが転倒した")
         ] {
             print("PROBE4229 連語 \(reading) \(presented(reading).prefix(5))")
             XCTAssertEqual(presented(reading).first, expected, reading)
@@ -38076,6 +38076,47 @@ extension KanaKanjiConverterRegressionTests {
             let actual = try JSONDecoder().decode([String: [String]].self, from: data).mapValues(Set.init)
             let different = Set(expected.keys).union(actual.keys).filter { expected[$0] != actual[$0] }.sorted()
             XCTAssertEqual(different, [], "\(json).json が plist と違う読み")
+        }
+    }
+
+    /// 4230(ユーザ指定): 転倒/顚倒 は日常語の例外。例外をオフにすると設定どおり 顚倒 が先
+    func testTumbleWordEverydayException4230() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func order(_ list: [String]) -> [String] {
+            list.filter { $0.contains("転倒") || $0.contains("顚倒") }
+        }
+        for preference in [KanjiRewritePreference.bothBeforeFirst, .beforeOnly] {
+            converter.setKanjiRewritePreference(preference)
+            for everyday in [true, false] {
+                converter.setKanjiRewriteEverydayException(everyday)
+                let leading = everyday ? "転倒" : "顚倒"
+                for reading in ["てんとう", "てんとうする", "てんとうした", "てんとうして", "ほんまつてんとう", "ばいくがてんとうする", "ゆきみちでてんとうした"] {
+                    let single = converter.candidates(for: reading, limit: 24, systemCandidateMode: .surface)
+                    let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+                    print("PROBE4230 \(preference) 例外=\(everyday) \(reading) 単=\(single.prefix(9)) 連=\(multi.prefix(5))")
+                    for list in [order(single), order(multi)] where !list.isEmpty {
+                        XCTAssertTrue(list[0].contains(leading), "\(preference) \(everyday) \(reading) \(list)")
+                    }
+                    // 本来の漢字も後ろに残す(連文節は常用漢字を先に出すとき、本来の漢字を作って足さないので単文節だけ見る)
+                    if everyday, !single.isEmpty {
+                        XCTAssertTrue(order(single).contains { $0.contains("顚倒") }, "\(preference) \(reading) \(single)")
+                    }
+                }
+            }
+        }
+    }
+
+    /// 4230: ゆきみち は 雪道 を先に(文の中で人名の 幸道 が先だった)。敬称の前は人名のまま
+    func testSnowyRoadBeforePersonName4230() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(converter.candidates(for: "ゆきみち", limit: 6, systemCandidateMode: .surface).prefix(2), ["雪道", "行き道"])
+        for (reading, expected) in [("ゆきみちでころんだ", "雪道で転んだ"), ("ゆきみちをあるく", "雪道を歩く"),
+                                    ("ゆきみちでてんとうした", "雪道で転倒した"), ("ゆきみちのうんてん", "雪道の運転"),
+                                    ("ゆきみちさん", "幸道さん"), ("ゆきみちくんがきた", "幸道君が来た")] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            XCTAssertEqual(multi.first, expected, "\(reading) \(multi.prefix(5))")
         }
     }
 
