@@ -16838,16 +16838,18 @@ extension KanaKanjiConverterRegressionTests {
 extension KanaKanjiConverterRegressionTests {
     // 2808: しゅんけいぬりの が 春慶+塗野(姓の収穫 9500。EOS 直前の の より安い)で 春慶塗野 に、
     // しゅんけいぬりのはし は の→橋 で 春慶塗りの橋 に。春慶塗/春慶塗り を misc に登録し、の を挟む連語 春慶塗→箸 を追加
+    // 4234: 春慶塗/春慶塗り は artisanat.plist(補助語彙)に入ったので sacoche から外した(ユーザ指定)。ほかの漆器と同じく
+    // 送り仮名付きの 春慶塗りの箸 は 2 番めから 4 番めへ下がる(先頭は同じ)
     func testRegressionRealLMShunkeiNuri() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary()
         XCTAssertEqual(Array(converter.multiClauseCandidates(for: "しゅんけいぬりの", systemCandidateMode: .surface).prefix(2)), ["春慶塗の", "春慶塗りの"])
         let hashi = converter.multiClauseCandidates(for: "しゅんけいぬりのはし", systemCandidateMode: .surface)
-        XCTAssertEqual(Array(hashi.prefix(3)), ["春慶塗の箸", "春慶塗りの箸", "春慶塗の橋"], "hashi=\(hashi)")
+        XCTAssertEqual(Array(hashi.prefix(4)), ["春慶塗の箸", "春慶塗の橋", "春慶塗の端", "春慶塗りの箸"], "hashi=\(hashi)")
         // 2809: お+はし の合成は 橋/端/箸 が同額で辞書順に並び お橋 が先頭だった。seed おはし=[お箸] と、
         // の を挟む連語の後段を お/ご 剥がしでも照合することで お箸 を先頭に
         let ohashi = converter.multiClauseCandidates(for: "しゅんけいぬりのおはし", systemCandidateMode: .surface)
-        XCTAssertEqual(Array(ohashi.prefix(2)), ["春慶塗のお箸", "春慶塗りのお箸"], "ohashi=\(ohashi)")
+        XCTAssertEqual(Array(ohashi.prefix(4)), ["春慶塗のお箸", "春慶塗のお橋", "春慶塗のお端", "春慶塗りのお箸"], "ohashi=\(ohashi)")
         XCTAssertEqual(converter.candidates(for: "おはし", limit: 3, systemCandidateMode: .surface).first, "お箸")
     }
 }
@@ -25544,7 +25546,7 @@ extension KanaKanjiConverterRegressionTests {
             ("きょうがく", ["共学", "驚愕", "教学"], ["京学", "郷学"]),
             ("さいけん", ["再建", "債権", "債券", "再見", "細見"], ["再検", "崔健", "崔賢"]),
             ("せっき", ["石器", "節気"], ["折毀", "炻器", "石基", "節季", "赤気", "雪肌"]),
-            ("たいこう", ["対抗", "対向", "大綱", "太閤"], ["退紅", "対交"]),
+            ("たいこう", ["対抗", "退行", "対向", "大綱", "太閤"], ["退紅", "対交"]),
             ("こうど", ["硬度", "高度", "光度"], ["広土", "公度", "皇土", "紅土", "耕土"]),
             ("はっぽう", ["発泡", "八方", "発砲", "八宝", "八法"], ["八芳", "発疱", "八峰"]),
             ("ゆうしょう", ["優勝", "有償", "勇将", "湧昇"], ["優尚", "有症", "有床", "有証"]),
@@ -36741,7 +36743,7 @@ extension KanaKanjiConverterRegressionTests {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
         for (reading, expected) in [
-            ("ほうは", "法は"), ("てんが", "点が"), ("やまの", "山の"), ("おとなは", "大人は"), ("あいだに", "間に"),
+            ("ほうは", "方は"), ("てんが", "点が"), ("やまの", "山の"), ("おとなは", "大人は"), ("あいだに", "間に"),
             ("じまんが", "自慢が"), ("かしつけが", "貸し付けが"), ("しまつの", "始末の"), ("そうは", "そうは"), ("いんしょうは", "印象派"),
             ("きたの", "北の"), ("まつの", "松の"),
             ("えいが", "映画"), ("まんが", "漫画"), ("こうの", "河野"), ("のうは", "脳波"), ("とまとに", "トマト煮"), ("ひもの", "干物"),
@@ -41696,4 +41698,45 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(KanaKanjiConverter.multiClauseViterbiReuseMismatches, [], "\(KanaKanjiConverter.multiClauseViterbiReuseMismatches.prefix(20))")
     }
     #endif
+}
+
+extension KanaKanjiConverterRegressionTests {
+    /// 4234(ユーザ報告・指定): おかしいな が 可怪しいな(熟字訓の表に 可笑しい しか無かった)、いかにある に 以下にある が出ない
+    /// (副詞の いかに が 以下+に より安い)、たいこう と ほう の並び
+    func testOddAdjectiveBelowAndOrders4234() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            return multi.isEmpty ? converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface) : multi
+        }
+        for reading in ["おかしい", "おかしいね", "おかしいな", "おかしいよ", "おかしいぞ", "おかしいなあ", "おかしいわ", "おかしくない", "おかしかった", "おかしな"] {
+            let shown = presented(reading)
+            XCTAssertEqual(shown.first, reading, "\(reading) \(shown.prefix(5))")
+            XCTAssertFalse(shown.contains { $0.contains("可怪") || $0.contains("怪訝") || $0.contains("香椎") }, "\(reading) \(shown.prefix(9))")
+        }
+        for (reading, expected) in [
+            ("いかにある", "以下にある"), ("いかにあった", "以下にあった"), ("いかにあります", "以下にあります"), ("しょうさいはいかにある", "詳細は以下にある"),
+            ("いかにしめす", "以下に示す"), ("いかにきさいする", "以下に記載する"), ("いかにのべる", "以下に述べる"), ("いかにあげる", "以下に挙げる"),
+            // 副詞の いかに はそのまま
+            ("いかにあるべきか", "いかにあるべきか"), ("きょういくはいかにあるべきか", "教育はいかにあるべきか"), ("いかにいきるか", "いかに生きるか"),
+            ("いかにかく", "いかに書く"), ("いかにたいせつか", "いかに大切か"), ("いかにあいするか", "いかに愛するか"),
+            ("いかのとおり", "以下の通り"), ("そのほうがいい", "その方がいい"), ("ほうをまもる", "法を守る"), ("たいこうする", "対抗する")
+        ] {
+            XCTAssertEqual(presented(reading).first, expected, "\(reading) \(presented(reading).prefix(5))")
+        }
+        XCTAssertTrue(presented("いかにある").contains("いかにある"), "\(presented("いかにある"))")
+        XCTAssertEqual(Array(converter.candidates(for: "たいこう", limit: 12, systemCandidateMode: .surface).prefix(5)), ["対抗", "退行", "対向", "大綱", "太閤"])
+        XCTAssertEqual(Array(converter.candidates(for: "ほう", limit: 12, systemCandidateMode: .surface).prefix(9)), ["方", "ほう", "法", "報", "砲", "邦", "宝", "峰", "胞"])
+        // ほう の並びは単独の表(singleKanaOrder)。ほうが は かな が先頭、やめたほうがいい は かな のまま(seed に置くと 止めたほうがいい になった)。
+        // ほう+1 字の助詞は単独の並びから作るので 方は/方を が先頭(前は 法は/法を。4028 の期待も合わせた)
+        XCTAssertEqual(presented("ほうは").first, "方は")
+        XCTAssertEqual(presented("ほうです").prefix(3), ["方です", "法です", "ほうです"])
+        XCTAssertEqual(presented("やめたほうがいい").first, "やめたほうがいい")
+        XCTAssertEqual(Array(presented("ほうが").prefix(2)), ["ほうが", "方が"], "\(presented("ほうが"))")
+        // 続けて打つ順(ほう→ほうが。同じ上限で語幹のキャッシュが効く)でも かな が先頭。キャッシュの並び 方、ほう から 方が、ほうが の順に作られ、
+        // 実機と同じ順でだけ 方が が先頭になっていた
+        _ = converter.candidates(for: "ほう", limit: 12, systemCandidateMode: .surface)
+        XCTAssertEqual(Array(converter.candidates(for: "ほうが", limit: 12, systemCandidateMode: .surface).prefix(2)), ["ほうが", "方が"])
+    }
 }

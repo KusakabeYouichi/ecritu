@@ -7670,7 +7670,10 @@ extension KanaKanjiConverter {
                         let collocationBonus = Self.acrossParticleCollocationBonus(prevPrev: prevPrevSurface, surface: node.surface),
                         // こ+と(弧と/子と)は こと の読みと重なるので、と 越しの連語にしない(すきなことかいていいよ が 好きな弧と描いていいよ だった。
                         // 弧を描く の加点が 弧+と+描いて にも効き、こと+書いて より安かった。4218)
-                        !(prevNode.surfaceID == SID.と && backPointer[prevIdx] >= 0 && nodes[backPointer[prevIdx]].reading == "こ") {
+                        !(prevNode.surfaceID == SID.と && backPointer[prevIdx] >= 0 && nodes[backPointer[prevIdx]].reading == "こ"),
+                        // 以下+に+ある の直後が べき なら連語にしない(いかにあるべきか は副詞の いかに。以下にある を上げたら
+                        // 教育はいかにあるべきか が 教育は以下にあるべきか になった。4234)
+                        !(prevPrevSurface == "以下" && node.reading == "ある" && node.end + 1 < n && chars[node.end] == "べ" && chars[node.end + 1] == "き") {
                         cost -= collocationBonus
                     } else if prevNode.surfaceID == SID.の, prevNode.readingID == SID.の,
                         prevNode.boundHeadSurface == nil, backPointer[prevIdx] >= 0,
