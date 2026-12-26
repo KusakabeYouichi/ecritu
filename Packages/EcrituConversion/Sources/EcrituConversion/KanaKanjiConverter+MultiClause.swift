@@ -953,6 +953,28 @@ extension KanaKanjiConverter {
                     }
                     return (store.wordLMUnigramCosts(for: crossing).values.min() ?? Int.max) <= maxUnigram
                 }
+                // 句の助詞の直前で終わる長い語(読み 4 字以上、句の 2 字以上手前から始まる)が跨いでいるか(定数コメント参照。4235)
+                func crossesLongWordEndingBeforePhraseParticle(_ particle: Character) -> Bool {
+                    guard start >= 2 else {
+                        return false
+                    }
+                    let crossing = (max(0, start - Self.multiClauseMaxSegmentReadingCount)...(start - 2)).flatMap { nodesStartingAt[$0] }
+                        .map { nodes[$0] }
+                        .filter {
+                            $0.end > start && $0.end < end && chars[$0.end] == particle
+                                && $0.end - $0.start >= Self.multiClausePhraseCrossedLongWordMinReadingCount
+                                && $0.isDictWord && !$0.isInflectionDerived && !$0.isKanaIdentity
+                        }
+                    guard !crossing.isEmpty else {
+                        return false
+                    }
+                    // 〜機/〜器 は LM に無い語(粉砕機)と登録語(制御器。せいぎょきをつける が 制御+気をつける だった)も数える
+                    if crossing.contains(where: { $0.surface.hasSuffix("機") || $0.surface.hasSuffix("器") }) {
+                        return true
+                    }
+                    let known = crossing.filter { !$0.isCurated }.map(\.surface)
+                    return !known.isEmpty && !store.wordLMUnigramCosts(for: known).isEmpty
+                }
                 var crossedCommonWordMinUnigramCache: Int??
                 func crossesCommonWordFromLeft(maxUnigram: Int = Self.multiClauseLearnedCrossedCommonWordMaxUnigram) -> Bool {
                     if crossedCommonWordMinUnigramCache == nil {
@@ -1032,7 +1054,8 @@ extension KanaKanjiConverter {
                                 let left = Self.spanString(chars, crossStart..<start)
                                 return left != "の" && !Self.multiClauseCaseParticleSurfaces.contains(left)
                             }
-                            : crossesCommonWordFromLeft(maxUnigram: Self.multiClausePhraseCrossedCommonWordMaxUnigram)))
+                            : crossesCommonWordFromLeft(maxUnigram: Self.multiClausePhraseCrossedCommonWordMaxUnigram)
+                                || crossesLongWordEndingBeforePhraseParticle(surface[surface.index(after: surface.startIndex)])))
                     if isCurated, Self.isKanjiHeadParticlePhrase(surface) {
                         let starts = crossedCommonWordStartsFromLeft(maxUnigram: Self.multiClausePhraseCrossedCommonWordFromPrevStartMaxUnigram)
                         if !starts.isEmpty {
