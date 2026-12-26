@@ -38107,6 +38107,35 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4231(ユーザ指定・報告): 温める を 暖める より先に(あたたかい は 暖かい のまま、部屋・空気は 暖める)、体感気温、はさみ焼き
+    func testWarmingVerbFeltTemperatureAndSandwichGrill4231() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            return multi.isEmpty ? converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface) : multi
+        }
+        for (reading, expected) in [
+            ("おさらあたためて", "お皿温めて"), ("おさらをあたためて", "お皿を温めて"), ("でんしれんじであたためて", "電子レンジで温めて"),
+            ("すーぷをあたためる", "スープを温める"), ("からだをあたためる", "体を温める"),
+            ("あたためる", "温める"), ("あたためて", "温めて"), ("あたためた", "温めた"), ("あたためます", "温めます"),
+            ("あたため", "温め"), ("あたためなおす", "温め直す"), ("あたためてじゅくせい", "温めて熟成"),
+            ("あたたかい", "暖かい"), ("へやをあたためる", "部屋を暖める"), ("へやをあたためて", "部屋を暖めて"),
+            ("くうきをあたためる", "空気を暖める"), ("しゃないをあたためておく", "車内を暖めておく"), ("たいきがあたためられる", "大気が暖められる"),
+            ("たいかんきおん", "体感気温"), ("たいかんおんど", "体感温度"), ("たいかんじかん", "体感時間"), ("たいかんそくど", "体感速度"),
+            ("たいかんしつど", "体感湿度"), ("たいかんげーむ", "体感ゲーム"), ("たいかんにのる", "Taycanに乗る"), ("たいかん", "体感"),
+            ("じょじょえん", "叙々苑"), ("じょじょえんのやきにく", "叙々苑の焼肉"), ("じょじょえんにいく", "叙々苑に行く"),
+            ("はさみやき", "波佐見焼"), ("はさみやきのちゃわん", "波佐見焼の茶碗"), ("れんこんのはさみやき", "蓮根のはさみ焼き"),
+            ("なすのはさみやき", "ナスのはさみ焼き"), ("ぴーまんのはさみやき", "ピーマンのはさみ焼き")
+        ] {
+            let list = presented(reading)
+            print("PROBE4231 \(reading) \(list.prefix(6))")
+            XCTAssertEqual(list.first, expected, "\(reading) \(list.prefix(6))")
+        }
+        XCTAssertTrue(Set(["はさみ焼き", "挟み焼き"]).isSubset(of: Set(presented("はさみやき"))))
+        XCTAssertTrue(presented("あたためる").contains("暖める"))
+    }
+
     /// 4230: ゆきみち は 雪道 を先に(文の中で人名の 幸道 が先だった)。敬称の前は人名のまま
     func testSnowyRoadBeforePersonName4230() throws {
         try prepareRealLMDictionary()
