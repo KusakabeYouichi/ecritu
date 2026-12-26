@@ -1419,6 +1419,50 @@ public final class KanaKanjiStore {
         return true
     }
 
+    /// 自分で登録した語(addUserRegisteredAjoutEntry の記録のうち、今も追加語彙にあるもの)。読みの順
+    public func userRegisteredAjoutEntries() -> [(reading: String, surface: String)] {
+        guard let defaults else {
+            return []
+        }
+        let vocabulary = SeededVocabularyMigration.loadEntries(defaults: defaults, key: KanaKanjiStorageKeys.ajoutVocabulary)
+        let registered = SeededVocabularyMigration.loadEntries(
+            defaults: defaults, key: KanaKanjiStorageKeys.userRegisteredAjoutVocabulary)
+        return registered.keys.sorted().flatMap { reading in
+            (registered[reading] ?? [])
+                .filter { vocabulary[reading]?.contains($0) == true }
+                .map { (reading: reading, surface: $0) }
+        }
+    }
+
+    /// 自分で登録した語を、追加語彙と登録の記録から消す。出荷時の追加語彙にもある語は、記録だけ消して追加語彙には残す。
+    /// 登録の記録に無い語は消さない。消したら true
+    func removeUserRegisteredAjoutEntry(reading: String, surface: String) -> Bool {
+        guard let defaults else {
+            return false
+        }
+        func removing(_ entries: [String: [String]]) -> [String: [String]] {
+            var entries = entries
+            let kept = (entries[reading] ?? []).filter { $0 != surface }
+            entries[reading] = kept.isEmpty ? nil : kept
+            return entries
+        }
+        let registeredKey = KanaKanjiStorageKeys.userRegisteredAjoutVocabulary
+        let registered = SeededVocabularyMigration.loadEntries(defaults: defaults, key: registeredKey)
+        guard registered[reading]?.contains(surface) == true else {
+            return false
+        }
+        let seeded = SeededVocabularyMigration.loadEntries(
+            defaults: defaults, key: SeededVocabularyMigration.initialAjoutVocabularyKeys.appliedSeed)
+        if seeded[reading]?.contains(surface) != true {
+            let vocabularyKey = KanaKanjiStorageKeys.ajoutVocabulary
+            let vocabulary = SeededVocabularyMigration.loadEntries(defaults: defaults, key: vocabularyKey)
+            SeededVocabularyMigration.saveEntries(removing(vocabulary), defaults: defaults, key: vocabularyKey)
+        }
+        SeededVocabularyMigration.saveEntries(removing(registered), defaults: defaults, key: registeredKey)
+        withCacheLock { cachedAjoutVocabulary = nil }
+        return true
+    }
+
     /// iOS のユーザ辞書で読みが ☻ の単語をショートカット語彙の先頭へ足す(3244)。
     /// すでにある単語は元の位置のまま(先頭へ動かさない)。足した件数を返す。
     @discardableResult

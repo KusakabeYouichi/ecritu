@@ -2033,6 +2033,17 @@ public final class KanaKanjiConverter {
         }
     }
 
+    /// 自分で登録した語を消す。登録したときの確定は学習にも入っていて、残すと先頭に出続けるので、その組の学習も消す
+    @discardableResult
+    public func removeUserRegisteredAjoutEntry(reading: String, surface: String) -> Bool {
+        guard store.removeUserRegisteredAjoutEntry(reading: reading, surface: surface) else {
+            return false
+        }
+        store.forgetLearning(reading: reading, candidate: surface)
+        clearSharedDataCaches()
+        return true
+    }
+
     // かな正書の副詞の末尾(いまだ/まだ)。これで終わる読みは提示層でかな識別を先頭維持する
     // 根拠にする(これはいまだ/これはまだ)。連濁・同音の漢字(未だ)が繰り上がるのを防ぐ。
     static let kanaOrthographyAdverbTails: [String] = ["いまだ", "まだ"]

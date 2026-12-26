@@ -1,5 +1,6 @@
 import XCTest
 @testable import EcrituConversion
+import EcrituConversionBase
 
 // 忘れられた離脱個体の掃除(3199)の資格判定。UIKit を使わない純関数なので Mac 上で固定できる。
 // 誤爆すると「表示中のキーボードのビュー階層を消す」(2604 の事故)ので、否定側を厚めに置く。
@@ -244,5 +245,45 @@ final class KatakanaCandidateChipTests: XCTestCase {
         // 2 回めは足さない
         XCTAssertFalse(store.addUserRegisteredAjoutEntry(reading: "えくりちゅ", surface: "エクリチュ"))
         XCTAssertEqual(store.ajoutVocabulary()["えくりちゅ"], ["エクリチュ"])
+    }
+
+    // 4228: 追加語彙から消すと、その語の学習も消える。同じ読みのほかの語の学習は残る
+    func testRemovingRegisteredWordForgetsItsLearning4228() throws {
+        let suiteName = "KatakanaCandidateChipTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        func learn(_ store: KanaKanjiStore, _ reading: String, _ surface: String) {
+            store.addLearnedEntry(reading: reading, candidate: surface)
+            store.incrementLearning(reading: reading, candidate: surface)
+        }
+        let store = KanaKanjiStore(appGroupID: suiteName)
+        XCTAssertTrue(store.addUserRegisteredAjoutEntry(reading: "じゅう", surface: "ジュウ"))
+        learn(store, "じゅう", "銃")
+        learn(store, "じゅう", "ジュウ")
+        learn(store, "ほし", "干し")
+        store.waitForPendingLearningPersists()
+
+        // アプリ側: 保存してある学習から 1 組だけ消し、キーボードが読み直すと消えている
+        XCTAssertTrue(LearnedWordRemoval.remove(
+            reading: "じゅう", surface: "ジュウ", defaults: defaults,
+            learnedKey: KanaKanjiStorageKeys.learnedDictionary, scoresKey: KanaKanjiStorageKeys.learningScores))
+        store.clearSharedDataCaches()
+        XCTAssertEqual(store.learnedDictionary()["じゅう"], ["銃"])
+        XCTAssertNil(store.learningScores(for: "じゅう")["ジュウ"])
+        XCTAssertEqual(store.learningScores(for: "じゅう")["銃"], 1)
+        XCTAssertEqual(store.learnedDictionary()["ほし"], ["干し"])
+        XCTAssertFalse(LearnedWordRemoval.remove(
+            reading: "じゅう", surface: "ジュウ", defaults: defaults,
+            learnedKey: KanaKanjiStorageKeys.learnedDictionary, scoresKey: KanaKanjiStorageKeys.learningScores))
+
+        // 共通部分(Mac 版が使う): 登録・記録・学習をまとめて消す。登録していない語は消さない
+        let converter = KanaKanjiConverter(store: store)
+        learn(store, "じゅう", "ジュウ")
+        XCTAssertEqual(store.userRegisteredAjoutEntries().map(\.surface), ["ジュウ"])
+        XCTAssertFalse(converter.removeUserRegisteredAjoutEntry(reading: "じゅう", surface: "銃"))
+        XCTAssertTrue(converter.removeUserRegisteredAjoutEntry(reading: "じゅう", surface: "ジュウ"))
+        XCTAssertTrue(store.userRegisteredAjoutEntries().isEmpty)
+        XCTAssertNil(store.ajoutVocabulary()["じゅう"])
+        XCTAssertEqual(store.learnedDictionary()["じゅう"], ["銃"])
     }
 }

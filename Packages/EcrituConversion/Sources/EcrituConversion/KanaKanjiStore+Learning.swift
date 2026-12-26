@@ -261,6 +261,13 @@ extension KanaKanjiStore {
         }
     }
 
+    /// この組だけを学習から消す。同じ読みのほかの語の学習は残す
+    func forgetLearning(reading: String, candidate: String) {
+        let learned = learnedDictionary()[reading]?.filter { $0 != candidate } ?? []
+        restoreLearning(LearningUndoSnapshot(
+            reading: reading, candidate: candidate, learnedCandidates: learned.isEmpty ? nil : learned, score: nil))
+    }
+
     func restoreLearning(_ snapshot: LearningUndoSnapshot) {
         _ = learnedDictionary()
         _ = learningScores()
