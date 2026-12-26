@@ -647,6 +647,7 @@
 	<dict><key>phrase</key><string>帯締目</string><key>shortcut</key><string>おびじめ</string></dict>	<!-- 帯締め の め を序数の 目 にした合成。帯締め の前に出ていた(3876) -->
 	<dict><key>phrase</key><string>お蛭</string><key>shortcut</key><string>おひる</string></dict>	<!-- お+蛭 の丁寧接頭辞の合成。使わず見苦しい。きのうのおひるは→昨日のお蛭は が 2 番めに出ていた(ユーザ報告 3778) -->
 	<dict><key>phrase</key><string>アタため</string><key>shortcut</key><string>あたため</string></dict>	<!-- あた+ため(為)の合成。あたため で 温め の前に アタため が出ていた(4231) -->
+	<dict><key>phrase</key><string>お香椎</string><key>shortcut</key><string>おかしい</string></dict>	<!-- お+香椎(地名)の合成。可怪しい/怪訝しい を熟字訓の表に入れたら おかしいね/おかしいな の 2 番めに お香椎ね/お香椎な が出た(4234) -->
 	<dict><key>phrase</key><string>阿多ため</string><key>shortcut</key><string>あたため</string></dict>
 	<dict><key>phrase</key><string>咫ため</string><key>shortcut</key><string>あたため</string></dict>
 	<dict><key>phrase</key><string>阿太ため</string><key>shortcut</key><string>あたため</string></dict>

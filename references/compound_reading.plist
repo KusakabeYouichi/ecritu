@@ -142,6 +142,8 @@
 	<dict><key>phrase</key><string>可愛い</string><key>shortcut</key><string>かわいい</string><key>pos</key><string>形容詞</string><key>common</key><integer>2</integer></dict>
 	<dict><key>phrase</key><string>可愛らしい</string><key>shortcut</key><string>かわいらしい</string><key>pos</key><string>形容詞</string><key>common</key><integer>2</integer></dict>
 	<dict><key>phrase</key><string>可笑しい</string><key>shortcut</key><string>おかしい</string><key>pos</key><string>形容詞</string><key>common</key><integer>2</integer></dict>
+	<dict><key>phrase</key><string>可怪しい</string><key>shortcut</key><string>おかしい</string><key>pos</key><string>形容詞</string><key>common</key><integer>2</integer></dict>	<!-- 可笑しい の別の書き方。可笑しい だけ抑制されて おかしいな の先頭が 可怪しいな になっていた(4234、ユーザ報告) -->
+	<dict><key>phrase</key><string>怪訝しい</string><key>shortcut</key><string>おかしい</string><key>pos</key><string>形容詞</string><key>common</key><integer>2</integer></dict>
 	<dict><key>phrase</key><string>目出度い</string><key>shortcut</key><string>めでたい</string><key>pos</key><string>形容詞</string></dict>
 	<dict><key>phrase</key><string>芽出度い</string><key>shortcut</key><string>めでたい</string><key>pos</key><string>形容詞</string></dict>
 	<dict><key>phrase</key><string>素晴らしい</string><key>shortcut</key><string>すばらしい</string><key>pos</key><string>形容詞</string><key>common</key><integer>2</integer></dict>
@@ -220,6 +222,8 @@
 	<dict><key>phrase</key><string>陸でもない</string><key>shortcut</key><string>ろくでもない</string><key>pos</key><string>形容詞</string></dict>
 	<dict><key>phrase</key><string>真っ当</string><key>shortcut</key><string>まっとう</string><key>pos</key><string>形容動詞</string><key>common</key><true/></dict>
 	<dict><key>phrase</key><string>可笑しな</string><key>shortcut</key><string>おかしな</string><key>pos</key><string>連体詞</string><key>common</key><integer>2</integer></dict>
+	<dict><key>phrase</key><string>可怪しな</string><key>shortcut</key><string>おかしな</string><key>pos</key><string>連体詞</string><key>common</key><integer>2</integer></dict>
+	<dict><key>phrase</key><string>怪訝しな</string><key>shortcut</key><string>おかしな</string><key>pos</key><string>連体詞</string><key>common</key><integer>2</integer></dict>
 	<dict><key>phrase</key><string>可愛さ</string><key>shortcut</key><string>かわいさ</string><key>pos</key><string>名詞</string><key>common</key><integer>2</integer></dict>
 
 	<!-- ■ reduplication 重ね言葉 -->
