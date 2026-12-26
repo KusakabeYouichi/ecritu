@@ -7,7 +7,8 @@ import Foundation
 //   署名が同じでも一度だけ削除同期を行なう(削除同期より前に撤回した語が残っているのを回収する。1889/2805)
 // - 削除同期: 前回書き写した語のうち今の同梱に無いものを、保存した語彙からも消す(撤回が端末に届くように)。
 //   記録が無い初回の基準は呼び出し側が決める(firstRunRemovalBaseline)
-// - 保存してある語を先に、同梱の語をその後ろに足す
+// - 保存してある語を先に、同梱の語をその後ろに足す。ただし前回書き写した後に端末で消された語は足さない(4232。
+//   出荷時の語が変わる更新のたびに、消した語が戻っていた)。署名を消して呼んだとき(アプリの再取り込み)は消した語も戻す
 public enum SeededVocabularyMigration {
     public struct Keys {
         public let vocabulary: String
@@ -61,7 +62,9 @@ public enum SeededVocabularyMigration {
             }
         }
 
-        let merged = mergedEntries(preferred: current, fallback: bundled)
+        // 署名が無いのは再取り込み。そのときだけ、消した語も戻す
+        let removed = defaults.string(forKey: keys.appliedSignature) == nil ? [:] : entriesRemovedByUser(defaults: defaults, keys: keys)
+        let merged = mergedEntries(preferred: current, fallback: excluding(removed, from: normalizedEntries(bundled)))
         let changed = merged != stored
         if changed {
             saveEntries(merged, defaults: defaults, key: keys.vocabulary)
@@ -70,6 +73,30 @@ public enum SeededVocabularyMigration {
         defaults.set(signature, forKey: keys.appliedSignature)
         vocabularyChanged?(changed)
         return true
+    }
+
+    /// 書き写した後に端末で消された語(書き写した記録にあって、保存した語彙に無いもの)。
+    /// どちらかの記録が読めないときは空(消していない語を落とさない)
+    public static func entriesRemovedByUser(defaults: UserDefaults, keys: Keys) -> [String: [String]] {
+        guard defaults.object(forKey: keys.appliedSeed) != nil, defaults.object(forKey: keys.vocabulary) != nil else {
+            return [:]
+        }
+        let seeded = normalizedEntries(loadEntries(defaults: defaults, key: keys.appliedSeed))
+        return excluding(normalizedEntries(loadEntries(defaults: defaults, key: keys.vocabulary)), from: seeded)
+    }
+
+    /// entries から removed の組(読みと表記)を除く。読みはどちらも正規化済みのものを渡す
+    public static func excluding(_ removed: [String: [String]], from entries: [String: [String]]) -> [String: [String]] {
+        guard !removed.isEmpty else {
+            return entries
+        }
+        var kept = entries
+        for (reading, candidates) in removed {
+            guard let current = kept[reading] else { continue }
+            let rest = current.filter { !candidates.contains($0) }
+            kept[reading] = rest.isEmpty ? nil : rest
+        }
+        return kept
     }
 
     // MARK: - 部品(iPhone のアプリの辞書の読み書きと共通)

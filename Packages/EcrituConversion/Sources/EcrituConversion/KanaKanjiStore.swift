@@ -83,6 +83,8 @@ public final class KanaKanjiStore {
     var kanjiRadicalIndexDirectoryURLOverride: URL?
     // テスト用: bundle 未同梱の環境(unit test)で初期投入の語彙(sacoche+misc)を直接渡す(3427)
     var initialAjoutVocabularyOverride: [String: [String]]?
+    /// テスト用: 同梱の追加語彙(sacoche)の代わり
+    var shippedAjoutVocabularyOverride: [String: [String]]?
     private var cachedSystemCandidateSources: [String: [String: Set<String>]]?
     private var cachedInflectionDictionary: [String: [String: String]]?
     // 読み別の inflection_classes キャッシュ(連文節の辞書形述語判定用)
@@ -180,6 +182,8 @@ public final class KanaKanjiStore {
         isConstrainedMemoryCacheMode ? Self.wordCostsCacheLimitConstrained : Self.wordCostsCacheLimit
     }
     private var cachedInitialAjoutVocabulary: [String: [String]]?
+    /// cachedInitialAjoutVocabulary を作ったときに除いた、端末で消された語(4232)
+    private var removedShippedWordsInCache: [String: [String]] = [:]
     private var cachedInitialShortcutVocabulary: [String]?
     var cachedAjoutVocabulary: [String: [String]]? {
         didSet { cachedCuratedLongReadingLengths = nil }
@@ -1236,7 +1240,13 @@ public final class KanaKanjiStore {
         // 学習リセット経由のときは呼び出し側が先に discardLearningCachesWithoutPersist を
         // 呼んでいるので、ここで書き戻るものは無い(2968)
         flushPendingLearningPersists()
+        // 出荷時の追加語彙は、端末で消された語が変わったときだけ作り直す(misc の JSON の読み直しを避ける。4232)
+        let removedShippedWords = shippedWordsRemovedByUser()
         withCacheLock {
+            if removedShippedWords != removedShippedWordsInCache {
+                cachedInitialAjoutVocabulary = nil
+                cachedCuratedLongReadingLengths = nil
+            }
             cachedAjoutVocabulary = nil
             cachedLearnedDictionary = nil
             cachedSuppressedCandidatesByReading = nil
@@ -1322,6 +1332,14 @@ public final class KanaKanjiStore {
         return cleaned
     }
 
+    private func shippedWordsRemovedByUser() -> [String: [String]] {
+        guard let defaults else {
+            return [:]
+        }
+        return SeededVocabularyMigration.entriesRemovedByUser(
+            defaults: defaults, keys: SeededVocabularyMigration.initialAjoutVocabularyKeys)
+    }
+
     func initialAjoutVocabulary() -> [String: [String]] {
         if let cached = withCacheLock({ cachedInitialAjoutVocabulary }) {
             return cached
@@ -1330,7 +1348,12 @@ public final class KanaKanjiStore {
         // 追加語彙(sacoche=InitialAjout)と変換対策語(misc=InitialMisc)を統合してラティスの
         // curated 供給に使う。どちらも変換には効かせるが、コンテナアプリの「追加語彙」への
         // 初期表示は sacoche(InitialAjout)側のみ(App 側のマイグレーションが分離管理)。
-        var combined = bundledDictionary(resourceName: KanaKanjiStorageKeys.initialAjoutVocabularyResourceName)
+        // sacoche の語をアプリの「追加語彙」で消したら、ここからも除く(残すと変換に出続けた。4232、ユーザ報告)
+        let removedShippedWords = shippedWordsRemovedByUser()
+        let shipped = shippedAjoutVocabularyOverride
+            ?? bundledDictionary(resourceName: KanaKanjiStorageKeys.initialAjoutVocabularyResourceName)
+        var combined = SeededVocabularyMigration.excluding(
+            removedShippedWords, from: SeededVocabularyMigration.normalizedEntries(shipped))
         for (reading, candidates) in bundledDictionary(resourceName: KanaKanjiStorageKeys.initialMiscDictionaryResourceName) {
             combined[reading, default: []].append(contentsOf: candidates)
         }
@@ -1339,7 +1362,10 @@ public final class KanaKanjiStore {
         }
 
         let normalized = normalizeDictionary(combined)
-        withCacheLock { cachedInitialAjoutVocabulary = normalized }
+        withCacheLock {
+            cachedInitialAjoutVocabulary = normalized
+            removedShippedWordsInCache = removedShippedWords
+        }
         return normalized
     }
 
