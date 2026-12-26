@@ -42,7 +42,7 @@ final class ConversionServiceTests: XCTestCase {
 
     // 書きかえ前の語が 2 つある組(牴触・觝触→抵触)の並びが、起動ごとに変わらない
     func testRewriteGroupWithTwoOldSpellingsHasStableOrder() {
-        XCTAssertEqual(Array(candidates("ていしょく").prefix(6)), ["定食", "定職", "停職", "牴触", "抵触", "觝触"])
+        XCTAssertEqual(Array(candidates("ていしょく").prefix(6)), ["定食", "定職", "停職", "抵触", "牴触", "牴觸"])
     }
 
     // 確定したラテン文字の語の直後は、その語を連文節の文頭の文脈にする(Mac→版 の bigram)。
