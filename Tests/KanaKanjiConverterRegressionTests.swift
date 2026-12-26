@@ -37955,6 +37955,38 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4228(ユーザ指定): 抵触/牴触/觝触 は日常語の例外。本来の漢字を先に でも 抵触 が先、例外をオフにすると 牴触・觝触 が先
+    func testConflictWordEverydayException4228() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        let forms = ["抵触", "牴触", "觝触"]
+        func order(_ reading: String, _ tail: String = "") -> [String] {
+            converter.candidates(for: reading, limit: 24, systemCandidateMode: .surface)
+                .filter { forms.map { $0 + tail }.contains($0) }
+        }
+        for preference in [KanjiRewritePreference.bothBeforeFirst, .beforeOnly] {
+            converter.setKanjiRewritePreference(preference)
+            converter.setKanjiRewriteEverydayException(true)
+            XCTAssertEqual(order("ていしょく").first, "抵触", "\(preference)")
+            XCTAssertEqual(order("ていしょくする", "する").first, "抵触する", "\(preference)")
+            XCTAssertTrue(order("ていしょくする", "する").contains("牴触する"), "\(preference)")
+            XCTAssertEqual(converter.candidates(for: "ていしょく", limit: 6, systemCandidateMode: .surface).first, "定食")
+            for (reading, expected) in [("ほうりつにていしょくする", "法律に抵触する"), ("ほうりつにていしょく", "法律に抵触")] {
+                let list = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+                XCTAssertEqual(list.first, expected, "\(preference) \(list.prefix(4))")
+            }
+            for reading in ["ていしょく", "ていしょくする", "ていしょくして", "ていしょくします", "ていしょくしない", "ほうりつにていしょくする"] {
+                print("PROBE4228 \(preference) \(reading) 単=\(converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface)) 連=\(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).prefix(5))")
+            }
+            for reading in ["いのだこーひ", "いのだこーひでまつ", "いのだこーひにいく"] {
+                print("PROBE4228 \(reading) 単=\(converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface)) 連=\(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).prefix(5))")
+            }
+            XCTAssertEqual(converter.candidates(for: "いのだこーひ", limit: 6, systemCandidateMode: .surface).first, "イノダコーヒ")
+            converter.setKanjiRewriteEverydayException(false)
+            XCTAssertNotEqual(order("ていしょくする", "する").first, "抵触する", "\(preference)")
+        }
+    }
+
     /// 4227: 連体詞(こんな/そんな/あんな/どんな)+の+です/だ を ドン/案/来ん+なの と切らない。誤植+を/に(どちらもユーザ報告)
     func testDemonstrativeNoCopulaAndMisprint4227() throws {
         try prepareRealLMDictionary()
