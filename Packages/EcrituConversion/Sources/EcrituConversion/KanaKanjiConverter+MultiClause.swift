@@ -4579,6 +4579,14 @@ extension KanaKanjiConverter {
                 containsKanji(prev) || Self.isKatakanaString(prev) {
                 penalty -= Self.multiClauseNounKanjiSuffixAfterNounBonus
             }
+            // 漢字 2 字以上の名詞・カタカナ語の直後の 木(き)(定数コメント参照。4235)
+            if surfaceID == SID.木, readingID == SID.き,
+                !prevIsBOS,
+                !prevIsInflectionDerived, !prevIsDictionaryFormPredicate,
+                prev.count >= 2,
+                Self.isKanjiOnlyString(prev) || Self.isKatakanaString(prev) {
+                penalty += Self.multiClauseTreeKiAfterKanjiNounPenalty
+            }
             // 接尾の 家(か)は 1 字の漢字には付かない(定数コメント参照。3203)
             if surfaceID == SID.家, readingID == SID.か,
                 !prevIsBOS,

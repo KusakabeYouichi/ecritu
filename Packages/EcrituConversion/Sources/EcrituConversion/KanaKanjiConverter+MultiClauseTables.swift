@@ -464,6 +464,12 @@ extension KanaKanjiConverter {
     // ユーザ指摘 3203)
     static let multiClauseKaSuffixAfterSingleKanjiPenalty = 2000
     static let multiClauseNounKanjiSuffixAfterNounBonus = 1500
+    // 漢字 2 字以上の名詞・カタカナ語の直後の 木(き)。読み き の 1 字の語は LM で 木(4548)がいちばん安く、機(6462)/気/期 より
+    // 先に選ばれて、辞書に 1 語の登録が無い複合が全部 〜木 になっていた(ぶんせきき が 分析木、しきべつき が 識別木。
+    // ユーザ報告 4235)。漢語の名詞に付く 木 は ぎ/ぼく と読み(解析木=かいせきぎ、流木=りゅうぼく)、
+    // き と読む 植木/並木/庭木/材木 は辞書に 1 語で在るので、分割で 2 字以上の漢語+木(き) が組まれたらまず誤り。
+    // 木 を下げるだけで、機/気/期/記 のどれが続くかは LM に任せる(機 を上げると 旅行記/成長期 の型を崩す)
+    static let multiClauseTreeKiAfterKanjiNounPenalty = 2000
     // 体言直後のかなコピュラ・クラスタ(だよね/ですね 等の curated)は床 1500 の定額で prev との bigram を見ない。
     // だ 単独ノードなら 妥当→だ(1589)の bigram が効いて 妥当だ/妥当だよ が先頭なのに、だよね で 1 ノードになった途端
     // unigram 順(打倒 5967 < 妥当 6203)に戻って だとうだよね→打倒だよね が先頭だった(ユーザ報告 3214)。
@@ -7544,6 +7550,8 @@ extension KanaKanjiConverter {
             for s in ["隙", "すき"] { add(s) }
             // 辞書形述語+気(3532)
             for s in ["気", "き"] { add(s) }
+            // 漢字 2 字以上の名詞の直後の 木(き)(4235)
+            add("木")
             // サ変名詞+きのう(昨日/機能)、形容詞+方(ほう)(4102)
             for s in ["昨日", "きのう", "ほう"] { add(s) }
             // 思い(おもい)+カタカナ語(4105)
@@ -7743,6 +7751,7 @@ extension KanaKanjiConverter {
         static let いち = MultiClauseSymbols.id("いち")
         static let き = MultiClauseSymbols.id("き")
         static let 気 = MultiClauseSymbols.id("気")
+        static let 木 = MultiClauseSymbols.id("木")
         static let いって = MultiClauseSymbols.id("いって")
         static let う = MultiClauseSymbols.id("う")
         static let お = MultiClauseSymbols.id("お")
