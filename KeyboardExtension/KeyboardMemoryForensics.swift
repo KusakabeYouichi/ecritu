@@ -173,6 +173,15 @@ enum MemoryForensics {
         #endif
     }
 
+    #if DEBUG
+    /// テスト用。同じプロセスで先に走ったテストが上げた高水位を消し、次の noteOperation をベースラインにする(4230)
+    static func resetAllocHighWaterForTesting() {
+        ledgerLock.lock()
+        allocHighWaterBytes = 0
+        ledgerLock.unlock()
+    }
+    #endif
+
     /// 操作の終端で呼ぶ。DefaultMallocZone の alloc(dirty 高水位)が前回記録から
     /// 1MB 以上育っていたら、操作タグ付きで台帳に刻む。コストは数μs(統計読み1回)。
     /// 初回呼び出しはベースラインとして必ず1件出る。

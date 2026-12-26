@@ -25,7 +25,8 @@ final class MemoryForensicsTests: XCTestCase {
         MemoryForensics.logSink = { captured.append($0) }
         defer { MemoryForensics.logSink = nil }
 
-        // 1回目はベースラインとして必ず出る(既に他テストで出ていれば成長分で出す)
+        // 先に走ったテストの高水位が 4MB より上にあると 1 行も出ない(全テストの通しで 4230 に失敗)ので、消してから始める
+        MemoryForensics.resetAllocHighWaterForTesting()
         MemoryForensics.noteOperation("テスト基準")
         // 4MB を保持したまま高水位を押し上げる
         let ballast = [UInt8](repeating: 0x5A, count: 4 * 1_048_576)
