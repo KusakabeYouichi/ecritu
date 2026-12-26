@@ -8,10 +8,15 @@
 	     直したら tools/build_katakana_middle_dot_table.py を流し、KeyboardExtension/InitialMiscVocabMigration.json も揃える。 -->
 
 	<!-- ■ カタカナ言葉のナカグロ(読みの順) -->
+	<dict><key>phrase</key><string>アイス・コーヒー</string><key>shortcut</key><string>あいすこーひー</string></dict>
 	<dict><key>phrase</key><string>アクセル・グリップ</string><key>shortcut</key><string>あくせるぐりっぷ</string></dict>
+	<dict><key>phrase</key><string>アクセル・ワーク</string><key>shortcut</key><string>あくせるわーく</string></dict>
+	<dict><key>phrase</key><string>アタッシュ・ケース</string><key>shortcut</key><string>あたっしゅけーす</string></dict>
 	<dict><key>phrase</key><string>ウォーニング・ランプ</string><key>shortcut</key><string>うぉーにんぐらんぷ</string></dict>
+	<dict><key>phrase</key><string>エア・クリーナー・エレメント</string><key>shortcut</key><string>えあくりーなーえれめんと</string></dict>
 	<dict><key>phrase</key><string>エオリアン・ハープ</string><key>shortcut</key><string>えおりあんはーぷ</string></dict>
 	<dict><key>phrase</key><string>エグゾースト・パイプ</string><key>shortcut</key><string>えぐぞーすとぱいぷ</string></dict>
+	<dict><key>phrase</key><string>オニオン・スライス</string><key>shortcut</key><string>おにおんすらいす</string></dict>
 	<dict><key>phrase</key><string>オフ・ボディ</string><key>shortcut</key><string>おふぼでぃ</string></dict>
 	<dict><key>phrase</key><string>オレンジ・ジュース</string><key>shortcut</key><string>おれんじじゅーす</string></dict>
 	<dict><key>phrase</key><string>オンス・デニム</string><key>shortcut</key><string>おんすでにむ</string></dict>
@@ -23,6 +28,7 @@
 	<dict><key>phrase</key><string>オールウエイズ・オン・タイム</string><key>shortcut</key><string>おーるうえいずおんたいむ</string></dict>
 	<dict><key>phrase</key><string>オール・ジャパン・エキスプレス</string><key>shortcut</key><string>おーるじゃぱんえきすぷれす</string></dict>
 	<dict><key>phrase</key><string>カウボーイ・シャツ</string><key>shortcut</key><string>かうぼーいしゃつ</string></dict>
+	<dict><key>phrase</key><string>カフェ・テラス</string><key>shortcut</key><string>かふぇてらす</string></dict>
 	<dict><key>phrase</key><string>ガス・カートリッジ</string><key>shortcut</key><string>がすかーとりっじ</string></dict>
 	<dict><key>phrase</key><string>ガス・ステーション</string><key>shortcut</key><string>がすすてーしょん</string></dict>
 	<dict><key>phrase</key><string>ガソリン・タンク</string><key>shortcut</key><string>がそりんたんく</string></dict>
@@ -30,10 +36,12 @@
 	<dict><key>phrase</key><string>キック・ペダル</string><key>shortcut</key><string>きっくぺだる</string></dict>
 	<dict><key>phrase</key><string>キャッチ・フレイズ</string><key>shortcut</key><string>きゃっちふれいず</string></dict>
 	<dict><key>phrase</key><string>キャッチ・フレーズ</string><key>shortcut</key><string>きゃっちふれーず</string></dict>
+	<dict><key>phrase</key><string>キュロット・スカート</string><key>shortcut</key><string>きゅろっとすかーと</string></dict>
 	<dict><key>phrase</key><string>ギア・オイル</string><key>shortcut</key><string>ぎあおいる</string></dict>
 	<dict><key>phrase</key><string>ギア・チェンジ</string><key>shortcut</key><string>ぎあちぇんじ</string></dict>
 	<dict><key>phrase</key><string>グランド・スタンド</string><key>shortcut</key><string>ぐらんどすたんど</string></dict>
 	<dict><key>phrase</key><string>グリス・アップ</string><key>shortcut</key><string>ぐりすあっぷ</string></dict>
+	<dict><key>phrase</key><string>コイン・ロッカー</string><key>shortcut</key><string>こいんろっかー</string></dict>
 	<dict><key>phrase</key><string>コーヒー・ショップ</string><key>shortcut</key><string>こーひーしょっぷ</string></dict>
 	<dict><key>phrase</key><string>サイド・カバー</string><key>shortcut</key><string>さいどかばー</string></dict>
 	<dict><key>phrase</key><string>サイド・スタンド</string><key>shortcut</key><string>さいどすたんど</string></dict>
@@ -48,12 +56,16 @@
 	<dict><key>phrase</key><string>シーソー・ゲーム</string><key>shortcut</key><string>しーそーげーむ</string></dict>
 	<dict><key>phrase</key><string>ジャズ・バラード</string><key>shortcut</key><string>じゃずばらーど</string></dict>
 	<dict><key>phrase</key><string>ジョギング・ショーツ</string><key>shortcut</key><string>じょぎんぐしょーつ</string></dict>
+	<dict><key>phrase</key><string>スエット・シャツ</string><key>shortcut</key><string>すえっとしゃつ</string></dict>
 	<dict><key>phrase</key><string>スケート・ボード</string><key>shortcut</key><string>すけーとぼーど</string></dict>
 	<dict><key>phrase</key><string>スタンディング・スティル</string><key>shortcut</key><string>すたんでぃんぐすてぃる</string></dict>
 	<dict><key>phrase</key><string>スターター・レバー</string><key>shortcut</key><string>すたーたーればー</string></dict>
 	<dict><key>phrase</key><string>スチール・デスク</string><key>shortcut</key><string>すちーるですく</string></dict>
+	<dict><key>phrase</key><string>ステンレス・スティール</string><key>shortcut</key><string>すてんれすすてぃーる</string></dict>
 	<dict><key>phrase</key><string>ストップ・ランプ</string><key>shortcut</key><string>すとっぷらんぷ</string></dict>
 	<dict><key>phrase</key><string>センター・スタンド</string><key>shortcut</key><string>せんたーすたんど</string></dict>
+	<dict><key>phrase</key><string>センター・ライン</string><key>shortcut</key><string>せんたーらいん</string></dict>
+	<dict><key>phrase</key><string>タイム・トライアル</string><key>shortcut</key><string>たいむとらいある</string></dict>
 	<dict><key>phrase</key><string>タンク・バッグ</string><key>shortcut</key><string>たんくばっぐ</string></dict>
 	<dict><key>phrase</key><string>ダブル・ディスク</string><key>shortcut</key><string>だぶるでぃすく</string></dict>
 	<dict><key>phrase</key><string>ダンガリー・シャツ</string><key>shortcut</key><string>だんがりーしゃつ</string></dict>
@@ -69,6 +81,7 @@
 	<dict><key>phrase</key><string>ハザード・スイッチ</string><key>shortcut</key><string>はざーどすいっち</string></dict>
 	<dict><key>phrase</key><string>ハッピー・バースデー</string><key>shortcut</key><string>はっぴーばーすでー</string></dict>
 	<dict><key>phrase</key><string>ハーネス・ブーツ</string><key>shortcut</key><string>はーねすぶーつ</string></dict>
+	<dict><key>phrase</key><string>ハーフ・スロットル</string><key>shortcut</key><string>はーふすろっとる</string></dict>
 	<dict><key>phrase</key><string>バーチカル・ツイン</string><key>shortcut</key><string>ばーちかるついん</string></dict>
 	<dict><key>phrase</key><string>ビニール・トタン</string><key>shortcut</key><string>びにーるとたん</string></dict>
 	<dict><key>phrase</key><string>ビー・ア・グッド・ボーイ</string><key>shortcut</key><string>びーあぐっどぼーい</string></dict>
@@ -78,7 +91,10 @@
 	<dict><key>phrase</key><string>フィールズ・グレイト</string><key>shortcut</key><string>ふぃーるずぐれいと</string></dict>
 	<dict><key>phrase</key><string>フェイク・エンディング</string><key>shortcut</key><string>ふぇいくえんでぃんぐ</string></dict>
 	<dict><key>phrase</key><string>フェンダー・ミラー</string><key>shortcut</key><string>ふぇんだーみらー</string></dict>
+	<dict><key>phrase</key><string>フット・レスト</string><key>shortcut</key><string>ふっとれすと</string></dict>
 	<dict><key>phrase</key><string>フランクフルト・ソーセージ</string><key>shortcut</key><string>ふらんくふるとそーせーじ</string></dict>
+	<dict><key>phrase</key><string>フル・スロットル</string><key>shortcut</key><string>ふるすろっとる</string></dict>
+	<dict><key>phrase</key><string>フル・フェース</string><key>shortcut</key><string>ふるふぇーす</string></dict>
 	<dict><key>phrase</key><string>フロント・ガラス</string><key>shortcut</key><string>ふろんとがらす</string></dict>
 	<dict><key>phrase</key><string>ブタン・ガス</string><key>shortcut</key><string>ぶたんがす</string></dict>
 	<dict><key>phrase</key><string>ブッシュ・パンツ</string><key>shortcut</key><string>ぶっしゅぱんつ</string></dict>
@@ -88,14 +104,19 @@
 	<dict><key>phrase</key><string>ポケット・カメラ</string><key>shortcut</key><string>ぽけっとかめら</string></dict>
 	<dict><key>phrase</key><string>ポニー・テイル</string><key>shortcut</key><string>ぽにーている</string></dict>
 	<dict><key>phrase</key><string>ポニー・テール</string><key>shortcut</key><string>ぽにーてーる</string></dict>
+	<dict><key>phrase</key><string>マーケット・リサーチ</string><key>shortcut</key><string>まーけっとりさーち</string></dict>
 	<dict><key>phrase</key><string>ミス・アジア</string><key>shortcut</key><string>みすあじあ</string></dict>
+	<dict><key>phrase</key><string>ミッキー・マウス</string><key>shortcut</key><string>みっきーまうす</string></dict>
 	<dict><key>phrase</key><string>ミドル・ランナー</string><key>shortcut</key><string>みどるらんなー</string></dict>
 	<dict><key>phrase</key><string>ミニ・パトカー</string><key>shortcut</key><string>みにぱとかー</string></dict>
+	<dict><key>phrase</key><string>ミント・ティー</string><key>shortcut</key><string>みんとてぃー</string></dict>
 	<dict><key>phrase</key><string>メロディ・ライン</string><key>shortcut</key><string>めろでぃらいん</string></dict>
+	<dict><key>phrase</key><string>モンキー・レンチ</string><key>shortcut</key><string>もんきーれんち</string></dict>
 	<dict><key>phrase</key><string>ライディング・テクニック</string><key>shortcut</key><string>らいでぃんぐてくにっく</string></dict>
 	<dict><key>phrase</key><string>ライブ・ハウス</string><key>shortcut</key><string>らいぶはうす</string></dict>
 	<dict><key>phrase</key><string>ラジエター・カバー</string><key>shortcut</key><string>らじえたーかばー</string></dict>
 	<dict><key>phrase</key><string>ラップ・タイム</string><key>shortcut</key><string>らっぷたいむ</string></dict>
+	<dict><key>phrase</key><string>リーン・アウト</string><key>shortcut</key><string>りーんあうと</string></dict>
 	<dict><key>phrase</key><string>レーシング・マシーン</string><key>shortcut</key><string>れーしんぐましーん</string></dict>
 	<dict><key>phrase</key><string>ロー・ギア</string><key>shortcut</key><string>ろーぎあ</string></dict>
 	<dict><key>phrase</key><string>ロードレース・クラブ</string><key>shortcut</key><string>ろーどれーすくらぶ</string></dict>

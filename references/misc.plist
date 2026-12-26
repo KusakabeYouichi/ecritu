@@ -1568,7 +1568,8 @@
 	<dict><key>phrase</key><string>ヒンドゥー教徒</string><key>shortcut</key><string>ひんどぅーきょうと</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>ヒンズー教徒</string><key>shortcut</key><string>ひんずーきょうと</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>カトリック教徒</string><key>shortcut</key><string>かとりっくきょうと</string><key>pos</key><string>名詞</string></dict>
-	<!-- はさみ焼き(料理。追加語彙に 波佐見焼 を足すと はさみやき が 波佐見焼 だけになった。4231) -->
+	<!-- はさみ焼き(料理。追加語彙に 波佐見焼 を足すと はさみやき が 波佐見焼 だけになった。4231)。波佐見焼 は artisanat.plist にもあるが、はさみ焼き より先に出すためにここにも置く(4232) -->
+	<dict><key>phrase</key><string>波佐見焼</string><key>shortcut</key><string>はさみやき</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>はさみ焼き</string><key>shortcut</key><string>はさみやき</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>挟み焼き</string><key>shortcut</key><string>はさみやき</string><key>pos</key><string>名詞</string></dict>
 	<!-- スローギア(すろーぎあ。辞書に無く、ろーぎあ の ロー・ギア を登録したら 巣ロー・ギア になった。4229) -->

@@ -1,0 +1,545 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<array>
+	<!-- 工芸(artisanat): 日本の焼き物と漆器の名前。補助語彙(ÉcrituSecondVocab)に入る。2026-12-26 新設(ユーザ指定)。名前と読みは Wikipedia 日本語版の「経済産業大臣指定伝統的工芸品」「日本の陶磁器産地一覧」「日本の漆器」と各記事の冒頭、英語版の List of Japanese ceramics sites(ローマ字)から集めた(2026-12-26 取得)。行末コメントは都道府県と補足 -->
+
+	<!-- ■ 焼き物: 経済産業大臣指定の伝統的工芸品(陶磁器)の 33 品目(通称・別の表記も並べる): 登録 45 件 -->
+	<!-- □ 北海道・東北 -->
+	<dict><key>phrase</key><string>大堀相馬焼</string><key>shortcut</key><string>おおぼりそうまやき</string></dict>	<!-- 福島 -->
+	<dict><key>phrase</key><string>会津本郷焼</string><key>shortcut</key><string>あいづほんごうやき</string></dict>	<!-- 福島 -->
+	<!-- □ 関東 -->
+	<dict><key>phrase</key><string>笠間焼</string><key>shortcut</key><string>かさまやき</string></dict>	<!-- 茨城 -->
+	<dict><key>phrase</key><string>益子焼</string><key>shortcut</key><string>ましこやき</string></dict>	<!-- 栃木 -->
+	<!-- □ 中部 -->
+	<dict><key>phrase</key><string>佐渡無名異焼</string><key>shortcut</key><string>さどむみょういやき</string></dict>	<!-- 新潟(2024年10月指定) -->
+	<dict><key>phrase</key><string>無名異焼</string><key>shortcut</key><string>むみょういやき</string></dict>	<!-- 佐渡無名異焼の通称 -->
+	<dict><key>phrase</key><string>九谷焼</string><key>shortcut</key><string>くたにやき</string></dict>	<!-- 石川 -->
+	<dict><key>phrase</key><string>越前焼</string><key>shortcut</key><string>えちぜんやき</string></dict>	<!-- 福井 -->
+	<dict><key>phrase</key><string>美濃焼</string><key>shortcut</key><string>みのやき</string></dict>	<!-- 岐阜 -->
+	<dict><key>phrase</key><string>常滑焼</string><key>shortcut</key><string>とこなめやき</string></dict>	<!-- 愛知 -->
+	<dict><key>phrase</key><string>赤津焼</string><key>shortcut</key><string>あかづやき</string></dict>	<!-- 愛知 -->
+	<dict><key>phrase</key><string>瀬戸染付焼</string><key>shortcut</key><string>せとそめつけやき</string></dict>	<!-- 愛知 -->
+	<dict><key>phrase</key><string>三州鬼瓦工芸品</string><key>shortcut</key><string>さんしゅうおにがわらこうげいひん</string></dict>	<!-- 愛知 -->
+	<dict><key>phrase</key><string>三州鬼瓦</string><key>shortcut</key><string>さんしゅうおにがわら</string></dict>
+	<!-- □ 近畿 -->
+	<dict><key>phrase</key><string>四日市萬古焼</string><key>shortcut</key><string>よっかいちばんこやき</string></dict>	<!-- 三重 -->
+	<dict><key>phrase</key><string>四日市万古焼</string><key>shortcut</key><string>よっかいちばんこやき</string></dict>
+	<dict><key>phrase</key><string>萬古焼</string><key>shortcut</key><string>ばんこやき</string></dict>
+	<dict><key>phrase</key><string>万古焼</string><key>shortcut</key><string>ばんこやき</string></dict>
+	<dict><key>phrase</key><string>伊賀焼</string><key>shortcut</key><string>いがやき</string></dict>	<!-- 三重 -->
+	<dict><key>phrase</key><string>信楽焼</string><key>shortcut</key><string>しがらきやき</string></dict>	<!-- 滋賀 -->
+	<dict><key>phrase</key><string>京焼・清水焼</string><key>shortcut</key><string>きょうやききよみずやき</string></dict>	<!-- 京都(指定の名前) -->
+	<dict><key>phrase</key><string>京焼</string><key>shortcut</key><string>きょうやき</string></dict>
+	<dict><key>phrase</key><string>清水焼</string><key>shortcut</key><string>きよみずやき</string></dict>
+	<dict><key>phrase</key><string>丹波立杭焼</string><key>shortcut</key><string>たんばたちくいやき</string></dict>	<!-- 兵庫 -->
+	<dict><key>phrase</key><string>丹波焼</string><key>shortcut</key><string>たんばやき</string></dict>
+	<dict><key>phrase</key><string>立杭焼</string><key>shortcut</key><string>たちくいやき</string></dict>
+	<dict><key>phrase</key><string>出石焼</string><key>shortcut</key><string>いずしやき</string></dict>	<!-- 兵庫 -->
+	<!-- □ 中国 -->
+	<dict><key>phrase</key><string>石見焼</string><key>shortcut</key><string>いわみやき</string></dict>	<!-- 島根 -->
+	<dict><key>phrase</key><string>備前焼</string><key>shortcut</key><string>びぜんやき</string></dict>	<!-- 岡山 -->
+	<dict><key>phrase</key><string>萩焼</string><key>shortcut</key><string>はぎやき</string></dict>	<!-- 山口 -->
+	<!-- □ 四国 -->
+	<dict><key>phrase</key><string>大谷焼</string><key>shortcut</key><string>おおたにやき</string></dict>	<!-- 徳島 -->
+	<dict><key>phrase</key><string>砥部焼</string><key>shortcut</key><string>とべやき</string></dict>	<!-- 愛媛 -->
+	<!-- □ 九州 -->
+	<dict><key>phrase</key><string>小石原焼</string><key>shortcut</key><string>こいしわらやき</string></dict>	<!-- 福岡 -->
+	<dict><key>phrase</key><string>上野焼</string><key>shortcut</key><string>あがのやき</string></dict>	<!-- 福岡 -->
+	<dict><key>phrase</key><string>伊万里・有田焼</string><key>shortcut</key><string>いまりありたやき</string></dict>	<!-- 佐賀(指定の名前) -->
+	<dict><key>phrase</key><string>伊万里焼</string><key>shortcut</key><string>いまりやき</string></dict>
+	<dict><key>phrase</key><string>有田焼</string><key>shortcut</key><string>ありたやき</string></dict>
+	<dict><key>phrase</key><string>唐津焼</string><key>shortcut</key><string>からつやき</string></dict>	<!-- 佐賀 -->
+	<dict><key>phrase</key><string>三川内焼</string><key>shortcut</key><string>みかわちやき</string></dict>	<!-- 長崎 -->
+	<dict><key>phrase</key><string>波佐見焼</string><key>shortcut</key><string>はさみやき</string></dict>	<!-- 長崎 -->
+	<dict><key>phrase</key><string>小代焼</string><key>shortcut</key><string>しょうだいやき</string></dict>	<!-- 熊本 -->
+	<dict><key>phrase</key><string>小岱焼</string><key>shortcut</key><string>しょうだいやき</string></dict>
+	<dict><key>phrase</key><string>天草陶磁器</string><key>shortcut</key><string>あまくさとうじき</string></dict>	<!-- 熊本 -->
+	<dict><key>phrase</key><string>薩摩焼</string><key>shortcut</key><string>さつまやき</string></dict>	<!-- 鹿児島 -->
+	<!-- □ 沖縄 -->
+	<dict><key>phrase</key><string>壺屋焼</string><key>shortcut</key><string>つぼややき</string></dict>	<!-- 沖縄 -->
+
+	<!-- ■ 焼き物: その他に特に有名な焼き物(地域別): 登録 60 件 -->
+	<!-- □ 北海道・東北 -->
+	<dict><key>phrase</key><string>小久慈焼</string><key>shortcut</key><string>こくじやき</string></dict>	<!-- 岩手 -->
+	<dict><key>phrase</key><string>堤焼</string><key>shortcut</key><string>つつみやき</string></dict>	<!-- 宮城 -->
+	<dict><key>phrase</key><string>楢岡焼</string><key>shortcut</key><string>ならおかやき</string></dict>	<!-- 秋田 -->
+	<dict><key>phrase</key><string>平清水焼</string><key>shortcut</key><string>ひらしみずやき</string></dict>	<!-- 山形 -->
+	<dict><key>phrase</key><string>相馬駒焼</string><key>shortcut</key><string>そうまこまやき</string></dict>	<!-- 福島 -->
+	<!-- □ 関東 -->
+	<dict><key>phrase</key><string>今戸焼</string><key>shortcut</key><string>いまどやき</string></dict>	<!-- 東京 -->
+	<dict><key>phrase</key><string>小砂焼</string><key>shortcut</key><string>こいさごやき</string></dict>	<!-- 栃木 -->
+	<!-- □ 中部 -->
+	<dict><key>phrase</key><string>瀬戸焼</string><key>shortcut</key><string>せとやき</string></dict>	<!-- 愛知 -->
+	<dict><key>phrase</key><string>御深井焼</string><key>shortcut</key><string>おふけいやき</string></dict>	<!-- 愛知 -->
+	<dict><key>phrase</key><string>犬山焼</string><key>shortcut</key><string>いぬやまやき</string></dict>	<!-- 愛知 -->
+	<dict><key>phrase</key><string>志野焼</string><key>shortcut</key><string>しのやき</string></dict>	<!-- 岐阜 -->
+	<dict><key>phrase</key><string>織部焼</string><key>shortcut</key><string>おりべやき</string></dict>	<!-- 岐阜 -->
+	<dict><key>phrase</key><string>黄瀬戸</string><key>shortcut</key><string>きぜと</string></dict>	<!-- 岐阜 -->
+	<dict><key>phrase</key><string>黄瀬戸</string><key>shortcut</key><string>きせと</string></dict>
+	<dict><key>phrase</key><string>瀬戸黒</string><key>shortcut</key><string>せとぐろ</string></dict>	<!-- 岐阜 -->
+	<dict><key>phrase</key><string>渋草焼</string><key>shortcut</key><string>しぶくさやき</string></dict>	<!-- 岐阜 -->
+	<dict><key>phrase</key><string>小糸焼</string><key>shortcut</key><string>こいとやき</string></dict>	<!-- 岐阜 -->
+	<dict><key>phrase</key><string>志戸呂焼</string><key>shortcut</key><string>しとろやき</string></dict>	<!-- 静岡 -->
+	<dict><key>phrase</key><string>賤機焼</string><key>shortcut</key><string>しずはたやき</string></dict>	<!-- 静岡 -->
+	<dict><key>phrase</key><string>松代焼</string><key>shortcut</key><string>まつしろやき</string></dict>	<!-- 長野 -->
+	<dict><key>phrase</key><string>大樋焼</string><key>shortcut</key><string>おおひやき</string></dict>	<!-- 石川 -->
+	<dict><key>phrase</key><string>珠洲焼</string><key>shortcut</key><string>すずやき</string></dict>	<!-- 石川 -->
+	<dict><key>phrase</key><string>古九谷</string><key>shortcut</key><string>こくたに</string></dict>	<!-- 石川 -->
+	<dict><key>phrase</key><string>越中瀬戸焼</string><key>shortcut</key><string>えっちゅうせとやき</string></dict>	<!-- 富山 -->
+	<!-- □ 近畿 -->
+	<dict><key>phrase</key><string>楽焼</string><key>shortcut</key><string>らくやき</string></dict>	<!-- 京都 -->
+	<dict><key>phrase</key><string>朝日焼</string><key>shortcut</key><string>あさひやき</string></dict>	<!-- 京都 -->
+	<dict><key>phrase</key><string>膳所焼</string><key>shortcut</key><string>ぜぜやき</string></dict>	<!-- 滋賀 -->
+	<dict><key>phrase</key><string>湖東焼</string><key>shortcut</key><string>ことうやき</string></dict>	<!-- 滋賀 -->
+	<dict><key>phrase</key><string>赤膚焼</string><key>shortcut</key><string>あかはだやき</string></dict>	<!-- 奈良 -->
+	<dict><key>phrase</key><string>古曽部焼</string><key>shortcut</key><string>こそべやき</string></dict>	<!-- 大阪 -->
+	<dict><key>phrase</key><string>珉平焼</string><key>shortcut</key><string>みんぺいやき</string></dict>	<!-- 兵庫 -->
+	<dict><key>phrase</key><string>王地山焼</string><key>shortcut</key><string>おうじやまやき</string></dict>	<!-- 兵庫 -->
+	<!-- □ 中国 -->
+	<dict><key>phrase</key><string>布志名焼</string><key>shortcut</key><string>ふじなやき</string></dict>	<!-- 島根 -->
+	<dict><key>phrase</key><string>楽山焼</string><key>shortcut</key><string>らくざんやき</string></dict>	<!-- 島根(愛媛にも同名) -->
+	<dict><key>phrase</key><string>出西焼</string><key>shortcut</key><string>しゅっさいやき</string></dict>	<!-- 島根 -->
+	<dict><key>phrase</key><string>出西窯</string><key>shortcut</key><string>しゅっさいがま</string></dict>	<!-- 島根 -->
+	<dict><key>phrase</key><string>温泉津焼</string><key>shortcut</key><string>ゆのつやき</string></dict>	<!-- 島根 -->
+	<dict><key>phrase</key><string>因久山焼</string><key>shortcut</key><string>いんきゅうざんやき</string></dict>	<!-- 鳥取 -->
+	<dict><key>phrase</key><string>牛ノ戸焼</string><key>shortcut</key><string>うしのとやき</string></dict>	<!-- 鳥取 -->
+	<dict><key>phrase</key><string>虫明焼</string><key>shortcut</key><string>むしあけやき</string></dict>	<!-- 岡山 -->
+	<!-- □ 四国 -->
+	<dict><key>phrase</key><string>尾戸焼</string><key>shortcut</key><string>おどやき</string></dict>	<!-- 高知 -->
+	<dict><key>phrase</key><string>能茶山焼</string><key>shortcut</key><string>のうさやまやき</string></dict>	<!-- 高知 -->
+	<!-- □ 九州 -->
+	<dict><key>phrase</key><string>高取焼</string><key>shortcut</key><string>たかとりやき</string></dict>	<!-- 福岡 -->
+	<dict><key>phrase</key><string>小鹿田焼</string><key>shortcut</key><string>おんたやき</string></dict>	<!-- 大分 -->
+	<dict><key>phrase</key><string>鍋島焼</string><key>shortcut</key><string>なべしまやき</string></dict>	<!-- 佐賀 -->
+	<dict><key>phrase</key><string>色鍋島</string><key>shortcut</key><string>いろなべしま</string></dict>	<!-- 佐賀 -->
+	<dict><key>phrase</key><string>古伊万里</string><key>shortcut</key><string>こいまり</string></dict>	<!-- 佐賀 -->
+	<dict><key>phrase</key><string>柿右衛門</string><key>shortcut</key><string>かきえもん</string></dict>	<!-- 佐賀 -->
+	<dict><key>phrase</key><string>平戸焼</string><key>shortcut</key><string>ひらどやき</string></dict>	<!-- 長崎(三川内焼の別名) -->
+	<dict><key>phrase</key><string>現川焼</string><key>shortcut</key><string>うつつがわやき</string></dict>	<!-- 長崎 -->
+	<dict><key>phrase</key><string>高田焼</string><key>shortcut</key><string>こうだやき</string></dict>	<!-- 熊本 -->
+	<dict><key>phrase</key><string>八代焼</string><key>shortcut</key><string>やつしろやき</string></dict>	<!-- 熊本(高田焼の別名) -->
+	<dict><key>phrase</key><string>龍門司焼</string><key>shortcut</key><string>りゅうもんじやき</string></dict>	<!-- 鹿児島 -->
+	<!-- □ 沖縄 -->
+	<dict><key>phrase</key><string>琉球焼</string><key>shortcut</key><string>りゅうきゅうやき</string></dict>
+	<dict><key>phrase</key><string>読谷山焼</string><key>shortcut</key><string>よみたんざんやき</string></dict>
+	<dict><key>phrase</key><string>古我知焼</string><key>shortcut</key><string>こがちやき</string></dict>
+	<dict><key>phrase</key><string>久米島焼</string><key>shortcut</key><string>くめじまやき</string></dict>
+	<dict><key>phrase</key><string>荒焼</string><key>shortcut</key><string>あらやち</string></dict>	<!-- 壺屋焼の種類 -->
+	<dict><key>phrase</key><string>上焼</string><key>shortcut</key><string>じょうやち</string></dict>	<!-- 壺屋焼の種類 -->
+	<dict><key>phrase</key><string>やちむん</string><key>shortcut</key><string>やちむん</string></dict>	<!-- 焼き物の沖縄の言い方 -->
+
+	<!-- ■ 焼き物: その他の焼き物(地域別): 登録 104 件 -->
+	<!-- □ 北海道 -->
+	<dict><key>phrase</key><string>北の嵐山</string><key>shortcut</key><string>きたのあらしやま</string></dict>
+	<dict><key>phrase</key><string>小樽焼</string><key>shortcut</key><string>おたるやき</string></dict>
+	<dict><key>phrase</key><string>こぶ志焼</string><key>shortcut</key><string>こぶしやき</string></dict>
+	<dict><key>phrase</key><string>札幌焼</string><key>shortcut</key><string>さっぽろやき</string></dict>
+	<!-- □ 東北 -->
+	<dict><key>phrase</key><string>津軽焼</string><key>shortcut</key><string>つがるやき</string></dict>	<!-- 青森 -->
+	<dict><key>phrase</key><string>八戸焼</string><key>shortcut</key><string>はちのへやき</string></dict>	<!-- 青森 -->
+	<dict><key>phrase</key><string>鍛冶丁焼</string><key>shortcut</key><string>かじちょうやき</string></dict>	<!-- 岩手 -->
+	<dict><key>phrase</key><string>台焼</string><key>shortcut</key><string>だいやき</string></dict>	<!-- 岩手 -->
+	<dict><key>phrase</key><string>藤沢焼</string><key>shortcut</key><string>ふじさわやき</string></dict>	<!-- 岩手 -->
+	<dict><key>phrase</key><string>切込焼</string><key>shortcut</key><string>きりごめやき</string></dict>	<!-- 宮城 -->
+	<dict><key>phrase</key><string>台ヶ森焼</string><key>shortcut</key><string>だいがもりやき</string></dict>	<!-- 宮城 -->
+	<dict><key>phrase</key><string>白岩焼</string><key>shortcut</key><string>しらいわやき</string></dict>	<!-- 秋田 -->
+	<dict><key>phrase</key><string>成島焼</string><key>shortcut</key><string>なるしまやき</string></dict>	<!-- 山形 -->
+	<dict><key>phrase</key><string>新庄東山焼</string><key>shortcut</key><string>しんじょうひがしやまやき</string></dict>	<!-- 山形 -->
+	<dict><key>phrase</key><string>上の畑焼</string><key>shortcut</key><string>かみのはたやき</string></dict>	<!-- 山形 -->
+	<dict><key>phrase</key><string>深山焼</string><key>shortcut</key><string>みやまやき</string></dict>	<!-- 山形 -->
+	<dict><key>phrase</key><string>碁点焼</string><key>shortcut</key><string>ごてんやき</string></dict>	<!-- 山形 -->
+	<dict><key>phrase</key><string>会津慶山焼</string><key>shortcut</key><string>あいづけいざんやき</string></dict>	<!-- 福島 -->
+	<dict><key>phrase</key><string>二本松萬古焼</string><key>shortcut</key><string>にほんまつばんこやき</string></dict>	<!-- 福島 -->
+	<dict><key>phrase</key><string>二本松万古焼</string><key>shortcut</key><string>にほんまつばんこやき</string></dict>
+	<dict><key>phrase</key><string>田島萬古焼</string><key>shortcut</key><string>たじまばんこやき</string></dict>	<!-- 福島 -->
+	<dict><key>phrase</key><string>田島万古焼</string><key>shortcut</key><string>たじまばんこやき</string></dict>
+	<!-- □ 関東 -->
+	<dict><key>phrase</key><string>三毳焼</string><key>shortcut</key><string>みかもやき</string></dict>	<!-- 栃木 -->
+	<dict><key>phrase</key><string>みかも焼</string><key>shortcut</key><string>みかもやき</string></dict>
+	<dict><key>phrase</key><string>渋民焼</string><key>shortcut</key><string>しぶたみやき</string></dict>	<!-- 群馬 -->
+	<dict><key>phrase</key><string>自性寺焼</string><key>shortcut</key><string>じしょうじやき</string></dict>	<!-- 群馬 -->
+	<dict><key>phrase</key><string>月夜野焼</string><key>shortcut</key><string>つきよのやき</string></dict>	<!-- 群馬 -->
+	<dict><key>phrase</key><string>飯能焼</string><key>shortcut</key><string>はんのうやき</string></dict>	<!-- 埼玉 -->
+	<dict><key>phrase</key><string>大多喜焼</string><key>shortcut</key><string>おおたきやき</string></dict>	<!-- 千葉 -->
+	<!-- □ 中部 -->
+	<dict><key>phrase</key><string>庵地焼</string><key>shortcut</key><string>あんちやき</string></dict>	<!-- 新潟 -->
+	<dict><key>phrase</key><string>村松焼</string><key>shortcut</key><string>むらまつやき</string></dict>	<!-- 新潟 -->
+	<dict><key>phrase</key><string>小杉焼</string><key>shortcut</key><string>こすぎやき</string></dict>	<!-- 富山 -->
+	<dict><key>phrase</key><string>三助焼</string><key>shortcut</key><string>さんすけやき</string></dict>	<!-- 富山 -->
+	<dict><key>phrase</key><string>越中丸山焼</string><key>shortcut</key><string>えっちゅうまるやまやき</string></dict>	<!-- 富山 -->
+	<dict><key>phrase</key><string>織田焼</string><key>shortcut</key><string>おたやき</string></dict>	<!-- 福井 -->
+	<dict><key>phrase</key><string>氷坂焼</string><key>shortcut</key><string>ひさかやき</string></dict>	<!-- 福井(読みはユーザ指定) -->
+	<dict><key>phrase</key><string>能穴焼</string><key>shortcut</key><string>のうけつやき</string></dict>	<!-- 山梨 -->
+	<dict><key>phrase</key><string>高遠焼</string><key>shortcut</key><string>たかとおやき</string></dict>	<!-- 長野 -->
+	<dict><key>phrase</key><string>尾林焼</string><key>shortcut</key><string>おばやしやき</string></dict>	<!-- 長野 -->
+	<dict><key>phrase</key><string>天竜峡焼</string><key>shortcut</key><string>てんりゅうきょうやき</string></dict>	<!-- 長野 -->
+	<dict><key>phrase</key><string>山田焼</string><key>shortcut</key><string>やまだやき</string></dict>	<!-- 岐阜 -->
+	<dict><key>phrase</key><string>森山焼</string><key>shortcut</key><string>もりやまやき</string></dict>	<!-- 静岡 -->
+	<dict><key>phrase</key><string>川名焼</string><key>shortcut</key><string>かわなやき</string></dict>	<!-- 愛知 -->
+	<dict><key>phrase</key><string>豊楽焼</string><key>shortcut</key><string>ほうらくやき</string></dict>	<!-- 愛知 -->
+	<!-- □ 近畿 -->
+	<dict><key>phrase</key><string>阿漕焼</string><key>shortcut</key><string>あこぎやき</string></dict>	<!-- 三重 -->
+	<dict><key>phrase</key><string>御浜焼</string><key>shortcut</key><string>みはまやき</string></dict>	<!-- 三重 -->
+	<dict><key>phrase</key><string>湖南焼</string><key>shortcut</key><string>こなんやき</string></dict>	<!-- 滋賀 -->
+	<dict><key>phrase</key><string>下田焼</string><key>shortcut</key><string>しもだやき</string></dict>	<!-- 滋賀 -->
+	<dict><key>phrase</key><string>八田焼</string><key>shortcut</key><string>はったやき</string></dict>	<!-- 滋賀 -->
+	<dict><key>phrase</key><string>吉向焼</string><key>shortcut</key><string>きっこうやき</string></dict>	<!-- 大阪 -->
+	<dict><key>phrase</key><string>明石焼</string><key>shortcut</key><string>あかしやき</string></dict>	<!-- 兵庫(食べ物の明石焼と同じ字) -->
+	<dict><key>phrase</key><string>赤穂雲火焼</string><key>shortcut</key><string>あこううんかやき</string></dict>	<!-- 兵庫 -->
+	<dict><key>phrase</key><string>八鹿焼</string><key>shortcut</key><string>ようかやき</string></dict>	<!-- 兵庫 -->
+	<dict><key>phrase</key><string>淡路焼</string><key>shortcut</key><string>あわじやき</string></dict>	<!-- 兵庫(珉平焼の別名) -->
+	<dict><key>phrase</key><string>瑞芝焼</string><key>shortcut</key><string>ずいしやき</string></dict>	<!-- 和歌山 -->
+	<!-- □ 中国 -->
+	<dict><key>phrase</key><string>浦富焼</string><key>shortcut</key><string>うらどめやき</string></dict>	<!-- 鳥取 -->
+	<dict><key>phrase</key><string>上神焼</string><key>shortcut</key><string>かずわやき</string></dict>	<!-- 鳥取 -->
+	<dict><key>phrase</key><string>上神焼</string><key>shortcut</key><string>かづわやき</string></dict>	<!-- 鳥取県の表記 -->
+	<dict><key>phrase</key><string>法勝寺焼</string><key>shortcut</key><string>ほっしょうじやき</string></dict>	<!-- 鳥取 -->
+	<dict><key>phrase</key><string>袖師焼</string><key>shortcut</key><string>そでしやき</string></dict>	<!-- 島根 -->
+	<dict><key>phrase</key><string>母里焼</string><key>shortcut</key><string>もりやき</string></dict>	<!-- 島根 -->
+	<dict><key>phrase</key><string>錦山焼</string><key>shortcut</key><string>きんざんやき</string></dict>	<!-- 島根 -->
+	<dict><key>phrase</key><string>八幡焼</string><key>shortcut</key><string>はちまんやき</string></dict>	<!-- 島根(読みはユーザ指定) -->
+	<dict><key>phrase</key><string>萬祥山焼</string><key>shortcut</key><string>ばんしょうざんやき</string></dict>	<!-- 島根 -->
+	<dict><key>phrase</key><string>御代焼</string><key>shortcut</key><string>みじろやき</string></dict>	<!-- 島根(読みはユーザ指定) -->
+	<dict><key>phrase</key><string>江津焼</string><key>shortcut</key><string>ごうつやき</string></dict>	<!-- 島根 -->
+	<dict><key>phrase</key><string>酒津焼</string><key>shortcut</key><string>さかづやき</string></dict>	<!-- 岡山 -->
+	<dict><key>phrase</key><string>羽島焼</string><key>shortcut</key><string>はしまやき</string></dict>	<!-- 岡山 -->
+	<dict><key>phrase</key><string>宮島焼</string><key>shortcut</key><string>みやじまやき</string></dict>	<!-- 広島 -->
+	<dict><key>phrase</key><string>姫谷焼</string><key>shortcut</key><string>ひめたにやき</string></dict>	<!-- 広島 -->
+	<dict><key>phrase</key><string>堀越焼</string><key>shortcut</key><string>ほりこしやき</string></dict>	<!-- 山口 -->
+	<dict><key>phrase</key><string>末田焼</string><key>shortcut</key><string>すえだやき</string></dict>	<!-- 山口 -->
+	<dict><key>phrase</key><string>星里焼</string><key>shortcut</key><string>せいりやき</string></dict>	<!-- 山口 -->
+	<!-- □ 四国 -->
+	<dict><key>phrase</key><string>理平焼</string><key>shortcut</key><string>りへいやき</string></dict>	<!-- 香川 -->
+	<dict><key>phrase</key><string>神懸焼</string><key>shortcut</key><string>かんかけやき</string></dict>	<!-- 香川 -->
+	<dict><key>phrase</key><string>岡本焼</string><key>shortcut</key><string>おかもとやき</string></dict>	<!-- 香川 -->
+	<dict><key>phrase</key><string>水月焼</string><key>shortcut</key><string>すいげつやき</string></dict>	<!-- 愛媛 -->
+	<dict><key>phrase</key><string>内原野焼</string><key>shortcut</key><string>うちはらのやき</string></dict>	<!-- 高知 -->
+	<!-- □ 九州 -->
+	<dict><key>phrase</key><string>蒲池焼</string><key>shortcut</key><string>かまちやき</string></dict>	<!-- 福岡 -->
+	<dict><key>phrase</key><string>一の瀬焼</string><key>shortcut</key><string>いちのせやき</string></dict>	<!-- 福岡 -->
+	<dict><key>phrase</key><string>星野焼</string><key>shortcut</key><string>ほしのやき</string></dict>	<!-- 福岡 -->
+	<dict><key>phrase</key><string>二川焼</string><key>shortcut</key><string>ふたがわやき</string></dict>	<!-- 福岡 -->
+	<dict><key>phrase</key><string>白石焼</string><key>shortcut</key><string>しらいしやき</string></dict>	<!-- 佐賀 -->
+	<dict><key>phrase</key><string>肥前吉田焼</string><key>shortcut</key><string>ひぜんよしだやき</string></dict>	<!-- 佐賀 -->
+	<dict><key>phrase</key><string>肥前尾崎焼</string><key>shortcut</key><string>ひぜんおざきやき</string></dict>	<!-- 佐賀 -->
+	<dict><key>phrase</key><string>武雄古唐津焼</string><key>shortcut</key><string>たけおこからつやき</string></dict>	<!-- 佐賀 -->
+	<dict><key>phrase</key><string>黒牟田焼</string><key>shortcut</key><string>くろむたやき</string></dict>	<!-- 佐賀 -->
+	<dict><key>phrase</key><string>多々良焼</string><key>shortcut</key><string>たたらやき</string></dict>	<!-- 佐賀 -->
+	<dict><key>phrase</key><string>小田志焼</string><key>shortcut</key><string>こだじやき</string></dict>	<!-- 佐賀(読みはユーザ指定) -->
+	<dict><key>phrase</key><string>志田焼</string><key>shortcut</key><string>しだやき</string></dict>	<!-- 佐賀 -->
+	<dict><key>phrase</key><string>長与焼</string><key>shortcut</key><string>ながよやき</string></dict>	<!-- 長崎 -->
+	<dict><key>phrase</key><string>内田皿山焼</string><key>shortcut</key><string>うちださらやまやき</string></dict>	<!-- 熊本(天草) -->
+	<dict><key>phrase</key><string>水の平焼</string><key>shortcut</key><string>みずのだいらやき</string></dict>	<!-- 熊本(天草) -->
+	<dict><key>phrase</key><string>高浜焼</string><key>shortcut</key><string>たかはまやき</string></dict>	<!-- 熊本(天草) -->
+	<dict><key>phrase</key><string>丸尾焼</string><key>shortcut</key><string>まるおやき</string></dict>	<!-- 熊本(天草) -->
+	<dict><key>phrase</key><string>網田焼</string><key>shortcut</key><string>おうだやき</string></dict>	<!-- 熊本 -->
+	<dict><key>phrase</key><string>都城焼</string><key>shortcut</key><string>みやこのじょうやき</string></dict>	<!-- 宮崎 -->
+	<dict><key>phrase</key><string>小松原焼</string><key>shortcut</key><string>こまつばらやき</string></dict>	<!-- 宮崎 -->
+	<dict><key>phrase</key><string>種子島焼</string><key>shortcut</key><string>たねがしまやき</string></dict>	<!-- 鹿児島 -->
+	<!-- □ 沖縄 -->
+	<dict><key>phrase</key><string>石垣焼</string><key>shortcut</key><string>いしがきやき</string></dict>
+	<dict><key>phrase</key><string>八重山焼</string><key>shortcut</key><string>やえやまやき</string></dict>
+	<dict><key>phrase</key><string>喜名焼</string><key>shortcut</key><string>きなやき</string></dict>
+	<dict><key>phrase</key><string>知花焼</string><key>shortcut</key><string>ちばなやき</string></dict>
+	<dict><key>phrase</key><string>湧田焼</string><key>shortcut</key><string>わくたやき</string></dict>
+
+	<!-- ■ 漆器: 国の伝統的工芸品に指定されている漆器(全 23 品目。別名も並べる): 登録 26 件 -->
+	<!-- □ 北海道・東北 -->
+	<dict><key>phrase</key><string>津軽塗</string><key>shortcut</key><string>つがるぬり</string></dict>	<!-- 青森 -->
+	<dict><key>phrase</key><string>津軽漆器</string><key>shortcut</key><string>つがるしっき</string></dict>
+	<dict><key>phrase</key><string>秀衡塗</string><key>shortcut</key><string>ひでひらぬり</string></dict>	<!-- 岩手 -->
+	<dict><key>phrase</key><string>浄法寺塗</string><key>shortcut</key><string>じょうぼうじぬり</string></dict>	<!-- 岩手 -->
+	<dict><key>phrase</key><string>鳴子漆器</string><key>shortcut</key><string>なるこしっき</string></dict>	<!-- 宮城 -->
+	<dict><key>phrase</key><string>川連漆器</string><key>shortcut</key><string>かわつらしっき</string></dict>	<!-- 秋田 -->
+	<dict><key>phrase</key><string>会津塗</string><key>shortcut</key><string>あいづぬり</string></dict>	<!-- 福島 -->
+	<dict><key>phrase</key><string>会津漆器</string><key>shortcut</key><string>あいづしっき</string></dict>
+	<!-- □ 関東 -->
+	<dict><key>phrase</key><string>鎌倉彫</string><key>shortcut</key><string>かまくらぼり</string></dict>	<!-- 神奈川 -->
+	<dict><key>phrase</key><string>小田原漆器</string><key>shortcut</key><string>おだわらしっき</string></dict>	<!-- 神奈川 -->
+	<!-- □ 中部 -->
+	<dict><key>phrase</key><string>村上木彫堆朱</string><key>shortcut</key><string>むらかみきぼりついしゅ</string></dict>	<!-- 新潟 -->
+	<dict><key>phrase</key><string>新潟漆器</string><key>shortcut</key><string>にいがたしっき</string></dict>	<!-- 新潟 -->
+	<dict><key>phrase</key><string>木曽漆器</string><key>shortcut</key><string>きそしっき</string></dict>	<!-- 長野 -->
+	<dict><key>phrase</key><string>高岡漆器</string><key>shortcut</key><string>たかおかしっき</string></dict>	<!-- 富山 -->
+	<dict><key>phrase</key><string>輪島塗</string><key>shortcut</key><string>わじまぬり</string></dict>	<!-- 石川 -->
+	<dict><key>phrase</key><string>山中漆器</string><key>shortcut</key><string>やまなかしっき</string></dict>	<!-- 石川 -->
+	<dict><key>phrase</key><string>山中塗</string><key>shortcut</key><string>やまなかぬり</string></dict>
+	<dict><key>phrase</key><string>金沢漆器</string><key>shortcut</key><string>かなざわしっき</string></dict>	<!-- 石川 -->
+	<dict><key>phrase</key><string>飛騨春慶</string><key>shortcut</key><string>ひだしゅんけい</string></dict>	<!-- 岐阜 -->
+	<dict><key>phrase</key><string>越前漆器</string><key>shortcut</key><string>えちぜんしっき</string></dict>	<!-- 福井 -->
+	<dict><key>phrase</key><string>若狭塗</string><key>shortcut</key><string>わかさぬり</string></dict>	<!-- 福井 -->
+	<!-- □ 近畿 -->
+	<dict><key>phrase</key><string>京漆器</string><key>shortcut</key><string>きょうしっき</string></dict>	<!-- 京都 -->
+	<dict><key>phrase</key><string>紀州漆器</string><key>shortcut</key><string>きしゅうしっき</string></dict>	<!-- 和歌山 -->
+	<!-- □ 中国・四国 -->
+	<dict><key>phrase</key><string>大内塗</string><key>shortcut</key><string>おおうちぬり</string></dict>	<!-- 山口 -->
+	<dict><key>phrase</key><string>香川漆器</string><key>shortcut</key><string>かがわしっき</string></dict>	<!-- 香川 -->
+	<!-- □ 沖縄 -->
+	<dict><key>phrase</key><string>琉球漆器</string><key>shortcut</key><string>りゅうきゅうしっき</string></dict>	<!-- 沖縄 -->
+
+	<!-- ■ 漆器: それ以外で特に有名な漆器(地域別): 登録 21 件 -->
+	<!-- □ 東北・関東 -->
+	<dict><key>phrase</key><string>能代春慶</string><key>shortcut</key><string>のしろしゅんけい</string></dict>	<!-- 秋田 -->
+	<dict><key>phrase</key><string>安比塗</string><key>shortcut</key><string>あっぴぬり</string></dict>	<!-- 岩手 -->
+	<dict><key>phrase</key><string>仙台堆朱</string><key>shortcut</key><string>せんだいついしゅ</string></dict>	<!-- 宮城 -->
+	<dict><key>phrase</key><string>玉虫塗</string><key>shortcut</key><string>たまむしぬり</string></dict>	<!-- 宮城 -->
+	<dict><key>phrase</key><string>日光彫</string><key>shortcut</key><string>にっこうぼり</string></dict>	<!-- 栃木 -->
+	<dict><key>phrase</key><string>江戸漆器</string><key>shortcut</key><string>えどしっき</string></dict>	<!-- 東京 -->
+	<dict><key>phrase</key><string>芝山漆器</string><key>shortcut</key><string>しばやましっき</string></dict>	<!-- 神奈川 -->
+	<!-- □ 中部 -->
+	<dict><key>phrase</key><string>春慶塗</string><key>shortcut</key><string>しゅんけいぬり</string></dict>	<!-- 飛騨・能代など -->
+	<dict><key>phrase</key><string>城端蒔絵</string><key>shortcut</key><string>じょうはなまきえ</string></dict>	<!-- 富山 -->
+	<dict><key>phrase</key><string>加賀蒔絵</string><key>shortcut</key><string>かがまきえ</string></dict>	<!-- 石川 -->
+	<dict><key>phrase</key><string>静岡漆器</string><key>shortcut</key><string>しずおかしっき</string></dict>	<!-- 静岡 -->
+	<!-- □ 近畿 -->
+	<dict><key>phrase</key><string>根来塗</string><key>shortcut</key><string>ねごろぬり</string></dict>	<!-- 和歌山 -->
+	<dict><key>phrase</key><string>黒江塗</string><key>shortcut</key><string>くろえぬり</string></dict>	<!-- 和歌山 -->
+	<dict><key>phrase</key><string>黒江漆器</string><key>shortcut</key><string>くろえしっき</string></dict>
+	<dict><key>phrase</key><string>奈良漆器</string><key>shortcut</key><string>ならしっき</string></dict>	<!-- 奈良 -->
+	<dict><key>phrase</key><string>伊勢春慶</string><key>shortcut</key><string>いせしゅんけい</string></dict>	<!-- 三重 -->
+	<!-- □ 中国・四国 -->
+	<dict><key>phrase</key><string>八雲塗</string><key>shortcut</key><string>やくもぬり</string></dict>	<!-- 島根 -->
+	<dict><key>phrase</key><string>桜井漆器</string><key>shortcut</key><string>さくらいしっき</string></dict>	<!-- 愛媛 -->
+	<!-- □ 九州 -->
+	<dict><key>phrase</key><string>久留米籃胎漆器</string><key>shortcut</key><string>くるめらんたいしっき</string></dict>	<!-- 福岡 -->
+	<dict><key>phrase</key><string>籃胎漆器</string><key>shortcut</key><string>らんたいしっき</string></dict>
+	<!-- □ 沖縄 -->
+	<dict><key>phrase</key><string>堆錦</string><key>shortcut</key><string>ついきん</string></dict>	<!-- 琉球漆器の技法 -->
+
+	<!-- ■ 漆器: その他の漆器(地域別): 登録 10 件 -->
+	<!-- □ 東北・関東 -->
+	<dict><key>phrase</key><string>正法寺塗</string><key>shortcut</key><string>しょうぼうじぬり</string></dict>	<!-- 岩手 -->
+	<dict><key>phrase</key><string>粟野春慶</string><key>shortcut</key><string>あわのしゅんけい</string></dict>	<!-- 茨城 -->
+	<dict><key>phrase</key><string>和賀江塗</string><key>shortcut</key><string>わかえぬり</string></dict>	<!-- 神奈川(読みはユーザ指定) -->
+	<!-- □ 中部 -->
+	<dict><key>phrase</key><string>城端塗</string><key>shortcut</key><string>じょうはなぬり</string></dict>	<!-- 富山 -->
+	<dict><key>phrase</key><string>名古屋漆器</string><key>shortcut</key><string>なごやしっき</string></dict>	<!-- 愛知 -->
+	<!-- □ 近畿 -->
+	<dict><key>phrase</key><string>日野椀</string><key>shortcut</key><string>ひのわん</string></dict>	<!-- 滋賀 -->
+	<!-- □ 中国 -->
+	<dict><key>phrase</key><string>郷原漆器</string><key>shortcut</key><string>ごうばらしっき</string></dict>	<!-- 岡山 -->
+	<dict><key>phrase</key><string>一国斎高盛絵</string><key>shortcut</key><string>いっこくさいたかもりえ</string></dict>	<!-- 広島 -->
+	<!-- □ 九州 -->
+	<dict><key>phrase</key><string>長崎漆器</string><key>shortcut</key><string>ながさきしっき</string></dict>	<!-- 長崎 -->
+	<dict><key>phrase</key><string>宮崎漆器</string><key>shortcut</key><string>みやざきしっき</string></dict>	<!-- 宮崎 -->
+
+	<!-- ■ 送り仮名付きの書き方(上の名前の 〜焼き/〜塗り/〜彫り。正式な名前の次に出す。名前を足し引きしたらここも直す): 登録 213 件 -->
+	<!-- □ 〜焼き: 194 件 -->
+	<dict><key>phrase</key><string>大堀相馬焼き</string><key>shortcut</key><string>おおぼりそうまやき</string></dict>
+	<dict><key>phrase</key><string>会津本郷焼き</string><key>shortcut</key><string>あいづほんごうやき</string></dict>
+	<dict><key>phrase</key><string>笠間焼き</string><key>shortcut</key><string>かさまやき</string></dict>
+	<dict><key>phrase</key><string>益子焼き</string><key>shortcut</key><string>ましこやき</string></dict>
+	<dict><key>phrase</key><string>佐渡無名異焼き</string><key>shortcut</key><string>さどむみょういやき</string></dict>
+	<dict><key>phrase</key><string>無名異焼き</string><key>shortcut</key><string>むみょういやき</string></dict>
+	<dict><key>phrase</key><string>九谷焼き</string><key>shortcut</key><string>くたにやき</string></dict>
+	<dict><key>phrase</key><string>越前焼き</string><key>shortcut</key><string>えちぜんやき</string></dict>
+	<dict><key>phrase</key><string>美濃焼き</string><key>shortcut</key><string>みのやき</string></dict>
+	<dict><key>phrase</key><string>常滑焼き</string><key>shortcut</key><string>とこなめやき</string></dict>
+	<dict><key>phrase</key><string>赤津焼き</string><key>shortcut</key><string>あかづやき</string></dict>
+	<dict><key>phrase</key><string>瀬戸染付焼き</string><key>shortcut</key><string>せとそめつけやき</string></dict>
+	<dict><key>phrase</key><string>四日市萬古焼き</string><key>shortcut</key><string>よっかいちばんこやき</string></dict>
+	<dict><key>phrase</key><string>四日市万古焼き</string><key>shortcut</key><string>よっかいちばんこやき</string></dict>
+	<dict><key>phrase</key><string>萬古焼き</string><key>shortcut</key><string>ばんこやき</string></dict>
+	<dict><key>phrase</key><string>万古焼き</string><key>shortcut</key><string>ばんこやき</string></dict>
+	<dict><key>phrase</key><string>伊賀焼き</string><key>shortcut</key><string>いがやき</string></dict>
+	<dict><key>phrase</key><string>信楽焼き</string><key>shortcut</key><string>しがらきやき</string></dict>
+	<dict><key>phrase</key><string>京焼・清水焼き</string><key>shortcut</key><string>きょうやききよみずやき</string></dict>
+	<dict><key>phrase</key><string>京焼き</string><key>shortcut</key><string>きょうやき</string></dict>
+	<dict><key>phrase</key><string>清水焼き</string><key>shortcut</key><string>きよみずやき</string></dict>
+	<dict><key>phrase</key><string>丹波立杭焼き</string><key>shortcut</key><string>たんばたちくいやき</string></dict>
+	<dict><key>phrase</key><string>丹波焼き</string><key>shortcut</key><string>たんばやき</string></dict>
+	<dict><key>phrase</key><string>立杭焼き</string><key>shortcut</key><string>たちくいやき</string></dict>
+	<dict><key>phrase</key><string>出石焼き</string><key>shortcut</key><string>いずしやき</string></dict>
+	<dict><key>phrase</key><string>石見焼き</string><key>shortcut</key><string>いわみやき</string></dict>
+	<dict><key>phrase</key><string>備前焼き</string><key>shortcut</key><string>びぜんやき</string></dict>
+	<dict><key>phrase</key><string>萩焼き</string><key>shortcut</key><string>はぎやき</string></dict>
+	<dict><key>phrase</key><string>大谷焼き</string><key>shortcut</key><string>おおたにやき</string></dict>
+	<dict><key>phrase</key><string>砥部焼き</string><key>shortcut</key><string>とべやき</string></dict>
+	<dict><key>phrase</key><string>小石原焼き</string><key>shortcut</key><string>こいしわらやき</string></dict>
+	<dict><key>phrase</key><string>上野焼き</string><key>shortcut</key><string>あがのやき</string></dict>
+	<dict><key>phrase</key><string>伊万里・有田焼き</string><key>shortcut</key><string>いまりありたやき</string></dict>
+	<dict><key>phrase</key><string>伊万里焼き</string><key>shortcut</key><string>いまりやき</string></dict>
+	<dict><key>phrase</key><string>有田焼き</string><key>shortcut</key><string>ありたやき</string></dict>
+	<dict><key>phrase</key><string>唐津焼き</string><key>shortcut</key><string>からつやき</string></dict>
+	<dict><key>phrase</key><string>三川内焼き</string><key>shortcut</key><string>みかわちやき</string></dict>
+	<dict><key>phrase</key><string>波佐見焼き</string><key>shortcut</key><string>はさみやき</string></dict>
+	<dict><key>phrase</key><string>小代焼き</string><key>shortcut</key><string>しょうだいやき</string></dict>
+	<dict><key>phrase</key><string>小岱焼き</string><key>shortcut</key><string>しょうだいやき</string></dict>
+	<dict><key>phrase</key><string>薩摩焼き</string><key>shortcut</key><string>さつまやき</string></dict>
+	<dict><key>phrase</key><string>壺屋焼き</string><key>shortcut</key><string>つぼややき</string></dict>
+	<dict><key>phrase</key><string>小久慈焼き</string><key>shortcut</key><string>こくじやき</string></dict>
+	<dict><key>phrase</key><string>堤焼き</string><key>shortcut</key><string>つつみやき</string></dict>
+	<dict><key>phrase</key><string>楢岡焼き</string><key>shortcut</key><string>ならおかやき</string></dict>
+	<dict><key>phrase</key><string>平清水焼き</string><key>shortcut</key><string>ひらしみずやき</string></dict>
+	<dict><key>phrase</key><string>相馬駒焼き</string><key>shortcut</key><string>そうまこまやき</string></dict>
+	<dict><key>phrase</key><string>今戸焼き</string><key>shortcut</key><string>いまどやき</string></dict>
+	<dict><key>phrase</key><string>小砂焼き</string><key>shortcut</key><string>こいさごやき</string></dict>
+	<dict><key>phrase</key><string>瀬戸焼き</string><key>shortcut</key><string>せとやき</string></dict>
+	<dict><key>phrase</key><string>御深井焼き</string><key>shortcut</key><string>おふけいやき</string></dict>
+	<dict><key>phrase</key><string>犬山焼き</string><key>shortcut</key><string>いぬやまやき</string></dict>
+	<dict><key>phrase</key><string>志野焼き</string><key>shortcut</key><string>しのやき</string></dict>
+	<dict><key>phrase</key><string>織部焼き</string><key>shortcut</key><string>おりべやき</string></dict>
+	<dict><key>phrase</key><string>渋草焼き</string><key>shortcut</key><string>しぶくさやき</string></dict>
+	<dict><key>phrase</key><string>小糸焼き</string><key>shortcut</key><string>こいとやき</string></dict>
+	<dict><key>phrase</key><string>志戸呂焼き</string><key>shortcut</key><string>しとろやき</string></dict>
+	<dict><key>phrase</key><string>賤機焼き</string><key>shortcut</key><string>しずはたやき</string></dict>
+	<dict><key>phrase</key><string>松代焼き</string><key>shortcut</key><string>まつしろやき</string></dict>
+	<dict><key>phrase</key><string>大樋焼き</string><key>shortcut</key><string>おおひやき</string></dict>
+	<dict><key>phrase</key><string>珠洲焼き</string><key>shortcut</key><string>すずやき</string></dict>
+	<dict><key>phrase</key><string>越中瀬戸焼き</string><key>shortcut</key><string>えっちゅうせとやき</string></dict>
+	<dict><key>phrase</key><string>楽焼き</string><key>shortcut</key><string>らくやき</string></dict>
+	<dict><key>phrase</key><string>朝日焼き</string><key>shortcut</key><string>あさひやき</string></dict>
+	<dict><key>phrase</key><string>膳所焼き</string><key>shortcut</key><string>ぜぜやき</string></dict>
+	<dict><key>phrase</key><string>湖東焼き</string><key>shortcut</key><string>ことうやき</string></dict>
+	<dict><key>phrase</key><string>赤膚焼き</string><key>shortcut</key><string>あかはだやき</string></dict>
+	<dict><key>phrase</key><string>古曽部焼き</string><key>shortcut</key><string>こそべやき</string></dict>
+	<dict><key>phrase</key><string>珉平焼き</string><key>shortcut</key><string>みんぺいやき</string></dict>
+	<dict><key>phrase</key><string>王地山焼き</string><key>shortcut</key><string>おうじやまやき</string></dict>
+	<dict><key>phrase</key><string>布志名焼き</string><key>shortcut</key><string>ふじなやき</string></dict>
+	<dict><key>phrase</key><string>楽山焼き</string><key>shortcut</key><string>らくざんやき</string></dict>
+	<dict><key>phrase</key><string>出西焼き</string><key>shortcut</key><string>しゅっさいやき</string></dict>
+	<dict><key>phrase</key><string>温泉津焼き</string><key>shortcut</key><string>ゆのつやき</string></dict>
+	<dict><key>phrase</key><string>因久山焼き</string><key>shortcut</key><string>いんきゅうざんやき</string></dict>
+	<dict><key>phrase</key><string>牛ノ戸焼き</string><key>shortcut</key><string>うしのとやき</string></dict>
+	<dict><key>phrase</key><string>虫明焼き</string><key>shortcut</key><string>むしあけやき</string></dict>
+	<dict><key>phrase</key><string>尾戸焼き</string><key>shortcut</key><string>おどやき</string></dict>
+	<dict><key>phrase</key><string>能茶山焼き</string><key>shortcut</key><string>のうさやまやき</string></dict>
+	<dict><key>phrase</key><string>高取焼き</string><key>shortcut</key><string>たかとりやき</string></dict>
+	<dict><key>phrase</key><string>小鹿田焼き</string><key>shortcut</key><string>おんたやき</string></dict>
+	<dict><key>phrase</key><string>鍋島焼き</string><key>shortcut</key><string>なべしまやき</string></dict>
+	<dict><key>phrase</key><string>平戸焼き</string><key>shortcut</key><string>ひらどやき</string></dict>
+	<dict><key>phrase</key><string>現川焼き</string><key>shortcut</key><string>うつつがわやき</string></dict>
+	<dict><key>phrase</key><string>高田焼き</string><key>shortcut</key><string>こうだやき</string></dict>
+	<dict><key>phrase</key><string>八代焼き</string><key>shortcut</key><string>やつしろやき</string></dict>
+	<dict><key>phrase</key><string>龍門司焼き</string><key>shortcut</key><string>りゅうもんじやき</string></dict>
+	<dict><key>phrase</key><string>琉球焼き</string><key>shortcut</key><string>りゅうきゅうやき</string></dict>
+	<dict><key>phrase</key><string>読谷山焼き</string><key>shortcut</key><string>よみたんざんやき</string></dict>
+	<dict><key>phrase</key><string>古我知焼き</string><key>shortcut</key><string>こがちやき</string></dict>
+	<dict><key>phrase</key><string>久米島焼き</string><key>shortcut</key><string>くめじまやき</string></dict>
+	<dict><key>phrase</key><string>小樽焼き</string><key>shortcut</key><string>おたるやき</string></dict>
+	<dict><key>phrase</key><string>こぶ志焼き</string><key>shortcut</key><string>こぶしやき</string></dict>
+	<dict><key>phrase</key><string>札幌焼き</string><key>shortcut</key><string>さっぽろやき</string></dict>
+	<dict><key>phrase</key><string>津軽焼き</string><key>shortcut</key><string>つがるやき</string></dict>
+	<dict><key>phrase</key><string>八戸焼き</string><key>shortcut</key><string>はちのへやき</string></dict>
+	<dict><key>phrase</key><string>鍛冶丁焼き</string><key>shortcut</key><string>かじちょうやき</string></dict>
+	<dict><key>phrase</key><string>台焼き</string><key>shortcut</key><string>だいやき</string></dict>
+	<dict><key>phrase</key><string>藤沢焼き</string><key>shortcut</key><string>ふじさわやき</string></dict>
+	<dict><key>phrase</key><string>切込焼き</string><key>shortcut</key><string>きりごめやき</string></dict>
+	<dict><key>phrase</key><string>台ヶ森焼き</string><key>shortcut</key><string>だいがもりやき</string></dict>
+	<dict><key>phrase</key><string>白岩焼き</string><key>shortcut</key><string>しらいわやき</string></dict>
+	<dict><key>phrase</key><string>成島焼き</string><key>shortcut</key><string>なるしまやき</string></dict>
+	<dict><key>phrase</key><string>新庄東山焼き</string><key>shortcut</key><string>しんじょうひがしやまやき</string></dict>
+	<dict><key>phrase</key><string>上の畑焼き</string><key>shortcut</key><string>かみのはたやき</string></dict>
+	<dict><key>phrase</key><string>深山焼き</string><key>shortcut</key><string>みやまやき</string></dict>
+	<dict><key>phrase</key><string>碁点焼き</string><key>shortcut</key><string>ごてんやき</string></dict>
+	<dict><key>phrase</key><string>会津慶山焼き</string><key>shortcut</key><string>あいづけいざんやき</string></dict>
+	<dict><key>phrase</key><string>二本松萬古焼き</string><key>shortcut</key><string>にほんまつばんこやき</string></dict>
+	<dict><key>phrase</key><string>二本松万古焼き</string><key>shortcut</key><string>にほんまつばんこやき</string></dict>
+	<dict><key>phrase</key><string>田島萬古焼き</string><key>shortcut</key><string>たじまばんこやき</string></dict>
+	<dict><key>phrase</key><string>田島万古焼き</string><key>shortcut</key><string>たじまばんこやき</string></dict>
+	<dict><key>phrase</key><string>三毳焼き</string><key>shortcut</key><string>みかもやき</string></dict>
+	<dict><key>phrase</key><string>みかも焼き</string><key>shortcut</key><string>みかもやき</string></dict>
+	<dict><key>phrase</key><string>渋民焼き</string><key>shortcut</key><string>しぶたみやき</string></dict>
+	<dict><key>phrase</key><string>自性寺焼き</string><key>shortcut</key><string>じしょうじやき</string></dict>
+	<dict><key>phrase</key><string>月夜野焼き</string><key>shortcut</key><string>つきよのやき</string></dict>
+	<dict><key>phrase</key><string>飯能焼き</string><key>shortcut</key><string>はんのうやき</string></dict>
+	<dict><key>phrase</key><string>大多喜焼き</string><key>shortcut</key><string>おおたきやき</string></dict>
+	<dict><key>phrase</key><string>庵地焼き</string><key>shortcut</key><string>あんちやき</string></dict>
+	<dict><key>phrase</key><string>村松焼き</string><key>shortcut</key><string>むらまつやき</string></dict>
+	<dict><key>phrase</key><string>小杉焼き</string><key>shortcut</key><string>こすぎやき</string></dict>
+	<dict><key>phrase</key><string>三助焼き</string><key>shortcut</key><string>さんすけやき</string></dict>
+	<dict><key>phrase</key><string>越中丸山焼き</string><key>shortcut</key><string>えっちゅうまるやまやき</string></dict>
+	<dict><key>phrase</key><string>織田焼き</string><key>shortcut</key><string>おたやき</string></dict>
+	<dict><key>phrase</key><string>氷坂焼き</string><key>shortcut</key><string>ひさかやき</string></dict>
+	<dict><key>phrase</key><string>能穴焼き</string><key>shortcut</key><string>のうけつやき</string></dict>
+	<dict><key>phrase</key><string>高遠焼き</string><key>shortcut</key><string>たかとおやき</string></dict>
+	<dict><key>phrase</key><string>尾林焼き</string><key>shortcut</key><string>おばやしやき</string></dict>
+	<dict><key>phrase</key><string>天竜峡焼き</string><key>shortcut</key><string>てんりゅうきょうやき</string></dict>
+	<dict><key>phrase</key><string>山田焼き</string><key>shortcut</key><string>やまだやき</string></dict>
+	<dict><key>phrase</key><string>森山焼き</string><key>shortcut</key><string>もりやまやき</string></dict>
+	<dict><key>phrase</key><string>川名焼き</string><key>shortcut</key><string>かわなやき</string></dict>
+	<dict><key>phrase</key><string>豊楽焼き</string><key>shortcut</key><string>ほうらくやき</string></dict>
+	<dict><key>phrase</key><string>阿漕焼き</string><key>shortcut</key><string>あこぎやき</string></dict>
+	<dict><key>phrase</key><string>御浜焼き</string><key>shortcut</key><string>みはまやき</string></dict>
+	<dict><key>phrase</key><string>湖南焼き</string><key>shortcut</key><string>こなんやき</string></dict>
+	<dict><key>phrase</key><string>下田焼き</string><key>shortcut</key><string>しもだやき</string></dict>
+	<dict><key>phrase</key><string>八田焼き</string><key>shortcut</key><string>はったやき</string></dict>
+	<dict><key>phrase</key><string>吉向焼き</string><key>shortcut</key><string>きっこうやき</string></dict>
+	<dict><key>phrase</key><string>明石焼き</string><key>shortcut</key><string>あかしやき</string></dict>
+	<dict><key>phrase</key><string>赤穂雲火焼き</string><key>shortcut</key><string>あこううんかやき</string></dict>
+	<dict><key>phrase</key><string>八鹿焼き</string><key>shortcut</key><string>ようかやき</string></dict>
+	<dict><key>phrase</key><string>淡路焼き</string><key>shortcut</key><string>あわじやき</string></dict>
+	<dict><key>phrase</key><string>瑞芝焼き</string><key>shortcut</key><string>ずいしやき</string></dict>
+	<dict><key>phrase</key><string>浦富焼き</string><key>shortcut</key><string>うらどめやき</string></dict>
+	<dict><key>phrase</key><string>上神焼き</string><key>shortcut</key><string>かずわやき</string></dict>
+	<dict><key>phrase</key><string>上神焼き</string><key>shortcut</key><string>かづわやき</string></dict>
+	<dict><key>phrase</key><string>法勝寺焼き</string><key>shortcut</key><string>ほっしょうじやき</string></dict>
+	<dict><key>phrase</key><string>袖師焼き</string><key>shortcut</key><string>そでしやき</string></dict>
+	<dict><key>phrase</key><string>母里焼き</string><key>shortcut</key><string>もりやき</string></dict>
+	<dict><key>phrase</key><string>錦山焼き</string><key>shortcut</key><string>きんざんやき</string></dict>
+	<dict><key>phrase</key><string>八幡焼き</string><key>shortcut</key><string>はちまんやき</string></dict>
+	<dict><key>phrase</key><string>萬祥山焼き</string><key>shortcut</key><string>ばんしょうざんやき</string></dict>
+	<dict><key>phrase</key><string>御代焼き</string><key>shortcut</key><string>みじろやき</string></dict>
+	<dict><key>phrase</key><string>江津焼き</string><key>shortcut</key><string>ごうつやき</string></dict>
+	<dict><key>phrase</key><string>酒津焼き</string><key>shortcut</key><string>さかづやき</string></dict>
+	<dict><key>phrase</key><string>羽島焼き</string><key>shortcut</key><string>はしまやき</string></dict>
+	<dict><key>phrase</key><string>宮島焼き</string><key>shortcut</key><string>みやじまやき</string></dict>
+	<dict><key>phrase</key><string>姫谷焼き</string><key>shortcut</key><string>ひめたにやき</string></dict>
+	<dict><key>phrase</key><string>堀越焼き</string><key>shortcut</key><string>ほりこしやき</string></dict>
+	<dict><key>phrase</key><string>末田焼き</string><key>shortcut</key><string>すえだやき</string></dict>
+	<dict><key>phrase</key><string>星里焼き</string><key>shortcut</key><string>せいりやき</string></dict>
+	<dict><key>phrase</key><string>理平焼き</string><key>shortcut</key><string>りへいやき</string></dict>
+	<dict><key>phrase</key><string>神懸焼き</string><key>shortcut</key><string>かんかけやき</string></dict>
+	<dict><key>phrase</key><string>岡本焼き</string><key>shortcut</key><string>おかもとやき</string></dict>
+	<dict><key>phrase</key><string>水月焼き</string><key>shortcut</key><string>すいげつやき</string></dict>
+	<dict><key>phrase</key><string>内原野焼き</string><key>shortcut</key><string>うちはらのやき</string></dict>
+	<dict><key>phrase</key><string>蒲池焼き</string><key>shortcut</key><string>かまちやき</string></dict>
+	<dict><key>phrase</key><string>一の瀬焼き</string><key>shortcut</key><string>いちのせやき</string></dict>
+	<dict><key>phrase</key><string>星野焼き</string><key>shortcut</key><string>ほしのやき</string></dict>
+	<dict><key>phrase</key><string>二川焼き</string><key>shortcut</key><string>ふたがわやき</string></dict>
+	<dict><key>phrase</key><string>白石焼き</string><key>shortcut</key><string>しらいしやき</string></dict>
+	<dict><key>phrase</key><string>肥前吉田焼き</string><key>shortcut</key><string>ひぜんよしだやき</string></dict>
+	<dict><key>phrase</key><string>肥前尾崎焼き</string><key>shortcut</key><string>ひぜんおざきやき</string></dict>
+	<dict><key>phrase</key><string>武雄古唐津焼き</string><key>shortcut</key><string>たけおこからつやき</string></dict>
+	<dict><key>phrase</key><string>黒牟田焼き</string><key>shortcut</key><string>くろむたやき</string></dict>
+	<dict><key>phrase</key><string>多々良焼き</string><key>shortcut</key><string>たたらやき</string></dict>
+	<dict><key>phrase</key><string>小田志焼き</string><key>shortcut</key><string>こだじやき</string></dict>
+	<dict><key>phrase</key><string>志田焼き</string><key>shortcut</key><string>しだやき</string></dict>
+	<dict><key>phrase</key><string>長与焼き</string><key>shortcut</key><string>ながよやき</string></dict>
+	<dict><key>phrase</key><string>内田皿山焼き</string><key>shortcut</key><string>うちださらやまやき</string></dict>
+	<dict><key>phrase</key><string>水の平焼き</string><key>shortcut</key><string>みずのだいらやき</string></dict>
+	<dict><key>phrase</key><string>高浜焼き</string><key>shortcut</key><string>たかはまやき</string></dict>
+	<dict><key>phrase</key><string>丸尾焼き</string><key>shortcut</key><string>まるおやき</string></dict>
+	<dict><key>phrase</key><string>網田焼き</string><key>shortcut</key><string>おうだやき</string></dict>
+	<dict><key>phrase</key><string>都城焼き</string><key>shortcut</key><string>みやこのじょうやき</string></dict>
+	<dict><key>phrase</key><string>小松原焼き</string><key>shortcut</key><string>こまつばらやき</string></dict>
+	<dict><key>phrase</key><string>種子島焼き</string><key>shortcut</key><string>たねがしまやき</string></dict>
+	<dict><key>phrase</key><string>石垣焼き</string><key>shortcut</key><string>いしがきやき</string></dict>
+	<dict><key>phrase</key><string>八重山焼き</string><key>shortcut</key><string>やえやまやき</string></dict>
+	<dict><key>phrase</key><string>喜名焼き</string><key>shortcut</key><string>きなやき</string></dict>
+	<dict><key>phrase</key><string>知花焼き</string><key>shortcut</key><string>ちばなやき</string></dict>
+	<dict><key>phrase</key><string>湧田焼き</string><key>shortcut</key><string>わくたやき</string></dict>
+	<!-- □ 〜塗り: 17 件 -->
+	<dict><key>phrase</key><string>津軽塗り</string><key>shortcut</key><string>つがるぬり</string></dict>
+	<dict><key>phrase</key><string>秀衡塗り</string><key>shortcut</key><string>ひでひらぬり</string></dict>
+	<dict><key>phrase</key><string>浄法寺塗り</string><key>shortcut</key><string>じょうぼうじぬり</string></dict>
+	<dict><key>phrase</key><string>会津塗り</string><key>shortcut</key><string>あいづぬり</string></dict>
+	<dict><key>phrase</key><string>輪島塗り</string><key>shortcut</key><string>わじまぬり</string></dict>
+	<dict><key>phrase</key><string>山中塗り</string><key>shortcut</key><string>やまなかぬり</string></dict>
+	<dict><key>phrase</key><string>若狭塗り</string><key>shortcut</key><string>わかさぬり</string></dict>
+	<dict><key>phrase</key><string>大内塗り</string><key>shortcut</key><string>おおうちぬり</string></dict>
+	<dict><key>phrase</key><string>安比塗り</string><key>shortcut</key><string>あっぴぬり</string></dict>
+	<dict><key>phrase</key><string>玉虫塗り</string><key>shortcut</key><string>たまむしぬり</string></dict>
+	<dict><key>phrase</key><string>春慶塗り</string><key>shortcut</key><string>しゅんけいぬり</string></dict>
+	<dict><key>phrase</key><string>根来塗り</string><key>shortcut</key><string>ねごろぬり</string></dict>
+	<dict><key>phrase</key><string>黒江塗り</string><key>shortcut</key><string>くろえぬり</string></dict>
+	<dict><key>phrase</key><string>八雲塗り</string><key>shortcut</key><string>やくもぬり</string></dict>
+	<dict><key>phrase</key><string>正法寺塗り</string><key>shortcut</key><string>しょうぼうじぬり</string></dict>
+	<dict><key>phrase</key><string>和賀江塗り</string><key>shortcut</key><string>わかえぬり</string></dict>
+	<dict><key>phrase</key><string>城端塗り</string><key>shortcut</key><string>じょうはなぬり</string></dict>
+	<!-- □ 〜彫り: 2 件 -->
+	<dict><key>phrase</key><string>鎌倉彫り</string><key>shortcut</key><string>かまくらぼり</string></dict>
+	<dict><key>phrase</key><string>日光彫り</string><key>shortcut</key><string>にっこうぼり</string></dict>
+</array>
+</plist>
