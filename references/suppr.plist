@@ -10,6 +10,7 @@
 	<dict><key>phrase</key><string>言え</string><key>shortcut</key><string>ゆえ</string></dict>	<!-- 言え(ゆえ): 言う を ゆう と読んだ命令形。ゆえに/ゆえを/ゆえが に 言えに/言えを/言えが の非文の合成が出ていた(4084、ユーザ報告)。言え は いえ の読みで出る -->
 	<dict><key>phrase</key><string>難う</string><key>shortcut</key><string>にくい</string></dict>	<!-- 難う(にくい): 誤エントリ。Sudachi に 難い のウ音便 難う が読み ニクイ で載っていて、にくいよね に 難うよね が出ていた(本来の読みは にくう。4089、ユーザ報告) -->
 	<dict><key>phrase</key><string>他日</string><key>shortcut</key><string>たび</string></dict>	<!-- 他日(たび): 誤エントリ(他日 の読みは たじつ)。そのたび が その他日 だった(小説の検査の『原文はかな、変換は漢字』の一覧。4113、ユーザ指定) -->
+	<dict><key>phrase</key><string>払る</string><key>shortcut</key><string>はらえる</string></dict>	<!-- 払る(はらえる): 誤エントリ(払える の え が落ちた形。Sudachi に行がある)。語幹が 払 になり、かねはらえよ が 金払よ だった(4236、ユーザ報告の かねはらえ の調査で見つけた) -->
 	<dict><key>phrase</key><string>塾れる</string><key>shortcut</key><string>こなれる</string></dict>	<!-- 塾れる(こなれる): 誤エントリ(熟れる の字の誤り)。こなれる の先頭に出ていて、こなれつつある が 塾れつつある になった(小説の全文の検査 4112)。並びは seed(こなれる、熟れる) -->
 	<dict><key>phrase</key><string>人体</string><key>shortcut</key><string>にんてい</string></dict>	<!-- 人体(にんてい): 誤エントリ・まれな読み。人体 の古い読み(人の姿)。にんてい が 認定 より先だった(一括チェック 4094) -->
 	<dict><key>phrase</key><string>簾中</string><key>shortcut</key><string>れんじゅう</string></dict>	<!-- 簾中(れんじゅう): 誤エントリ・まれな読み。簾中 の読み。れんじゅう が 連中 より先だった(一括チェック 4094) -->
@@ -236,6 +237,8 @@
 	<dict><key>phrase</key><string>同ずる</string><key>shortcut</key><string>どうずる</string></dict>
 	<dict><key>phrase</key><string>同じ</string><key>shortcut</key><string>どうじ</string></dict>
 	<dict><key>phrase</key><string>撫ぜる</string><key>shortcut</key><string>なぜる</string></dict>	<!-- 撫ぜる(なぜる。撫でる の別の形で、ふつうは 撫でる)。疑問の なぜ を取り、なぜなくのか が 撫ぜなくのか だった(なぜ泣くのか のはず。小説の検査、ユーザ指摘 4213) -->
+	<dict><key>phrase</key><string>兼ね仕える</string><key>shortcut</key><string>かねつかえる</string></dict>	<!-- 兼ね仕える(かねつかえる。まれな複合動詞)。かねつかえ が 兼ね仕え で 金使え が出なかった(4236、ユーザ報告の かねはらえ の調査で見つけた) -->
+	<dict><key>phrase</key><string>金粕</string><key>shortcut</key><string>かねかす</string></dict>	<!-- 金粕(かねかす。収穫底値のまれな語)。かねかす が 金粕 だけで 金貸す が出なかった(4236、同上) -->
 	<dict><key>phrase</key><string>胡魔化す</string><key>shortcut</key><string>ごまかす</string></dict>	<!-- 胡魔化す(ごまかす の当て字。ふつうは 誤魔化す/ごまかす)。てきとうにごまかすことは が 適当に胡魔化すことは だった(小説の検査 4214) -->
 	<dict><key>phrase</key><string>引奪る</string><key>shortcut</key><string>ひったくる</string></dict>	<!-- 引奪る/引奪くる(ひったくる の当て字。ふつうは ひったくる/引っ手繰る)。さんぐらすをひったくった が サングラスを引奪った だった(小説の検査 4214) -->
 	<dict><key>phrase</key><string>引奪くる</string><key>shortcut</key><string>ひったくる</string></dict>
