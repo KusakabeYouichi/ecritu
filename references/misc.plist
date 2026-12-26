@@ -1689,6 +1689,11 @@
 	<dict><key>phrase</key><string>投影機</string><key>shortcut</key><string>とうえいき</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>編集機</string><key>shortcut</key><string>へんしゅうき</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>発券機</string><key>shortcut</key><string>はっけんき</string><key>pos</key><string>名詞</string></dict>
+	<!-- 蛍の光(曲の名前。ほたるのひかり が 火垂るの光、ほたるの光、蛍の光 の順だった。蛍の光、ほたるの光 の順はユーザ指定 4235) -->
+	<dict><key>phrase</key><string>蛍の光</string><key>shortcut</key><string>ほたるのひかり</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ほたるの光</string><key>shortcut</key><string>ほたるのひかり</string><key>pos</key><string>名詞</string></dict>
+	<!-- 火垂るの墓(題名。ほたるのはか が 火垂るのはか だった。火垂る→の のつながりを外したので題名はここで出す。4235) -->
+	<dict><key>phrase</key><string>火垂るの墓</string><key>shortcut</key><string>ほたるのはか</string><key>pos</key><string>名詞</string></dict>
 
 </array>
 </plist>
