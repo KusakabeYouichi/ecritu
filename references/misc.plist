@@ -1568,6 +1568,11 @@
 	<dict><key>phrase</key><string>ヒンドゥー教徒</string><key>shortcut</key><string>ひんどぅーきょうと</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>ヒンズー教徒</string><key>shortcut</key><string>ひんずーきょうと</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>カトリック教徒</string><key>shortcut</key><string>かとりっくきょうと</string><key>pos</key><string>名詞</string></dict>
+	<!-- スローギア(すろーぎあ。辞書に無く、ろーぎあ の ロー・ギア を登録したら 巣ロー・ギア になった。4229) -->
+	<dict><key>phrase</key><string>スローギア</string><key>shortcut</key><string>すろーぎあ</string><key>pos</key><string>名詞</string></dict>
+	<!-- 検査票(けんさひょう。辞書に 1 語の登録が無く、検査+表 の 検査表 が先頭だった。検査票 を先頭に、検査表 を次に。ユーザ指定 4229) -->
+	<dict><key>phrase</key><string>検査票</string><key>shortcut</key><string>けんさひょう</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>検査表</string><key>shortcut</key><string>けんさひょう</string><key>pos</key><string>名詞</string></dict>
 
 </array>
 </plist>
