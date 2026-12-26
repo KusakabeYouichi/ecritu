@@ -1028,15 +1028,22 @@ extension KanaKanjiConverter {
                     // 漢字 1 字+助詞で始まる句の登録語(気がある/気を配る)は、手前の常用語を跨ぐなら床を与えない(定義コメント参照。3765)。
                     // 登録語全体に掛けると 来た/ほうが/断線 のように床で守っている語まで崩れた(全網 15 件)
                     // 〜機/〜器 の登録語(翻訳機/学習器/分析器)は、最後の き からよく使う語(機能/期間/基準/機器/記録)が始まる所では
-                    // 床を与えない(定数コメント参照。4235)
+                    // 床を与えない(定数コメント参照。4235)。〜船 の登録語(海警船)も、最後の せん から始まる語(専門/センター/先生)の所で
+                    // 同じにする(かいけいせんもん が 海警船+門、かいけいせんたー が 海警船+たー になった。跨ぐ語は読み 4 字以上。4236)
                     let machineSuffixCrossedByCommonWord: Bool = {
-                        guard isCurated, end < n, surface.count >= 3, segmentReading.last == "き",
-                            surface.hasSuffix("機") || surface.hasSuffix("器") else {
+                        guard isCurated, end < n, surface.count >= 3 else { return false }
+                        let suffixReadingCount: Int
+                        if segmentReading.last == "き", surface.hasSuffix("機") || surface.hasSuffix("器") {
+                            suffixReadingCount = 1
+                        } else if segmentReading.hasSuffix("せん"), surface.hasSuffix("船") {
+                            suffixReadingCount = 2
+                        } else {
                             return false
                         }
-                        for length in 2...4 where end - 1 + length <= n {
-                            let crossingReading = Self.spanString(chars, (end - 1)..<(end - 1 + length))
-                            guard length >= 3 || crossingReading == "きき" else { continue }
+                        let crossStart = end - suffixReadingCount
+                        for length in (suffixReadingCount + 1)...(suffixReadingCount + 3) where crossStart + length <= n {
+                            let crossingReading = Self.spanString(chars, crossStart..<(crossStart + length))
+                            guard length >= suffixReadingCount + 2 || crossingReading == "きき" else { continue }
                             let crossing = Array(store.wordCosts(for: crossingReading).keys)
                             guard !crossing.isEmpty else { continue }
                             if (store.wordLMUnigramCosts(for: crossing).values.min() ?? Int.max)
