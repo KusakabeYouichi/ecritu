@@ -312,7 +312,7 @@ public final class InputSession {
         switch key {
         case .character(let character):
             // 大文字(Shift)で始めた字も未確定に入れる。ローマ字として読めればカタカナ、読めなければラテン文字(RomajiComposer の連なり)
-            if character.isLowercaseLatinLetter || character.isUppercaseLatinLetter {
+            if character.isLatinLetter {
                 composer.input(character)
                 state = .composing
                 commitEmittedSymbolIfAny()
@@ -410,7 +410,7 @@ public final class InputSession {
             }
             // 大文字(Shift)で打った字は連なりとして未確定に足す。ローマ字として読めればカタカナ(ここでは+KIMONO → ここではキモノ)、
             // 読めなければ打ったとおりのラテン文字(ここでは+Apple → ここではApple。ユーザ指定 2026-12-07)
-            if character.isLowercaseLatinLetter || character.isUppercaseLatinLetter || character == "-"
+            if character.isLatinLetter || character == "-"
                 || (character == "'" && composer.pending == "n")
                 || composer.continuesSymbolSpelling(with: character) {
                 // ⌃K・⌃J で変えた表記のまま続けて打ったら、その表記を未確定に残す(kimono ⌃K ga で キモノが。
@@ -895,7 +895,7 @@ public final class InputSession {
         let shown: String
         switch displayOverride {
         case .none:
-            let convertible = !before.unicodeScalars.contains { $0.isASCII }
+            let convertible = !before.contains { $0.isASCII || $0.isAccentedLatinLetter }
             shown = convertible ? bestCandidate(reading: before, precedingText: precedingText) : before
         case .typed, .latin: shown = before
         case .hiragana: shown = hiragana(from: before)
@@ -927,9 +927,4 @@ public final class InputSession {
     private static func containsForbiddenCharacter(_ text: String) -> Bool {
         text.unicodeScalars.contains { (0xFF00...0xFFFD).contains($0.value) }
     }
-}
-
-private extension Character {
-    var isLowercaseLatinLetter: Bool { asciiValue.map { (UInt8(ascii: "a")...UInt8(ascii: "z")).contains($0) } ?? false }
-    var isUppercaseLatinLetter: Bool { asciiValue.map { (UInt8(ascii: "A")...UInt8(ascii: "Z")).contains($0) } ?? false }
 }

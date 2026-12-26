@@ -18,6 +18,9 @@ final class EcrituInputController: IMKInputController {
     private let candidateWindow = CandidateWindow()
     /// 直前の反映で未確定があったか(nil になったときに空の未確定で消すため)
     private var hasMarkedText = false
+    /// 直前に反映した未確定(アクサンのキーで次の字を待つ間、その後ろにアクサンを見せるため)
+    private var shownMarked: MarkedText?
+    private var accentKeys = AccentKeyComposer()
 
     /// 裏で変換を求める列。打鍵は待たせず、求め終わったら表示を差し替える
     private static let liveConversionQueue = DispatchQueue(
@@ -43,14 +46,17 @@ final class EcrituInputController: IMKInputController {
 
     /// Shift だけを押した時刻(ほかのキーや修飾を挟んだら nil)。離したときに単独打鍵かを決める
     private var shiftDownAt: Date?
+    private var previousFlags: NSEvent.ModifierFlags = []
     /// これより長く押していたら単独打鍵とみなさない(押したまま考えて、やめたとき)
     private static let shiftTapMaxDuration: TimeInterval = 0.5
 
     /// Shift の押し離しを見て、ほかのキーを挟まずに短く押して離したら true
     private func isShiftTap(_ event: NSEvent) -> Bool {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.capsLock, .numericPad, .function])
+        defer { previousFlags = flags }
         if flags == .shift {
-            shiftDownAt = Date()
+            // ほかの修飾キーを先に離して Shift が残ったとき(⌥⇧C の後)は、単独で押したのではない
+            shiftDownAt = previousFlags.isEmpty ? Date() : nil
             return false
         }
         defer { shiftDownAt = nil }
@@ -82,6 +88,34 @@ final class EcrituInputController: IMKInputController {
             }
         default:
             return false
+        }
+
+        if session.mode == .japanese, let layout = AccentKeyComposer.currentLayout() {
+            let wasWaiting = accentKeys.isWaiting
+            let outcome = accentKeys.process(
+                keyCode: event.keyCode, modifiers: KeyEventTranslator.modifiers(of: event),
+                capsLock: event.modifierFlags.contains(.capsLock), layout: layout
+            )
+            switch outcome {
+            case .waiting(let accent):
+                showMarked(shownMarked, accent: accent, in: client)
+                return true
+            case .composed(let character):
+                apply(session.handle(.character(character)), to: client)
+                return true
+            case .accentOnly(let accent):
+                apply(session.commitAll(), to: client)
+                client.insertText(accent, replacementRange: NSRange(location: NSNotFound, length: 0))
+                return true
+            case .cancelled:
+                showMarked(shownMarked, in: client)
+                return true
+            case .none:
+                // 組めない字が続いたら、見せていたアクサンを消してから普段どおり扱う
+                if wasWaiting {
+                    showMarked(shownMarked, in: client)
+                }
+            }
         }
 
         switch KeyEventTranslator.action(for: event) {
@@ -118,6 +152,7 @@ final class EcrituInputController: IMKInputController {
 
     /// 入力ソースの切り替え(⌘Space など)のたびに止めて起こされるので、直前の文字列は入力欄から読み直す
     override func activateServer(_ sender: Any!) {
+        previousFlags = []
         traceMenu("activate", sender: sender)
         session.contextLost(restoring: (sender as? IMKTextInput).flatMap(Self.textBeforeCursor(in:)))
         SymbolPaletteController.shared.noteActive(self)
@@ -243,14 +278,12 @@ final class EcrituInputController: IMKInputController {
         if !result.committed.isEmpty {
             client.insertText(result.committed, replacementRange: noReplacement)
         }
-        if let marked = result.marked {
-            let text = Self.attributedMarkedText(marked)
-            client.setMarkedText(text, selectionRange: NSRange(location: text.length, length: 0), replacementRange: noReplacement)
-            hasMarkedText = true
-        } else if hasMarkedText {
-            client.setMarkedText("", selectionRange: NSRange(location: 0, length: 0), replacementRange: noReplacement)
-            hasMarkedText = false
+        // 次の字を待つ間に裏の変換が届いても、待つのを続ける。確定して未確定が無くなったら(クリックなど)捨てる
+        if result.marked == nil {
+            accentKeys.reset()
         }
+        shownMarked = result.marked
+        showMarked(result.marked, accent: accentKeys.accent, in: client)
 
         if let candidates = result.candidates {
             var lineRect = NSRect.zero
@@ -268,6 +301,23 @@ final class EcrituInputController: IMKInputController {
         if result.opensSymbolPalette {
             // z に続けて Space。最後に見ていたタブで開く
             SymbolPaletteController.shared.show(for: self, tab: nil)
+        }
+    }
+
+    /// 未確定を見せる(nil なら消す)。accent は、アクサンのキーで次の字を待つ間だけ後ろに付ける
+    private func showMarked(_ marked: MarkedText?, accent: String = "", in client: IMKTextInput) {
+        let noReplacement = NSRange(location: NSNotFound, length: 0)
+        var shown = marked ?? MarkedText(segments: [])
+        if !accent.isEmpty {
+            shown.segments.append(MarkedText.Segment(text: accent, style: .raw))
+        }
+        if !shown.segments.isEmpty {
+            let text = Self.attributedMarkedText(shown)
+            client.setMarkedText(text, selectionRange: NSRange(location: text.length, length: 0), replacementRange: noReplacement)
+            hasMarkedText = true
+        } else if hasMarkedText {
+            client.setMarkedText("", selectionRange: NSRange(location: 0, length: 0), replacementRange: noReplacement)
+            hasMarkedText = false
         }
     }
 

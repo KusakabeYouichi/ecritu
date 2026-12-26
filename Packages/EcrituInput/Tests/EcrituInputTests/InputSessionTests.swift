@@ -1032,3 +1032,49 @@ final class InputSessionTests: XCTestCase {
         XCTAssertEqual(session.type("sora").markedString, "空")
     }
 }
+
+/// アクサン付きの文字(ユーザ指定 2026-12-27)。ローマ字に無いので、小文字でもラテン文字の連なりを始める
+final class AccentedLatinTests: XCTestCase {
+    private let conversion = FakeConversion()
+    private lazy var session = InputSession(conversion: conversion)
+
+    func testWordStartingWithAccentedLetterStaysLatin() {
+        XCTAssertEqual(session.type("écritu").markedString, "écritu")
+        XCTAssertEqual(session.press(.enter).committed, "écritu")
+        XCTAssertEqual(session.type("École").markedString, "École")
+        XCTAssertEqual(session.press(.enter).committed, "École")
+        XCTAssertEqual(session.type("ÉCRITU").markedString, "ÉCRITU")
+        XCTAssertEqual(session.press(.enter).committed, "ÉCRITU")
+    }
+
+    func testAccentedLetterInsideCapitalizedWordContinuesTheWord() {
+        for word in ["Café", "Hélène", "Renée", "Noël", "Façade", "LÉON", "Orléans"] {
+            XCTAssertEqual(session.type(word).markedString, word)
+            XCTAssertEqual(session.press(.enter).committed, word)
+        }
+    }
+
+    func testKanaBeforeAccentedWordIsCommittedFirst() {
+        let result = session.type("kokodeé")
+        XCTAssertEqual(result.markedString, "é")
+        XCTAssertEqual(session.type("critu").markedString, "écritu")
+        XCTAssertEqual(session.press(.enter).committed, "écritu")
+    }
+
+    func testSpaceAndShiftTapEndTheAccentedWord() {
+        session.type("écritu")
+        let space = session.press(.space)
+        XCTAssertEqual(space.committed, "écritu")
+        XCTAssertFalse(space.handled)
+        session.type("écritu")
+        XCTAssertEqual(session.press(.shiftTap).committed, "écritu")
+        XCTAssertEqual(session.type("de").markedString, "で")
+    }
+
+    func testBackspaceRemovesTheAccentedLetterAndReturnsToKana() {
+        session.type("éc")
+        session.press(.backspace)
+        XCTAssertEqual(session.press(.backspace).markedString ?? "", "")
+        XCTAssertEqual(session.type("ka").markedString, "か")
+    }
+}

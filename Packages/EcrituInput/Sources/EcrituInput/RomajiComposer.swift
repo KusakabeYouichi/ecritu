@@ -26,7 +26,7 @@ struct RomajiComposer {
 
     /// 変換できる = text が空でなく、ASCII を 1 字も含まない
     var isConvertible: Bool {
-        !text.isEmpty && !text.unicodeScalars.contains { $0.isASCII }
+        !text.isEmpty && !text.contains { $0.isASCII || $0.isAccentedLatinLetter }
     }
 
     /// 直前の入力で記号の綴り(zh など)が完成したとき、その記号を 1 回だけ返す。記号は読みに入れず、呼び出し側がそのまま確定する
@@ -50,14 +50,14 @@ struct RomajiComposer {
 
     /// この字を打つと、新しい連なりが始まるか
     func startsNewRun(with typed: Character) -> Bool {
-        typed.isUppercase && typed.isASCII && !lastTypedUppercase
+        typed.isUppercase && typed.isLatinLetter && !lastTypedUppercase
     }
 
     /// 今の連なりに読めない字がある(ラテン文字として見せる)
     var runIsLatin: Bool {
         guard let runStart else { return false }
         return chunks[min(runStart, chunks.count)...].contains { chunk in
-            chunk.text.contains { $0.isASCII && $0.isLetter }
+            chunk.text.contains { $0.isLatinLetter }
         }
     }
 
@@ -75,8 +75,8 @@ struct RomajiComposer {
     private func runIsCapitalized(adding typed: Character? = nil) -> Bool {
         guard let runStart else { return false }
         var letters = (chunks[min(runStart, chunks.count)...].map(\.typed).joined() + displayedPending)
-            .filter { $0.isASCII && $0.isLetter }
-        if let typed, typed.isASCII, typed.isLetter {
+            .filter { $0.isLatinLetter }
+        if let typed, typed.isLatinLetter {
             letters.append(typed)
         }
         let firstTwo = Array(letters.prefix(2))
@@ -124,7 +124,7 @@ struct RomajiComposer {
     /// typed は打った字。大文字(Shift)なら小文字として綴りを引き、できた音をカタカナにする。
     /// 1 つの音の綴り(kya など)のどれかの字が大文字なら、その音をカタカナにする
     mutating func input(_ typed: Character) {
-        guard typed.isLetter && typed.isASCII else {
+        guard typed.isLatinLetter else {
             feed(typed)
             return
         }
@@ -132,6 +132,10 @@ struct RomajiComposer {
         lastTypedUppercase = typed.isUppercase
         let before = chunks.count
         feed(typed)
+        // アクサン付きの字はローマ字に無いので、小文字でもラテン文字の連なりを始める(écritu)。打ちかけがあればそこから(fé)
+        if typed.isAccentedLatinLetter, runStart == nil, !startsRun {
+            runStart = before
+        }
         // 連なりは、この字を含む区切りから。打ちかけの残り(kB の k)が先に区切りになったときは、その後ろから
         if startsRun {
             runStart = (before..<chunks.count).first { chunks[$0].typed.contains(where: \.isUppercase) } ?? chunks.count
@@ -139,6 +143,15 @@ struct RomajiComposer {
     }
 
     private mutating func feed(_ typed: Character) {
+        // アクサン付きの字はかなにならない。打ちかけは n も含めて打ったとおりのラテン文字にする(Renée)
+        if typed.isAccentedLatinLetter {
+            for waiting in displayedPending {
+                append(String(waiting), typed: String(waiting))
+            }
+            clearPending()
+            append(String(typed), typed: String(typed))
+            return
+        }
         let character = Character(typed.lowercased())
         let shifted = typed != character
         let joined = pending + String(character)
@@ -202,7 +215,7 @@ struct RomajiComposer {
         }
         // 次の字が新しい連なりを始めるかは、残った最後の字で決める
         let lastTyped = displayedPending.last ?? chunks.last?.typed.last
-        lastTypedUppercase = lastTyped.map { $0.isUppercase && $0.isASCII } ?? false
+        lastTypedUppercase = lastTyped.map { $0.isUppercase && $0.isLatinLetter } ?? false
     }
 
     /// 末尾の n の確定: pending が n ちょうどなら ん にする。ほかの pending は残す

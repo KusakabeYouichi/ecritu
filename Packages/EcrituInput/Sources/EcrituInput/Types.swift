@@ -32,7 +32,7 @@ public struct LiveConversionRequest: Equatable, Sendable {
 
 /// 入力メソッドへ届くキー
 public enum KeyInput: Equatable {
-    /// 印字できる ASCII(U+0021...U+007E)。Shift や CapsLock は文字に反映済み(大文字で届く)
+    /// 印字できる ASCII(U+0021...U+007E)か、アクサン付きなどのラテン文字(é、ç、œ)。Shift や CapsLock は文字に反映済み(大文字で届く)
     case character(Character)
     case space, enter, backspace, escape, tab
     case left(shift: Bool), right(shift: Bool), up, down
@@ -49,8 +49,17 @@ public struct MarkedText: Equatable {
     public struct Segment: Equatable {
         public var text: String
         public var style: Style
+
+        public init(text: String, style: Style) {
+            self.text = text
+            self.style = style
+        }
     }
     public var segments: [Segment]
+
+    public init(segments: [Segment]) {
+        self.segments = segments
+    }
 }
 
 public struct CandidateList: Equatable {
@@ -75,4 +84,15 @@ public struct InputResult: Equatable {
     /// true なら、続きやすい語の途中の末尾をかなで止めた表示(してく)を返した。
     /// 少し待っても次の反映が無ければ、InputSession.settleLive() の結果を反映する(して区)
     public var holdsLiveTail: Bool = false
+}
+
+public extension Character {
+    /// ASCII に無いラテン文字(é、ç、œ、ß など。ラテン1補助・拡張A/B・拡張追加)。º や µ は含めない
+    var isAccentedLatinLetter: Bool {
+        guard isLetter, unicodeScalars.count == 1, let value = unicodeScalars.first?.value else { return false }
+        return (0x00C0...0x024F).contains(value) || (0x1E00...0x1EFF).contains(value)
+    }
+
+    /// A〜Z・a〜z と、アクサン付きなどのラテン文字
+    var isLatinLetter: Bool { (isASCII && isLetter) || isAccentedLatinLetter }
 }
