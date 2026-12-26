@@ -1577,6 +1577,8 @@
 	<!-- 検査票(けんさひょう。辞書に 1 語の登録が無く、検査+表 の 検査表 が先頭だった。検査票 を先頭に、検査表 を次に。ユーザ指定 4229) -->
 	<dict><key>phrase</key><string>検査票</string><key>shortcut</key><string>けんさひょう</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>検査表</string><key>shortcut</key><string>けんさひょう</string><key>pos</key><string>名詞</string></dict>
+	<!-- いかにあるべき(決まった言い方。きょういくはいかにあるべきか が 教育は以下にあるべきか だった。は→以下+に が は→いかに より安い。4234) -->
+	<dict><key>phrase</key><string>いかにあるべき</string><key>shortcut</key><string>いかにあるべき</string></dict>
 
 </array>
 </plist>
