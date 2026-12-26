@@ -41740,3 +41740,67 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(Array(converter.candidates(for: "ほうが", limit: 12, systemCandidateMode: .surface).prefix(2)), ["ほうが", "方が"])
     }
 }
+
+extension KanaKanjiConverterRegressionTests {
+    /// 4235(ユーザ報告・指定): ぶんせきき が 分析木(分析器/分析機 が辞書に無く、読み き の語は 木 がいちばん安い)、
+    /// ほたるのひかり が 火垂るの光、おかしくない に『候補なし』の印(かな先頭の根拠が無い)。調べる途中で見つけた崩れ:
+    /// せんたくきをつかう が せんたく気を遣う、きかいにかける が 機械に書ける、とりがとぶ が 鳥が跳ぶ、ほたるのむれ が 火垂るの群れ
+    func testMachineSuffixFireflyAndFoundDefects4235() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            return multi.isEmpty ? converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface) : multi
+        }
+        for (reading, expected) in [
+            ("ぶんせきき", ["分析器", "分析機"]), ("かいせきき", ["解析器", "解析機"]), ("ぶんるいき", ["分類器", "分類機"]),
+            ("へんかんき", ["変換器", "変換機"]), ("しきべつき", ["識別器", "識別機"]), ("けんさき", ["剣先", "検査機", "検査器"]),
+            ("ちょうりき", ["調理器"]), ("せいぎょき", ["制御器", "盛漁期"]), ("ねつこうかんき", ["熱交換器"]), ("ほんやくき", ["翻訳機"]),
+            ("ほたるのひかり", ["蛍の光", "ほたるの光"]), ("ほたる", ["蛍"]),
+        ] {
+            XCTAssertEqual(Array(presented(reading).prefix(expected.count)), expected, "\(reading) \(presented(reading).prefix(6))")
+        }
+        // 登録の無い 漢語+き は 木 にしない(機/気/期 のどれかは LM に任せる)
+        for reading in ["ついびき", "ぼうじゅき", "きろくき", "かくだいき"] {
+            XCTAssertFalse(presented(reading).first?.hasSuffix("木") ?? true, "\(reading) \(presented(reading).prefix(4))")
+        }
+        for (reading, expected) in [
+            ("ぶんせききをつかう", "分析器を使う"), ("ぶんせききのけっか", "分析器の結果"), ("ぶんるいきをがくしゅうする", "分類器を学習する"),
+            // 句の登録語(気を遣う/気にかける)が長い語の最後の き から始まらない
+            ("せんたくきをつかう", "洗濯機を使う"), ("そくていきをつかう", "測定器を使う"), ("けいさんきをつかう", "計算機を使う"),
+            ("ろくおんきをつかう", "録音機を使う"), ("ふんさいきにかける", "粉砕機にかける"), ("そくていきにかける", "測定器にかける"),
+            ("せいぎょきをつける", "制御器をつける"), ("へんかんきをかう", "変換器を買う"), ("ねつこうかんきのこうりつ", "熱交換器の効率"),
+            // 登録語の最後の き から 機能/期間/基準/機器/記録 が始まる所では登録語が譲る(翻訳機脳/学習器六/分析器機 だった)
+            ("ほんやくきのう", "翻訳機能"), ("へんしゅうきのう", "編集機能"), ("がくしゅうきろく", "学習記録"), ("ぶんせききき", "分析機器"),
+            ("ぶんるいきじゅん", "分類基準"), ("はんていきじゅん", "判定基準"), ("しゅうけいきかん", "集計期間"),
+            ("ぶんせききのうえにおく", "分析器の上に置く"), ("ぶんせききより", "分析器より"),
+            // 句はそのまま
+            ("きをつかう", "気を遣う"), ("まいにちきをつかう", "毎日気を遣う"), ("おきたきがする", "起きた気がする"), ("たべたきがする", "食べた気がする"),
+            ("びょうきになる", "病気になる"), ("てんきがきになる", "天気が気になる"), ("きにかける", "気にかける"),
+            // 機械・会議+に+かける。に+書ける はそのまま
+            ("きかいにかける", "機械にかける"), ("かいぎにかける", "会議にかける"), ("さいばんにかける", "裁判にかける"), ("ふるいにかける", "篩にかける"),
+            ("かんたんにかける", "簡単に書ける"), ("かみにかける", "紙に書ける"),
+            // 蛍
+            ("ほたるのひかりをうたう", "蛍の光を歌う"), ("ほたるのむれ", "蛍の群れ"), ("ほたるのきせつ", "蛍の季節"), ("ほたるのはか", "火垂るの墓"),
+            ("ほたるをみる", "蛍を見る"), ("ほたるがとぶ", "蛍が飛ぶ"),
+            // が+飛ぶ、跳ねるものは 跳ぶ
+            ("とりがとぶ", "鳥が飛ぶ"), ("ひこうきがとぶ", "飛行機が飛ぶ"), ("そらをとぶ", "空を飛ぶ"), ("うさぎがとぶ", "ウサギが跳ぶ"),
+            ("なわとびをとぶ", "縄跳びを跳ぶ"), ("はーどるをとぶ", "ハードルを跳ぶ"),
+            // おかしい の仲間
+            ("おかしそう", "おかしそう"), ("おかしそうにわらう", "おかしそうに笑う"), ("おかしさ", "おかしさ"), ("おかしをたべる", "お菓子を食べる"),
+            ("おかしづくり", "お菓子作り"),
+        ] {
+            XCTAssertEqual(presented(reading).first, expected, "\(reading) \(presented(reading).prefix(5))")
+        }
+        // かな だけが残る活用形に かな先頭の根拠が立つ(無いと表示層が『候補なし』の印を出す。実機で おかしくない に出ていた)
+        for reading in ["おかしい", "おかしいな", "おかしくない", "おかしかった", "おかしくて", "おかしければ", "おかしすぎる", "おかしくなる", "おかしそう", "おかしさ"] {
+            XCTAssertEqual(presented(reading).first, reading, "\(reading) \(presented(reading).prefix(4))")
+            XCTAssertTrue(converter.shouldKeepKanaIdentityLeading(for: reading), reading)
+        }
+        XCTAssertFalse(converter.shouldKeepKanaIdentityLeading(for: "おかしをたべる"))
+        // 漢字で終わる登録語(切断機/分析器)は、最後の字を落とした形(切断/分析)で送り仮名の変種を守らない(細く切断された が残っていた)
+        for reading in ["こまかくせつだんされた", "こまかくぶんせきされた", "こまかくさいだんされた"] {
+            XCTAssertFalse(presented(reading).contains { $0.hasPrefix("細く") }, "\(reading) \(presented(reading).prefix(5))")
+        }
+    }
+}

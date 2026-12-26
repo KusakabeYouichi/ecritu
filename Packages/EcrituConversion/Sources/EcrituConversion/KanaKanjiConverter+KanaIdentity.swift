@@ -66,6 +66,36 @@ extension KanaKanjiConverter {
         return false
     }
 
+    // 読みを脱活用した基底の読みが、X.7 で抑制している活用する語(おかしい)か。語幹+すぎ…/そう…/さ/げ も同じ扱い
+    func inflectionBaseIsSettingSuppressedCompoundReading(_ normalized: String) -> Bool {
+        let suppressed = withStateLock { activeCompoundReadingEntries.inflectingSuppression }
+        guard !suppressed.isEmpty else {
+            return false
+        }
+        for (baseReading, _) in suppressed where baseReading.count >= 4 && baseReading.hasSuffix("い") {
+            let stem = String(baseReading.dropLast())
+            guard normalized.count > stem.count, normalized.hasPrefix(stem) else { continue }
+            let tail = String(normalized.dropFirst(stem.count))
+            if ["すぎ", "そう", "さ", "げ"].contains(where: { tail.hasPrefix($0) }) {
+                return true
+            }
+        }
+        guard let lastCharacter = normalized.last,
+            let ruleIndices = Self.deinflectionRulesByReadingLastCharacter[lastCharacter] else {
+            return false
+        }
+        for index in ruleIndices {
+            let rule = Self.allInflectionRules[index]
+            guard !rule.readingSuffix.isEmpty, normalized.hasSuffix(rule.readingSuffix) else { continue }
+            let stem = normalized.dropLast(rule.readingSuffix.count)
+            guard stem.count >= 2 else { continue }
+            if suppressed[String(stem) + rule.baseReadingSuffix] != nil {
+                return true
+            }
+        }
+        return false
+    }
+
     // 読みを脱活用した基底の読みが、seed でかな先頭に固定された用言か(やりたくない→やる、できれば→できる)。
     // かな先頭の根拠(L393)と、単文節の最終整列(否定の形でかなを先頭に置く。3956)の両方が使う
     func inflectionBaseHasKanaLeadingSeed(_ normalized: String) -> Bool {
@@ -212,6 +242,12 @@ extension KanaKanjiConverter {
         // 変換候補の列から外し、あぶなくなる の 2 番めが アブなくなる だった(実機、ユーザ報告 3734)
         if Self.derivedKanjiLeadBaseReadings.contains(where: { normalized.hasPrefix(String($0.dropLast())) }) {
             return keepKanaGround("L3734")
+        }
+        // X.7 で抑制している活用する語(可笑しい/可怪しい)の活用形は、漢字の候補が全部消えて かな だけが残る。根拠が無いと
+        // 表示層が かな を変換候補の列から外して『候補なし』の印を出していた(おかしくない/おかしかった。おかしい そのものは
+        // 辞書の かな で根拠が立つ。4235、実機、ユーザ報告)
+        if inflectionBaseIsSettingSuppressedCompoundReading(normalized) {
+            return keepKanaGround("L4235")
         }
         // 述語の直後に続く付属語の連なり(のです/のだ/んです/のに 等。multiClausePredicateFollowingFunctionReadings)を
         // 単独で打ったとき(断片として使う)、かなが唯一の正書なのに根拠が無く、表示層が かな を末尾へ回して 乃です が
