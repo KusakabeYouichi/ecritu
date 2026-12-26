@@ -37955,6 +37955,130 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    /// 4229(ユーザ指定): ナカグロでつなぐカタカナ言葉(X.15)。設定の形が先頭、もう一方が 2 番め。学習した形は設定より優先
+    func testKatakanaMiddleDotSetting4229() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        converter.setKanjiRewritePreference(.bothBeforeFirst)
+        converter.setLateStandardizedRewritePreference(.bothBeforeFirst)
+        func presented(_ reading: String) -> [String] {
+            let single = converter.candidates(for: reading, limit: 24, systemCandidateMode: .surface)
+            let multi = converter.multiClauseCandidatesWithShortReadingFallback(
+                for: reading, systemCandidateMode: .surface, precedingCharacter: nil, precedingText: nil,
+                composingText: reading, singleIsEmpty: single.isEmpty
+            )
+            return converter.contextOrderedCandidates(
+                converter.candidatesForPresentation(
+                    from: converter.mergedCandidates(multiClause: multi, single: single, reading: reading),
+                    reading: reading, composingText: reading, multiClauseLeadingKana: multi.first == reading
+                ),
+                reading: reading, precedingCharacter: nil
+            )
+        }
+        let sentences: [(reading: String, dotted: String)] = [
+            ("ろーぎあで", "ロー・ギアで"), ("ろーぎあにいれる", "ロー・ギアに入れる"), ("がそりんたんくをみた", "ガソリン・タンクを見た"),
+            ("こーひーしょっぷにいく", "コーヒー・ショップに行く"), ("かのじょのぽにーてーる", "彼女のポニー・テール"),
+            ("ぽにーているのこ", "ポニー・テイルの子"), ("このきゃっちふれいずはいい", "このキャッチ・フレイズはいい"),
+            ("おーるじゃぱんえきすぷれすにのる", "オール・ジャパン・エキスプレスに乗る")
+        ]
+        // 1 語に登録しても、最後の言葉(ランプ)と動詞のつながりが効く
+        for (reading, expected) in [
+            ("あかいすとっぷらんぷがてんとうする", "赤いストップ・ランプが点灯する"), ("らんぷがてんとうする", "ランプが点灯する"),
+            ("へっどらんぷをてんとうさせる", "ヘッド・ランプを点灯させる"),
+            // 乗り物は 点灯 にしない(上の設定が 本来の漢字を先に なので 転倒 は 顚倒 が先)
+            ("ばいくがてんとうする", "バイクが顚倒する"), ("おーとばいがてんとうした", "オートバイが顚倒した")
+        ] {
+            print("PROBE4229 連語 \(reading) \(presented(reading).prefix(5))")
+            XCTAssertEqual(presented(reading).first, expected, reading)
+        }
+        for dottedFirst in [true, false] {
+            converter.setKatakanaMiddleDotPreferred(dottedFirst)
+            for (reading, dotted) in KatakanaMiddleDotTable.dottedByReading.sorted(by: { $0.key < $1.key }) {
+                let plain = dotted.replacingOccurrences(of: "・", with: "")
+                XCTAssertEqual(Array(presented(reading).prefix(2)), dottedFirst ? [dotted, plain] : [plain, dotted], reading)
+            }
+            for (reading, dotted) in sentences {
+                let plain = dotted.replacingOccurrences(of: "・", with: "")
+                let list = presented(reading)
+                print("PROBE4229 \(dottedFirst) \(reading) \(list.prefix(6))")
+                XCTAssertEqual(Array(list.prefix(2)), dottedFirst ? [dotted, plain] : [plain, dotted], reading)
+            }
+            // 表の語にほかのカタカナが直に付いた語や、表に無い語は変えない
+            for reading in ["すろーぎあ", "ろーぎあ", "ぽにーてーる", "ぽにーている", "へっどらんぷ", "なちゅーるわいん", "いのだこーひ", "さいどすたんどかばー", "ぽにーにのっている"] {
+                print("PROBE4229 \(dottedFirst) \(reading) \(presented(reading).prefix(6))")
+            }
+            // 一覧の読みを途中に含む語(ろーぎあ/どらいぶいん)を奪わない
+            for (reading, expected) in [
+                ("すろーぎあ", "スローギア"), ("すろーぎあで", "スローギアで"), ("どらいぶいんしあたー", "ドライブインシアター"),
+                ("どらいぶいんしあたーにいく", "ドライブインシアターに行く")
+            ] {
+                XCTAssertEqual(presented(reading).first, expected, "\(dottedFirst) \(presented(reading).prefix(4))")
+            }
+            XCTAssertEqual(presented("なちゅーるわいん").first, "ナチュール・ワイン")
+            XCTAssertEqual(presented("いのだこーひ").first, "イノダコーヒ")
+        }
+        // 学習した形が設定より先。文の中でも、最後に選んだ形になる
+        converter.setKatakanaMiddleDotPreferred(true)
+        converter.learn(reading: "ろーぎあ", candidate: "ローギア")
+        XCTAssertEqual(Array(presented("ろーぎあ").prefix(2)), ["ローギア", "ロー・ギア"])
+        XCTAssertEqual(presented("ろーぎあにいれる").first, "ローギアに入れる")
+        XCTAssertEqual(presented("とっぷぎあ").first, "トップ・ギア")
+        converter.learn(reading: "ろーぎあ", candidate: "ロー・ギア")
+        XCTAssertEqual(presented("ろーぎあ").first, "ロー・ギア")
+        converter.setKatakanaMiddleDotPreferred(false)
+        XCTAssertEqual(presented("ろーぎあにいれる").first, "ロー・ギアに入れる")
+    }
+
+    /// 4229(ユーザ指定): けんさひょう は 検査票、検査表 の順。文の中でも 検査票 が先
+    func testInspectionSlipFirst4229() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func merged(_ reading: String) -> [String] {
+            converter.mergedCandidates(
+                multiClause: converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface),
+                single: converter.candidates(for: reading, limit: 12, systemCandidateMode: .surface), reading: reading
+            )
+        }
+        for (reading, expected) in [
+            ("けんさひょう", ["検査票", "検査表"]), ("けんさひょうを", ["検査票を", "検査表を"]),
+            ("けんさひょうにきにゅうする", ["検査票に記入する"]), ("けんさひょうのけっか", ["検査票の結果"]), ("ちょうさひょう", ["調査票"])
+        ] {
+            let list = merged(reading)
+            print("PROBE4229 \(reading) \(list.prefix(6))")
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, reading)
+        }
+    }
+
+    /// 手で揃える語彙の JSON の写し(KeyboardExtension/Initial…)が plist と同じ中身か。アプリに入る JSON はビルドのたびに作り直すが、
+    /// テストはこの写しを読むので、揃え忘れると足した語がテストで効かない(4228 の いのだこーひ、アンパンマン ほか 4 語)
+    func testVocabularyJSONCopiesMatchPlists4229() throws {
+        func entries(_ names: [String], nouns: Bool? = nil) throws -> [String: Set<String>] {
+            var result: [String: Set<String>] = [:]
+            for name in names {
+                let data = try Data(contentsOf: URL(fileURLWithPath: "\(ecrituRepositoryRoot)/references/\(name).plist"))
+                let list = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [[String: Any]])
+                for entry in list where nouns == nil || nouns == ((entry["pos"] as? String) == "名詞") {
+                    guard let reading = entry["shortcut"] as? String, let surface = entry["phrase"] as? String else { continue }
+                    result[reading.trimmingCharacters(in: .whitespaces), default: []].insert(surface.trimmingCharacters(in: .whitespaces))
+                }
+            }
+            return result
+        }
+        let copies: [(json: String, expected: [String: Set<String>])] = [
+            ("InitialMiscVocabMigration", try entries(["misc", "compenser", "katakana-middle-dot"])),
+            ("InitialAjoutVocabMigration", try entries(["sacoche"])),
+            ("InitialSupprVocabMigration", try entries(["poubelle"])),
+            ("InitialSupprHiddenVocabMigration", try entries(["suppr"], nouns: false)),
+            ("InitialSupprHiddenNounVocabMigration", try entries(["suppr"], nouns: true))
+        ]
+        for (json, expected) in copies {
+            let data = try Data(contentsOf: URL(fileURLWithPath: "\(ecrituRepositoryRoot)/KeyboardExtension/\(json).json"))
+            let actual = try JSONDecoder().decode([String: [String]].self, from: data).mapValues(Set.init)
+            let different = Set(expected.keys).union(actual.keys).filter { expected[$0] != actual[$0] }.sorted()
+            XCTAssertEqual(different, [], "\(json).json が plist と違う読み")
+        }
+    }
+
     /// 4228(ユーザ指定): 抵触/牴触/觝触 は日常語の例外。本来の漢字を先に でも 抵触 が先、例外をオフにすると 牴触・觝触 が先
     func testConflictWordEverydayException4228() throws {
         try prepareRealLMDictionary()
@@ -38533,7 +38657,7 @@ extension KanaKanjiConverterRegressionTests {
             ("そうたかくはない", "そう高くはない"), ("そうたかくはな", "そう高くはな"), ("そうたかく", "そう高く"),
             ("よーろっぱのはむに", "ヨーロッパのハムに"), ("やるのはむずかしい", "やるのは難しい"), ("いくのはむりだ", "行くのは無理だ"),
             ("どりょくはむにきした", "努力は無に帰した"), ("ゆきがつもっていきますよ", "雪が積もっていきますよ"),
-            ("とっぷぎあのよんそくまでかきあげ", "トップギアの四速までかき上げ"), ("かみをかきあげ", "髪をかき上げ"), ("まえがみをかきあげた", "前髪を掻き上げた"), ("ながいかみをかたてでかきあげ", "長い髪を片手でかき上げ"),
+            ("とっぷぎあのよんそくまでかきあげ", "トップ・ギアの四速までかき上げ"), ("かみをかきあげ", "髪をかき上げ"), ("まえがみをかきあげた", "前髪を掻き上げた"), ("ながいかみをかたてでかきあげ", "長い髪を片手でかき上げ"),
             ("かきあげをたべる", "かき揚げを食べる"), ("かみにかく", "紙に書く"),
         ] {
             XCTAssertEqual(leadingCandidates3879(reading).first, expected, "\(reading): \(leadingCandidates3879(reading).prefix(4))")
@@ -38779,9 +38903,9 @@ extension KanaKanjiConverterRegressionTests {
         for (reading, expected) in [
             ("ぼくはすごみをきかせた", "ぼくは凄味を利かせた"), ("すごみをきかせて", "凄味を利かせて"), ("すばやくこぶしでついた", "素早く拳で突いた"),
             ("しののめをありあけへうせつした", "東雲を有明へ右折した"), ("ちばでひどくみちにまよったことがあるのだが", "千葉でひどく道に迷ったことがあるのだが"),
-            ("しふとだうんもてきかくだ", "シフトダウンも的確だ"), ("あぱーとにかえるために", "アパートに帰るために"),
+            ("しふとだうんもてきかくだ", "シフト・ダウンも的確だ"), ("あぱーとにかえるために", "アパートに帰るために"),
             ("びしょうがうかんでいる", "微笑が浮かんでいる"), ("めをふせ", "目を伏せ"), ("ふゆみはめをふせた", "冬美は目を伏せた"),
-            ("くろっぽいいしでつくったゆぶねだ", "黒っぽい石で作った湯船だ"), ("すたーたーればーをそうさし", "スターターレバーを操作し"),
+            ("くろっぽいいしでつくったゆぶねだ", "黒っぽい石で作った湯船だ"), ("すたーたーればーをそうさし", "スターター・レバーを操作し"),
             ("てんじょうのけいこうとうのしたで", "天井の蛍光灯の下で"), ("くうこうきのうはかんぜんにまひし", "空港機能は完全に麻痺し"),
             ("ずじょうですずしいこえがした", "頭上で涼しい声がした"), ("びんせんにかいた", "便箋に書いた"), ("ぼくはたてなかった", "ぼくは立てなかった"),
             ("こーすたーとめもようしをかうんたーにおき", "コースターとメモ用紙をカウンターに置き"),
@@ -39781,7 +39905,7 @@ extension KanaKanjiConverterRegressionTests {
             ("はんどるのかんじが", "ハンドルの感じが"), ("うすぐらいろうかを", "薄暗い廊下を"), ("なつのしんしゅうの", "夏の信州の"),
             ("あさまのむこうに", "浅間の向こうに"),
             ("はいきおんが", "排気音が"), ("ちくまがわをはさんで", "千曲川を挟んで"), ("らいとばんが", "ライトバンが"),
-            ("さいどすたんどをだし", "サイドスタンドを出し"), ("どらいぶいんで", "ドライブインで"), ("あっというまに", "あっという間に"),
+            ("さいどすたんどをだし", "サイド・スタンドを出し"), ("どらいぶいんで", "ドライブ・インで"), ("あっというまに", "あっという間に"),
             ("おーとばいをおりて", "オートバイを降りて"), ("でんわがなった", "電話が鳴った"), ("ほーんがなった", "ホーンが鳴った"),
             ("おもいぶーつ", "重いブーツ"), ("おもいがらすど", "重いガラス戸"), ("あついゆによわい", "熱い湯に弱い"), ("あついおちゃ", "熱いお茶"),
             // 変えないもの
@@ -40934,7 +41058,7 @@ extension KanaKanjiConverterRegressionTests {
         try loadDeviceAddedVocabulary(includeSuppression: true)
         for (reading, expected) in [
             ("けろっとしている", ["けろっとしている"]), ("ころっとかわる", ["ころっと変わる"]), ("そろっとあるく", ["そろっと歩く"]),
-            ("おふぼでぃみたいなこっとんのはんそでわんぴーすに", ["オフボディみたいなコットンの半袖ワンピースに"]),
+            ("おふぼでぃみたいなこっとんのはんそでわんぴーすに", ["オフ・ボディみたいなコットンの半袖ワンピースに"]),
             // 文の終わりの 〜っと は今までどおり
             ("よもっと", ["読もっと"]), ("かこっと", ["書こっと"]), ("さきにかえろっと", ["先に帰ろっと"]), ("ほんをよもっと", ["本を読もっと"]),
             ("べんきょうしよっと", ["勉強しよっと"]), ("もうねよっと", ["もう寝よっと"]),

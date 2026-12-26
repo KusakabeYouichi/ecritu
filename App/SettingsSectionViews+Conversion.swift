@@ -883,6 +883,26 @@ struct InflectionalKanaVariantSettingsSection: View {
     }
 }
 
+// ナカグロでつなぐカタカナ言葉の表記(X.15。4229): ナカグロ付き(ロー・ギア)と無し(ローギア)のどちらを先に出すか
+struct KatakanaMiddleDotSettingsSection: View {
+    @Binding var dottedFirst: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SettingsCardHeadline("X.15 カタカナ言葉のナカグロ")
+
+            Toggle("ナカグロ付きを先に(ロー・ギア)", isOn: $dottedFirst)
+                .toggleStyle(.switch)
+
+            Text("2つ以上の言葉をつないだカタカナ言葉のうち、écritu が用意した\(KatakanaMiddleDotTable.dottedByReading.count)語(ロー・ギア、ガソリン・タンク、コーヒー・ショップ など)の書き方です。オンにすると『ロー・ギア』のようなナカグロ付きを、オフにすると『ローギア』のようなナカグロ無しを先に出し、もう一方はその次に出します。文の中の語にも効きます。どちらかを選んで確定すると、その語は設定に関わらず、次から選んだほうが先になります。用意した語のほかは変わりません。現代的初期設定と戦略的初期設定はオン、保守的初期設定はオフです。")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .settingsCardStyle()
+    }
+}
+
 // 数詞+助数詞の表記(X.14。3702): アラビア数字(2枚)と漢数字(二枚)のどちらを先に出すか、片方だけにするか
 struct NumeralStyleSettingsSection: View {
     @Binding var selection: NumeralStylePreference

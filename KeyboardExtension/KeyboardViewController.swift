@@ -513,7 +513,7 @@ final class KeyboardViewController: UIInputViewController {
         // P.1 iPad の列の並び(値は PadColumnOrder.encoded)。アプリの SettingsKeys と同じ文字列
         static let padPortraitColumnOrder = "padPortraitColumnOrder"
         static let padLandscapeColumnOrder = "padLandscapeColumnOrder"
-        // 変換の設定(X.1〜X.14)のキーは共通パッケージの ConversionSettings.Key にある
+        // 変換の設定(X.1〜X.15)のキーは共通パッケージの ConversionSettings.Key にある
         static let kanaKanjiCandidateSourceMode = ConversionSettings.Key.candidateSourceMode
         static let latinLexiconEnglishEnabled = "latinLexiconEnglishEnabled"
         static let degreeSymbol = DegreeSymbolStyle.sharedDefaultsKey

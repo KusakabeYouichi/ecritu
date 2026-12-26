@@ -99,6 +99,8 @@ public final class KanaKanjiConverter {
     var lateStandardizedRewritePreference: KanjiRewritePreference?
     // 書きかえの例外グループ(KanjiRewritePreference.everydayAfterFirstPairs)を設定にかかわらず常用漢字先にする(3644)
     var kanjiRewriteEverydayException = true
+    // ナカグロでつなぐカタカナ言葉(ロー・ギア)を、ナカグロ付きで先に出す(コンテナー設定 X.15。4229)
+    var katakanaMiddleDotPreferred = true
     // 変換候補に絵文字を出すか。コンテナーの emoji 候補(C.1)に従う(3423)。読みからの絵文字(ねこ→🐱)はキーボード側で
     // 止めているが、国旗(drapeaux の 🇫🇷 等は辞書に入っている)と学習した絵文字はここで止める。
     // 追加語彙(ショートカット)の絵文字はこの設定に関わらず出す
@@ -213,6 +215,18 @@ public final class KanaKanjiConverter {
             }
         }
         return false
+    }
+
+    public func setKatakanaMiddleDotPreferred(_ enabled: Bool) {
+        updateSetting(\.katakanaMiddleDotPreferred, to: enabled)
+    }
+
+    // ナカグロ付き/無しの並び(X.15)。単文節と連文節で共用
+    func katakanaMiddleDotOrdered(reading: String, candidates: [String]) -> [String] {
+        KatakanaMiddleDotOrdering.ordered(
+            reading: reading, candidates: candidates,
+            dottedFirst: withStateLock { katakanaMiddleDotPreferred }, learned: store.learnedDictionary()
+        )
     }
 
     public func setKanjiRewriteEverydayException(_ enabled: Bool) {
@@ -733,6 +747,8 @@ public final class KanaKanjiConverter {
         // 日常語と同じ読みの専門語(裄=ゆき、袷=あわせ、袘=ふき)は、読み全体が合うときだけ決めた番めへ動かす(references/kimono.plist の
         // position のある行。3874、ユーザ指定)。先頭は変えない
         finalCandidates = TrailingCandidateTable.promoted(reading: normalizedReading, candidates: finalCandidates)
+        // ナカグロでつなぐカタカナ言葉(X.15。連文節の側と揃える。4229)
+        finalCandidates = katakanaMiddleDotOrdered(reading: normalizedReading, candidates: finalCandidates)
         #if DEBUG
         markStage("末尾")
         #endif

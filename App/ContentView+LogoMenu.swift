@@ -303,6 +303,7 @@ extension ContentView {
         SettingsKeys.ordinalMeKanjiPreferred, SettingsKeys.adjectiveMeKanjiCandidatesEnabled, SettingsKeys.formalNounMeKanaCandidatesEnabled,
         SettingsKeys.kaCounterVariantPreference,
         SettingsKeys.numeralStylePreference,
+        SettingsKeys.katakanaMiddleDotPreferred,
         SettingsKeys.inflectionalKanaVariantPreference,
         SettingsKeys.kanjiRewritePreference,
         SettingsKeys.kanjiRewriteEverydayException,
@@ -407,6 +408,7 @@ extension ContentView {
         SettingsKeys.formalNounMeKanaCandidatesEnabled: true,   // 戦略的=オン(め も出す。ユーザ指定 3790)
         SettingsKeys.kaCounterVariantPreference: KaCounterVariantPreference.default.encoded,
         SettingsKeys.numeralStylePreference: NumeralStylePreference.strategicDefault.rawValue,   // 戦略的=アラビア数字だけ(3702)
+        SettingsKeys.katakanaMiddleDotPreferred: true,   // 戦略的=オン(ユーザ指定 4229)
         SettingsKeys.inflectionalKanaVariantPreference: InflectionalKanaVariantPreference.default.encoded,
         // 同音の漢字による書きかえは 本来の漢字だけ(ユーザ指定 3422)
         SettingsKeys.kanjiRewritePreference: KanjiRewritePreference.strategicDefault.rawValue,
@@ -510,6 +512,7 @@ extension ContentView {
         SettingsKeys.ordinalMeKanjiPreferred: false,
         SettingsKeys.kaCounterVariantPreference: KaCounterVariantPreference.conservative.encoded,  // 保守的=か・箇・ヶ・カ をオン(標準は か のみ)
         SettingsKeys.numeralStylePreference: NumeralStylePreference.conservativeDefault.rawValue,   // 保守的=漢数字が先(3702)
+        SettingsKeys.katakanaMiddleDotPreferred: false,   // 保守的=オフ(ユーザ指定 4229)
         SettingsKeys.inflectionalKanaVariantPreference: InflectionalKanaVariantPreference.conservative.encoded,  // 保守的=本則を先に許容も出す(標準は本則だけ)
         SettingsKeys.kanjiRewritePreference: KanjiRewritePreference.bothAfterFirst.rawValue,  // 保守的=常用漢字を先に前も出す(ユーザ指定 3422)
         SettingsKeys.kanjiRewriteEverydayException: true,   // 保守的=オン(ユーザ指定 3644)
@@ -614,6 +617,7 @@ extension ContentView {
         SettingsKeys.ordinalMeKanjiPreferred: false,
         SettingsKeys.kaCounterVariantPreference: KaCounterVariantPreference.conservative.encoded,  // 保守的=か・箇・ヶ・カ をオン(標準は か のみ)
         SettingsKeys.numeralStylePreference: NumeralStylePreference.contemporaryDefault.rawValue,   // 現代的=アラビア数字が先(3702)
+        SettingsKeys.katakanaMiddleDotPreferred: true,   // 現代的=オン(ユーザ指定 4229)
         SettingsKeys.inflectionalKanaVariantPreference: InflectionalKanaVariantPreference.contemporary.encoded,  // 現代的=語幹の中だけ本則だけ、ほかは本則を先に(ユーザ指定 3737)
         SettingsKeys.kanjiRewritePreference: KanjiRewritePreference.bothBeforeFirst.rawValue,  // 現代的=本来の漢字を先に前も出す(3422、3431 で変更)
         SettingsKeys.kanjiRewriteEverydayException: true,   // 現代的=オン(ユーザ指定 3644)
@@ -1012,6 +1016,16 @@ extension ContentView {
         SettingsSyncNotification.postSettingsDidChange()
     }
 
+    // カタカナ言葉のナカグロ(X.15。4229)の値が無い端末は、基準の初期設定ごとの値を書く(保守的=オフ、戦略的・現代的=オン)
+    func applyKatakanaMiddleDotDefaultForExistingInstallIfNeeded() {
+        guard let defaults = Self.sharedDefaults,
+            defaults.object(forKey: SettingsKeys.katakanaMiddleDotPreferred) == nil else {
+            return
+        }
+        defaults.set(Self.currentBasePreset != .conservative, forKey: SettingsKeys.katakanaMiddleDotPreferred)
+        SettingsSyncNotification.postSettingsDidChange()
+    }
+
     // 名詞以外の熟字訓など(X.7。4073)の値が無い端末(この設定より前から使っている人)は、キーボードが値の無いときに使う値と
     // 同じ決め方(CompoundReadingInitialSetting: X.8 の[副詞]がオフなら 4 つともオフ・例外は(1)(2)ともオン、それ以外は基準の初期設定ごと)で
     // 6 つを書く。初めてインストールした端末は初期設定の適用が 6 つとも書いているので素通り
@@ -1240,7 +1254,7 @@ extension ContentView {
 }
 
 // ──── 題字(écritu)のメニュー(3699、ユーザ指定) ────
-// 題字に触れた途端に、設定の各項目(L.1〜X.14)へ飛ぶだけのメニューを題字の真下に出す。操作はアイコンのメニューと同じで、
+// 題字に触れた途端に、設定の各項目(L.1〜X.15)へ飛ぶだけのメニューを題字の真下に出す。操作はアイコンのメニューと同じで、
 // 指を項目まで滑らせて離すとその項目へスクロールする。項目の外で離せば何もしない。題字の上で離したとき(ふつうのタップ)は
 // 従来どおり一番上へ戻る(3205)。項目は 41 あるので、1 行の高さは画面に収まるよう縮め、それでも入らない横画面は 2〜3 列にする。
 // 開発ビルド(#if DEBUG。TestFlight の版も Debug 構成でアーカイブしているので含む)では先頭に[学習リセット+変換キャッシュクリア]を置く。
@@ -1326,6 +1340,7 @@ enum SettingsJumpMenu {
         ("X.9", "常用漢字による書きかえ"), ("X.10", "常用漢字による書きかえ(後に追加)"),
         ("X.11", "助数詞型suffixe / 数詞類別suffixe – ka"), ("X.12", "送り仮名の許容形 – orthographe"), ("X.13", "suffixe – me (め/目)"),
         ("X.14", "数詞の表記 – chiffres"),
+        ("X.15", "カタカナ言葉のナカグロ"),
         ("C.1", "emojis & les émoticônes"), ("C.2", "iOSの連絡先の姓、名、会社名"), ("C.3", "iOSのユーザ辞書の単語"),
         ("C.4", "欧文サジェスチョンの言語"),
         ("F.1", "format numérique"), ("F.2", "degré"), ("F.3", "guillemets"), ("F.4", "カレンダー"),

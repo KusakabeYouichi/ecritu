@@ -676,6 +676,12 @@ extension KanaKanjiConverter {
                 candidates, reading: KanaTextNormalizer.normalizedReading(reading)
             )
         }
+        // ナカグロでつなぐカタカナ言葉(X.15。単文節の側と揃える。4229)
+        if !candidates.isEmpty {
+            candidates = katakanaMiddleDotOrdered(
+                reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates
+            )
+        }
         // X.10 の組(臆測/憶測)はその設定で(3570)
         let (preference, lateStandardized) = withStateLock { (kanjiRewritePreference, lateStandardizedRewritePreference) }
         guard preference != nil || lateStandardized != nil, !candidates.isEmpty else {
@@ -1479,7 +1485,9 @@ extension KanaKanjiConverter {
                 // 名詞の読みが長い辞書語の末尾に埋まっているとき(げんさく の さく、もじ の じ)は発火しない
                 // この区間が連語の名詞の位置のとき、表の名詞(下の辞書ノードの TopK から漏れても立てる。4101)
                 var objectVerbCollocationNounsForSpan: [String] = []
-                if end + 1 < n, let objectEntries = Self.multiClauseObjectVerbCollocations[segmentReading] {
+                // ナカグロでつないだ登録語(ストップ・ランプ)は 1 ノードになって ランプ のつながりが効かないので、最後の言葉(らんぷ)で引く(4229)
+                if end + 1 < n, let objectEntries = Self.multiClauseObjectVerbCollocations[segmentReading]
+                    ?? KatakanaMiddleDotOrdering.lastPartReadingByReading[segmentReading].flatMap({ Self.multiClauseObjectVerbCollocations[$0] }) {
                     let particle = chars[end]
                     // 助詞と動詞の間の様子の副詞 1 つは読み飛ばす(写真も きれいに 撮れて。定数コメント参照。3649)。
                     // 助詞の直後で連語が成り立つときは読み飛ばさない(すぐれる/もうける の頭を副詞と取り違えない)

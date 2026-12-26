@@ -203,6 +203,8 @@ enum SettingsKeys {
     static let kaCounterVariantPreference = "kaCounterVariantPreference"
     // 数詞+助数詞の表記(X.14。3702)
     static let numeralStylePreference = "numeralStylePreference"
+    // ナカグロでつなぐカタカナ言葉(ロー・ギア)を、ナカグロ付きで先に出す(X.15。4229)
+    static let katakanaMiddleDotPreferred = "katakanaMiddleDotPreferred"
     static let inflectionalKanaVariantPreference = "okuriganaVariantPreference"
     // 同音の漢字による書きかえ(KanjiRewritePreference の rawValue。3422)
     static let kanjiRewritePreference = "kakikaePreference"
