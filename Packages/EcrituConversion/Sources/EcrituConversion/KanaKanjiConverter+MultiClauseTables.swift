@@ -6978,6 +6978,13 @@ extension KanaKanjiConverter {
     static let multiClauseSeedOrderNeedsKanaPrevReadings: Set<String> = ["いない"]
     // 句の登録語が跨ぐと床を外す常用語の unigram 上限(時期 4556 は対象、た+き の 滝 5874 は対象外=起きた気がする を守る。3765)
     static let multiClausePhraseCrossedCommonWordMaxUnigram = 5000
+    // 〜機/〜器 の登録語(翻訳機/学習器/分析器。misc の □ 〜器/〜機)の最後の き から、よく使う語が始まって先へ続くときの unigram の上限。
+    // 床(1500)があると ほんやくきのう が 翻訳機+脳、がくしゅうきかん が 学習器+感、ぶんせききき が 分析器+機、ぶんるいきじゅん が
+    // 分類器+順 になった(機能 4237/記録 4260/機関 4591/機器 4775/期間 4816/基準 4889/季節 5490 は対象、帰化 6406/記入 6183 は対象外)。
+    // 跨ぐ語は読み 3 字以上か きき(機器/危機)。2 字の きた(北)/きみ(君)/きよ(清)は 分析器より/分析器みたい を巻き込むので見ない。
+    // 語を全部 supplyOnly にする案は、へんかんき が 変換+機 の合成に負けて 変換器 が消え、せいぎょきをつける が 制御+気をつける に
+    // なったので採らない(4235)
+    static let multiClauseMachineSuffixCrossedCommonWordMaxUnigram = 5600
     // 活用形そのものの登録語(隠して)にも同じ床外しを掛ける、読みの長さの下限(4009。来た=きた 等の短い登録語は対象外)
     static let multiClauseInflectedCuratedCrossedCommonWordMinReadingCount = 4
     // 活用形のノード(読み 4 字以上・漢字あり)が、手前から続く常用語を 2 字以上ずつ跨ぐときの減点(4010、ユーザ報告)。

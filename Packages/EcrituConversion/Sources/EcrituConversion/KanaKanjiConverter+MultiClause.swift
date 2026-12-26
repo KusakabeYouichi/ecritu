@@ -1005,7 +1005,26 @@ extension KanaKanjiConverter {
                     }
                     // 漢字 1 字+助詞で始まる句の登録語(気がある/気を配る)は、手前の常用語を跨ぐなら床を与えない(定義コメント参照。3765)。
                     // 登録語全体に掛けると 来た/ほうが/断線 のように床で守っている語まで崩れた(全網 15 件)
-                    let isCurated = isCurated && !(Self.isKanjiHeadParticlePhrase(surface)
+                    // 〜機/〜器 の登録語(翻訳機/学習器/分析器)は、最後の き からよく使う語(機能/期間/基準/機器/記録)が始まる所では
+                    // 床を与えない(定数コメント参照。4235)
+                    let machineSuffixCrossedByCommonWord: Bool = {
+                        guard isCurated, end < n, surface.count >= 3, segmentReading.last == "き",
+                            surface.hasSuffix("機") || surface.hasSuffix("器") else {
+                            return false
+                        }
+                        for length in 2...4 where end - 1 + length <= n {
+                            let crossingReading = Self.spanString(chars, (end - 1)..<(end - 1 + length))
+                            guard length >= 3 || crossingReading == "きき" else { continue }
+                            let crossing = Array(store.wordCosts(for: crossingReading).keys)
+                            guard !crossing.isEmpty else { continue }
+                            if (store.wordLMUnigramCosts(for: crossing).values.min() ?? Int.max)
+                                <= Self.multiClauseMachineSuffixCrossedCommonWordMaxUnigram {
+                                return true
+                            }
+                        }
+                        return false
+                    }()
+                    let isCurated = isCurated && !machineSuffixCrossedByCommonWord && !(Self.isKanjiHeadParticlePhrase(surface)
                         && (surface.dropFirst().first == "の"
                             // の で始まる句(巳の日)は基準を上げる代わりに、跨ぐ語の手前の部分が助詞のときは数えない
                             // (それは+気のせい の は|き を 破棄 が跨ぐ扱いになり、それは木のせいだ になった。定数コメント参照。4016)
