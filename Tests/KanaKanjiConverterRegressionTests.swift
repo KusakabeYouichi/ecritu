@@ -41804,3 +41804,55 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 }
+
+extension KanaKanjiConverterRegressionTests {
+    /// 4236(ユーザ報告・指定): かねはらえ が 金原画(助詞を落とした 金+動詞 のつながりが LM に無い)、はらえ の先頭が 祓え、
+    /// かいけいせん に 海警船 が無い、せん の単独の並び。Mac 版から 平米(183187a7)と 上付き・下付きの数字(907082f9)を取り込む
+    func testMoneyVerbsCoastGuardShipSenAndRaisedDigits4236() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            return multi.isEmpty ? converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface) : multi
+        }
+        XCTAssertEqual(Array(presented("はらえ").prefix(3)), ["払え", "祓え", "攘え"])
+        XCTAssertEqual(
+            Array(converter.candidates(for: "せん", limit: 20, systemCandidateMode: .surface).prefix(16)),
+            ["千", "栓", "戦", "先", "選", "線", "腺", "箋", "せん", "専", "川", "船", "扇", "泉", "浅", "宣"])
+        for (reading, expected) in [
+            // 金+(助詞なし)+動詞
+            ("かねはらえ", "金払え"), ("かねはらえよ", "金払えよ"), ("おかねはらえ", "お金払え"), ("かねはらえない", "金払えない"),
+            ("かねはらいたくない", "金払いたくない"), ("かねはらいます", "金払います"), ("かねはらおう", "金払おう"),
+            ("かねかえせ", "金返せ"), ("かねかえして", "金返して"), ("かねだせ", "金出せ"), ("かねだして", "金出して"),
+            ("かねかせ", "金貸せ"), ("かねかす", "金貸す"), ("かねかして", "金貸して"), ("かねかせいで", "金稼いで"),
+            ("かねためる", "金貯める"), ("かねよこせ", "金よこせ"), ("かねつかえ", "金使え"),
+            ("かねをはらえ", "金を払え"),
+            // 姓はそのまま
+            ("かねはらさん", "金原さん"), ("かねはらせんせい", "金原先生"), ("かねださん", "金田さん"), ("かねだくん", "金田くん"),
+            ("かねだっていうひと", "金田っていう人"), ("たかねではらう", "高値で払う"),
+            // 海警船。最後の せん から 専門/センター が始まる所では譲る
+            ("かいけいせん", "海警船"), ("ちゅうごくのかいけいせん", "中国の海警船"), ("かいけいせんがりょうかいにしんにゅう", "海警船が領海に侵入"),
+            ("かいけい", "会計"), ("かいけいせんもん", "会計専門"), ("かいけいせんたー", "会計センター"),
+            // 平米(Mac 版 183187a7)と 文の中の単位(漢字の語のまま)
+            ("にさんかたんそをへらす", "二酸化炭素を減らす"),
+            // 調べる途中で見つけた崩れ(生きません が先頭だった)
+            ("いきません", "行きません"), ("いきます", "行きます"), ("わたしはいきません", "私は行きません"),
+        ] {
+            XCTAssertEqual(presented(reading).first, expected, "\(reading) \(presented(reading).prefix(5))")
+        }
+        // 払る(辞書の誤り)から作った 払よ を出さない
+        XCTAssertFalse(presented("かねはらえよ").contains { $0.hasSuffix("払よ") }, "\(presented("かねはらえよ"))")
+        // 上付き・下付きの数字を使う単位と化学式は、漢字の語の次に出す(Mac 版 907082f9 のテストと同じ期待)
+        for (reading, expected) in [
+            ("へいほうめーとる", ["平方メートル", "m²"]), ("りっぽうめーとる", ["立方メートル", "m³"]),
+            ("へいほうせんちめーとる", ["平方センチメートル", "cm²"]), ("りっぽうせんちめーとる", ["立方センチメートル", "cm³"]),
+            ("へいほうきろめーとる", ["平方キロメートル", "km²"]), ("へいべい", ["平米", "m²"]), ("りゅうべい", ["立米", "m³"]),
+            ("にさんかたんそ", ["二酸化炭素", "CO₂"]), ("しーおーつー", ["CO₂"]), ("えいちつーおー", ["H₂O"]), ("えっちつーおー", ["H₂O"]),
+        ] {
+            let list = converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface)
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading) \(list)")
+        }
+        XCTAssertEqual(Array(presented("にじゅうへいべいのへや").prefix(2)), ["20平米の部屋", "二十平米の部屋"])
+        XCTAssertEqual(presented("ひゃくへいほうめーとるのへや").first?.hasSuffix("平方メートルの部屋"), true)
+    }
+}
