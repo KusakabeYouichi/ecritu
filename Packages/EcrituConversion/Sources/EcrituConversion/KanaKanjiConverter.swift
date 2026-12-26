@@ -99,6 +99,8 @@ public final class KanaKanjiConverter {
     var lateStandardizedRewritePreference: KanjiRewritePreference?
     // 書きかえの例外グループ(KanjiRewritePreference.everydayAfterFirstPairs)を設定にかかわらず常用漢字先にする(3644)
     var kanjiRewriteEverydayException = true
+    // ナカグロでつなぐカタカナ言葉(ロー・ギア)を、ナカグロ付きで先に出す(コンテナー設定 X.15。4229)
+    var katakanaMiddleDotPreferred = true
     // 変換候補に絵文字を出すか。コンテナーの emoji 候補(C.1)に従う(3423)。読みからの絵文字(ねこ→🐱)はキーボード側で
     // 止めているが、国旗(drapeaux の 🇫🇷 等は辞書に入っている)と学習した絵文字はここで止める。
     // 追加語彙(ショートカット)の絵文字はこの設定に関わらず出す
@@ -213,6 +215,18 @@ public final class KanaKanjiConverter {
             }
         }
         return false
+    }
+
+    public func setKatakanaMiddleDotPreferred(_ enabled: Bool) {
+        updateSetting(\.katakanaMiddleDotPreferred, to: enabled)
+    }
+
+    // ナカグロ付き/無しの並び(X.15)。単文節と連文節で共用
+    func katakanaMiddleDotOrdered(reading: String, candidates: [String]) -> [String] {
+        KatakanaMiddleDotOrdering.ordered(
+            reading: reading, candidates: candidates,
+            dottedFirst: withStateLock { katakanaMiddleDotPreferred }, learned: store.learnedDictionary()
+        )
     }
 
     public func setKanjiRewriteEverydayException(_ enabled: Bool) {
@@ -733,6 +747,8 @@ public final class KanaKanjiConverter {
         // 日常語と同じ読みの専門語(裄=ゆき、袷=あわせ、袘=ふき)は、読み全体が合うときだけ決めた番めへ動かす(references/kimono.plist の
         // position のある行。3874、ユーザ指定)。先頭は変えない
         finalCandidates = TrailingCandidateTable.promoted(reading: normalizedReading, candidates: finalCandidates)
+        // ナカグロでつなぐカタカナ言葉(X.15。連文節の側と揃える。4229)
+        finalCandidates = katakanaMiddleDotOrdered(reading: normalizedReading, candidates: finalCandidates)
         #if DEBUG
         markStage("末尾")
         #endif
@@ -1588,6 +1604,9 @@ public final class KanaKanjiConverter {
         }
     }
 
+    // 名前の一部なのでかなに開かない続き(多々良/多々羅 が たた良/たた羅 になり、たたらやき で 多々良焼 より先に出ていた。4232)
+    static let kanaSpellingNameContinuations: [String: [String]] = ["多々": ["良", "羅"], "多多": ["良", "羅"]]
+
     // かなで書く言葉(KanaSpellingTable、3404)。抑制する仲間は漢字の候補を落としてかなに置き換え、抑制しない仲間は
     // かなを漢字の上に置く。読み全体が一致する語(いわゆる→所謂)に加えて、2 字以上の語は合成の中でも置き換える
     // (所謂風邪→いわゆる風邪、して下さい→してください)。1 字の語(事/為/時)は 事件/為替/時計 を巻き込むので読み全体の一致だけ。
@@ -1625,7 +1644,11 @@ public final class KanaKanjiConverter {
         for (category, items) in KanaSpellingTable.entries {
             for item in items where item.surface.count >= 2 && reading.count > item.reading.count
                 && reading.contains(item.reading) {
+                let nameContinuations = Self.kanaSpellingNameContinuations[item.surface] ?? []
                 for (candidate, score) in scores where candidate.contains(item.surface) && !exempt.contains(candidate) {
+                    if nameContinuations.contains(where: { candidate.contains(item.surface + $0) }) {
+                        continue
+                    }
                     let replaced = candidate.replacingOccurrences(of: item.surface, with: item.reading)
                     if suppressed.contains(category) {
                         scores.removeValue(forKey: candidate)

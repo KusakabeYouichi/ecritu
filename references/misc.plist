@@ -1568,6 +1568,17 @@
 	<dict><key>phrase</key><string>ヒンドゥー教徒</string><key>shortcut</key><string>ひんどぅーきょうと</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>ヒンズー教徒</string><key>shortcut</key><string>ひんずーきょうと</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>カトリック教徒</string><key>shortcut</key><string>かとりっくきょうと</string><key>pos</key><string>名詞</string></dict>
+	<!-- はさみ焼き(料理。追加語彙に 波佐見焼 を足すと はさみやき が 波佐見焼 だけになった。4231)。波佐見焼 は artisanat.plist にもあるが、はさみ焼き より先に出すためにここにも置く(4232) -->
+	<dict><key>phrase</key><string>波佐見焼</string><key>shortcut</key><string>はさみやき</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>はさみ焼き</string><key>shortcut</key><string>はさみやき</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>挟み焼き</string><key>shortcut</key><string>はさみやき</string><key>pos</key><string>名詞</string></dict>
+	<!-- スローギア(すろーぎあ。辞書に無く、ろーぎあ の ロー・ギア を登録したら 巣ロー・ギア になった。4229) -->
+	<dict><key>phrase</key><string>スローギア</string><key>shortcut</key><string>すろーぎあ</string><key>pos</key><string>名詞</string></dict>
+	<!-- 検査票(けんさひょう。辞書に 1 語の登録が無く、検査+表 の 検査表 が先頭だった。検査票 を先頭に、検査表 を次に。ユーザ指定 4229) -->
+	<dict><key>phrase</key><string>検査票</string><key>shortcut</key><string>けんさひょう</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>検査表</string><key>shortcut</key><string>けんさひょう</string><key>pos</key><string>名詞</string></dict>
+	<!-- いかにあるべき(決まった言い方。きょういくはいかにあるべきか が 教育は以下にあるべきか だった。は→以下+に が は→いかに より安い。4234) -->
+	<dict><key>phrase</key><string>いかにあるべき</string><key>shortcut</key><string>いかにあるべき</string></dict>
 
 </array>
 </plist>

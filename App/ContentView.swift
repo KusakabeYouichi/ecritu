@@ -6,7 +6,7 @@ import UIKit
 
 struct ContentView: View {
     static let sharedDefaults = UserDefaults(suiteName: SettingsKeys.appGroupID)
-    private static let editionUpdatedAtRaw: String = "20261225221213"
+    private static let editionUpdatedAtRaw: String = "20261226234947"
     static let diagnosticsTimestampFormatter: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -397,6 +397,10 @@ struct ContentView: View {
     )
     private var numeralStylePreferenceRawValue: String = NumeralStylePreference.strategicDefault.rawValue
 
+    // ナカグロでつなぐカタカナ言葉(ロー・ギア)を、ナカグロ付きで先に出す(X.15、4229)
+    @AppStorage(SettingsKeys.katakanaMiddleDotPreferred, store: Self.sharedDefaults)
+    private var katakanaMiddleDotPreferred: Bool = true
+
     @AppStorage(
         SettingsKeys.inflectionalKanaVariantPreference,
         store: Self.sharedDefaults
@@ -762,6 +766,7 @@ struct ContentView: View {
             String(ordinalMeKanjiPreferred),
             kaCounterVariantPreferenceRawValue,
             numeralStylePreferenceRawValue,
+            String(katakanaMiddleDotPreferred),
             inflectionalKanaVariantPreferenceRawValue,
             kanjiRewritePreferenceRawValue,
             String(kanjiRewriteEverydayException),
@@ -918,6 +923,7 @@ struct ContentView: View {
         bool(SettingsKeys.formalNounMeKanaCandidatesEnabled, formalNounMeKanaCandidatesEnabled, "suffixe – me(め/目)の 形式名詞化(nom vide): 形式名詞の『目』に『め』の候補も出す")
         bool(SettingsKeys.adjectiveMeKanjiCandidatesEnabled, adjectiveMeKanjiCandidatesEnabled, "suffixe – me(め/目)の 形状名詞化 / 傾向派生(un peu …): 形容詞語幹の『目』候補も出す")
         str(SettingsKeys.numeralStylePreference, numeralStylePreferenceRawValue, "数詞の表記 – chiffres: arabicFirst(arabe が先)/kanjiFirst(漢数字が先)/arabicOnly(arabe だけ)/kanjiOnly(漢数字だけ)")
+        bool(SettingsKeys.katakanaMiddleDotPreferred, katakanaMiddleDotPreferred, "カタカナ言葉のナカグロ: ナカグロ付き(ロー・ギア)を先に")
 
         group("候補の追加")
         bool(SettingsKeys.emojiCandidateDisplayEnabled, emojiCandidateDisplayEnabled, "emojis & les émoticônes: emoji 😀")
@@ -1393,6 +1399,9 @@ struct ContentView: View {
 
         NumeralStyleSettingsSection(selection: rawValueSelection($numeralStylePreferenceRawValue, default: .strategicDefault))
             .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.14"))
+
+        KatakanaMiddleDotSettingsSection(dottedFirst: $katakanaMiddleDotPreferred)
+            .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.15"))
     }
 
     // 候補の追加(C)。エンジンの辞書の外(絵文字の表・連絡先・iOS のユーザ辞書・欧文の語彙)から来る候補(3899 の分類替え)

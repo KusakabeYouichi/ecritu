@@ -370,6 +370,27 @@ final class SeededVocabularyMigrationTests: XCTestCase {
         XCTAssertEqual(stored(), ["いぬ": ["犬", "戌"]])
     }
 
+    // 4232(ユーザ報告): 端末で消した出荷時の語は、出荷時の語が変わる更新でも戻さない。再取り込み(署名を消す)なら戻す
+    func testWordRemovedByUserStaysRemovedUntilReimport() {
+        XCTAssertTrue(run(["いぬ": ["犬", "狗"], "ねこ": ["猫"]]))
+        SeededVocabularyMigration.saveEntries(["いぬ": ["犬"]], defaults: defaults, key: keys.vocabulary)   // 狗 と 猫 を消す
+        XCTAssertEqual(SeededVocabularyMigration.entriesRemovedByUser(defaults: defaults, keys: keys), ["いぬ": ["狗"], "ねこ": ["猫"]])
+        let updated = ["いぬ": ["犬", "狗"], "ねこ": ["猫"], "とり": ["鳥"]]
+        XCTAssertTrue(run(updated))
+        XCTAssertEqual(stored(), ["いぬ": ["犬"], "とり": ["鳥"]])
+        XCTAssertTrue(run(updated.merging(["うま": ["馬"]]) { $1 }))
+        XCTAssertEqual(stored(), ["いぬ": ["犬"], "とり": ["鳥"], "うま": ["馬"]], "2 回めの更新でも戻さない")
+        defaults.removeObject(forKey: keys.appliedSignature)
+        XCTAssertTrue(run(updated))
+        XCTAssertEqual(stored(), updated)
+    }
+
+    func testNothingIsTreatedAsRemovedWithoutRecords() {
+        XCTAssertEqual(SeededVocabularyMigration.entriesRemovedByUser(defaults: defaults, keys: keys), [:])
+        SeededVocabularyMigration.saveEntries(["いぬ": ["犬"]], defaults: defaults, key: keys.appliedSeed)
+        XCTAssertEqual(SeededVocabularyMigration.entriesRemovedByUser(defaults: defaults, keys: keys), [:], "保存した語彙が読めない")
+    }
+
     func testFirstRunBaselineRemovesKnownRetractedOnly() {
         SeededVocabularyMigration.saveEntries(["にほん": ["2本", "日本"]], defaults: defaults, key: keys.vocabulary)
         XCTAssertTrue(run(["いぬ": ["犬"]], baseline: ["にほん": ["2本"]]))

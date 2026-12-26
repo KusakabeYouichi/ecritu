@@ -133,6 +133,27 @@ https://ja.wikipedia.org/wiki/Category:舞楽), retrieved 2026-11-09.
   articles, they are likewise provided under CC BY-SA 4.0 (see "ShareAlike
   data and this app" below).
 
+## Japanese ceramics and lacquerware names (Wikipedia)
+
+This app includes about 260 names of Japanese ceramics and lacquerware
+and their readings in its supplementary vocabulary, taken from the
+Japanese Wikipedia articles "経済産業大臣指定伝統的工芸品",
+"日本の陶磁器産地一覧" and "日本の漆器", the articles they link to, and the
+English Wikipedia article "List of Japanese ceramics sites", retrieved
+2026-12-26.
+
+- The article text is available under the Creative Commons
+  Attribution-ShareAlike License (CC BY-SA 4.0,
+  https://creativecommons.org/licenses/by-sa/4.0/). Attribution: the
+  authors of the respective Wikipedia articles (see each article's
+  revision history).
+- Only names and their readings were taken (references/artisanat.plist);
+  descriptions and the structure of the articles are not included. Some
+  names and readings were supplied by the author of this app.
+- To the extent these entries are considered an adaptation of the
+  articles, they are likewise provided under CC BY-SA 4.0 (see "ShareAlike
+  data and this app" below).
+
 ## Emoji readings (Unicode CLDR)
 
 This app includes Japanese readings for emoji candidates, derived from
@@ -203,9 +224,9 @@ The CC BY-SA 4.0 licensed files bundled in this app are the four Latin
 suggestion lists (LatinSuggestionLexicon_{en,fr,de,it}.txt), the kanji
 reading index (KanjiReadingIndex.txt, KANJIDIC2-derived) and, to the
 extent it is considered an adaptation, the Wikipedia-derived word n-gram
-table inside kana_kanji_dictionary.sqlite, and the sake brand entries
-and gagaku terms (from the Japanese Wikipedia articles above) contained in
-the supplementary vocabulary file ÉcrituSecondVocab.eccs. These files are plain data
+table inside kana_kanji_dictionary.sqlite, and the sake brand entries,
+gagaku terms, and ceramics and lacquerware names (from the Wikipedia
+articles above) contained in the supplementary vocabulary file ÉcrituSecondVocab.eccs. These files are plain data
 files inside the application bundle, are not encrypted or otherwise
 technologically protected by us, and may be freely extracted, copied and
 redistributed under CC BY-SA 4.0 regardless of the terms under which the

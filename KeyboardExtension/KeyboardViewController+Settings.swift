@@ -5,7 +5,7 @@ import Darwin
 
 extension KeyboardViewController {
     func applyConverterFeatureFlagsFromSharedDefaults() {
-        // X.1〜X.14。キー・値の読み方・エンジンへの入れ方は共通パッケージの ConversionSettings(Mac 版も同じものを使う)。
+        // X.1〜X.15。キー・値の読み方・エンジンへの入れ方は共通パッケージの ConversionSettings(Mac 版も同じものを使う)。
         // X.1 は変換のたびに currentKanaKanjiCandidateSourceMode で渡す
         ConversionSettings(
             fallback: .existingInstall,

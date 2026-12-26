@@ -75,6 +75,15 @@ information. Keep the two in sync.
   the articles do not give are left commented out. Credited in-app under
   "Gagaku terms (Japanese Wikipedia)".
 
+## Wikipedia — Japanese ceramics and lacquerware names
+
+- Japanese Wikipedia "経済産業大臣指定伝統的工芸品", "日本の陶磁器産地一覧",
+  "日本の漆器" and the articles they link to, and English Wikipedia "List of
+  Japanese ceramics sites", retrieved 2026-12-26 — CC BY-SA 4.0. About 260
+  names and their readings only (`references/artisanat.plist`, bundled in
+  ÉcrituSecondVocab.eccs); no descriptions or article structure. Credited
+  in-app under "Japanese ceramics and lacquerware names (Wikipedia)".
+
 ## Unicode CLDR (emoji readings)
 
 - https://cldr.unicode.org/ — Unicode License. Japanese emoji annotations,
@@ -109,8 +118,8 @@ small set of words from the *suggestion* lists only (2026-09-04).
 
 Vocabulary plists under `references/` (vin / vin-acronyme / ryukyu / it /
 personnalités / drapeaux / monnaies / sacoche / misc / suppr / poubelle)
-are the author's original compilations (the exceptions are sake.plist and
-the gagaku section of musique.plist; see their sections above), not imports from external
+are the author's original compilations (the exceptions are sake.plist,
+artisanat.plist and the gagaku section of musique.plist; see their sections above), not imports from external
 dictionaries (confirmed 2026-08-31; drapeaux readings re-confirmed
 2026-09-04). `LatinSuggestionSupplemental.txt` is generated from those
 files (tools/build_latin_suggestion_supplemental.swift).

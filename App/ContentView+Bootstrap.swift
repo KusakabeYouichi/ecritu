@@ -908,6 +908,7 @@ extension ContentView {
             applyKanjiRewriteEverydayExceptionDefaultForExistingInstallIfNeeded()
             applyLateStandardizedRewriteDefaultForExistingInstallIfNeeded()
             applyNumeralStyleDefaultForExistingInstallIfNeeded()
+            applyKatakanaMiddleDotDefaultForExistingInstallIfNeeded()
             applyCompoundReadingDefaultForExistingInstallIfNeeded()
             applyFormalNounMeDefaultForExistingInstallIfNeeded()
             migrateConservativeKanaSpellingDefaultsIfNeeded()

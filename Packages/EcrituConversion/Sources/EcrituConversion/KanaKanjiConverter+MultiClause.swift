@@ -676,6 +676,12 @@ extension KanaKanjiConverter {
                 candidates, reading: KanaTextNormalizer.normalizedReading(reading)
             )
         }
+        // ナカグロでつなぐカタカナ言葉(X.15。単文節の側と揃える。4229)
+        if !candidates.isEmpty {
+            candidates = katakanaMiddleDotOrdered(
+                reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates
+            )
+        }
         // X.10 の組(臆測/憶測)はその設定で(3570)
         let (preference, lateStandardized) = withStateLock { (kanjiRewritePreference, lateStandardizedRewritePreference) }
         guard preference != nil || lateStandardized != nil, !candidates.isEmpty else {
@@ -1479,7 +1485,9 @@ extension KanaKanjiConverter {
                 // 名詞の読みが長い辞書語の末尾に埋まっているとき(げんさく の さく、もじ の じ)は発火しない
                 // この区間が連語の名詞の位置のとき、表の名詞(下の辞書ノードの TopK から漏れても立てる。4101)
                 var objectVerbCollocationNounsForSpan: [String] = []
-                if end + 1 < n, let objectEntries = Self.multiClauseObjectVerbCollocations[segmentReading] {
+                // ナカグロでつないだ登録語(ストップ・ランプ)は 1 ノードになって ランプ のつながりが効かないので、最後の言葉(らんぷ)で引く(4229)
+                if end + 1 < n, let objectEntries = Self.multiClauseObjectVerbCollocations[segmentReading]
+                    ?? KatakanaMiddleDotOrdering.lastPartReadingByReading[segmentReading].flatMap({ Self.multiClauseObjectVerbCollocations[$0] }) {
                     let particle = chars[end]
                     // 助詞と動詞の間の様子の副詞 1 つは読み飛ばす(写真も きれいに 撮れて。定数コメント参照。3649)。
                     // 助詞の直後で連語が成り立つときは読み飛ばさない(すぐれる/もうける の頭を副詞と取り違えない)
@@ -5792,6 +5800,9 @@ extension KanaKanjiConverter {
                     lazy var nodeIsGreetingHead = Self.multiClauseGreetingAfterAddressPrefixes.contains(where: { node.surface.hasPrefix($0) })
                     lazy var nodeTatsuKanji = Self.tatsuVerbLeadingKanji(of: node.surface)
                     lazy var nodeReadingStartsWithMashi = node.reading.hasPrefix("まし")
+                    // どん+なので のように、連体詞の末尾の な を取り込みうるノード(4227)
+                    lazy var nodeMayStealDemonstrativeNa = (node.isKanaIdentity && (node.reading.hasPrefix("なの") || node.reading.hasPrefix("なん")))
+                        || (node.surface.hasPrefix("何") && node.reading.hasPrefix("なん"))
                     lazy var nodeIsKataruForm = node.reading.hasPrefix("かた") && (node.surface.hasPrefix("語") || node.surface.hasPrefix("騙"))
                     // 前の語の点がその位置の最良より大きく離れている組は調べない(定数コメント参照。3849)。
                     // node.start で終わる語は、この語より前の境界で点が決まっている
@@ -7578,6 +7589,23 @@ extension KanaKanjiConverter {
                             Self.multiClauseQuotativeIuKanaPrefixes.contains(where: { node.reading.hasPrefix($0) }) {
                             cost += Self.multiClauseQuotativeIuKanjiPenalty
                         }
+                        // 連体詞 こんな/そんな/あんな/どんな を こん+な… と切る経路と、その後ろの でし→弟子 に減点(定数コメント参照。4227)
+                        if nodeMayStealDemonstrativeNa,
+                            Self.multiClauseDemonstrativeHeadReadings.contains(prevNode.reading),
+                            Self.splitsDemonstrative(
+                                prevNode, before: node, after: backPointer[prevIdx] >= 0 ? nodes[backPointer[prevIdx]] : nil
+                            ) {
+                            cost += Self.multiClauseSplitDemonstrativePenalty
+                        }
+                        if prevNode.surfaceID == SID.の, node.surface == "弟子", backPointer[prevIdx] >= 0,
+                            Self.multiClauseDemonstrativeSurfacesID.contains(nodes[backPointer[prevIdx]].surfaceID) {
+                            cost += Self.multiClauseSplitDemonstrativePenalty
+                        }
+                        // それは+そんな… を それ+破損 と切らない(4227)
+                        if prevNode.isKanaIdentity, node.surface == "破損",
+                            Self.kanaOrthographyDemonstrativePronounStems.contains(prevNode.surface) {
+                            cost += Self.multiClauseSplitDemonstrativePenalty
+                        }
                         // 連体詞直後の かんじ→漢字 に小減点(定数コメント参照。こんな感じ を最良に)。
                         if node.readingID == SID.かんじ,
                             node.surfaceID == SID.漢字,
@@ -7642,7 +7670,10 @@ extension KanaKanjiConverter {
                         let collocationBonus = Self.acrossParticleCollocationBonus(prevPrev: prevPrevSurface, surface: node.surface),
                         // こ+と(弧と/子と)は こと の読みと重なるので、と 越しの連語にしない(すきなことかいていいよ が 好きな弧と描いていいよ だった。
                         // 弧を描く の加点が 弧+と+描いて にも効き、こと+書いて より安かった。4218)
-                        !(prevNode.surfaceID == SID.と && backPointer[prevIdx] >= 0 && nodes[backPointer[prevIdx]].reading == "こ") {
+                        !(prevNode.surfaceID == SID.と && backPointer[prevIdx] >= 0 && nodes[backPointer[prevIdx]].reading == "こ"),
+                        // 以下+に+ある の直後が べき なら連語にしない(いかにあるべきか は副詞の いかに。以下にある を上げたら
+                        // 教育はいかにあるべきか が 教育は以下にあるべきか になった。4234)
+                        !(prevPrevSurface == "以下" && node.reading == "ある" && node.end + 1 < n && chars[node.end] == "べ" && chars[node.end + 1] == "き") {
                         cost -= collocationBonus
                     } else if prevNode.surfaceID == SID.の, prevNode.readingID == SID.の,
                         prevNode.boundHeadSurface == nil, backPointer[prevIdx] >= 0,

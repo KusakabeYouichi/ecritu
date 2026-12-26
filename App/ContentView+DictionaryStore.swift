@@ -505,7 +505,15 @@ extension ContentView {
         loadAjoutVocabularyEntries()
     }
 
+    // 登録した語を確定すると学習にも入り、残すと先頭に出続けるので、その語の学習も消す(4228。同じ読みのほかの学習は残す)。
+    // 追加語彙の保存がキーボードに知らせを送るので、学習はその前に消す
     func removeAjoutVocabularyEntry(_ entry: VocabularyEntry) {
+        if let defaults = Self.sharedDefaults, LearnedWordRemoval.remove(
+            reading: entry.reading, surface: entry.candidate, defaults: defaults,
+            learnedKey: SettingsKeys.kanaKanjiLearnedVocabulary, scoresKey: SettingsKeys.kanaKanjiLearningScores
+        ) {
+            loadLearnedDictionaryEntries()
+        }
         let dictionary = loadDictionaryEntries(forKey: SettingsKeys.kanaKanjiAjoutVocabulary)
         saveAjoutVocabulary(Self.dictionaryByRemoving(entry, from: dictionary))
         updateUserRegisteredAjoutVocabulary(adding: nil, removing: entry)

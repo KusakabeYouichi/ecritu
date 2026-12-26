@@ -180,7 +180,8 @@ final class SettingsKeyTableConsistencyTests: XCTestCase {
             ConversionSettings.Key.kanjiRewriteEverydayException, ConversionSettings.Key.lateStandardizedRewrite,
             ConversionSettings.Key.kaCounterVariants, ConversionSettings.Key.inflectionalKanaVariants,
             ConversionSettings.Key.ordinalMeKanjiPreferred, ConversionSettings.Key.formalNounMeKana,
-            ConversionSettings.Key.adjectiveMeKanji, ConversionSettings.Key.numeralStyle
+            ConversionSettings.Key.adjectiveMeKanji, ConversionSettings.Key.numeralStyle,
+            ConversionSettings.Key.katakanaMiddleDotPreferred
         ] + ScriptVariantSuppressionCategory.allCases.map(\.settingsKey) + CompoundReadingCategory.allCases.map(\.settingsKey)
             + CompoundReadingTable.keepCommonSettingsKeys + KanaSpellingCategory.allCases.map(\.settingsKey)
         XCTAssertEqual(sharedKeys.filter { !appKeys.contains($0) }, [], "アプリの SettingsKeys に無いキー")
@@ -211,6 +212,7 @@ final class SettingsKeyTableConsistencyTests: XCTestCase {
         XCTAssertTrue(settings.formalNounMeKanaEnabled)
         XCTAssertFalse(settings.adjectiveMeKanjiEnabled)
         XCTAssertEqual(settings.numeralStyle, .arabicOnly)
+        XCTAssertFalse(settings.katakanaMiddleDotPreferred)
         // X.7 の値が無いときは、基準の初期設定と X.8 の[副詞]から決める
         XCTAssertEqual(loaded(basePreset: "stratégique").keptCommonCompoundReadingGroups, [])
         XCTAssertEqual(loaded(basePreset: "conservateur").suppressedCompoundReadings, [])

@@ -1,6 +1,6 @@
 import Foundation
 
-/// 変換の設定(X.1〜X.14)。保存のキー・値の読み方・エンジンへの入れ方を iPhone 版のキーボードと Mac 版で共有する。
+/// 変換の設定(X.1〜X.15)。保存のキー・値の読み方・エンジンへの入れ方を iPhone 版のキーボードと Mac 版で共有する。
 /// 設定を足すときは、ここの init(fallback:…)・save・apply の 3 か所を揃える(両方の版に同時に入る)。
 /// 値が無いときの値だけは版ごとに違うので、fallback で渡す(iPhone 版 = existingInstall、Mac 版 = contemporary)
 public struct ConversionSettings: Equatable {
@@ -40,8 +40,10 @@ public struct ConversionSettings: Equatable {
     public var adjectiveMeKanjiEnabled: Bool
     /// X.14 数詞の表記
     public var numeralStyle: NumeralStylePreference
+    /// X.15 カタカナ言葉のナカグロ(ロー・ギア)を付けた形が先か
+    public var katakanaMiddleDotPreferred: Bool
 
-    /// 現代的初期設定の値(iOS: App/ContentView+LogoMenu.swift の contemporaryPresetValues のうち X.1〜X.14)。
+    /// 現代的初期設定の値(iOS: App/ContentView+LogoMenu.swift の contemporaryPresetValues のうち X.1〜X.15)。
     /// 値の無い Mac はこれで動く
     public static let contemporary = ConversionSettings(
         candidateSourceMode: .surface,
@@ -61,7 +63,8 @@ public struct ConversionSettings: Equatable {
         ordinalMeKanjiPreferred: false,
         formalNounMeKanaEnabled: true,
         adjectiveMeKanjiEnabled: true,
-        numeralStyle: .contemporaryDefault
+        numeralStyle: .contemporaryDefault,
+        katakanaMiddleDotPreferred: true
     )
 
     /// 値の無い iPhone(アプリを開く前の更新直後など)のキーボードが使う値。この設定より前から使っている人の動きを変えない側。
@@ -84,7 +87,8 @@ public struct ConversionSettings: Equatable {
         ordinalMeKanjiPreferred: true,
         formalNounMeKanaEnabled: true,
         adjectiveMeKanjiEnabled: false,
-        numeralStyle: .strategicDefault
+        numeralStyle: .strategicDefault,
+        katakanaMiddleDotPreferred: false
     )
 
     /// 保存のキー。iOS の App/SettingsModels.swift の SettingsKeys(拡張側は SharedDefaultsKeys)と同じ文字列。
@@ -104,6 +108,7 @@ public struct ConversionSettings: Equatable {
         public static let formalNounMeKana = "formalNounMeKanaCandidatesEnabled"
         public static let adjectiveMeKanji = "adjectiveMeKanjiCandidatesEnabled"
         public static let numeralStyle = "numeralStylePreference"
+        public static let katakanaMiddleDotPreferred = "katakanaMiddleDotPreferred"
     }
 
     public init(
@@ -124,7 +129,8 @@ public struct ConversionSettings: Equatable {
         ordinalMeKanjiPreferred: Bool,
         formalNounMeKanaEnabled: Bool,
         adjectiveMeKanjiEnabled: Bool,
-        numeralStyle: NumeralStylePreference
+        numeralStyle: NumeralStylePreference,
+        katakanaMiddleDotPreferred: Bool
     ) {
         self.candidateSourceMode = candidateSourceMode
         self.historicalKanaAllowed = historicalKanaAllowed
@@ -144,6 +150,7 @@ public struct ConversionSettings: Equatable {
         self.formalNounMeKanaEnabled = formalNounMeKanaEnabled
         self.adjectiveMeKanjiEnabled = adjectiveMeKanjiEnabled
         self.numeralStyle = numeralStyle
+        self.katakanaMiddleDotPreferred = katakanaMiddleDotPreferred
     }
 
     /// 保存した値を読む。savedValue は保存のキーの値を返す(iPhone 版は覚えた値、Mac 版は UserDefaults から引く)。
@@ -193,6 +200,7 @@ public struct ConversionSettings: Equatable {
         formalNounMeKanaEnabled = bool(Key.formalNounMeKana, base.formalNounMeKanaEnabled)
         adjectiveMeKanjiEnabled = bool(Key.adjectiveMeKanji, base.adjectiveMeKanjiEnabled)
         numeralStyle = string(Key.numeralStyle).flatMap(NumeralStylePreference.init(rawValue:)) ?? base.numeralStyle
+        katakanaMiddleDotPreferred = bool(Key.katakanaMiddleDotPreferred, base.katakanaMiddleDotPreferred)
     }
 
     /// iOS のアプリが書くのと同じキー・同じ形で書く(真偽は Bool、選択肢は rawValue、X.11・X.12 は encoded)
@@ -223,6 +231,7 @@ public struct ConversionSettings: Equatable {
         defaults.set(formalNounMeKanaEnabled, forKey: Key.formalNounMeKana)
         defaults.set(adjectiveMeKanjiEnabled, forKey: Key.adjectiveMeKanji)
         defaults.set(numeralStyle.rawValue, forKey: Key.numeralStyle)
+        defaults.set(katakanaMiddleDotPreferred, forKey: Key.katakanaMiddleDotPreferred)
     }
 
     /// エンジンへ入れる(X.1 を除く。X.1 は変換のたびに渡す)
@@ -242,6 +251,7 @@ public struct ConversionSettings: Equatable {
         converter.setOrdinalMeKanjiPreferred(ordinalMeKanjiPreferred)
         converter.setKaCounterVariantPreference(kaCounterVariants)
         converter.setNumeralStylePreference(numeralStyle)
+        converter.setKatakanaMiddleDotPreferred(katakanaMiddleDotPreferred)
         converter.setInflectionalKanaVariantPreference(inflectionalKanaVariants)
         converter.setAdjectiveMeKanjiCandidatesEnabled(adjectiveMeKanjiEnabled)
         converter.setFormalNounMeKanaCandidatesEnabled(formalNounMeKanaEnabled)

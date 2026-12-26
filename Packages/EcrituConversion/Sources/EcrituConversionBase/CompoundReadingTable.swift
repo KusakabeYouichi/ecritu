@@ -172,6 +172,8 @@ public enum CompoundReadingTable {
             Entry(surface: "可愛い", reading: "かわいい", inflects: true, commonGroup: 2, replacesAnywhere: false, isNominal: false),
             Entry(surface: "可愛らしい", reading: "かわいらしい", inflects: true, commonGroup: 2, replacesAnywhere: false, isNominal: false),
             Entry(surface: "可笑しい", reading: "おかしい", inflects: true, commonGroup: 2, replacesAnywhere: false, isNominal: false),
+            Entry(surface: "可怪しい", reading: "おかしい", inflects: true, commonGroup: 2, replacesAnywhere: false, isNominal: false),
+            Entry(surface: "怪訝しい", reading: "おかしい", inflects: true, commonGroup: 2, replacesAnywhere: false, isNominal: false),
             Entry(surface: "目出度い", reading: "めでたい", inflects: true, commonGroup: 0, replacesAnywhere: false, isNominal: false),
             Entry(surface: "芽出度い", reading: "めでたい", inflects: true, commonGroup: 0, replacesAnywhere: false, isNominal: false),
             Entry(surface: "素晴らしい", reading: "すばらしい", inflects: true, commonGroup: 2, replacesAnywhere: false, isNominal: false),
@@ -249,6 +251,8 @@ public enum CompoundReadingTable {
             Entry(surface: "陸でもない", reading: "ろくでもない", inflects: true, commonGroup: 0, replacesAnywhere: false, isNominal: false),
             Entry(surface: "真っ当", reading: "まっとう", inflects: false, commonGroup: 1, replacesAnywhere: false, isNominal: true),
             Entry(surface: "可笑しな", reading: "おかしな", inflects: false, commonGroup: 2, replacesAnywhere: false, isNominal: false),
+            Entry(surface: "可怪しな", reading: "おかしな", inflects: false, commonGroup: 2, replacesAnywhere: false, isNominal: false),
+            Entry(surface: "怪訝しな", reading: "おかしな", inflects: false, commonGroup: 2, replacesAnywhere: false, isNominal: false),
             Entry(surface: "可愛さ", reading: "かわいさ", inflects: false, commonGroup: 2, replacesAnywhere: false, isNominal: true),
         ],
         .reduplication: [

@@ -79,7 +79,8 @@ enum SettingsCardKeys {
                 SettingsKeys.lookalikeSymbolEmojisSuppressed, SettingsKeys.buttonCharacterEmojisSuppressed],
         "C.2": [SettingsKeys.contactCandidateDisplayMode],
         "C.3": [SettingsKeys.userDictionaryCandidateDisplayMode],
-        "X.14": [SettingsKeys.numeralStylePreference]
+        "X.14": [SettingsKeys.numeralStylePreference],
+        "X.15": [SettingsKeys.katakanaMiddleDotPreferred]
     ]
 
     // 見出しの先頭の番号(「X.9 常用漢字による書きかえ」→ X.9)
