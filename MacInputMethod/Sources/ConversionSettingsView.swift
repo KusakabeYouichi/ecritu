@@ -1,7 +1,7 @@
 import EcrituConversion
 import SwiftUI
 
-// 設定画面の中身(X.1〜X.14)。見出し・選択肢・説明は iPhone のアプリ(App/SettingsSectionViews+Conversion.swift の
+// 設定画面の中身(X.1〜X.15)。見出し・選択肢・説明は iPhone のアプリ(App/SettingsSectionViews+Conversion.swift の
 // 各カード)と同じ文。数字と日本語の間の空白だけ詰めた。変えるとすぐ ConversionSettingsModel が ConversionService へ渡す
 
 struct ConversionSettingsView: View {
@@ -39,6 +39,7 @@ struct ConversionSettingsView: View {
             inflectionalKanaVariantSection
             meSuffixSection
             numeralStyleSection
+            katakanaMiddleDotSection
         }
         .formStyle(.grouped)
         .frame(minWidth: 480, minHeight: 360)
@@ -443,7 +444,7 @@ struct ConversionSettingsView: View {
         )
     }
 
-    // MARK: - X.13・X.14
+    // MARK: - X.13〜X.15
 
     /// X.13 序数化の2択(iOS: App/SettingsSectionViews+Conversion.swift の OrdinalMePreferenceOption)
     private enum OrdinalMeOrder: Hashable {
@@ -500,6 +501,17 @@ struct ConversionSettingsView: View {
             SettingsSectionHeader(title: "X.14 数詞の表記 – chiffres", subtitle: "2枚 / 二枚")
         } footer: {
             Footnote("にまい・ひとけた・だいにかい のように数と助数詞を続けて打ったとき、アラビア数字の表記(2枚・1桁・第2回)と漢数字の表記(二枚・一桁・第二回)をどの順で出すか、片方だけにするかを決めます。漢数字で書く別の語(一杯・一層 など)と紙幣の通称(千円札 など)は、この設定に関わらず出ます。\n\n助数詞の『か』の字(1か所 / 1箇所 / 1ヶ所)は X.11 で選びます。現代的初期設定は アラビア数字が先、戦略的初期設定は アラビア数字だけ、保守的初期設定は 漢数字が先 です。")
+        }
+    }
+
+    private var katakanaMiddleDotSection: some View {
+        Section {
+            Toggle("ナカグロ付きを先に(ロー・ギア)", isOn: $model.settings.katakanaMiddleDotPreferred)
+                .toggleStyle(.switch)
+        } header: {
+            SettingsSectionHeader(title: "X.15 カタカナ言葉のナカグロ")
+        } footer: {
+            Footnote("2つ以上の言葉をつないだカタカナ言葉のうち、écritu が用意した\(KatakanaMiddleDotTable.dottedByReading.count)語(ロー・ギア、ガソリン・タンク、コーヒー・ショップ など)の書き方です。オンにすると『ロー・ギア』のようなナカグロ付きを、オフにすると『ローギア』のようなナカグロ無しを先に出し、もう一方はその次に出します。文の中の語にも効きます。どちらかを選んで確定すると、その語は設定に関わらず、次から選んだほうが先になります。用意した語のほかは変わりません。現代的初期設定と戦略的初期設定はオン、保守的初期設定はオフです。")
         }
     }
 

@@ -1,7 +1,7 @@
 import EcrituConversion
 import XCTest
 
-/// 変換の設定(X.1〜X.14)の保存・読み込みと、ConversionService での効き方の検査。
+/// 変換の設定(X.1〜X.15)の保存・読み込みと、ConversionService での効き方の検査。
 /// 一時の suite と一時ディレクトリーを使い、利用者の設定・学習を汚さない
 final class ConversionSettingsTests: XCTestCase {
     private var suiteName = ""
@@ -34,7 +34,7 @@ final class ConversionSettingsTests: XCTestCase {
         return service
     }
 
-    /// 14項目のどれも現代的初期設定と違う値(1項目に複数の値があるものは全部変える)
+    /// 15項目のどれも現代的初期設定と違う値(1項目に複数の値があるものは全部変える)
     private static let changedEverywhere = ConversionSettings(
         candidateSourceMode: .lesDeux,
         historicalKanaAllowed: true,
@@ -53,7 +53,8 @@ final class ConversionSettingsTests: XCTestCase {
         ordinalMeKanjiPreferred: true,
         formalNounMeKanaEnabled: false,
         adjectiveMeKanjiEnabled: false,
-        numeralStyle: .kanjiOnly
+        numeralStyle: .kanjiOnly,
+        katakanaMiddleDotPreferred: false
     )
 
     // MARK: - 保存と読み込み
@@ -82,6 +83,7 @@ final class ConversionSettingsTests: XCTestCase {
         XCTAssertTrue(loaded.formalNounMeKanaEnabled)
         XCTAssertTrue(loaded.adjectiveMeKanjiEnabled)
         XCTAssertEqual(loaded.numeralStyle, .arabicFirst)
+        XCTAssertTrue(loaded.katakanaMiddleDotPreferred)
         XCTAssertEqual(loaded, .contemporary)
     }
 
@@ -94,7 +96,7 @@ final class ConversionSettingsTests: XCTestCase {
         XCTAssertEqual(loaded.keptCommonCompoundReadingGroups, [1, 2])
     }
 
-    func testSavedValuesOfAllFourteenItemsAreLoadedBack() {
+    func testSavedValuesOfAllFifteenItemsAreLoadedBack() {
         Self.changedEverywhere.save(to: defaults)
         let loaded = ConversionSettings(defaults: defaults)
         XCTAssertEqual(loaded, Self.changedEverywhere)
@@ -122,6 +124,7 @@ final class ConversionSettingsTests: XCTestCase {
         XCTAssertEqual(defaults.object(forKey: "formalNounMeKanaCandidatesEnabled") as? Bool, false)
         XCTAssertEqual(defaults.object(forKey: "adjectiveMeKanjiCandidatesEnabled") as? Bool, false)
         XCTAssertEqual(defaults.object(forKey: "numeralStylePreference") as? String, "kanjiOnly")
+        XCTAssertEqual(defaults.object(forKey: "katakanaMiddleDotPreferred") as? Bool, false)
     }
 
     func testUnreadableValueFallsBackToContemporaryOnlyForThatKey() {
@@ -233,6 +236,8 @@ final class ConversionSettingsTests: XCTestCase {
                    before: [.contains("少な目")], after: [.lacks("少な目"), .first("少なめ")]),
         EngineCase(item: "X.14", reading: "にまい", change: { $0.numeralStyle = .kanjiOnly },
                    before: [.first("2枚")], after: [.first("二枚"), .lacks("2枚")]),
+        EngineCase(item: "X.15", reading: "ろーぎあ", change: { $0.katakanaMiddleDotPreferred = false },
+                   before: [.first("ロー・ギア")], after: [.first("ローギア")]),
     ]
 
     private func check(_ expectations: [Expectation], in list: [String], _ label: String) {
