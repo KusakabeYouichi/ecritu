@@ -1694,6 +1694,12 @@
 	<dict><key>phrase</key><string>ほたるの光</string><key>shortcut</key><string>ほたるのひかり</string><key>pos</key><string>名詞</string></dict>
 	<!-- 火垂るの墓(題名。ほたるのはか が 火垂るのはか だった。火垂る→の のつながりを外したので題名はここで出す。4235) -->
 	<dict><key>phrase</key><string>火垂るの墓</string><key>shortcut</key><string>ほたるのはか</string><key>pos</key><string>名詞</string></dict>
+	<!-- おかしい(かな。可笑しい/可怪しい/怪訝しい を X.7 で抑制すると活用形の供給元が無く、おかしそう が お菓子そう、おかしさ が お菓子さ だった。pos 形容詞で おかしそう/おかしさ/おかしかった を作らせる。おもしろい と同じ形。4235) -->
+	<dict><key>phrase</key><string>おかしい</string><key>shortcut</key><string>おかしい</string><key>pos</key><string>形容詞</string></dict>
+	<!-- おかしそう/おかしさ/おかしげ(上の登録だけでは お菓子+そう/さ/げ の合成が先頭のまま。おかしそうにわらう が お菓子そうに笑う。4235) -->
+	<dict><key>phrase</key><string>おかしそう</string><key>shortcut</key><string>おかしそう</string></dict>
+	<dict><key>phrase</key><string>おかしさ</string><key>shortcut</key><string>おかしさ</string></dict>
+	<dict><key>phrase</key><string>おかしげ</string><key>shortcut</key><string>おかしげ</string></dict>
 
 </array>
 </plist>
