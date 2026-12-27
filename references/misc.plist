@@ -1703,6 +1703,8 @@
 	<dict><key>phrase</key><string>おかしげ</string><key>shortcut</key><string>おかしげ</string></dict>
 	<!-- 海警船(中国海警局の船。かいけいせん が 会計せん だった。海警 は辞書の 15 番めで、単独で上げると 会計 とぶつかるので 1 語で登録する。4236、ユーザ指定) -->
 	<dict><key>phrase</key><string>海警船</string><key>shortcut</key><string>かいけいせん</string><key>pos</key><string>名詞</string></dict>
+	<!-- 世界万国(ばんこく の先頭を バンコク にしたので、せかいばんこく が 世界バンコク にならないよう 1 語で登録する。4239) -->
+	<dict><key>phrase</key><string>世界万国</string><key>shortcut</key><string>せかいばんこく</string><key>pos</key><string>名詞</string></dict>
 
 </array>
 </plist>
