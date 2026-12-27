@@ -41856,3 +41856,82 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(presented("ひゃくへいほうめーとるのへや").first?.hasSuffix("平方メートルの部屋"), true)
     }
 }
+
+extension KanaKanjiConverterRegressionTests {
+    /// 4237(ユーザ報告・指定): かねとられた が 課寝取られた、かねためて に 金貯めて が無い、金+動詞 の 2 番めのごみ(金返て/金出し手/金貸手/金稼勢)、
+    /// かえるがとぶ が 変えるが跳ぶ(蛙)、13:00+でいいよね が 手いいよね、検査の単位(médical.plist)
+    func testMoneyTakenFrogDigitDeAndLabUnits4237() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            return multi.isEmpty ? converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface) : multi
+        }
+        for (reading, expected) in [
+            // 金+(助詞なし)+取る。と+られる のかなの形が立たない読みは 金取られ…
+            ("かねとられた", "金取られた"), ("かねとられて", "金取られて"), ("かねとられそう", "金取られそう"), ("かねとられない", "金取られない"),
+            ("かねとった", "金取った"), ("かねとって", "金取って"), ("かねとるな", "金取るな"), ("おかねとられた", "お金取られた"),
+            // 貯める/溜める
+            ("かねためて", "金貯めて"), ("かねためる", "金貯める"), ("かねをためて", "金を貯めて"), ("ぽいんとをためる", "ポイントを貯める"),
+            ("すとれすをためる", "ストレスを溜める"), ("みずをためる", "水を溜める"), ("すとれすがたまる", "ストレスが溜まる"), ("かねがたまる", "金が貯まる"),
+            // 蛙
+            ("かえるがとぶ", "蛙が跳ぶ"), ("かえるがとんだ", "蛙が跳んだ"), ("かえるがはねた", "蛙が跳ねた"), ("かえるがなく", "蛙が鳴く"),
+            ("かえるがないている", "蛙が鳴いている"), ("かえるがおよぐ", "蛙が泳ぐ"), ("かえるをつかまえる", "蛙を捕まえる"), ("かえるをかう", "蛙を飼う"),
+            ("かえるはりょうせいるい", "蛙は両生類"), ("かえるもいる", "蛙もいる"), ("かえるとへび", "蛙と蛇"),
+            ("かえるのうた", "蛙の歌"), ("かえるのなきごえ", "蛙の鳴き声"), ("かえるのたまご", "蛙の卵"),
+            ("かえるがすき", "蛙が好き"), ("かえるのこ", "蛙の子"), ("かえるをみた", "蛙を見た"),
+            // 動詞の かえる はそのまま
+            ("いえにかえるはず", "家に帰るはず"), ("いろをかえるのはむずかしい", "色を変えるのは難しい"), ("かえるといい", "変えるといい"),
+            // 生き物+が+飛ぶ/泳ぐ/歩く
+            ("つるがとぶ", "鶴が飛ぶ"), ("さぎがとぶ", "鷺が飛ぶ"), ("はちがとぶ", "蜂が飛ぶ"), ("たかがとぶ", "鷹が飛ぶ"), ("とびがとぶ", "鳶が飛ぶ"),
+            ("こいがおよぐ", "鯉が泳ぐ"), ("さけがおよぐ", "鮭が泳ぐ"), ("かもがおよぐ", "鴨が泳ぐ"), ("ありがあるく", "蟻が歩く"),
+            ("とりがとぶ", "鳥が飛ぶ"), ("たかがしれている", "たかがしれている"), ("こいがしたい", "恋がしたい"), ("さぎがおおい", "詐欺が多い"),
+            // 調べる途中で見つけた崩れ
+            ("さけがのみたい", "酒が飲みたい"), ("ふろはいって", "風呂入って"), ("ふろはいいね", "風呂はいいね"),
+            ("ほんよんで", "本読んで"), ("しごとさがして", "仕事探して"),
+            // 前からの 助詞なしの組
+            ("じかんはかって", "時間計って"), ("くつしたはいて", "靴下履いて"), ("かねかしてくれ", "金貸してくれ"), ("かねかし", "金貸し"),
+        ] {
+            XCTAssertEqual(presented(reading).first, expected, "\(reading) \(presented(reading).prefix(5))")
+        }
+        // かねとられるのかな は 金とられるのかな、金取られるのかな の順のまま(3695 のユーザ指定)
+        XCTAssertEqual(Array(presented("かねとられるのかな").prefix(2)), ["金とられるのかな", "金取られるのかな"])
+        XCTAssertEqual(Array(presented("かねとられる").prefix(2)), ["金とられる", "金取られる"])
+        XCTAssertEqual(Array(presented("ためる").prefix(2)), ["溜める", "貯める"])
+        XCTAssertEqual(Array(presented("ひざいためるよ").prefix(4)), ["膝痛めるよ", "膝傷めるよ", "ひざ痛めるよ", "ひざ傷めるよ"])
+        // 金+動詞 の後ろに、動詞でない語(貸手/出し手/稼勢/返)を並べない
+        for (reading, junk) in [
+            ("かねかえして", "金返て"), ("かねだして", "金出し手"), ("かねだして", "金出手"), ("かねかして", "金貸手"),
+            ("かねかせ", "金稼勢"), ("おかねかして", "お金貸し手"),
+        ] {
+            XCTAssertFalse(presented(reading).contains(junk), "\(reading) \(presented(reading))")
+        }
+        // 先頭 2 語を 1 語の名詞で覆う経路を末尾に残す仕組み(3610/3611)はそのまま
+        XCTAssertTrue(presented("いどうだなんて").contains("伊藤田なんて"), "\(presented("いどうだなんて"))")
+        XCTAssertTrue(presented("はまだなれない").contains("浜田なれない"), "\(presented("はまだなれない"))")
+        // 数字の直後の で は助詞(助数詞の 手 は て だけ)
+        XCTAssertNil(KanaKanjiConverter.digitBoostCounterSurfaces(for: "で"))
+        XCTAssertEqual(KanaKanjiConverter.digitBoostCounterSurfaces(for: "て"), ["手"])
+        XCTAssertEqual(
+            converter.multiClauseCandidates(for: "でいいよね", systemCandidateMode: .surface, precedingCharacter: "0", precedingText: "13:00").first,
+            "でいいよね")
+        // 検査の単位(médical.plist の □ 検査の単位)
+        for (reading, expected) in [
+            ("ぱーまいくろりっとる", ["/μL", "/mm3", "個/μL"]),
+            ("かけるじゅうのよんじょうぱーまいくろりっとる", ["×10⁴/μL", "×10000/μL", "万/μL", "万/mm3", "万個/μL", "万個/mm3"]),
+            ("かけるじゅうのじゅうにじょうぱーりっとる", ["×10¹²/L", "×10^12/L"]),
+            ("ぐらむぱーでしりっとる", ["g/dL"]), ("みりぐらむぱーでしりっとる", ["mg/dL"]), ("まいくろぐらむぱーでしりっとる", ["μg/dL"]),
+            ("みりいくいばれんとぱーりっとる", ["mEq/L"]), ("ゆにっとぱーりっとる", ["U/L", "IU/L"]),
+            ("みりりっとるぱーふんぱーいってんななさんへいほうめーとる", ["mL/min/1.73m²", "mL/分/1.73m2"]),
+            ("みりぐらむぱーぐらむくれあちにん", ["mg/gCr", "mg/g・Cr", "mg/g.Cr"]),
+            ("きろぐらむぱーへいほうめーとる", ["kg/m²", "kg/m^2"]), ("みりめーとるえいちじー", ["mmHg"]),
+            ("ぱーふん", ["/min", "/分", "回/分", "bpm"]), ("ふぇむとりっとる", ["fL", "μm3"]),
+        ] {
+            XCTAssertEqual(Array(presented(reading).prefix(expected.count)), expected, "\(reading) \(presented(reading).prefix(8))")
+        }
+        XCTAssertEqual(presented("ぱーみる").first, "‰")
+        XCTAssertFalse(presented("ぱーみる").contains("%0"), "\(presented("ぱーみる"))")
+        XCTAssertEqual(presented("びょう").first, "秒")
+        XCTAssertEqual(Array(presented("へいほうめーとる").prefix(2)), ["平方メートル", "m²"])
+    }
+}
