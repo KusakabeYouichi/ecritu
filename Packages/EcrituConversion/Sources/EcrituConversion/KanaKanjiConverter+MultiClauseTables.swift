@@ -5621,20 +5621,31 @@ extension KanaKanjiConverter {
     }
     // DP の遷移ごとに引く用に prev 表層でまとめた形(3038)。元の表を遷移ごとに全走査+split していたのが
     // 連文節 1 読みあたり約 30% の時間を食っていた(sample 実測。2887 以降の速度低下の主因)
-    static let multiClauseBigramPrefixPairBonusesByPrev: [String: [(prefix: String, bonus: Int)]] = {
-        var byPrev: [String: [(prefix: String, bonus: Int)]] = [:]
+    // objectVerb が true の組は 目的語で決まる動詞の表 の 助詞なしの組。動詞の形(送り仮名で終わる表記)にだけ加点する
+    // (multiClauseObjectVerbAdjacentBonusApplies 参照。4237)
+    static let multiClauseBigramPrefixPairBonusesByPrev: [String: [(prefix: String, bonus: Int, objectVerb: Bool)]] = {
+        var byPrev: [String: [(prefix: String, bonus: Int, objectVerb: Bool)]] = [:]
         for (key, bonus) in multiClauseBigramPrefixPairBonuses {
             // 後ろが空の組(等しく\t = 後ろに何か語が続けば)を捨てないよう空の部分も残す(4068)
             let parts = key.split(separator: "\t", maxSplits: 1, omittingEmptySubsequences: false)
             guard parts.count == 2 else { continue }
-            byPrev[String(parts[0]), default: []].append((String(parts[1]), bonus))
+            byPrev[String(parts[0]), default: []].append((String(parts[1]), bonus, false))
         }
         // 目的語で決まる動詞の表の 助詞なしの組(時間計って/靴下履いて。3779)も同じ引きに合流する
         for entry in multiClauseObjectVerbAdjacentBonuses {
-            byPrev[entry.noun, default: []].append((entry.head, entry.bonus))
+            byPrev[entry.noun, default: []].append((entry.head, entry.bonus, true))
         }
         return byPrev
     }()
+    // 目的語で決まる動詞の表の 助詞なしの組(金+貸/金+出/金+稼)は動詞に付ける加点なので、送り仮名で終わる表記
+    // (貸して/貸し/出せ/稼いで)にだけ当てる。頭の字が同じ名詞(貸手/出し手/出手)、人名(稼勢)、送り仮名の無い形(返=かえし)にも
+    // 付いて、かねかして の 2 番めが 金貸手、かねだして が 金出し手、かねかせ が 金稼勢、かねかえして が 金返て だった(4237、ユーザ報告)。
+    // 頭が 2 字以上の語(名刺+交換 のサ変の名詞)は、その語そのものにも当てる(めいしこうかん が 名詞交換 に戻らないように)
+    static func multiClauseObjectVerbAdjacentBonusApplies(surface: String, head: String) -> Bool {
+        if head.count >= 2, surface == head { return true }
+        guard let last = surface.unicodeScalars.last else { return false }
+        return (0x3041...0x309F).contains(last.value)
+    }
     // 目的語で決まる動詞の表の 助詞なしの組を名詞の表記で引く形(変種の並び用。3738)
     static let multiClauseObjectVerbAdjacentBonusesByNoun: [String: [(head: String, bonus: Int)]] = {
         var byNoun: [String: [(head: String, bonus: Int)]] = [:]
@@ -6923,6 +6934,9 @@ extension KanaKanjiConverter {
         // 悖る は文語的で、格助詞の直後(道理に悖る)のほかは使わない。すくりーんしょっともとってください が
         // スクリーンショット悖ってください だった(も+撮って に勝っていた。ユーザ指定 3968)
         "悖": 3000,
+        // 兼ねとった/兼とった(兼ねておった の縮約)は 1 語の活用派生の定額(7200)で、金+取った(加点しても 9238)に勝ち、
+        // かねとった/かねとって の連文節が空になって 単文節の 兼ねとった が出ていた(4237)
+        "兼とっ": 3000, "兼ねとっ": 3000,
     ]
     // 述語の連体修飾(思う/思った+名詞)を受ける同音名詞の選好(ユーザ報告 2887 とおもうかんせい→と思う完成)。
     // 完成/慣性/管制 のような事象・術語名詞は動詞の連体形に修飾されにくく、感性(〜と思う感性)が自然。

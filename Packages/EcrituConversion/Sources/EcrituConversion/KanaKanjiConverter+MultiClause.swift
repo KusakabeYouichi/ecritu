@@ -5661,6 +5661,25 @@ extension KanaKanjiConverter {
         scratch.edgeDeltaMemo = [:]
         edgeDeltaMemo.removeAll(keepingCapacity: true)
         defer { scratch.edgeDeltaMemo = edgeDeltaMemo }
+        // 格助詞+られ… のかなの形が立つ区間(と+られる)。この区間を 1 ノードで覆う活用派生(取られる)には、目的語で決まる
+        // 動詞の表の 助詞なしの加点(金+取)を付けない。かねとられるのかな は 金とられるのかな→金取られるのかな の順(3695 のユーザ指定。
+        // 下の particleRareruMergedAlternativeJoined)で、加点すると 金取られるのかな が先頭になり 金とられるのかな が消える。
+        // かなの形が立たない かねとられた/かねとられて/かねとった は加点して 金取られた にする(課寝取られた だった。4237、ユーザ報告)
+        var particleRareruSplitSpanKeys = Set<Int>()
+        for particle in nodes where particle.start > 0 && particle.end < n && particle.isKanaIdentity
+            && Self.multiClauseCaseParticleSurfaces.contains(particle.surface) {
+            for auxiliaryIndex in nodesStartingAt[particle.end] {
+                let auxiliary = nodes[auxiliaryIndex]
+                // 語幹だけの られ(られ+そう/られ+た)は数えない。かねとられそう の 取られ に加点が付かず 課寝取られそう だった
+                if auxiliary.isKanaIdentity, auxiliary.isDictWord, auxiliary.reading.hasPrefix("られ"), auxiliary.reading.count >= 3 {
+                    particleRareruSplitSpanKeys.insert(particle.start * (n + 1) + auxiliary.end)
+                }
+            }
+        }
+        func objectVerbAdjacentBonusApplies(_ node: MultiClauseNode, head: String) -> Bool {
+            Self.multiClauseObjectVerbAdjacentBonusApplies(surface: node.surface, head: head)
+                && !(node.isInflectionDerived && particleRareruSplitSpanKeys.contains(node.start * (n + 1) + node.end))
+        }
         func solveViterbi(
             allowedStartNodeIndex: Int?,
             forcedBoundary: Int? = nil,
@@ -6973,7 +6992,8 @@ extension KanaKanjiConverter {
                         // 隣接ペアの表層接頭一致ボーナス(ほぼ+変わ。定数コメント参照。2887)
                         // (prev 表層で事前にまとめた表を引く。遷移ごとの全走査+split は 3038 で撤去)
                         if let prefixBonuses = Self.multiClauseBigramPrefixPairBonusesByPrevByID[prevNode.surfaceID] {
-                            for entry in prefixBonuses where node.surface.hasPrefix(entry.prefix) {
+                            for entry in prefixBonuses where node.surface.hasPrefix(entry.prefix)
+                                && (!entry.objectVerb || objectVerbAdjacentBonusApplies(node, head: entry.prefix)) {
                                 cost -= entry.bonus
                             }
                         }
@@ -9259,12 +9279,14 @@ extension KanaKanjiConverter {
                 // 隣接ペアの接頭一致ボーナス(気+無くし 等)も DP と同じく差分に入れる(3537)。無いと 気+無くし の優位が
                 // 変種の差分に反映されず、兄弟(亡くし/なくし)が負の delta で seed 順より前に並んだ(はいるきなくした)
                 if let prefixBonuses = Self.multiClauseBigramPrefixPairBonusesByPrev[prevSurface] {
-                    for entry in prefixBonuses where node.surface.hasPrefix(entry.prefix) {
+                    for entry in prefixBonuses where node.surface.hasPrefix(entry.prefix)
+                        && (!entry.objectVerb || objectVerbAdjacentBonusApplies(node, head: entry.prefix)) {
                         nodeBonus += entry.bonus
                     }
                 }
                 if let nextNode, let prefixBonuses = Self.multiClauseBigramPrefixPairBonusesByPrev[node.surface] {
-                    for entry in prefixBonuses where nextNode.surface.hasPrefix(entry.prefix) {
+                    for entry in prefixBonuses where nextNode.surface.hasPrefix(entry.prefix)
+                        && (!entry.objectVerb || objectVerbAdjacentBonusApplies(nextNode, head: entry.prefix)) {
                         nodeBonus += entry.bonus
                     }
                 }
@@ -9588,8 +9610,12 @@ extension KanaKanjiConverter {
                 // 膝痛めるよ→膝傷めるよ→ひざ痛めるよ→ひざ傷めるよ)。seed 順(炒める が先頭)の 100 刻みで 膝炒めるよ が 2 番めだった
                 var isAdjacentCollocationRival = false
                 if pos >= 1, let adjacent = Self.multiClauseObjectVerbAdjacentBonusesByNoun[prevSurface] {
-                    let chosenBonus = adjacent.first { chosen.surface.hasPrefix($0.head) }?.bonus ?? 0
-                    let altBonus = adjacent.first { alt.surface.hasPrefix($0.head) }?.bonus ?? 0
+                    let chosenBonus = adjacent.first {
+                        chosen.surface.hasPrefix($0.head) && objectVerbAdjacentBonusApplies(chosen, head: $0.head)
+                    }?.bonus ?? 0
+                    let altBonus = adjacent.first {
+                        alt.surface.hasPrefix($0.head) && objectVerbAdjacentBonusApplies(alt, head: $0.head)
+                    }?.bonus ?? 0
                     if chosenBonus > altBonus {
                         delta = max(delta, chosenBonus - altBonus)
                         isAdjacentCollocationRival = altBonus == 0
@@ -9929,7 +9955,12 @@ extension KanaKanjiConverter {
             let second = nodes[pathIndices[1]]
             let leadIsBareParticle = first.reading.count == 1 && first.surface == first.reading
                 && Self.multiClauseSingleTopParticleTails.contains(first.reading.first!)
-            if first.start == 0, !first.isKanaIdentity || leadIsBareParticle,
+            // 連語の表の 助詞なしの組(金+貸し)で決まった先頭は、名詞の複合(金貸=かねかし)に組み替えた経路を残さない
+            // (かねかして の 2 番めが 金貸+手 の 金貸手 だった。4237、ユーザ報告)
+            let leadIsObjectVerbAdjacentPair = Self.multiClauseObjectVerbAdjacentBonusesByNoun[first.surface]?.contains {
+                second.surface.hasPrefix($0.head) && objectVerbAdjacentBonusApplies(second, head: $0.head)
+            } ?? false
+            if first.start == 0, !first.isKanaIdentity || leadIsBareParticle, !leadIsObjectVerbAdjacentPair,
                 let mergedIdx = nodesStartingAt[first.start].first(where: {
                     nodes[$0].end == second.end && Self.isAllKanjiSurface(nodes[$0].surface)
                         && nodes[$0].surface.count >= 2 && (leadIsBareParticle || unigramCosts[nodes[$0].surface] == nil)
