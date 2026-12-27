@@ -5668,24 +5668,11 @@ extension KanaKanjiConverter {
         scratch.edgeDeltaMemo = [:]
         edgeDeltaMemo.removeAll(keepingCapacity: true)
         defer { scratch.edgeDeltaMemo = edgeDeltaMemo }
-        // 格助詞+られ… のかなの形が立つ区間(と+られる)。この区間を 1 ノードで覆う活用派生(取られる)には、目的語で決まる
-        // 動詞の表の 助詞なしの加点(金+取)を付けない。かねとられるのかな は 金とられるのかな→金取られるのかな の順(3695 のユーザ指定。
-        // 下の particleRareruMergedAlternativeJoined)で、加点すると 金取られるのかな が先頭になり 金とられるのかな が消える。
-        // かなの形が立たない かねとられた/かねとられて/かねとった は加点して 金取られた にする(課寝取られた だった。4237、ユーザ報告)
-        var particleRareruSplitSpanKeys = Set<Int>()
-        for particle in nodes where particle.start > 0 && particle.end < n && particle.isKanaIdentity
-            && Self.multiClauseCaseParticleSurfaces.contains(particle.surface) {
-            for auxiliaryIndex in nodesStartingAt[particle.end] {
-                let auxiliary = nodes[auxiliaryIndex]
-                // 語幹だけの られ(られ+そう/られ+た)は数えない。かねとられそう の 取られ に加点が付かず 課寝取られそう だった
-                if auxiliary.isKanaIdentity, auxiliary.isDictWord, auxiliary.reading.hasPrefix("られ"), auxiliary.reading.count >= 3 {
-                    particleRareruSplitSpanKeys.insert(particle.start * (n + 1) + auxiliary.end)
-                }
-            }
-        }
+        // 目的語で決まる動詞の表の 助詞なしの加点(金+取)は、格助詞+られ… のかなの形(と+られる)が立つ区間を覆う活用派生
+        // (取られる)にも付ける。かねとられる/かねとられるのかな は 金取られる が先頭(4237 までは 3695 の指定でこの区間だけ
+        // 加点を外して 金とられる を先頭にしていて、かねとられた→金取られた と字が食い違っていた。4238、ユーザ指定)
         func objectVerbAdjacentBonusApplies(_ node: MultiClauseNode, head: String) -> Bool {
             Self.multiClauseObjectVerbAdjacentBonusApplies(surface: node.surface, head: head)
-                && !(node.isInflectionDerived && particleRareruSplitSpanKeys.contains(node.start * (n + 1) + node.end))
         }
         func solveViterbi(
             allowedStartNodeIndex: Int?,

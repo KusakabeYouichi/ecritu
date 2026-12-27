@@ -2643,7 +2643,8 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         XCTAssertEqual(multi("なかにはいって").first, "中に入って")
         XCTAssertEqual(multi("なかにはいる").first, "中に入る")
         // 名詞+られる(人名 カ子ト+られる)を下げる。動詞の 考えられる/見られる は崩さない
-        XCTAssertEqual(Array(multi("かねとられるのかな").prefix(2)), ["金とられるのかな", "金取られるのかな"])
+        // 4238 のユーザ指定で 金取られるのかな を先頭に変えた(3695 では 金とられるのかな、金取られるのかな の順)
+        XCTAssertEqual(multi("かねとられるのかな").first, "金取られるのかな")
         XCTAssertEqual(multi("かんがえられる").first, "考えられる")
         XCTAssertEqual(multi("ひとにみられる").first, "人に見られる")
         // 文末の伝聞 そう+ね を人名(爽寧/総根)にしない
@@ -41894,9 +41895,9 @@ extension KanaKanjiConverterRegressionTests {
         ] {
             XCTAssertEqual(presented(reading).first, expected, "\(reading) \(presented(reading).prefix(5))")
         }
-        // かねとられるのかな は 金とられるのかな、金取られるのかな の順のまま(3695 のユーザ指定)
-        XCTAssertEqual(Array(presented("かねとられるのかな").prefix(2)), ["金とられるのかな", "金取られるのかな"])
-        XCTAssertEqual(Array(presented("かねとられる").prefix(2)), ["金とられる", "金取られる"])
+        // かねとられるのかな/かねとられる も 金取られ… が先頭(4238 のユーザ指定で かねとられた と字をそろえた。4237 までは 金とられる が先頭)
+        XCTAssertEqual(presented("かねとられるのかな").first, "金取られるのかな")
+        XCTAssertEqual(presented("かねとられる").first, "金取られる")
         XCTAssertEqual(Array(presented("ためる").prefix(2)), ["溜める", "貯める"])
         XCTAssertEqual(Array(presented("ひざいためるよ").prefix(4)), ["膝痛めるよ", "膝傷めるよ", "ひざ痛めるよ", "ひざ傷めるよ"])
         // 金+動詞 の後ろに、動詞でない語(貸手/出し手/稼勢/返)を並べない
