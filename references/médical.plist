@@ -846,6 +846,78 @@
 	<dict><key>phrase</key><string>眼圧左</string><key>shortcut</key><string>がんあつひだり</string><key>pos</key><string>名詞</string></dict>	<!-- 眼圧(左) -->
 	<dict><key>phrase</key><string>左眼圧検査</string><key>shortcut</key><string>ひだりがんあつけんさ</string><key>pos</key><string>名詞</string></dict>	<!-- 眼圧(左) -->
 	<dict><key>phrase</key><string>眼圧検査左</string><key>shortcut</key><string>がんあつけんさひだり</string><key>pos</key><string>名詞</string></dict>	<!-- 眼圧(左) -->
+	<!-- □ 検査の単位 -->
+	<!-- 検診結果の表に出る単位の書き方(2026-12-27 追加。ユーザ指定 4237: 渡された一覧の 68 行をそのままの順で置き、万(単独)/%0/%00/×1012/L/mL/min/1.73m/mL/min/1.73 の 6 行は同日のユーザ指定で外した)。読みは元の表のまま。上付きの数字を使う形(×10⁴/μL、kg/m²)のほかに、表に印刷されているままの書き方(×10000/μL、万/μL、/mm3、kg/m^2 など)も同じ読みで並べてある -->
+	<!-- ・ 個数 -->
+	<dict><key>phrase</key><string>/μL</string><key>shortcut</key><string>ぱーまいくろりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>/mm3</string><key>shortcut</key><string>ぱーまいくろりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>個/μL</string><key>shortcut</key><string>ぱーまいくろりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>×10²/μL</string><key>shortcut</key><string>かけるじゅうのにじょうぱーまいくろりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>×100/μL</string><key>shortcut</key><string>かけるじゅうのにじょうぱーまいくろりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>×10³/μL</string><key>shortcut</key><string>かけるじゅうのさんじょうぱーまいくろりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>×1000/μL</string><key>shortcut</key><string>かけるじゅうのさんじょうぱーまいくろりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>千/μL</string><key>shortcut</key><string>かけるじゅうのさんじょうぱーまいくろりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>千/mm3</string><key>shortcut</key><string>かけるじゅうのさんじょうぱーまいくろりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>×10⁴/μL</string><key>shortcut</key><string>かけるじゅうのよんじょうぱーまいくろりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>×10000/μL</string><key>shortcut</key><string>かけるじゅうのよんじょうぱーまいくろりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>万/μL</string><key>shortcut</key><string>かけるじゅうのよんじょうぱーまいくろりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>万/mm3</string><key>shortcut</key><string>かけるじゅうのよんじょうぱーまいくろりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>万個/μL</string><key>shortcut</key><string>かけるじゅうのよんじょうぱーまいくろりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>万個/mm3</string><key>shortcut</key><string>かけるじゅうのよんじょうぱーまいくろりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>×10⁶/μL</string><key>shortcut</key><string>かけるじゅうのろくじょうぱーまいくろりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>×10⁹/L</string><key>shortcut</key><string>かけるじゅうのきゅうじょうぱーりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>×10¹²/L</string><key>shortcut</key><string>かけるじゅうのじゅうにじょうぱーりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>×10^12/L</string><key>shortcut</key><string>かけるじゅうのじゅうにじょうぱーりっとる</string><key>pos</key><string>名詞</string></dict>
+	<!-- ・ 濃度 -->
+	<dict><key>phrase</key><string>g/dL</string><key>shortcut</key><string>ぐらむぱーでしりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>g/L</string><key>shortcut</key><string>ぐらむぱーりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>mg/dL</string><key>shortcut</key><string>みりぐらむぱーでしりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>mg/L</string><key>shortcut</key><string>みりぐらむぱーりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>μg/dL</string><key>shortcut</key><string>まいくろぐらむぱーでしりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>μg/mL</string><key>shortcut</key><string>まいくろぐらむぱーみりりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ng/mL</string><key>shortcut</key><string>なのぐらむぱーみりりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ng/dL</string><key>shortcut</key><string>なのぐらむぱーでしりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>pg/mL</string><key>shortcut</key><string>ぴこぐらむぱーみりりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>mEq/L</string><key>shortcut</key><string>みりいくいばれんとぱーりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>mmol/L</string><key>shortcut</key><string>みりもるぱーりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>μmol/L</string><key>shortcut</key><string>まいくろもるぱーりっとる</string><key>pos</key><string>名詞</string></dict>
+	<!-- ・ 活性 -->
+	<dict><key>phrase</key><string>U/L</string><key>shortcut</key><string>ゆにっとぱーりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>IU/L</string><key>shortcut</key><string>ゆにっとぱーりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>U/mL</string><key>shortcut</key><string>ゆにっとぱーみりりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>IU/mL</string><key>shortcut</key><string>あいゆーぱーみりりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>μIU/mL</string><key>shortcut</key><string>まいくろあいゆーぱーみりりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>μU/mL</string><key>shortcut</key><string>まいくろゆにっとぱーみりりっとる</string><key>pos</key><string>名詞</string></dict>
+	<!-- ・ 割合 -->
+	<dict><key>phrase</key><string>%</string><key>shortcut</key><string>ぱーせんと</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>‰</string><key>shortcut</key><string>ぱーみる</string><key>pos</key><string>名詞</string></dict>
+	<!-- ・ 血球の指数 -->
+	<dict><key>phrase</key><string>fL</string><key>shortcut</key><string>ふぇむとりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>μm3</string><key>shortcut</key><string>ふぇむとりっとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>pg</string><key>shortcut</key><string>ぴこぐらむ</string><key>pos</key><string>名詞</string></dict>
+	<!-- ・ 腎機能・尿 -->
+	<dict><key>phrase</key><string>mL/min/1.73m²</string><key>shortcut</key><string>みりりっとるぱーふんぱーいってんななさんへいほうめーとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>mL/分/1.73m2</string><key>shortcut</key><string>みりりっとるぱーふんぱーいってんななさんへいほうめーとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>mL/min</string><key>shortcut</key><string>みりりっとるぱーふん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>mg/gCr</string><key>shortcut</key><string>みりぐらむぱーぐらむくれあちにん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>mg/g・Cr</string><key>shortcut</key><string>みりぐらむぱーぐらむくれあちにん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>mg/g.Cr</string><key>shortcut</key><string>みりぐらむぱーぐらむくれあちにん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>mg/day</string><key>shortcut</key><string>みりぐらむぱーでい</string><key>pos</key><string>名詞</string></dict>
+	<!-- ・ 時間・速さ -->
+	<dict><key>phrase</key><string>sec</string><key>shortcut</key><string>びょう</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>秒</string><key>shortcut</key><string>びょう</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>mm/h</string><key>shortcut</key><string>みりめーとるぱーじ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>/min</string><key>shortcut</key><string>ぱーふん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>/分</string><key>shortcut</key><string>ぱーふん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>回/分</string><key>shortcut</key><string>ぱーふん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>bpm</string><key>shortcut</key><string>ぱーふん</string><key>pos</key><string>名詞</string></dict>
+	<!-- ・ 身体計測 -->
+	<dict><key>phrase</key><string>cm</string><key>shortcut</key><string>せんちめーとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>kg</string><key>shortcut</key><string>きろぐらむ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>kg/m²</string><key>shortcut</key><string>きろぐらむぱーへいほうめーとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>kg/m^2</string><key>shortcut</key><string>きろぐらむぱーへいほうめーとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>mmHg</string><key>shortcut</key><string>みりめーとるえいちじー</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>dB</string><key>shortcut</key><string>でしべる</string><key>pos</key><string>名詞</string></dict>
 
 </array>
 </plist>
