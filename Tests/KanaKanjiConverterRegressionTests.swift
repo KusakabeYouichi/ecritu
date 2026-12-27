@@ -41923,10 +41923,10 @@ extension KanaKanjiConverterRegressionTests {
             ("かけるじゅうのじゅうにじょうぱーりっとる", ["×10¹²/L", "×10^12/L"]),
             ("ぐらむぱーでしりっとる", ["g/dL"]), ("みりぐらむぱーでしりっとる", ["mg/dL"]), ("まいくろぐらむぱーでしりっとる", ["μg/dL"]),
             ("みりいくいばれんとぱーりっとる", ["mEq/L"]), ("ゆにっとぱーりっとる", ["U/L", "IU/L"]),
-            ("みりりっとるぱーふんぱーいってんななさんへいほうめーとる", ["mL/min/1.73m²", "mL/分/1.73m2"]),
+            ("みりりっとるまいふんぱーいってんななさんへいほうめーとる", ["mL/min/1.73m²", "mL/分/1.73m2"]),
             ("みりぐらむぱーぐらむくれあちにん", ["mg/gCr", "mg/g・Cr", "mg/g.Cr"]),
             ("きろぐらむぱーへいほうめーとる", ["kg/m²", "kg/m^2"]), ("みりめーとるえいちじー", ["mmHg"]),
-            ("ぱーふん", ["/min", "/分", "回/分", "bpm"]), ("ふぇむとりっとる", ["fL", "μm3"]),
+            ("まいふん", ["毎分", "/min", "/分", "回/分", "bpm"]), ("ふぇむとりっとる", ["fL", "μm3"]),
         ] {
             XCTAssertEqual(Array(presented(reading).prefix(expected.count)), expected, "\(reading) \(presented(reading).prefix(8))")
         }
@@ -41934,5 +41934,52 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(presented("ぱーみる").contains("%0"), "\(presented("ぱーみる"))")
         XCTAssertEqual(presented("びょう").first, "秒")
         XCTAssertEqual(Array(presented("へいほうめーとる").prefix(2)), ["平方メートル", "m²"])
+    }
+}
+
+extension KanaKanjiConverterRegressionTests {
+    /// 4238(ユーザ報告・指定): 分/時 と読む単位の / は まい(毎)、かねとられる も 金取られる、てあらって が て洗って、はみがいて が は磨いて、
+    /// かえるのがおそい が 変えるのが遅い、かわせれいと が 為替例と、はのいじん が 歯の偉人
+    func testUnitMaiReadingsHandWashHanoiPerson4238() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            return multi.isEmpty ? converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface) : multi
+        }
+        for (reading, expected) in [
+            // 文頭の 手+洗う、歯+磨く
+            ("てあらって", "手洗って"), ("てあらう", "手洗う"), ("てあらった", "手洗った"),
+            ("はみがいて", "歯磨いて"), ("はみがく", "歯磨く"), ("はみがいた", "歯磨いた"),
+            // 文の途中の て/は は助詞のまま
+            ("たべてあらって", "食べて洗って"), ("きてあらって", "来て洗って"), ("わたしはみがいた", "私は磨いた"),
+            ("てをあらって", "手を洗って"), ("はをみがいて", "歯を磨いて"), ("はがいたい", "歯が痛い"), ("はめんどーさしゅうの", "はメンドーサ州の"),
+            // 帰るのが遅い/早い(文の頭だけ)
+            ("かえるのがおそい", "帰るのが遅い"), ("かえるがおそい", "帰るが遅い"), ("かえるのがはやい", "帰るのが早い"),
+            ("かえるのがおそくなる", "帰るのが遅くなる"), ("かえりがおそい", "帰りが遅い"),
+            ("いろをかえるのがおそい", "色を変えるのが遅い"), ("かえるといい", "変えるといい"),
+            // 為替レイト
+            ("かわせれいと", "為替レイト"), ("かわせれーと", "為替レート"), ("かわせれいとがかわる", "為替レイトが変わる"), ("れいと", "レイト"),
+            // 地名+人
+            ("はのいじん", "ハノイ人"), ("はのいじんのともだち", "ハノイ人の友達"), ("ばんこくじん", "バンコク人"), ("かいろじん", "カイロ人"),
+            ("ぱりじん", "パリ人"), ("ぺきんじん", "北京人"), ("おおさかじん", "大阪人"), ("がりあじんの", "ガリア人の"),
+            ("とうきょうじんせい", "東京人生"), ("ちゅうごくじんこう", "中国人口"), ("はのいじんこう", "ハノイ人口"),
+            // 地名でない使い方はそのまま
+            ("ばんこくはくらんかい", "万国博覧会"), ("かいろをくむ", "回路を組む"),
+            // 単位の読み
+            ("まいふんろくじゅっかい", "毎分60回"), ("まいじごじゅっきろ", "毎時50キロ"),
+        ] {
+            XCTAssertEqual(presented(reading).first, expected, "\(reading) \(presented(reading).prefix(5))")
+        }
+        for (reading, expected) in [
+            ("まいふん", ["毎分", "/min", "/分", "回/分", "bpm"]), ("みりめーとるまいじ", ["mm/h"]), ("みりめーとるぱーあわー", ["mm/h"]),
+            ("みりりっとるまいふん", ["mL/min"]), ("まいじ", ["毎時"]),
+        ] {
+            XCTAssertEqual(Array(presented(reading).prefix(expected.count)), expected, "\(reading) \(presented(reading).prefix(8))")
+        }
+        // ぱー と まい を混ぜた読み(4237 の ぱーふん/みりめーとるぱーじ)は外した
+        for reading in ["ぱーふん", "みりめーとるぱーじ", "みりりっとるぱーふん"] {
+            XCTAssertFalse(presented(reading).contains { $0.contains("/") }, "\(reading) \(presented(reading))")
+        }
     }
 }
