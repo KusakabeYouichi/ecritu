@@ -847,7 +847,7 @@
 	<dict><key>phrase</key><string>左眼圧検査</string><key>shortcut</key><string>ひだりがんあつけんさ</string><key>pos</key><string>名詞</string></dict>	<!-- 眼圧(左) -->
 	<dict><key>phrase</key><string>眼圧検査左</string><key>shortcut</key><string>がんあつけんさひだり</string><key>pos</key><string>名詞</string></dict>	<!-- 眼圧(左) -->
 	<!-- □ 検査の単位 -->
-	<!-- 検診結果の表に出る単位の書き方(2026-12-27 追加。ユーザ指定 4237: 渡された一覧の 68 行をそのままの順で置き、万(単独)/%0/%00/×1012/L/mL/min/1.73m/mL/min/1.73 の 6 行は同日のユーザ指定で外した)。読みは元の表のまま。上付きの数字を使う形(×10⁴/μL、kg/m²)のほかに、表に印刷されているままの書き方(×10000/μL、万/μL、/mm3、kg/m^2 など)も同じ読みで並べてある -->
+	<!-- 検診結果の表に出る単位の書き方(2026-12-27 追加。ユーザ指定 4237: 渡された一覧の 68 行をそのままの順で置き、万(単独)/%0/%00/×1012/L/mL/min/1.73m/mL/min/1.73 の 6 行は同日のユーザ指定で外した)。読みは元の表のまま。ただし 4238 のユーザ指定で、分/時 と読む単位は / を まい(毎)と読む形にした(/ を ぱー と読むのは h を あわー のようにラテン文字の読みで読むときだけ): /min・/分・回/分・bpm は ぱーふん→まいふん、mL/min は みりりっとるぱーふん→みりりっとるまいふん(/1.73m² の付く 2 行も)、mm/h は みりめーとるぱーじ→みりめーとるまいじ と みりめーとるぱーあわー。上付きの数字を使う形(×10⁴/μL、kg/m²)のほかに、表に印刷されているままの書き方(×10000/μL、万/μL、/mm3、kg/m^2 など)も同じ読みで並べてある -->
 	<!-- ・ 個数 -->
 	<dict><key>phrase</key><string>/μL</string><key>shortcut</key><string>ぱーまいくろりっとる</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>/mm3</string><key>shortcut</key><string>ぱーまいくろりっとる</string><key>pos</key><string>名詞</string></dict>
@@ -896,9 +896,9 @@
 	<dict><key>phrase</key><string>μm3</string><key>shortcut</key><string>ふぇむとりっとる</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>pg</string><key>shortcut</key><string>ぴこぐらむ</string><key>pos</key><string>名詞</string></dict>
 	<!-- ・ 腎機能・尿 -->
-	<dict><key>phrase</key><string>mL/min/1.73m²</string><key>shortcut</key><string>みりりっとるぱーふんぱーいってんななさんへいほうめーとる</string><key>pos</key><string>名詞</string></dict>
-	<dict><key>phrase</key><string>mL/分/1.73m2</string><key>shortcut</key><string>みりりっとるぱーふんぱーいってんななさんへいほうめーとる</string><key>pos</key><string>名詞</string></dict>
-	<dict><key>phrase</key><string>mL/min</string><key>shortcut</key><string>みりりっとるぱーふん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>mL/min/1.73m²</string><key>shortcut</key><string>みりりっとるまいふんぱーいってんななさんへいほうめーとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>mL/分/1.73m2</string><key>shortcut</key><string>みりりっとるまいふんぱーいってんななさんへいほうめーとる</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>mL/min</string><key>shortcut</key><string>みりりっとるまいふん</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>mg/gCr</string><key>shortcut</key><string>みりぐらむぱーぐらむくれあちにん</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>mg/g・Cr</string><key>shortcut</key><string>みりぐらむぱーぐらむくれあちにん</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>mg/g.Cr</string><key>shortcut</key><string>みりぐらむぱーぐらむくれあちにん</string><key>pos</key><string>名詞</string></dict>
@@ -906,11 +906,13 @@
 	<!-- ・ 時間・速さ -->
 	<dict><key>phrase</key><string>sec</string><key>shortcut</key><string>びょう</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>秒</string><key>shortcut</key><string>びょう</string><key>pos</key><string>名詞</string></dict>
-	<dict><key>phrase</key><string>mm/h</string><key>shortcut</key><string>みりめーとるぱーじ</string><key>pos</key><string>名詞</string></dict>
-	<dict><key>phrase</key><string>/min</string><key>shortcut</key><string>ぱーふん</string><key>pos</key><string>名詞</string></dict>
-	<dict><key>phrase</key><string>/分</string><key>shortcut</key><string>ぱーふん</string><key>pos</key><string>名詞</string></dict>
-	<dict><key>phrase</key><string>回/分</string><key>shortcut</key><string>ぱーふん</string><key>pos</key><string>名詞</string></dict>
-	<dict><key>phrase</key><string>bpm</string><key>shortcut</key><string>ぱーふん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>mm/h</string><key>shortcut</key><string>みりめーとるまいじ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>mm/h</string><key>shortcut</key><string>みりめーとるぱーあわー</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>毎分</string><key>shortcut</key><string>まいふん</string><key>pos</key><string>名詞</string></dict>	<!-- まいふん の先頭に 毎分 を残すための行(下の 4 行だけだと /min が先頭になり 毎分 が 5 番めに落ちる。4238) -->
+	<dict><key>phrase</key><string>/min</string><key>shortcut</key><string>まいふん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>/分</string><key>shortcut</key><string>まいふん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>回/分</string><key>shortcut</key><string>まいふん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>bpm</string><key>shortcut</key><string>まいふん</string><key>pos</key><string>名詞</string></dict>
 	<!-- ・ 身体計測 -->
 	<dict><key>phrase</key><string>cm</string><key>shortcut</key><string>せんちめーとる</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>kg</string><key>shortcut</key><string>きろぐらむ</string><key>pos</key><string>名詞</string></dict>
