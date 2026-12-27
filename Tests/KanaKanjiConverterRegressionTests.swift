@@ -36858,6 +36858,15 @@ extension KanaKanjiConverterRegressionTests {
             default: break
             }
             for item in probe.split(separator: ",").map(String.init) {
+                // 「学習:いちばん=一番」は、その読みと表記を学習させてから後ろの読みを調べる(学習の有無で結果が変わるかを見る。4239)
+                if item.hasPrefix("学習:") {
+                    let pair = item.dropFirst(3).split(separator: "=", maxSplits: 1).map(String.init)
+                    if pair.count == 2 {
+                        _ = converter.learn(reading: pair[0], candidate: pair[1])
+                        print("PROBE4041 学習 \(pair[0])→\(pair[1])")
+                    }
+                    continue
+                }
                 // 「5|こうもく」は直前の文字 5 の後ろの こうもく(連文節が空なら単文節)
                 let parts = item.split(separator: "|", maxSplits: 1).map(String.init)
                 if parts.count == 2 {
@@ -41980,6 +41989,56 @@ extension KanaKanjiConverterRegressionTests {
         // ぱー と まい を混ぜた読み(4237 の ぱーふん/みりめーとるぱーじ)は外した
         for reading in ["ぱーふん", "みりめーとるぱーじ", "みりりっとるぱーふん"] {
             XCTAssertFalse(presented(reading).contains { $0.contains("/") }, "\(reading) \(presented(reading))")
+        }
+    }
+}
+
+extension KanaKanjiConverterRegressionTests {
+    /// 4239(ユーザ報告): ばんこくにいく が 万国に行く、かいろにいく が 回路に行く、学習をリセットした直後の いちばんにきた が 一晩に来た。
+    /// 確認の途中で見つけた とかいにいく(と買いに行く)、きょうはつかれる(今日は突かれる)も
+    func testBangkokCairoIchibanTokaiTsukareru4239() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            return multi.isEmpty ? converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface) : multi
+        }
+        for (reading, expected) in [
+            // カタカナの都市・国+に/へ+行く/住む など
+            ("ばんこくにいく", "バンコクに行く"), ("かいろにいく", "カイロに行く"), ("ばんこくへいく", "バンコクへ行く"), ("かいろへいった", "カイロへ行った"),
+            ("ばんこくにすんでいる", "バンコクに住んでいる"), ("かいろにすむ", "カイロに住む"), ("ばんこくについた", "バンコクに着いた"),
+            ("かいろについた", "カイロに着いた"), ("かいろにとぶ", "カイロに飛ぶ"), ("かいろにかえる", "カイロに帰る"), ("かいろでくらす", "カイロで暮らす"),
+            ("ばんこくではたらく", "バンコクで働く"), ("らいげつばんこくにいく", "来月バンコクに行く"), ("かいろにいったことがある", "カイロに行ったことがある"),
+            ("はいちにいく", "ハイチに行く"), ("ちりにいく", "チリに行く"), ("ちりにすむ", "チリに住む"),
+            // バンコク は 万国 より先(文の中も)
+            ("ばんこくからきた", "バンコクから来た"), ("ばんこくのほてる", "バンコクのホテル"), ("ばんこくりょこう", "バンコク旅行"), ("ばんこく", "バンコク"),
+            // 1 語になった 万国 はそのまま
+            ("ばんこくはくらんかい", "万国博覧会"), ("ばんこくきょうつう", "万国共通"), ("ばんこくき", "万国旗"), ("せかいばんこく", "世界万国"),
+            // 行き先でない使い方は 回路/配置/塵/地理/今後 のまま
+            ("かいろをくむ", "回路を組む"), ("かいろにながす", "回路に流す"), ("はいちをきめる", "配置を決める"), ("はいちにつく", "配置に就く"),
+            ("ちりがつもる", "塵が積もる"), ("ちりにくわしい", "地理に詳しい"), ("こんごにいかす", "今後に生かす"),
+            ("ばんこくじん", "バンコク人"), ("かいろじん", "カイロ人"),
+            // いちばん は 一番(一→晩 の組は ひとばん 由来)
+            ("いちばんに", "一番に"), ("いちばんにきた", "一番に来た"), ("いちばんにおもう", "一番に思う"), ("いちばんで", "一番で"),
+            ("いちばんかけて", "一番かけて"), ("いちばんにお", "一番にお"), ("はのいがいちばんに", "ハノイが一番に"),
+            ("はのいがいちばんにぎやか", "ハノイが一番賑やか"),
+            // ひとばん は 一晩 のまま
+            ("ひとばん", "一晩"), ("ひとばんじゅう", "一晩中"), ("ひとばんで", "一晩で"), ("もうひとばん", "もう一晩"),
+            // 文頭の と+買いに は 都会に
+            ("とかいにいく", "都会に行く"), ("とかいにあこがれる", "都会に憧れる"), ("とかいにすむ", "都会に住む"),
+            ("かれとかいにいく", "彼と買いに行く"), ("ともだちとかいにいく", "友達と買いに行く"), ("とかいって", "とか言って"), ("とかいた", "と書いた"),
+            ("とおりにいく", "通りに行く"),
+            // 辞書形の 疲れる
+            ("きょうはつかれる", "今日は疲れる"), ("めがつかれる", "目が疲れる"), ("あるくとつかれる", "歩くと疲れる"), ("あるいてつかれる", "歩いて疲れる"),
+            ("しごとでつかれる", "仕事で疲れる"), ("つかれる", "疲れる"), ("つかれた", "疲れた"),
+            // 突く の受け身は 突かれる のまま
+            ("ぼうでつかれる", "棒で突かれる"), ("せなかをつかれる", "背中を突かれる"), ("ふいをつかれる", "不意を突かれる"),
+        ] {
+            XCTAssertEqual(presented(reading).first, expected, "\(reading) \(presented(reading).prefix(5))")
+        }
+        // いちばん の候補に 一晩 を出さない(読みは ひとばん)
+        for reading in ["いちばんにきた", "いちばんで", "いちばんかけて", "もういちばん"] {
+            XCTAssertFalse(presented(reading).contains { $0.contains("一晩") }, "\(reading) \(presented(reading))")
         }
     }
 }
