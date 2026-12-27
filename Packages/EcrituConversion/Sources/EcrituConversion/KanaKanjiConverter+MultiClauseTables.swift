@@ -2149,6 +2149,11 @@ extension KanaKanjiConverter {
     // なる/なれる/慣れる 系も目的の に には続かない(きょうしになれて が 供しに+慣れて で 教師に が出なかった。3750、ユーザ報告)
     static let multiClauseContinuativeNiStatefulVerbPrefixes: [String] = ["住", "居", "暮ら", "済", "澄", "慣", "馴", "成", "なれ", "なっ", "なる", "なり"]
     static let multiClauseContinuativeNiStatefulVerbPenalty = 2000
+    // 文頭の と の直後には 連用形+に(目的)の 1 ノードを立てない: と+連用形の読み が、よく使う漢字の名詞になるとき(と+かい=都会)。
+    // とかいにいく が と+買いに+行く、とかいにあこがれる が と買いに憧れる だった(と 2599+買いに 5000 が 都会 6997+に より 600 安い)。
+    // 語の後ろの と(かれとかいにいく=彼と買いに行く)は助詞なのでそのまま。連語の表に 都会+に+行く を足す形は、加点が
+    // 彼+都会+に+行く にも効いて 彼都会に行く になったのでやめた(バンコクの直しの確認で見つけた。4239)
+    static let multiClauseSentenceInitialToNounMaxUnigram = 7000
     static let multiClauseAdjectiveBeforeVerbPenalty = 2000
     // 88 星座の標準和名(日本天文学会。astronomique.plist と対)。Sudachi の漢字/カタカナ表記(大熊座 15148、サソリ座 3703)は
     // 標準名(おおぐま座 18503)より word_cost が安く連文節で勝ってしまう(ぽらりすはこぐまざ→ポラリスは小熊座。2895)。

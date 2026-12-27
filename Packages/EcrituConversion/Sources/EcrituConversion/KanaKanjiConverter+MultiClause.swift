@@ -2539,8 +2539,21 @@ extension KanaKanjiConverter {
                     let competingNounUnigrams = competingNounSurfaces.isEmpty ? [:]
                         : store.wordLMUnigramCosts(for: competingNounSurfaces + continuativeNi.prefix(Self.multiClauseInflectionTopK).map { String($0.dropLast()) })
                     let cheapestCompetingNoun = competingNounSurfaces.compactMap { competingNounUnigrams[$0] }.min()
+                    // 文頭の と+連用形 が、よく使う漢字の名詞(都会)と同じ読みなら立てない(定数コメント参照。4239)
+                    var sentenceInitialToSwallowsNoun = false
+                    if start == 1, chars[0] == "と", !continuativeNi.isEmpty {
+                        let nounSurfaces: [String] = nodesStartingAt[0].compactMap {
+                            let node = nodes[$0]
+                            return node.end == end - 1 && node.isDictWord && !node.isInflectionDerived && !node.isKanaIdentity
+                                && containsKanji(node.surface) ? node.surface : nil
+                        }
+                        if !nounSurfaces.isEmpty {
+                            sentenceInitialToSwallowsNoun = store.wordLMUnigramCosts(for: nounSurfaces).values
+                                .contains { $0 <= Self.multiClauseSentenceInitialToNounMaxUnigram }
+                        }
+                    }
                     for surface in continuativeNi.prefix(Self.multiClauseInflectionTopK)
-                    where surface != segmentReading {
+                    where surface != segmentReading && !sentenceInitialToSwallowsNoun {
                         if let cheapestCompetingNoun {
                             let stem = String(surface.dropLast())
                             if store.wordLMBigramCost(prev: stem, cur: "に") == nil,
