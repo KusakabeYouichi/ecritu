@@ -3070,6 +3070,7 @@ extension KanaKanjiConverter {
                     !(KanaKanjiSeedDictionary.seed[node.reading]?.contains(node.surface) ?? false),
                     !(KanaKanjiSeedDictionary.exactReadingOnlySeed[node.reading]?.contains(node.surface) ?? false),
                     !Self.multiClauseKatakanaGivenNames.contains(node.surface),
+                    !Self.multiClauseKatakanaPlaceNamesNotEmphasis.contains(node.surface),
                     !KanaKanjiConverter.katakanaRunsAreSeedProtected(node.surface) {
                     let kataUni = unigramCosts[node.surface]
                     let altUni = [unigramCosts[node.reading], spanBestKanjiUnigram[node.spanKey]]
