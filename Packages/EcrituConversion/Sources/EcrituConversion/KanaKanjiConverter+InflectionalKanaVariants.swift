@@ -449,8 +449,14 @@ extension KanaKanjiConverter {
             guard ajoutReading.count >= 3, normalizedReading.contains(ajoutReading.dropLast()) else { continue }
             // 語幹に漢字が残るものだけ。しな乃(しなの)の語幹 しな が 〜しない の全候補を守り、取引きしない 等の
             // 許容形が 本則だけ でも残っていた(3772)
+            // 末尾を落とすのは かな で終わる語(活用する語)だけ。漢字で終わる語(裁断機=さいだんき)の末尾を落とすと 裁断 を含む
+            // 候補が全部守られ、こまかくさいだんされた に 細く裁断された(細かく の送り仮名違い)が残った(4235)。
+            // 漢字で終わる語は、読みも表記も丸ごと含むときだけ守る
+            let containsWholeReading = normalizedReading.contains(ajoutReading)
             for surface in surfaces where surface.count >= 2 {
-                let stem = String(surface.dropLast())
+                let endsWithKana = surface.last.map { ("ぁ"..."ゖ").contains($0) } ?? false
+                guard endsWithKana || containsWholeReading else { continue }
+                let stem = endsWithKana ? String(surface.dropLast()) : surface
                 if stem.contains(where: Self.isKanji) {
                     protectedStems.append(stem)
                 }

@@ -464,6 +464,12 @@ extension KanaKanjiConverter {
     // ユーザ指摘 3203)
     static let multiClauseKaSuffixAfterSingleKanjiPenalty = 2000
     static let multiClauseNounKanjiSuffixAfterNounBonus = 1500
+    // 漢字 2 字以上の名詞・カタカナ語の直後の 木(き)。読み き の 1 字の語は LM で 木(4548)がいちばん安く、機(6462)/気/期 より
+    // 先に選ばれて、辞書に 1 語の登録が無い複合が全部 〜木 になっていた(ぶんせきき が 分析木、しきべつき が 識別木。
+    // ユーザ報告 4235)。漢語の名詞に付く 木 は ぎ/ぼく と読み(解析木=かいせきぎ、流木=りゅうぼく)、
+    // き と読む 植木/並木/庭木/材木 は辞書に 1 語で在るので、分割で 2 字以上の漢語+木(き) が組まれたらまず誤り。
+    // 木 を下げるだけで、機/気/期/記 のどれが続くかは LM に任せる(機 を上げると 旅行記/成長期 の型を崩す)
+    static let multiClauseTreeKiAfterKanjiNounPenalty = 2000
     // 体言直後のかなコピュラ・クラスタ(だよね/ですね 等の curated)は床 1500 の定額で prev との bigram を見ない。
     // だ 単独ノードなら 妥当→だ(1589)の bigram が効いて 妥当だ/妥当だよ が先頭なのに、だよね で 1 ノードになった途端
     // unigram 順(打倒 5967 < 妥当 6203)に戻って だとうだよね→打倒だよね が先頭だった(ユーザ報告 3214)。
@@ -1318,6 +1324,9 @@ extension KanaKanjiConverter {
         "法律\t発効": 3000, "法令\t発効": 3000, "条約\t発効": 3000, "協定\t発効": 3000, "規則\t発効": 3000, "改正法\t発効": 3000, "契約\t発効": 3000,
         // 井の中の蛙(ユーザ指定 3686)
         "井の中\t蛙": 8000,
+        // 蛙+の+歌/鳴き声/卵/合唱(かえるのうた が 変えるの歌、かえるのなきごえ が 変えるの鳴き声 だった。の は準体助詞として
+        // 終止形にも続く(帰るのが)ので、後ろの語で決める。4237、ユーザ報告)
+        "蛙\t歌": 3000, "蛙\t鳴き声": 3000, "蛙\t卵": 3000, "蛙\t合唱": 3000, "蛙\t蛇": 3000,
         // 非常+に+暑く(隣の組 非常に\t暑く は 非常+に に割れた経路に届かず、厚く/熱く と同点で 厚く だった。
         // learningBOX 検査 3684 の [直す]、3696)
         "非常\t暑": 3000,
@@ -2842,7 +2851,11 @@ extension KanaKanjiConverter {
         // 籍→を(483): Wikipedia の 籍を抜く/移す/置く 由来で、せきをする→籍をする、
         // せきをたつ→籍を絶つ と 咳/席 を跨いでいた(2663)。日常入力では 咳を/席を が圧倒的。
         // 代償: 籍を抜く 系は 席 に譲る(手動選択+学習で救済)
-        "籍\tを"
+        "籍\tを",
+        // 火垂る→の: 題名 火垂るの墓 由来で、ほたるのむれ が 火垂るの群れ、ほたるのきせつ が 火垂るの季節 と 蛍 を跨いでいた
+        // (蛍の光 の指定で見つけた。4235)。題名は misc の 火垂るの墓 で出す。かな の ほたる→の も同じ由来で、火垂る を外すと
+        // ほたるの群れ/ほたるの季節 が先頭になった(単独の ほたる は 蛍 が先頭)
+        "火垂る\tの", "ほたる\tの"
     ]
     // bigram 未観測ペアの補完。LM に両方の観測が無いと unigram 差だけで決まり、
     // Wikipedia の頻度がそのまま出る(やわらかくてのうこう→柔らかくて農耕: 農耕5874 <
@@ -2855,6 +2868,9 @@ extension KanaKanjiConverter {
         // 〜に事欠く(かねにことかく が 兼ねにこと描く、しょくりょうにもことかくありさま が 食糧にもこと描く有様 だった。
         // 辞書形の 事欠く は 7,792 で こと+書く より高い。4218)
         "に\t事欠く": 3000, "にも\t事欠く": 3000, "には\t事欠く": 3000,
+        // が+飛ぶ(とりがとぶ が 鳥が跳ぶ、ひこうきがとぶ が 飛行機が跳ぶ だった。飛ぶ は 跳ぶ より 693 安いのに、文末への
+        // つながりで 17 負けていた。蛍の光 の指定で見つけた。4235)
+        "が\t飛ぶ": 300,
         // 接続助詞の て の直後に 格助詞 で/が/を/に は来ない(すでにてでいれて が すでに+て+で+入れて で、手で入れて にならなかった。
         // 文頭の てでいれて は 文頭の裸の助詞の減点で 手 が勝つが、副詞の後ろ(すでに/ちゃんと/いつも/ぜんぶ)では かな の て が安い。
         // すでにてにいれた/すでにてがとどく も同じ。ては/ても/ての は正しい形なので入れない。4214、ユーザ報告)
@@ -4508,6 +4524,12 @@ extension KanaKanjiConverter {
         "まで", "でおり", "でのり", "でまち", "ゆき", "いき", "ほうめん"
     ].map(Array.init)
     static let multiClausePlaceNameSuffixPreferenceBonus = 2000
+    // 地名+人(じん)の上乗せ(4238、ユーザ報告: はのいじん が 歯+の+偉人 だった)。フランス人/ローマ人/北京人 は辞書に 1 語であるが、
+    // 1 語で無い都市名+人(ハノイ人/バンコク人/カイロ人/上海人/台北人)は 地名+人 に分かれ、接尾の 人(9182)が高くて上の加点だけでは
+    // 1726 届かなかった(しゃんはいじん は シャン+俳人、たいぺいじん は たいぺいジン)。
+    // 同じ読みに漢字の語がある都市名(バンコク=万国/カイロ=回路)は、カタカナ強調の抑制で格子から外れて ばん黒人/回路ジン だったので、
+    // 直後が じん のときだけ抑制から外す(呼び出し側)。じん 以外が続く形(ばんこくにいく→万国に行く)は変えていない
+    static let multiClausePlaceNamePersonSuffixBonus = 3000
     // 名詞の直後の 人名 じんの(仁乃/神乃/陣野/神野)の減点(3932、ユーザ報告: がりあじんの が ガリア仁乃、とうきょうじんの が 東京仁乃)。
     // フランス人/ローマ人 は辞書に 1 語であるので フランス人+の になるが、1 語で無い X人(ガリア/ゲルマン/フェニキア/東京)は
     // X+人+の に分かれ、LM に無い人名(定額 8700)の X+仁乃 に 1000〜2000 負けていた。カタカナか漢字の語の直後に
@@ -5608,20 +5630,35 @@ extension KanaKanjiConverter {
     }
     // DP の遷移ごとに引く用に prev 表層でまとめた形(3038)。元の表を遷移ごとに全走査+split していたのが
     // 連文節 1 読みあたり約 30% の時間を食っていた(sample 実測。2887 以降の速度低下の主因)
-    static let multiClauseBigramPrefixPairBonusesByPrev: [String: [(prefix: String, bonus: Int)]] = {
-        var byPrev: [String: [(prefix: String, bonus: Int)]] = [:]
+    // objectVerb が true の組は 目的語で決まる動詞の表 の 助詞なしの組。動詞の形(送り仮名で終わる表記)にだけ加点する
+    // (multiClauseObjectVerbAdjacentBonusApplies 参照。4237)
+    static let multiClauseBigramPrefixPairBonusesByPrev: [String: [(prefix: String, bonus: Int, objectVerb: Bool)]] = {
+        var byPrev: [String: [(prefix: String, bonus: Int, objectVerb: Bool)]] = [:]
         for (key, bonus) in multiClauseBigramPrefixPairBonuses {
             // 後ろが空の組(等しく\t = 後ろに何か語が続けば)を捨てないよう空の部分も残す(4068)
             let parts = key.split(separator: "\t", maxSplits: 1, omittingEmptySubsequences: false)
             guard parts.count == 2 else { continue }
-            byPrev[String(parts[0]), default: []].append((String(parts[1]), bonus))
+            byPrev[String(parts[0]), default: []].append((String(parts[1]), bonus, false))
         }
         // 目的語で決まる動詞の表の 助詞なしの組(時間計って/靴下履いて。3779)も同じ引きに合流する
         for entry in multiClauseObjectVerbAdjacentBonuses {
-            byPrev[entry.noun, default: []].append((entry.head, entry.bonus))
+            byPrev[entry.noun, default: []].append((entry.head, entry.bonus, true))
         }
         return byPrev
     }()
+    // 目的語で決まる動詞の表の 助詞なしの組(金+貸/金+出/金+稼)は動詞に付ける加点なので、送り仮名で終わる表記
+    // (貸して/貸し/出せ/稼いで)にだけ当てる。頭の字が同じ名詞(貸手/出し手/出手)、人名(稼勢)、送り仮名の無い形(返=かえし)にも
+    // 付いて、かねかして の 2 番めが 金貸手、かねだして が 金出し手、かねかせ が 金稼勢、かねかえして が 金返て だった(4237、ユーザ報告)。
+    // 頭が 2 字以上の語(名刺+交換 のサ変の名詞)は、その語そのものにも当てる(めいしこうかん が 名詞交換 に戻らないように)
+    // 助詞と同じ読みの 1 字の名詞(手=て/歯=は)の 助詞なしの組(手+洗う/歯+磨く)は、名詞が文頭にあるときだけ当てる。
+    // 文の途中では て/は は助詞がふつうで(食べて洗って/私は磨いた)、加点すると 食べ手洗って/私歯磨いた になる。
+    // 文頭の て は助詞にならず、てあらって が て洗って、はみがいて が は磨いて だった(4238、ユーザ報告)
+    static let multiClauseObjectVerbAdjacentSentenceStartOnlyNouns: Set<String> = ["手", "歯"]
+    static func multiClauseObjectVerbAdjacentBonusApplies(surface: String, head: String) -> Bool {
+        if head.count >= 2, surface == head { return true }
+        guard let last = surface.unicodeScalars.last else { return false }
+        return (0x3041...0x309F).contains(last.value)
+    }
     // 目的語で決まる動詞の表の 助詞なしの組を名詞の表記で引く形(変種の並び用。3738)
     static let multiClauseObjectVerbAdjacentBonusesByNoun: [String: [(head: String, bonus: Int)]] = {
         var byNoun: [String: [(head: String, bonus: Int)]] = [:]
@@ -6910,6 +6947,9 @@ extension KanaKanjiConverter {
         // 悖る は文語的で、格助詞の直後(道理に悖る)のほかは使わない。すくりーんしょっともとってください が
         // スクリーンショット悖ってください だった(も+撮って に勝っていた。ユーザ指定 3968)
         "悖": 3000,
+        // 兼ねとった/兼とった(兼ねておった の縮約)は 1 語の活用派生の定額(7200)で、金+取った(加点しても 9238)に勝ち、
+        // かねとった/かねとって の連文節が空になって 単文節の 兼ねとった が出ていた(4237)
+        "兼とっ": 3000, "兼ねとっ": 3000,
     ]
     // 述語の連体修飾(思う/思った+名詞)を受ける同音名詞の選好(ユーザ報告 2887 とおもうかんせい→と思う完成)。
     // 完成/慣性/管制 のような事象・術語名詞は動詞の連体形に修飾されにくく、感性(〜と思う感性)が自然。
@@ -6972,6 +7012,18 @@ extension KanaKanjiConverter {
     static let multiClauseSeedOrderNeedsKanaPrevReadings: Set<String> = ["いない"]
     // 句の登録語が跨ぐと床を外す常用語の unigram 上限(時期 4556 は対象、た+き の 滝 5874 は対象外=起きた気がする を守る。3765)
     static let multiClausePhraseCrossedCommonWordMaxUnigram = 5000
+    // 句の登録語(気を遣う/気にかける)が、句の助詞の直前で終わる長い語(洗濯機/測定器/計算機)の最後の 1 字から始まるときも床を外す。
+    // せんたくきをつかう が せんたく+気を遣う、そくていきをつかう が 測定+気を遣う、ふんさいきにかける が 粉砕+気にかける だった
+    // (洗濯機 6049/測定器 6940 は上の上限 5000 を超える。4235)。上限を上げると 滝(た+き)で 起きた気がする が崩れるので、
+    // 跨ぐ語の読みが 4 字以上で、句より 2 字以上手前から始まり、句の助詞の直前で終わるときに限る(LM にある語か、〜機/〜器 で終わる辞書の語)
+    static let multiClausePhraseCrossedLongWordMinReadingCount = 4
+    // 〜機/〜器 の登録語(翻訳機/学習器/分析器。misc の □ 〜器/〜機)の最後の き から、よく使う語が始まって先へ続くときの unigram の上限。
+    // 床(1500)があると ほんやくきのう が 翻訳機+脳、がくしゅうきかん が 学習器+感、ぶんせききき が 分析器+機、ぶんるいきじゅん が
+    // 分類器+順 になった(機能 4237/記録 4260/機関 4591/機器 4775/期間 4816/基準 4889/季節 5490 は対象、帰化 6406/記入 6183 は対象外)。
+    // 跨ぐ語は読み 3 字以上か きき(機器/危機)。2 字の きた(北)/きみ(君)/きよ(清)は 分析器より/分析器みたい を巻き込むので見ない。
+    // 語を全部 supplyOnly にする案は、へんかんき が 変換+機 の合成に負けて 変換器 が消え、せいぎょきをつける が 制御+気をつける に
+    // なったので採らない(4235)
+    static let multiClauseMachineSuffixCrossedCommonWordMaxUnigram = 5600
     // 活用形そのものの登録語(隠して)にも同じ床外しを掛ける、読みの長さの下限(4009。来た=きた 等の短い登録語は対象外)
     static let multiClauseInflectedCuratedCrossedCommonWordMinReadingCount = 4
     // 活用形のノード(読み 4 字以上・漢字あり)が、手前から続く常用語を 2 字以上ずつ跨ぐときの減点(4010、ユーザ報告)。
@@ -7110,6 +7162,17 @@ extension KanaKanjiConverter {
     static let multiClauseStandaloneNounEvidenceFollowers: [String] = ["が", "を", "は", "の", "に", "も", multiClauseEOSMarker]
     static let multiClauseStandaloneNounMinEvidence = 2
     static let multiClauseWeakStandaloneKanjiBeforeParticlePenalty = 2500
+    // 動詞の終止形と同じ読みの名詞(かえる: 変える/帰る/買える と 蛙。4237)。読み → 名詞の表記
+    // (1) その名詞は上の「単独で名詞の位置に立たない 1 字漢字」から外す。蛙 は LM に 蛙→の しか無く(生き物の名前は
+    //     Wikipedia では カエル とカタカナで書く)、総/想 と同じ扱いで 2500 下げられていた
+    // (2) その読みの終止形の直後の を/は/も は下げる。終止形に を/は/も は続かない。止むを得ない/言うは易く のような
+    //     決まった言い方は同じ読みに名詞が無いので、この表に入れない。が/と/の は接続助詞・準体助詞として終止形に続く
+    //     (帰るが/帰ると/帰るのが)ので下げず、連語(蛙が跳ぶ/蛙が鳴く)と の をまたぐ組(蛙の歌)で決める
+    // かえるをつかまえる が 変えるを捕まえる、かえるはりょうせいるい が 変えるは両生類、かえるもいる が 変えるもいる だった(ユーザ報告)
+    static let multiClauseNounHomophonesOfDictionaryFormVerbs: [String: Set<String>] = ["かえる": ["蛙"]]
+    static let multiClauseNounHomophoneOfDictionaryFormVerbSurfaces: Set<String> =
+        multiClauseNounHomophonesOfDictionaryFormVerbs.values.reduce(into: Set<String>()) { $0.formUnion($1) }
+    static let multiClauseDictionaryFormVerbBeforeNounParticlePenalty = 3000
     // 連体修飾を受けない稀読み(読み→表層。2842): 他人(ひと) は Sudachi で たにん 2546 ≪ ひと 6548 と稀な読みで、
     // 使われるのは 他人の言うことは/他人に言われて のような裸の主題名詞の位置。赤の他人/死んだ他人 のように
     // 述語・の・な の連体修飾を受けた 他人 は たにん と読む(ユーザ指摘)。修飾直後は減点し、seed 順の変種繰り上げからも外す
@@ -7544,10 +7607,14 @@ extension KanaKanjiConverter {
             for s in ["隙", "すき"] { add(s) }
             // 辞書形述語+気(3532)
             for s in ["気", "き"] { add(s) }
+            // 漢字 2 字以上の名詞の直後の 木(き)(4235)
+            add("木")
             // サ変名詞+きのう(昨日/機能)、形容詞+方(ほう)(4102)
             for s in ["昨日", "きのう", "ほう"] { add(s) }
             // 思い(おもい)+カタカナ語(4105)
             for s in ["おもい"] { add(s) }
+            // 動詞の終止形と同じ読みの名詞(4237)
+            for s in KanaKanjiConverter.multiClauseNounHomophonesOfDictionaryFormVerbs.keys.sorted() { add(s) }
             for s in ["ある", "いう", "いち", "いって", "う", "お", "おそい", "か", "かち", "かん", "かんじ", "が", "きた", "くらい", "ぐらい", "こと", "ご", "ごと", "さ", "さん", "し", "した", "して", "します", "じん", "すぎ", "する", "そい", "そう", "た", "たい", "ため", "だ", "っけ", "であっても", "でも", "と", "な", "ない", "ないで", "なん", "に", "にも", "の", "のか", "は", "ひと", "ほうが", "ほうがいい", "ほしい", "まだ", "まち", "も", "もう", "や", "よう", "を", "ん", "ー", "一", "一手", "人", "位置", "価値", "化", "屋", "待ち", "感", "来た", "漢字", "産", "用", "様", "行って"] { add(s) }
             for s in KanaKanjiConverter.multiClauseAdverbKanjiAfterNounSurfaces.sorted() { add(s) }
             for s in KanaKanjiConverter.multiClausePredicateFollowingFunctionReadings.sorted() { add(s) }
@@ -7743,6 +7810,7 @@ extension KanaKanjiConverter {
         static let いち = MultiClauseSymbols.id("いち")
         static let き = MultiClauseSymbols.id("き")
         static let 気 = MultiClauseSymbols.id("気")
+        static let 木 = MultiClauseSymbols.id("木")
         static let いって = MultiClauseSymbols.id("いって")
         static let う = MultiClauseSymbols.id("う")
         static let お = MultiClauseSymbols.id("お")
@@ -7890,6 +7958,7 @@ extension KanaKanjiConverter {
     static let multiClauseEOSNotSentenceFinalSuffixSurfacesID = MultiClauseIDSet(multiClauseEOSNotSentenceFinalSuffixSurfaces)
     static let multiClauseClauseInitialKanaExistentialPastsID = MultiClauseIDSet(multiClauseClauseInitialKanaExistentialPasts)
     static let multiClauseCollocationBridgeParticlesID = MultiClauseIDSet(multiClauseCollocationBridgeParticles)
+    static let multiClauseNounHomophoneDictionaryFormVerbReadingsID = MultiClauseIDSet(Set(multiClauseNounHomophonesOfDictionaryFormVerbs.keys))
     static let multiClauseColloquialExplanatoryTailReadingsID = MultiClauseIDSet(multiClauseColloquialExplanatoryTailReadings)
     static let multiClausePluralSuffixKanaReadingsID = MultiClauseIDSet(multiClausePluralSuffixKanaReadings)
     static let multiClauseSentenceFinalYoReadingsID = MultiClauseIDSet(multiClauseSentenceFinalYoReadings)

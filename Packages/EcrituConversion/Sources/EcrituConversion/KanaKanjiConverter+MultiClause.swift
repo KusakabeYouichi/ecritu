@@ -953,6 +953,28 @@ extension KanaKanjiConverter {
                     }
                     return (store.wordLMUnigramCosts(for: crossing).values.min() ?? Int.max) <= maxUnigram
                 }
+                // 句の助詞の直前で終わる長い語(読み 4 字以上、句の 2 字以上手前から始まる)が跨いでいるか(定数コメント参照。4235)
+                func crossesLongWordEndingBeforePhraseParticle(_ particle: Character) -> Bool {
+                    guard start >= 2 else {
+                        return false
+                    }
+                    let crossing = (max(0, start - Self.multiClauseMaxSegmentReadingCount)...(start - 2)).flatMap { nodesStartingAt[$0] }
+                        .map { nodes[$0] }
+                        .filter {
+                            $0.end > start && $0.end < end && chars[$0.end] == particle
+                                && $0.end - $0.start >= Self.multiClausePhraseCrossedLongWordMinReadingCount
+                                && $0.isDictWord && !$0.isInflectionDerived && !$0.isKanaIdentity
+                        }
+                    guard !crossing.isEmpty else {
+                        return false
+                    }
+                    // 〜機/〜器 は LM に無い語(粉砕機)と登録語(制御器。せいぎょきをつける が 制御+気をつける だった)も数える
+                    if crossing.contains(where: { $0.surface.hasSuffix("機") || $0.surface.hasSuffix("器") }) {
+                        return true
+                    }
+                    let known = crossing.filter { !$0.isCurated }.map(\.surface)
+                    return !known.isEmpty && !store.wordLMUnigramCosts(for: known).isEmpty
+                }
                 var crossedCommonWordMinUnigramCache: Int??
                 func crossesCommonWordFromLeft(maxUnigram: Int = Self.multiClauseLearnedCrossedCommonWordMaxUnigram) -> Bool {
                     if crossedCommonWordMinUnigramCache == nil {
@@ -1005,7 +1027,33 @@ extension KanaKanjiConverter {
                     }
                     // 漢字 1 字+助詞で始まる句の登録語(気がある/気を配る)は、手前の常用語を跨ぐなら床を与えない(定義コメント参照。3765)。
                     // 登録語全体に掛けると 来た/ほうが/断線 のように床で守っている語まで崩れた(全網 15 件)
-                    let isCurated = isCurated && !(Self.isKanjiHeadParticlePhrase(surface)
+                    // 〜機/〜器 の登録語(翻訳機/学習器/分析器)は、最後の き からよく使う語(機能/期間/基準/機器/記録)が始まる所では
+                    // 床を与えない(定数コメント参照。4235)。〜船 の登録語(海警船)も、最後の せん から始まる語(専門/センター/先生)の所で
+                    // 同じにする(かいけいせんもん が 海警船+門、かいけいせんたー が 海警船+たー になった。跨ぐ語は読み 4 字以上。4236)
+                    let machineSuffixCrossedByCommonWord: Bool = {
+                        guard isCurated, end < n, surface.count >= 3 else { return false }
+                        let suffixReadingCount: Int
+                        if segmentReading.last == "き", surface.hasSuffix("機") || surface.hasSuffix("器") {
+                            suffixReadingCount = 1
+                        } else if segmentReading.hasSuffix("せん"), surface.hasSuffix("船") {
+                            suffixReadingCount = 2
+                        } else {
+                            return false
+                        }
+                        let crossStart = end - suffixReadingCount
+                        for length in (suffixReadingCount + 1)...(suffixReadingCount + 3) where crossStart + length <= n {
+                            let crossingReading = Self.spanString(chars, crossStart..<(crossStart + length))
+                            guard length >= suffixReadingCount + 2 || crossingReading == "きき" else { continue }
+                            let crossing = Array(store.wordCosts(for: crossingReading).keys)
+                            guard !crossing.isEmpty else { continue }
+                            if (store.wordLMUnigramCosts(for: crossing).values.min() ?? Int.max)
+                                <= Self.multiClauseMachineSuffixCrossedCommonWordMaxUnigram {
+                                return true
+                            }
+                        }
+                        return false
+                    }()
+                    let isCurated = isCurated && !machineSuffixCrossedByCommonWord && !(Self.isKanjiHeadParticlePhrase(surface)
                         && (surface.dropFirst().first == "の"
                             // の で始まる句(巳の日)は基準を上げる代わりに、跨ぐ語の手前の部分が助詞のときは数えない
                             // (それは+気のせい の は|き を 破棄 が跨ぐ扱いになり、それは木のせいだ になった。定数コメント参照。4016)
@@ -1013,7 +1061,8 @@ extension KanaKanjiConverter {
                                 let left = Self.spanString(chars, crossStart..<start)
                                 return left != "の" && !Self.multiClauseCaseParticleSurfaces.contains(left)
                             }
-                            : crossesCommonWordFromLeft(maxUnigram: Self.multiClausePhraseCrossedCommonWordMaxUnigram)))
+                            : crossesCommonWordFromLeft(maxUnigram: Self.multiClausePhraseCrossedCommonWordMaxUnigram)
+                                || crossesLongWordEndingBeforePhraseParticle(surface[surface.index(after: surface.startIndex)])))
                     if isCurated, Self.isKanjiHeadParticlePhrase(surface) {
                         let starts = crossedCommonWordStartsFromLeft(maxUnigram: Self.multiClausePhraseCrossedCommonWordFromPrevStartMaxUnigram)
                         if !starts.isEmpty {
@@ -3033,6 +3082,14 @@ extension KanaKanjiConverter {
                         isEmphasis = altUni != nil
                             || spanHasKanjiSurface.contains(node.spanKey)
                     }
+                    // 地名の表にあるカタカナ(バンコク/カイロ)の直後が じん(人)のときは強調表記とみなさない(定数コメント参照。4238)。
+                    // 同じ読みに漢字の地名があるもの(ペキン=北京/シャンハイ=上海)は抑制のまま(北京人 が ペキン人 になる)
+                    if isEmphasis, node.surface.count >= 2, node.end + 1 < chars.count, chars[node.end] == "じ", chars[node.end + 1] == "ん" {
+                        let placeKinds = store.placeNameKinds(for: node.reading)
+                        if placeKinds[node.surface] != nil, !placeKinds.keys.contains(where: { containsKanji($0) }) {
+                            continue
+                        }
+                    }
                     if isEmphasis {
                         // 国名のカタカナ(チリ)が同じ読みの語(地理)と僅差で負けているだけなら、消さずに後ろへ送るだけにする。
                         // 国名を や で並べる形(タイやチリ/チリやペルー)では、この減点を打ち消す(定数コメント参照。3762)
@@ -3196,6 +3253,7 @@ extension KanaKanjiConverter {
                 count + (bigramCostByIDPair[MultiClauseSymbols.pairKey(surfaceID, symbolID(follower))] != nil ? 1 : 0)
             }
             return evidence < Self.multiClauseStandaloneNounMinEvidence
+                && !Self.multiClauseNounHomophoneOfDictionaryFormVerbSurfaces.contains(surface)
         }
         #if DEBUG
         if Self.multiClauseTraceEnabled {
@@ -4579,6 +4637,14 @@ extension KanaKanjiConverter {
                 containsKanji(prev) || Self.isKatakanaString(prev) {
                 penalty -= Self.multiClauseNounKanjiSuffixAfterNounBonus
             }
+            // 漢字 2 字以上の名詞・カタカナ語の直後の 木(き)(定数コメント参照。4235)
+            if surfaceID == SID.木, readingID == SID.き,
+                !prevIsBOS,
+                !prevIsInflectionDerived, !prevIsDictionaryFormPredicate,
+                prev.count >= 2,
+                Self.isKanjiOnlyString(prev) || Self.isKatakanaString(prev) {
+                penalty += Self.multiClauseTreeKiAfterKanjiNounPenalty
+            }
             // 接尾の 家(か)は 1 字の漢字には付かない(定数コメント参照。3203)
             if surfaceID == SID.家, readingID == SID.か,
                 !prevIsBOS,
@@ -5062,6 +5128,12 @@ extension KanaKanjiConverter {
                     || (isKanaIdentity && (reading.hasPrefix("だ") || reading.hasPrefix("です"))
                         && bigramCostByIDPair[MultiClauseSymbols.pairKey(prevID, SID.だ)] == nil) {
                 penalty += Self.multiClauseWeakStandaloneKanjiBeforeParticlePenalty
+            }
+            // 同じ読みに名詞がある動詞の終止形(かえる: 変える/帰る と 蛙)の直後の を/は/も(定数コメント参照。4237)
+            if prevIsDictionaryFormPredicate, isKanaIdentity,
+                surfaceID == SID.を || surfaceID == SID.は || surfaceID == SID.も,
+                Self.multiClauseNounHomophoneDictionaryFormVerbReadingsID.contains(prevReadingID) {
+                penalty += Self.multiClauseDictionaryFormVerbBeforeNounParticlePenalty
             }
             // 連体修飾を受けない稀読み(他人=ひと: 定数コメント参照。2842)。直前が述語(活用派生/辞書形)か の/な なら減点
             if Self.multiClauseUnmodifiableRareReadingSurfacesByReadingByID[readingID]?.contains(surface) == true,
@@ -5604,6 +5676,15 @@ extension KanaKanjiConverter {
         scratch.edgeDeltaMemo = [:]
         edgeDeltaMemo.removeAll(keepingCapacity: true)
         defer { scratch.edgeDeltaMemo = edgeDeltaMemo }
+        // 目的語で決まる動詞の表の 助詞なしの加点(金+取)は、格助詞+られ… のかなの形(と+られる)が立つ区間を覆う活用派生
+        // (取られる)にも付ける。かねとられる/かねとられるのかな は 金取られる が先頭(4237 までは 3695 の指定でこの区間だけ
+        // 加点を外して 金とられる を先頭にしていて、かねとられた→金取られた と字が食い違っていた。4238、ユーザ指定)。
+        // noun は組の前の語(目的語)、node は後ろの語(動詞)。助詞と同じ読みの 1 字の名詞(手=て/歯=は)は、文頭にあるときだけ
+        // 当てる(定数コメント参照。4238)
+        func objectVerbAdjacentBonusApplies(noun: MultiClauseNode, _ node: MultiClauseNode, head: String) -> Bool {
+            Self.multiClauseObjectVerbAdjacentBonusApplies(surface: node.surface, head: head)
+                && (noun.start == 0 || !Self.multiClauseObjectVerbAdjacentSentenceStartOnlyNouns.contains(noun.surface))
+        }
         func solveViterbi(
             allowedStartNodeIndex: Int?,
             forcedBoundary: Int? = nil,
@@ -6456,6 +6537,10 @@ extension KanaKanjiConverter {
                             prevNode.surface.count >= 2,
                             placeNameKindByNodeKey[prevNode.key] != nil || Self.multiClauseEthnonymSurfacesID.contains(prevNode.surfaceID) {
                             cost += placeSuffixPreferred ? -Self.multiClausePlaceNameSuffixPreferenceBonus : Self.multiClausePlaceNameSuffixPreferenceBonus
+                            // 地名+人(じん)の上乗せ(定数コメント参照。4238)
+                            if node.surfaceID == SID.人, placeNameKindByNodeKey[prevNode.key] != nil {
+                                cost -= Self.multiClausePlaceNamePersonSuffixBonus
+                            }
                         }
                         // 名詞の直後の 人名 じんの(定数コメント参照。3932)。整数 ID の判定を先に
                         if node.readingID == SID.じんの, personNameKindByNodeKey[node.key] != nil,
@@ -6910,13 +6995,18 @@ extension KanaKanjiConverter {
                         if prevNode.start == 0, prevNode.surface.count == 1, !prevNode.isKanaIdentity,
                             containsKanji(prevNode.surface),
                             Self.multiClauseParticleReadingsForClauseHeadGuardID.contains(prevNode.readingID),
-                            !(node.isKanaIdentity && Self.multiClauseParticleFollowerSurfacesID.contains(node.surfaceID)) {
+                            !(node.isKanaIdentity && Self.multiClauseParticleFollowerSurfacesID.contains(node.surfaceID)),
+                            // 目的語で決まる動詞の表の 助詞なしの組(歯+磨く)は名詞用法(はみがいて が は磨いて だった。4238、ユーザ報告)
+                            !(Self.multiClauseObjectVerbAdjacentBonusesByNoun[prevNode.surface]?.contains {
+                                node.surface.hasPrefix($0.head) && objectVerbAdjacentBonusApplies(noun: prevNode, node, head: $0.head)
+                            } ?? false) {
                             cost += Self.multiClauseParticleReadingKanjiAtClauseHeadPenalty
                         }
                         // 隣接ペアの表層接頭一致ボーナス(ほぼ+変わ。定数コメント参照。2887)
                         // (prev 表層で事前にまとめた表を引く。遷移ごとの全走査+split は 3038 で撤去)
                         if let prefixBonuses = Self.multiClauseBigramPrefixPairBonusesByPrevByID[prevNode.surfaceID] {
-                            for entry in prefixBonuses where node.surface.hasPrefix(entry.prefix) {
+                            for entry in prefixBonuses where node.surface.hasPrefix(entry.prefix)
+                                && (!entry.objectVerb || objectVerbAdjacentBonusApplies(noun: prevNode, node, head: entry.prefix)) {
                                 cost -= entry.bonus
                             }
                         }
@@ -9201,13 +9291,16 @@ extension KanaKanjiConverter {
                 }
                 // 隣接ペアの接頭一致ボーナス(気+無くし 等)も DP と同じく差分に入れる(3537)。無いと 気+無くし の優位が
                 // 変種の差分に反映されず、兄弟(亡くし/なくし)が負の delta で seed 順より前に並んだ(はいるきなくした)
-                if let prefixBonuses = Self.multiClauseBigramPrefixPairBonusesByPrev[prevSurface] {
-                    for entry in prefixBonuses where node.surface.hasPrefix(entry.prefix) {
+                if pos >= 1, let prefixBonuses = Self.multiClauseBigramPrefixPairBonusesByPrev[prevSurface] {
+                    let prevNode = nodes[pathIndices[pos - 1]]
+                    for entry in prefixBonuses where node.surface.hasPrefix(entry.prefix)
+                        && (!entry.objectVerb || objectVerbAdjacentBonusApplies(noun: prevNode, node, head: entry.prefix)) {
                         nodeBonus += entry.bonus
                     }
                 }
                 if let nextNode, let prefixBonuses = Self.multiClauseBigramPrefixPairBonusesByPrev[node.surface] {
-                    for entry in prefixBonuses where nextNode.surface.hasPrefix(entry.prefix) {
+                    for entry in prefixBonuses where nextNode.surface.hasPrefix(entry.prefix)
+                        && (!entry.objectVerb || objectVerbAdjacentBonusApplies(noun: node, nextNode, head: entry.prefix)) {
                         nodeBonus += entry.bonus
                     }
                 }
@@ -9531,8 +9624,13 @@ extension KanaKanjiConverter {
                 // 膝痛めるよ→膝傷めるよ→ひざ痛めるよ→ひざ傷めるよ)。seed 順(炒める が先頭)の 100 刻みで 膝炒めるよ が 2 番めだった
                 var isAdjacentCollocationRival = false
                 if pos >= 1, let adjacent = Self.multiClauseObjectVerbAdjacentBonusesByNoun[prevSurface] {
-                    let chosenBonus = adjacent.first { chosen.surface.hasPrefix($0.head) }?.bonus ?? 0
-                    let altBonus = adjacent.first { alt.surface.hasPrefix($0.head) }?.bonus ?? 0
+                    let adjacentNoun = nodes[pathIndices[pos - 1]]
+                    let chosenBonus = adjacent.first {
+                        chosen.surface.hasPrefix($0.head) && objectVerbAdjacentBonusApplies(noun: adjacentNoun, chosen, head: $0.head)
+                    }?.bonus ?? 0
+                    let altBonus = adjacent.first {
+                        alt.surface.hasPrefix($0.head) && objectVerbAdjacentBonusApplies(noun: adjacentNoun, alt, head: $0.head)
+                    }?.bonus ?? 0
                     if chosenBonus > altBonus {
                         delta = max(delta, chosenBonus - altBonus)
                         isAdjacentCollocationRival = altBonus == 0
@@ -9872,7 +9970,12 @@ extension KanaKanjiConverter {
             let second = nodes[pathIndices[1]]
             let leadIsBareParticle = first.reading.count == 1 && first.surface == first.reading
                 && Self.multiClauseSingleTopParticleTails.contains(first.reading.first!)
-            if first.start == 0, !first.isKanaIdentity || leadIsBareParticle,
+            // 連語の表の 助詞なしの組(金+貸し)で決まった先頭は、名詞の複合(金貸=かねかし)に組み替えた経路を残さない
+            // (かねかして の 2 番めが 金貸+手 の 金貸手 だった。4237、ユーザ報告)
+            let leadIsObjectVerbAdjacentPair = Self.multiClauseObjectVerbAdjacentBonusesByNoun[first.surface]?.contains {
+                second.surface.hasPrefix($0.head) && objectVerbAdjacentBonusApplies(noun: first, second, head: $0.head)
+            } ?? false
+            if first.start == 0, !first.isKanaIdentity || leadIsBareParticle, !leadIsObjectVerbAdjacentPair,
                 let mergedIdx = nodesStartingAt[first.start].first(where: {
                     nodes[$0].end == second.end && Self.isAllKanjiSurface(nodes[$0].surface)
                         && nodes[$0].surface.count >= 2 && (leadIsBareParticle || unigramCosts[nodes[$0].surface] == nil)
