@@ -5644,6 +5644,10 @@ extension KanaKanjiConverter {
     // (貸して/貸し/出せ/稼いで)にだけ当てる。頭の字が同じ名詞(貸手/出し手/出手)、人名(稼勢)、送り仮名の無い形(返=かえし)にも
     // 付いて、かねかして の 2 番めが 金貸手、かねだして が 金出し手、かねかせ が 金稼勢、かねかえして が 金返て だった(4237、ユーザ報告)。
     // 頭が 2 字以上の語(名刺+交換 のサ変の名詞)は、その語そのものにも当てる(めいしこうかん が 名詞交換 に戻らないように)
+    // 助詞と同じ読みの 1 字の名詞(手=て/歯=は)の 助詞なしの組(手+洗う/歯+磨く)は、名詞が文頭にあるときだけ当てる。
+    // 文の途中では て/は は助詞がふつうで(食べて洗って/私は磨いた)、加点すると 食べ手洗って/私歯磨いた になる。
+    // 文頭の て は助詞にならず、てあらって が て洗って、はみがいて が は磨いて だった(4238、ユーザ報告)
+    static let multiClauseObjectVerbAdjacentSentenceStartOnlyNouns: Set<String> = ["手", "歯"]
     static func multiClauseObjectVerbAdjacentBonusApplies(surface: String, head: String) -> Bool {
         if head.count >= 2, surface == head { return true }
         guard let last = surface.unicodeScalars.last else { return false }

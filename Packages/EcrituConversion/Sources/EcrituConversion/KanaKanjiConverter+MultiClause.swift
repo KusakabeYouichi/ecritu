@@ -5670,9 +5670,12 @@ extension KanaKanjiConverter {
         defer { scratch.edgeDeltaMemo = edgeDeltaMemo }
         // 目的語で決まる動詞の表の 助詞なしの加点(金+取)は、格助詞+られ… のかなの形(と+られる)が立つ区間を覆う活用派生
         // (取られる)にも付ける。かねとられる/かねとられるのかな は 金取られる が先頭(4237 までは 3695 の指定でこの区間だけ
-        // 加点を外して 金とられる を先頭にしていて、かねとられた→金取られた と字が食い違っていた。4238、ユーザ指定)
-        func objectVerbAdjacentBonusApplies(_ node: MultiClauseNode, head: String) -> Bool {
+        // 加点を外して 金とられる を先頭にしていて、かねとられた→金取られた と字が食い違っていた。4238、ユーザ指定)。
+        // noun は組の前の語(目的語)、node は後ろの語(動詞)。助詞と同じ読みの 1 字の名詞(手=て/歯=は)は、文頭にあるときだけ
+        // 当てる(定数コメント参照。4238)
+        func objectVerbAdjacentBonusApplies(noun: MultiClauseNode, _ node: MultiClauseNode, head: String) -> Bool {
             Self.multiClauseObjectVerbAdjacentBonusApplies(surface: node.surface, head: head)
+                && (noun.start == 0 || !Self.multiClauseObjectVerbAdjacentSentenceStartOnlyNouns.contains(noun.surface))
         }
         func solveViterbi(
             allowedStartNodeIndex: Int?,
@@ -6980,14 +6983,18 @@ extension KanaKanjiConverter {
                         if prevNode.start == 0, prevNode.surface.count == 1, !prevNode.isKanaIdentity,
                             containsKanji(prevNode.surface),
                             Self.multiClauseParticleReadingsForClauseHeadGuardID.contains(prevNode.readingID),
-                            !(node.isKanaIdentity && Self.multiClauseParticleFollowerSurfacesID.contains(node.surfaceID)) {
+                            !(node.isKanaIdentity && Self.multiClauseParticleFollowerSurfacesID.contains(node.surfaceID)),
+                            // 目的語で決まる動詞の表の 助詞なしの組(歯+磨く)は名詞用法(はみがいて が は磨いて だった。4238、ユーザ報告)
+                            !(Self.multiClauseObjectVerbAdjacentBonusesByNoun[prevNode.surface]?.contains {
+                                node.surface.hasPrefix($0.head) && objectVerbAdjacentBonusApplies(noun: prevNode, node, head: $0.head)
+                            } ?? false) {
                             cost += Self.multiClauseParticleReadingKanjiAtClauseHeadPenalty
                         }
                         // 隣接ペアの表層接頭一致ボーナス(ほぼ+変わ。定数コメント参照。2887)
                         // (prev 表層で事前にまとめた表を引く。遷移ごとの全走査+split は 3038 で撤去)
                         if let prefixBonuses = Self.multiClauseBigramPrefixPairBonusesByPrevByID[prevNode.surfaceID] {
                             for entry in prefixBonuses where node.surface.hasPrefix(entry.prefix)
-                                && (!entry.objectVerb || objectVerbAdjacentBonusApplies(node, head: entry.prefix)) {
+                                && (!entry.objectVerb || objectVerbAdjacentBonusApplies(noun: prevNode, node, head: entry.prefix)) {
                                 cost -= entry.bonus
                             }
                         }
@@ -9272,15 +9279,16 @@ extension KanaKanjiConverter {
                 }
                 // 隣接ペアの接頭一致ボーナス(気+無くし 等)も DP と同じく差分に入れる(3537)。無いと 気+無くし の優位が
                 // 変種の差分に反映されず、兄弟(亡くし/なくし)が負の delta で seed 順より前に並んだ(はいるきなくした)
-                if let prefixBonuses = Self.multiClauseBigramPrefixPairBonusesByPrev[prevSurface] {
+                if pos >= 1, let prefixBonuses = Self.multiClauseBigramPrefixPairBonusesByPrev[prevSurface] {
+                    let prevNode = nodes[pathIndices[pos - 1]]
                     for entry in prefixBonuses where node.surface.hasPrefix(entry.prefix)
-                        && (!entry.objectVerb || objectVerbAdjacentBonusApplies(node, head: entry.prefix)) {
+                        && (!entry.objectVerb || objectVerbAdjacentBonusApplies(noun: prevNode, node, head: entry.prefix)) {
                         nodeBonus += entry.bonus
                     }
                 }
                 if let nextNode, let prefixBonuses = Self.multiClauseBigramPrefixPairBonusesByPrev[node.surface] {
                     for entry in prefixBonuses where nextNode.surface.hasPrefix(entry.prefix)
-                        && (!entry.objectVerb || objectVerbAdjacentBonusApplies(nextNode, head: entry.prefix)) {
+                        && (!entry.objectVerb || objectVerbAdjacentBonusApplies(noun: node, nextNode, head: entry.prefix)) {
                         nodeBonus += entry.bonus
                     }
                 }
@@ -9604,11 +9612,12 @@ extension KanaKanjiConverter {
                 // 膝痛めるよ→膝傷めるよ→ひざ痛めるよ→ひざ傷めるよ)。seed 順(炒める が先頭)の 100 刻みで 膝炒めるよ が 2 番めだった
                 var isAdjacentCollocationRival = false
                 if pos >= 1, let adjacent = Self.multiClauseObjectVerbAdjacentBonusesByNoun[prevSurface] {
+                    let adjacentNoun = nodes[pathIndices[pos - 1]]
                     let chosenBonus = adjacent.first {
-                        chosen.surface.hasPrefix($0.head) && objectVerbAdjacentBonusApplies(chosen, head: $0.head)
+                        chosen.surface.hasPrefix($0.head) && objectVerbAdjacentBonusApplies(noun: adjacentNoun, chosen, head: $0.head)
                     }?.bonus ?? 0
                     let altBonus = adjacent.first {
-                        alt.surface.hasPrefix($0.head) && objectVerbAdjacentBonusApplies(alt, head: $0.head)
+                        alt.surface.hasPrefix($0.head) && objectVerbAdjacentBonusApplies(noun: adjacentNoun, alt, head: $0.head)
                     }?.bonus ?? 0
                     if chosenBonus > altBonus {
                         delta = max(delta, chosenBonus - altBonus)
@@ -9952,7 +9961,7 @@ extension KanaKanjiConverter {
             // 連語の表の 助詞なしの組(金+貸し)で決まった先頭は、名詞の複合(金貸=かねかし)に組み替えた経路を残さない
             // (かねかして の 2 番めが 金貸+手 の 金貸手 だった。4237、ユーザ報告)
             let leadIsObjectVerbAdjacentPair = Self.multiClauseObjectVerbAdjacentBonusesByNoun[first.surface]?.contains {
-                second.surface.hasPrefix($0.head) && objectVerbAdjacentBonusApplies(second, head: $0.head)
+                second.surface.hasPrefix($0.head) && objectVerbAdjacentBonusApplies(noun: first, second, head: $0.head)
             } ?? false
             if first.start == 0, !first.isKanaIdentity || leadIsBareParticle, !leadIsObjectVerbAdjacentPair,
                 let mergedIdx = nodesStartingAt[first.start].first(where: {
