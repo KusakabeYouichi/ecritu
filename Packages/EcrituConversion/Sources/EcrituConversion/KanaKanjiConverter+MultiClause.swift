@@ -3082,6 +3082,14 @@ extension KanaKanjiConverter {
                         isEmphasis = altUni != nil
                             || spanHasKanjiSurface.contains(node.spanKey)
                     }
+                    // 地名の表にあるカタカナ(バンコク/カイロ)の直後が じん(人)のときは強調表記とみなさない(定数コメント参照。4238)。
+                    // 同じ読みに漢字の地名があるもの(ペキン=北京/シャンハイ=上海)は抑制のまま(北京人 が ペキン人 になる)
+                    if isEmphasis, node.surface.count >= 2, node.end + 1 < chars.count, chars[node.end] == "じ", chars[node.end + 1] == "ん" {
+                        let placeKinds = store.placeNameKinds(for: node.reading)
+                        if placeKinds[node.surface] != nil, !placeKinds.keys.contains(where: { containsKanji($0) }) {
+                            continue
+                        }
+                    }
                     if isEmphasis {
                         // 国名のカタカナ(チリ)が同じ読みの語(地理)と僅差で負けているだけなら、消さずに後ろへ送るだけにする。
                         // 国名を や で並べる形(タイやチリ/チリやペルー)では、この減点を打ち消す(定数コメント参照。3762)
@@ -6529,6 +6537,10 @@ extension KanaKanjiConverter {
                             prevNode.surface.count >= 2,
                             placeNameKindByNodeKey[prevNode.key] != nil || Self.multiClauseEthnonymSurfacesID.contains(prevNode.surfaceID) {
                             cost += placeSuffixPreferred ? -Self.multiClausePlaceNameSuffixPreferenceBonus : Self.multiClausePlaceNameSuffixPreferenceBonus
+                            // 地名+人(じん)の上乗せ(定数コメント参照。4238)
+                            if node.surfaceID == SID.人, placeNameKindByNodeKey[prevNode.key] != nil {
+                                cost -= Self.multiClausePlaceNamePersonSuffixBonus
+                            }
                         }
                         // 名詞の直後の 人名 じんの(定数コメント参照。3932)。整数 ID の判定を先に
                         if node.readingID == SID.じんの, personNameKindByNodeKey[node.key] != nil,
