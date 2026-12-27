@@ -3245,6 +3245,7 @@ extension KanaKanjiConverter {
                 count + (bigramCostByIDPair[MultiClauseSymbols.pairKey(surfaceID, symbolID(follower))] != nil ? 1 : 0)
             }
             return evidence < Self.multiClauseStandaloneNounMinEvidence
+                && !Self.multiClauseNounHomophoneOfDictionaryFormVerbSurfaces.contains(surface)
         }
         #if DEBUG
         if Self.multiClauseTraceEnabled {
@@ -5119,6 +5120,12 @@ extension KanaKanjiConverter {
                     || (isKanaIdentity && (reading.hasPrefix("だ") || reading.hasPrefix("です"))
                         && bigramCostByIDPair[MultiClauseSymbols.pairKey(prevID, SID.だ)] == nil) {
                 penalty += Self.multiClauseWeakStandaloneKanjiBeforeParticlePenalty
+            }
+            // 同じ読みに名詞がある動詞の終止形(かえる: 変える/帰る と 蛙)の直後の を/は/も(定数コメント参照。4237)
+            if prevIsDictionaryFormPredicate, isKanaIdentity,
+                surfaceID == SID.を || surfaceID == SID.は || surfaceID == SID.も,
+                Self.multiClauseNounHomophoneDictionaryFormVerbReadingsID.contains(prevReadingID) {
+                penalty += Self.multiClauseDictionaryFormVerbBeforeNounParticlePenalty
             }
             // 連体修飾を受けない稀読み(他人=ひと: 定数コメント参照。2842)。直前が述語(活用派生/辞書形)か の/な なら減点
             if Self.multiClauseUnmodifiableRareReadingSurfacesByReadingByID[readingID]?.contains(surface) == true,

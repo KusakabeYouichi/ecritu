@@ -1324,6 +1324,9 @@ extension KanaKanjiConverter {
         "法律\t発効": 3000, "法令\t発効": 3000, "条約\t発効": 3000, "協定\t発効": 3000, "規則\t発効": 3000, "改正法\t発効": 3000, "契約\t発効": 3000,
         // 井の中の蛙(ユーザ指定 3686)
         "井の中\t蛙": 8000,
+        // 蛙+の+歌/鳴き声/卵/合唱(かえるのうた が 変えるの歌、かえるのなきごえ が 変えるの鳴き声 だった。の は準体助詞として
+        // 終止形にも続く(帰るのが)ので、後ろの語で決める。4237、ユーザ報告)
+        "蛙\t歌": 3000, "蛙\t鳴き声": 3000, "蛙\t卵": 3000, "蛙\t合唱": 3000, "蛙\t蛇": 3000,
         // 非常+に+暑く(隣の組 非常に\t暑く は 非常+に に割れた経路に届かず、厚く/熱く と同点で 厚く だった。
         // learningBOX 検査 3684 の [直す]、3696)
         "非常\t暑": 3000,
@@ -7149,6 +7152,17 @@ extension KanaKanjiConverter {
     static let multiClauseStandaloneNounEvidenceFollowers: [String] = ["が", "を", "は", "の", "に", "も", multiClauseEOSMarker]
     static let multiClauseStandaloneNounMinEvidence = 2
     static let multiClauseWeakStandaloneKanjiBeforeParticlePenalty = 2500
+    // 動詞の終止形と同じ読みの名詞(かえる: 変える/帰る/買える と 蛙。4237)。読み → 名詞の表記
+    // (1) その名詞は上の「単独で名詞の位置に立たない 1 字漢字」から外す。蛙 は LM に 蛙→の しか無く(生き物の名前は
+    //     Wikipedia では カエル とカタカナで書く)、総/想 と同じ扱いで 2500 下げられていた
+    // (2) その読みの終止形の直後の を/は/も は下げる。終止形に を/は/も は続かない。止むを得ない/言うは易く のような
+    //     決まった言い方は同じ読みに名詞が無いので、この表に入れない。が/と/の は接続助詞・準体助詞として終止形に続く
+    //     (帰るが/帰ると/帰るのが)ので下げず、連語(蛙が跳ぶ/蛙が鳴く)と の をまたぐ組(蛙の歌)で決める
+    // かえるをつかまえる が 変えるを捕まえる、かえるはりょうせいるい が 変えるは両生類、かえるもいる が 変えるもいる だった(ユーザ報告)
+    static let multiClauseNounHomophonesOfDictionaryFormVerbs: [String: Set<String>] = ["かえる": ["蛙"]]
+    static let multiClauseNounHomophoneOfDictionaryFormVerbSurfaces: Set<String> =
+        multiClauseNounHomophonesOfDictionaryFormVerbs.values.reduce(into: Set<String>()) { $0.formUnion($1) }
+    static let multiClauseDictionaryFormVerbBeforeNounParticlePenalty = 3000
     // 連体修飾を受けない稀読み(読み→表層。2842): 他人(ひと) は Sudachi で たにん 2546 ≪ ひと 6548 と稀な読みで、
     // 使われるのは 他人の言うことは/他人に言われて のような裸の主題名詞の位置。赤の他人/死んだ他人 のように
     // 述語・の・な の連体修飾を受けた 他人 は たにん と読む(ユーザ指摘)。修飾直後は減点し、seed 順の変種繰り上げからも外す
@@ -7589,6 +7603,8 @@ extension KanaKanjiConverter {
             for s in ["昨日", "きのう", "ほう"] { add(s) }
             // 思い(おもい)+カタカナ語(4105)
             for s in ["おもい"] { add(s) }
+            // 動詞の終止形と同じ読みの名詞(4237)
+            for s in KanaKanjiConverter.multiClauseNounHomophonesOfDictionaryFormVerbs.keys.sorted() { add(s) }
             for s in ["ある", "いう", "いち", "いって", "う", "お", "おそい", "か", "かち", "かん", "かんじ", "が", "きた", "くらい", "ぐらい", "こと", "ご", "ごと", "さ", "さん", "し", "した", "して", "します", "じん", "すぎ", "する", "そい", "そう", "た", "たい", "ため", "だ", "っけ", "であっても", "でも", "と", "な", "ない", "ないで", "なん", "に", "にも", "の", "のか", "は", "ひと", "ほうが", "ほうがいい", "ほしい", "まだ", "まち", "も", "もう", "や", "よう", "を", "ん", "ー", "一", "一手", "人", "位置", "価値", "化", "屋", "待ち", "感", "来た", "漢字", "産", "用", "様", "行って"] { add(s) }
             for s in KanaKanjiConverter.multiClauseAdverbKanjiAfterNounSurfaces.sorted() { add(s) }
             for s in KanaKanjiConverter.multiClausePredicateFollowingFunctionReadings.sorted() { add(s) }
@@ -7932,6 +7948,7 @@ extension KanaKanjiConverter {
     static let multiClauseEOSNotSentenceFinalSuffixSurfacesID = MultiClauseIDSet(multiClauseEOSNotSentenceFinalSuffixSurfaces)
     static let multiClauseClauseInitialKanaExistentialPastsID = MultiClauseIDSet(multiClauseClauseInitialKanaExistentialPasts)
     static let multiClauseCollocationBridgeParticlesID = MultiClauseIDSet(multiClauseCollocationBridgeParticles)
+    static let multiClauseNounHomophoneDictionaryFormVerbReadingsID = MultiClauseIDSet(Set(multiClauseNounHomophonesOfDictionaryFormVerbs.keys))
     static let multiClauseColloquialExplanatoryTailReadingsID = MultiClauseIDSet(multiClauseColloquialExplanatoryTailReadings)
     static let multiClausePluralSuffixKanaReadingsID = MultiClauseIDSet(multiClausePluralSuffixKanaReadings)
     static let multiClauseSentenceFinalYoReadingsID = MultiClauseIDSet(multiClauseSentenceFinalYoReadings)
