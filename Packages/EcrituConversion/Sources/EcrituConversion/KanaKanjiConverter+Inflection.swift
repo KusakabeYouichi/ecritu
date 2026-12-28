@@ -35,12 +35,15 @@ extension KanaKanjiConverter {
         "え", "け", "げ", "せ", "ぜ", "て", "で", "ね", "へ", "べ", "ぺ", "め", "れ", "ゑ"
     ]
 
+    // excludingLearnedClausePhraseBases: 学習した句(皿に遅れる)を活用の基底にしない(連文節の格子から呼ぶとき。
+    // isLearnedClausePhrase のコメント参照。4241)
     func inflectionCandidates(
         for reading: String,
         ajoutVocabulary: [String: [String]],
         initialAjoutVocabulary: [String: [String]],
         systemCandidateMode: KanaKanjiCandidateSourceMode,
-        limit: Int
+        limit: Int,
+        excludingLearnedClausePhraseBases: Bool = false
     ) -> [String] {
         guard reading.count >= 2,
                 limit > 0 else {
@@ -55,7 +58,8 @@ extension KanaKanjiConverter {
                 for: reading,
                 ajoutVocabulary: ajoutVocabulary,
                 initialAjoutVocabulary: initialAjoutVocabulary,
-                systemCandidateMode: systemCandidateMode
+                systemCandidateMode: systemCandidateMode,
+                excludingLearnedClausePhraseBases: excludingLearnedClausePhraseBases
             )
         )
 
@@ -77,7 +81,8 @@ extension KanaKanjiConverter {
                 rule: rule,
                 ajoutVocabulary: ajoutVocabulary,
                 initialAjoutVocabulary: initialAjoutVocabulary,
-                systemCandidateMode: systemCandidateMode
+                systemCandidateMode: systemCandidateMode,
+                excludingLearnedClausePhraseBases: excludingLearnedClausePhraseBases
             ).items
             guard !items.isEmpty else {
                 continue
@@ -172,11 +177,13 @@ extension KanaKanjiConverter {
         var families: [(items: [String], familyKey: Int, baseReading: String)] = []
         var seen = Set<String>()
 
+        // 連文節の格子だけが呼ぶので、学習した句は基底にしない(isLearnedClausePhrase のコメント参照。4241)
         let iku = deriveIkuIrregularCandidates(
             for: reading,
             ajoutVocabulary: ajoutVocabulary,
             initialAjoutVocabulary: initialAjoutVocabulary,
-            systemCandidateMode: systemCandidateMode
+            systemCandidateMode: systemCandidateMode,
+            excludingLearnedClausePhraseBases: true
         ).filter { seen.insert($0).inserted }
         if !iku.isEmpty {
             // 行く不規則は LM 代表値を 行く の unigram で測る
@@ -191,7 +198,8 @@ extension KanaKanjiConverter {
                 rule: rule,
                 ajoutVocabulary: ajoutVocabulary,
                 initialAjoutVocabulary: initialAjoutVocabulary,
-                systemCandidateMode: systemCandidateMode
+                systemCandidateMode: systemCandidateMode,
+                excludingLearnedClausePhraseBases: true
             )
             // かな識別は除外(b2b の追加供給はかなを扱わないため、枠(perFamilyLimit)を
             // かなが潰して 貼ったら が切られるのを防ぐ)
@@ -297,7 +305,8 @@ extension KanaKanjiConverter {
         for reading: String,
         ajoutVocabulary: [String: [String]],
         initialAjoutVocabulary: [String: [String]],
-        systemCandidateMode: KanaKanjiCandidateSourceMode
+        systemCandidateMode: KanaKanjiCandidateSourceMode,
+        excludingLearnedClausePhraseBases: Bool = false
     ) -> [String] {
         var results: [String] = []
 
@@ -313,6 +322,9 @@ extension KanaKanjiConverter {
                 initialAjoutVocabulary: initialAjoutVocabulary,
                 systemCandidateMode: systemCandidateMode
             ) where candidate.hasSuffix("行く") {
+                if excludingLearnedClausePhraseBases, isLearnedClausePhraseBase(candidate, baseReading: baseReading) {
+                    continue
+                }
                 let prefix = String(candidate.dropLast("行く".count))
                 results.append(prefix + "行" + irregularSuffix)
             }
@@ -368,12 +380,22 @@ extension KanaKanjiConverter {
     // 現代語で頻出の 問う/請う/乞う を中心に、辞書に載る同型のみ
     static let uEuphonicConsonantStemUSurfaces: Set<String> = ["問う", "請う", "乞う", "訪う", "厭う", "恋う"]
 
+    // 学習語彙にある句(isLearnedClausePhrase)の基底かどうか。学習語彙の引きを先にして、句の判定は該当があるときだけ
+    func isLearnedClausePhraseBase(_ candidate: String, baseReading: String) -> Bool {
+        guard baseReading.count >= Self.learnedClausePhraseMinReadingCount,
+            let learned = store.learnedDictionary()[baseReading], learned.contains(candidate) else {
+            return false
+        }
+        return isLearnedClausePhrase(reading: baseReading, surface: candidate)
+    }
+
     func derivedCandidates(
         for reading: String,
         rule: InflectionRule,
         ajoutVocabulary: [String: [String]],
         initialAjoutVocabulary: [String: [String]],
-        systemCandidateMode: KanaKanjiCandidateSourceMode
+        systemCandidateMode: KanaKanjiCandidateSourceMode,
+        excludingLearnedClausePhraseBases: Bool = false
     ) -> (items: [String], familyKey: Int) {
         // 空の readingSuffix は「読み全体が語幹」を意味する(一段の連用形: たべ→食べる の 食べ)。
         // removingSuffix は空文字を弾くのでここで分ける(2026-08-27)
@@ -488,6 +510,11 @@ extension KanaKanjiConverter {
                 // サ変名詞 揣摩(しま)は、活用形の読みが する の丁寧形と丸ごと重なる(しま+せん=しません、しま+して=しまして、
                 // しま+した=しました)。しません/それはしません/しませんでした が 揣摩せん… になっていた(4011)。名詞の 揣摩 は残す
                 && !(rule.baseReadingSuffix.isEmpty && baseReading == "しま" && $0 == "揣摩")
+        }
+        // 学習した句(皿に遅れる)は、連文節の格子では活用の基底にしない(isLearnedClausePhrase のコメント参照。4241)
+        if excludingLearnedClausePhraseBases, baseReading.count >= Self.learnedClausePhraseMinReadingCount,
+            store.learnedDictionary()[baseReading] != nil {
+            baseCandidates.removeAll { isLearnedClausePhraseBase($0, baseReading: baseReading) }
         }
 
         guard !baseCandidates.isEmpty else {

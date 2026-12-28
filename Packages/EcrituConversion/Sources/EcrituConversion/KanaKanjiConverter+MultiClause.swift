@@ -491,6 +491,7 @@ extension KanaKanjiConverter {
                 }
             }
         }
+        candidates = learnedClausePhraseLead(reading: reading, candidates: candidates)
         traceStage("学習・一語")
         candidates = singleTopLeadBeforeParticle(reading: reading, candidates: candidates, systemCandidateMode: systemCandidateMode)
         traceStage("語+助詞")
@@ -700,6 +701,42 @@ extension KanaKanjiConverter {
             everydayException: withStateLock { kanjiRewriteEverydayException },
             reading: KanaTextNormalizer.normalizedReading(reading)
         )
+    }
+
+    // 学習した句(かみをきる→紙を切る)で始まる読み(かみをきるのは)は、その句で始まる候補(紙を切るのは)を先頭に上げる。
+    // 句は格子の節点にしない(isLearnedClausePhrase のコメント参照)ので、学習の効き目はこの並べ替えで出す。格子の自然な候補に
+    // 無い形(皿に置く+れた)は作らないので、さらにおくれた は さらに遅れた のまま。読み全体の学習は手前の段が先頭にする。
+    // 長い句を先に見る(4241)
+    func learnedClausePhraseLead(reading: String, candidates: [String]) -> [String] {
+        guard candidates.count >= 2 else {
+            return candidates
+        }
+        let normalized = KanaTextNormalizer.normalizedReading(reading)
+        let learnedDictionary = store.learnedDictionary()
+        guard !learnedDictionary.isEmpty, learnedDictionary[normalized] == nil else {
+            return candidates
+        }
+        let chars = Array(normalized)
+        guard chars.count > Self.learnedClausePhraseMinReadingCount else {
+            return candidates
+        }
+        for length in stride(from: chars.count - 1, through: Self.learnedClausePhraseMinReadingCount, by: -1) {
+            let prefix = String(chars[0..<length])
+            guard let surfaces = learnedDictionary[prefix] else {
+                continue
+            }
+            for surface in surfaces.reversed() where isLearnedClausePhrase(reading: prefix, surface: surface) {
+                if candidates[0].hasPrefix(surface) {
+                    return candidates
+                }
+                if let index = candidates.firstIndex(where: { $0.hasPrefix(surface) }) {
+                    var reordered = candidates
+                    reordered.insert(reordered.remove(at: index), at: 0)
+                    return reordered
+                }
+            }
+        }
+        return candidates
     }
 
     private func multiClauseCandidatesBeforeKanjiRewrite(
@@ -1280,6 +1317,10 @@ extension KanaKanjiConverter {
                     if learnedIsParticleReading {
                         continue
                     }
+                    // 学習した句(皿に置く)は、読みの一部では節点にしない(isLearnedClausePhrase のコメント参照。4241)
+                    if isLearnedClausePhrase(reading: segmentReading, surface: surface) {
+                        continue
+                    }
                     if learnedCrossesCommonWord || learnedSplitsLongerWord || learnedLosingToCommonHomophone.contains(surface) {
                         add(surface, isDictWord: true, isCurated: false)
                         continue
@@ -1639,7 +1680,8 @@ extension KanaKanjiConverter {
                         systemCandidateMode: systemCandidateMode,
                         limit: seedOrder == nil
                             ? inflectionTopK * 2
-                            : inflectionTopK * 2 + Self.multiClauseSeededInflectionExtraFetch
+                            : inflectionTopK * 2 + Self.multiClauseSeededInflectionExtraFetch,
+                        excludingLearnedClausePhraseBases: true
                     )
                     // 関西の縮約形(書いとって/描いとって = 書いておって)で取得枠が埋まると、標準形(買い取って)が取得から漏れる。
                     // 縮約形でない形が topK に足りないときだけ広く取り直す(かいとってくれる が 書いとってくれる だった。4123、ユーザ報告)
@@ -1650,7 +1692,8 @@ extension KanaKanjiConverter {
                             ajoutVocabulary: manualAjoutVocabulary,
                             initialAjoutVocabulary: initialAjoutVocabulary,
                             systemCandidateMode: systemCandidateMode,
-                            limit: inflectionTopK * 2 + Self.multiClauseSeededInflectionExtraFetch
+                            limit: inflectionTopK * 2 + Self.multiClauseSeededInflectionExtraFetch,
+                            excludingLearnedClausePhraseBases: true
                         )
                     }
                     // 形容詞+がる(寒がって/ありがたがって。許可リスト references/adjective_garu_allowlist.json の語)も
@@ -1680,7 +1723,8 @@ extension KanaKanjiConverter {
                             ajoutVocabulary: manualAjoutVocabulary,
                             initialAjoutVocabulary: initialAjoutVocabulary,
                             systemCandidateMode: systemCandidateMode,
-                            limit: inflectionTopK * 2 + Self.multiClauseSeededInflectionExtraFetch
+                            limit: inflectionTopK * 2 + Self.multiClauseSeededInflectionExtraFetch,
+                            excludingLearnedClausePhraseBases: true
                         )
                         func seedRank(_ surface: String) -> Int {
                             baseSeed.firstIndex(where: { stem in
@@ -2183,7 +2227,8 @@ extension KanaKanjiConverter {
                             ajoutVocabulary: manualAjoutVocabulary,
                             initialAjoutVocabulary: initialAjoutVocabulary,
                             systemCandidateMode: systemCandidateMode,
-                            limit: inflectionTopK * 2 + Self.multiClauseSeededInflectionExtraFetch
+                            limit: inflectionTopK * 2 + Self.multiClauseSeededInflectionExtraFetch,
+                            excludingLearnedClausePhraseBases: true
                         )
                         if let preferred = wide.first(where: { surface in
                             (surface != segmentReading || prefersKana)
@@ -2657,7 +2702,8 @@ extension KanaKanjiConverter {
                         ajoutVocabulary: manualAjoutVocabulary,
                         initialAjoutVocabulary: initialAjoutVocabulary,
                         systemCandidateMode: systemCandidateMode,
-                        limit: Self.multiClauseSentenceFinalContinuativeTopK
+                        limit: Self.multiClauseSentenceFinalContinuativeTopK,
+                        excludingLearnedClausePhraseBases: true
                     )
                     // 漢字の数が同じなら送り仮名の多い形(押し込み/振り向き)を先に(活用の候補は 押込み/振向き が先に来ることがある)。
                     // 漢字の少ない形(押しこみ)は後ろ

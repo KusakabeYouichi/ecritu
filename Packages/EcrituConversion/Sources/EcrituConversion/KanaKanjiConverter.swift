@@ -2210,6 +2210,35 @@ public final class KanaKanjiConverter {
         )
     }
 
+    // 学習した句(皿に置く=名詞+助詞+続き)かどうか。辞書・追加語彙に無い表記で、頭が 辞書の語+助詞 1 字 のもの。
+    // 句の学習は床 1500 の 1 節点になり、読みの一部でも最良になる。さらにおく→皿に置く を 1 度確定すると さらにおくれた が
+    // 皿に置く+れ+た(皿に置くれた)だけになり、さらにおくれる→皿に遅れる を確定すると活用の基底にもなって さらにおくれた が
+    // 皿に遅れた だけになっていた(どちらも さらに遅れた が候補から消える。4241、テスターの報告)。
+    // 句は、読みの一部では節点にも活用の基底にもせず、格子の自然な候補の中にあれば先頭へ上げる(learnedClausePhraseLead)
+    static let learnedClausePhraseParticles: Set<Character> = ["を", "に", "が", "は", "で", "と", "へ", "も", "の"]
+    static let learnedClausePhraseMinReadingCount = 4
+
+    func isLearnedClausePhrase(reading: String, surface: String) -> Bool {
+        guard reading.count >= Self.learnedClausePhraseMinReadingCount, surface != reading,
+            store.wordCosts(for: reading)[surface] == nil,
+            !(store.ajoutVocabulary()[reading] ?? []).contains(surface),
+            !(store.initialAjoutVocabulary()[reading] ?? []).contains(surface) else {
+            return false
+        }
+        let chars = Array(reading)
+        for index in 1..<(chars.count - 1) where Self.learnedClausePhraseParticles.contains(chars[index]) {
+            let head = String(chars[0..<index])
+            let particle = String(chars[index])
+            let heads = Array(store.wordCosts(for: head).keys) + (store.ajoutVocabulary()[head] ?? []) + (store.initialAjoutVocabulary()[head] ?? [])
+            if heads.contains(where: { word in
+                word != head && containsKanjiOrKatakana(word) && surface.count > word.count + 1 && surface.hasPrefix(word + particle)
+            }) {
+                return true
+            }
+        }
+        return false
+    }
+
     // 活用派生の内側で最も多く呼ばれる(サンプルで約 6%。3038)。String.hasSuffix は正規化込みの比較で高いので
     // UTF-8 バイト列で比べる。読み・表層は正規化済みのかな/漢字で、末尾一致は必ずスカラー境界に揃う
     func removingSuffix(_ text: String, suffix: String) -> String? {
