@@ -1307,6 +1307,8 @@ extension KanaKanjiConverter {
         "じはんへいてん": ["時半閉店"],
         // 8+じかいし は 時開始(次回し が先頭だった)。時刻の直後の かいし/しゅうりょう は予定の話(ユーザ指定 3842)
         "じかいし": ["時開始"],
+        // 400+じいない は 字以内(次いない が先頭だった。助数詞 次+かな末尾 の合成が前に出ていた。4240)
+        "じいない": ["字以内", "時以内"],
         "じはんかいし": ["時半開始"],
         "じしゅうりょう": ["時終了"],
         "じはんしゅうりょう": ["時半終了"],
@@ -1580,6 +1582,7 @@ extension KanaKanjiConverter {
         )
         if let precedingCharacter, isCounterBoostDigit(precedingCharacter) {
             boosted = digitContextToCounterOrdered(boosted, reading: reading, suppressedCandidates: suppressedCandidates)
+            boosted = digitContextHourOrdered(boosted, reading: reading, suppressedCandidates: suppressedCandidates)
         }
         // X.13 が『ひらがなが先』のとき、数字の直後の 助数詞+目+かな(4+かいめに の 回目に)も め の形を先に(3982、ユーザ報告)。
         // 読みが め で終わる形(回目/回め)は単文節の段で並んでいるので、め を含みそれで終わらない読みだけ

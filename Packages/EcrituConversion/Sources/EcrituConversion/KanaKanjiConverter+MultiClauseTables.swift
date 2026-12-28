@@ -1041,6 +1041,9 @@ extension KanaKanjiConverter {
         "親鸞\t善鸞": 3000,
         // 碁盤+の+目(五→番 を上げたので、ごばんのめ が 五番の目 にならないよう組で守る。4240)
         "碁盤\t目": 4000,
+        // かなで打った時刻+に+帰る/会う(いちじにかえる が 1時に変える、時刻+に+あう が 遭う だった。に→変える 4367 < に→帰る 4676、
+        // に→遭う 4801 < に→会う 4956。時刻のノードの表記は 0時〜12時。さんじにあう は時刻にしない(惨事に遭う。4118)。4240)
+        "0時\t帰": 2000, "0時\t会": 2000, "1時\t帰": 2000, "1時\t会": 2000, "2時\t帰": 2000, "2時\t会": 2000, "3時\t帰": 2000, "3時\t会": 2000, "4時\t帰": 2000, "4時\t会": 2000, "5時\t帰": 2000, "5時\t会": 2000, "6時\t帰": 2000, "6時\t会": 2000, "7時\t帰": 2000, "7時\t会": 2000, "8時\t帰": 2000, "8時\t会": 2000, "9時\t帰": 2000, "9時\t会": 2000, "10時\t帰": 2000, "10時\t会": 2000, "11時\t帰": 2000, "11時\t会": 2000, "12時\t帰": 2000, "12時\t会": 2000,
         "甲州\t果皮": 2500,
         // 名前/地名+の+漢字(なまえのかんじ)。の+感じ を上げた(4105)ので、漢字 としか組まない語は組で守る
         "名前\t漢字": 3000, "名字\t漢字": 3000, "苗字\t漢字": 3000, "氏名\t漢字": 3000, "人名\t漢字": 3000, "地名\t漢字": 3000,
@@ -2932,6 +2935,15 @@ extension KanaKanjiConverter {
         "二\t番": 1500, "三\t番": 1500, "四\t番": 1500, "五\t番": 2500, "六\t番": 2300, "七\t番": 1500, "九\t番": 2300,
         // 子+善鸞(しんらんのこぜんらん。ぜんらん の先頭を 全卵 にしたので組で守る。の/と を挟む形は 親鸞\t善鸞)
         "子\t善鸞": 3000,
+        // 御+やつ は無い(きょうのおやつ が 今日の御やつ、さんじのおやつ が 3時の御やつ だった。かな の おやつ に 39 勝っていた。時刻の確認で見つけた)
+        "御\tやつ": -3000,
+        // かなで打った 2次/二次/3次/三次+名詞(にじしけん が 虹試験、にじたいさくが が 虹対策が、にじひがい が 虹被害 だった。数+次 の合成は
+        // 定額 7200 で 虹 6418 より高い。数+次 の直後の名詞を一律に上げると さんじかんちかく(3時間近く)が 3次完治書く になったので、
+        // 続く語を名指しする。4240、ユーザ指定: 2次試験/2次対策/二次被害 は出したい)
+        "2次\t試験": 1500, "2次\t対策": 1500, "2次\t被害": 1500, "2次\t災害": 1500, "2次\t関数": 1500, "2次\t方程式": 1500, "2次\t募集": 1500, "2次\t選考": 1500, "2次\t審査": 1500, "2次\t面接": 1500, "2次\t予選": 1500, "2次\t感染": 1500, "2次\t利用": 1500, "2次\t創作": 1500, "2次\t電池": 1500, "2次\t産業": 1500, "2次\t請求": 1500, "2次\t加工": 1500, "2次\t情報": 1500, "2次\t資料": 1500, "2次\t評価": 1500, "2次\t検査": 1500, "2次\t検定": 1500, "2次\t避難": 1500, "2次\t曲線": 1500, "2次\t救命": 1500, "2次\t使用": 1500, "2次\t出願": 1500, "2次\t試": 1500, "2次\t会": 1500,
+        "二次\t試験": 1500, "二次\t対策": 1500, "二次\t被害": 1500, "二次\t災害": 1500, "二次\t関数": 1500, "二次\t方程式": 1500, "二次\t募集": 1500, "二次\t選考": 1500, "二次\t審査": 1500, "二次\t面接": 1500, "二次\t予選": 1500, "二次\t感染": 1500, "二次\t利用": 1500, "二次\t創作": 1500, "二次\t電池": 1500, "二次\t産業": 1500, "二次\t請求": 1500, "二次\t加工": 1500, "二次\t情報": 1500, "二次\t資料": 1500, "二次\t評価": 1500, "二次\t検査": 1500, "二次\t検定": 1500, "二次\t避難": 1500, "二次\t曲線": 1500, "二次\t救命": 1500, "二次\t使用": 1500, "二次\t出願": 1500, "二次\t試": 1500, "二次\t会": 1500,
+        "3次\t試験": 1500, "3次\t関数": 1500, "3次\t方程式": 1500, "3次\t募集": 1500, "3次\t選考": 1500, "3次\t審査": 1500, "3次\t面接": 1500, "3次\t予選": 1500, "3次\t産業": 1500, "3次\t曲線": 1500, "3次\t救急": 1500, "3次\t会": 1500,
+        "三次\t試験": 1500, "三次\t関数": 1500, "三次\t方程式": 1500, "三次\t募集": 1500, "三次\t選考": 1500, "三次\t審査": 1500, "三次\t面接": 1500, "三次\t予選": 1500, "三次\t産業": 1500, "三次\t曲線": 1500, "三次\t救急": 1500, "三次\t会": 1500,
         // に+妥当(ひじょうにだとう が 非常にだとう だった。活用で作った かな の だとう が に の直後の定額 5000 で、に→妥当 より 643 安い)
         "に\t妥当": 1000,
         // 文頭の 打倒(だとうじみんとう は 打倒自民党。妥当 を 400 上げた(multiClauseThinNounBonusesByReading)ので、文頭は 打倒 に戻す)
@@ -4958,7 +4970,37 @@ extension KanaKanjiConverter {
         "はちじ": "8時", "くじ": "9時", "きゅうじ": "9時", "じゅうじ": "10時", "じゅういちじ": "11時", "じゅうにじ": "12時",
     ]
     // かん(時間)は入れない: いちじかん/さんじかん は 1 語の 一時間/三時間(1時感 になった)
-    static let multiClauseKanaHourAfterCues: [String] = ["から", "まで", "はん", "すぎ", "ごろ", "ころ", "ちょうど", "まえ"]
+    // ぐらい/くらい/以降/以前 も時刻の目安(くじぐらいに が 9次ぐらいに だった。4240、ユーザ報告)
+    // のおやつ は 3時のおやつ(さんじのおやつ が 参事の御やつ だった)
+    static let multiClauseKanaHourAfterCues: [String] = ["から", "まで", "はん", "すぎ", "ごろ", "ころ", "ちょうど", "まえ", "ぐらい", "くらい", "いこう", "いぜん", "のおやつ"]
+    // 時刻の直後に置く予定の語(じゅうじかいしです が 十字会士です だった。10時開始/9時集合/3時到着。4240、ユーザ報告)。
+    // にじしけん(二次試験)/にじたいさく(二次対策)/にじひがい(二次被害)のような 次 の語は手がかりに入れない
+    static let multiClauseKanaHourAfterEventCues: [String] = [
+        "かいし", "しゅうりょう", "しゅうごう", "しゅっぱつ", "とうちゃく", "すたーと", "かいえん", "かいじょう", "きしょう", "しゅうしん",
+    ]
+    // に+移動・予定の動詞の頭(くじにいく が 9次に行く、じゅうじにあつまる が 十字に集まる だった)。に だけでは時刻にしない読み
+    // (multiClauseKanaHourCollidingReadings: 十字に/虹に/籤に)も、この動詞が続けば時刻。にあた(くじに当たる)/にきる(十字に切る)は入れない
+    static let multiClauseKanaHourAfterNiVerbCues: [String] = [
+        "にいく", "にいき", "にいっ", "にいこ", "にいけ", "にくる", "にきて", "にきた", "にきま", "にこい", "にこな", "にかえ", "におき",
+        "にねる", "にねま", "にねた", "にねて", "にでる", "にでま", "にでた", "にでて", "にでかけ", "につく", "につき", "につい",
+        "にあつま", "にはじま", "におわ", "にもど", "にむか", "にまちあわせ", "にうかが",
+        "にしゅうごう", "にしゅっぱつ", "にとうちゃく", "にかいし", "にしゅうりょう",
+    ]
+    // 上の動詞が続いても時刻にしない読み(きゅうじにでる は 給仕に出る。9時 は くじ と読むのが普通。4118 の決めごと)。
+    // にあう(会う/遭う)は手がかりに入れない: さんじにあう は 惨事に遭う(4118 の決めごと)
+    static let multiClauseKanaHourNiVerbExcludedReadings: Set<String> = ["きゅうじ"]
+    // 時刻の直後の 分(じゅうじじゅうごふん が 十字15分 だった)。数の読みのかな+ふん/ぷん が続けば時刻
+    static let multiClauseKanaMinuteNumeralCharacters: Set<Character> = Set("いちにさんよごろくしなはきゅうじっ")
+    static func startsWithKanaMinutes(_ after: String) -> Bool {
+        let characters = Array(after)
+        guard characters.count >= 3 else { return false }
+        for index in 1..<(characters.count - 1) where characters[index + 1] == "ん" && (characters[index] == "ふ" || characters[index] == "ぷ") {
+            return characters[..<index].allSatisfy { multiClauseKanaMinuteNumeralCharacters.contains($0) }
+        }
+        return false
+    }
+    // かなで打った 数+次(2次試験 の次に 二次試験 を並べる。kanaHourNumeralStyleOrdered)
+    static let multiClauseKanaOrdinalJiSurfacesByReading: [String: String] = ["にじ": "2次", "さんじ": "3次"]
     static let multiClauseKanaHourBeforeCues: [String] = [
         "あさの", "よるの", "ひるの", "ゆうがたの", "ごぜん", "ごご", "あしたの", "あすの", "きょうの", "まいあさ", "まいばん", "まいにち",
         "よなかの", "しんやの", "あさ", "よる", "ゆうがた", "けさ", "こんや",
@@ -4966,6 +5008,97 @@ extension KanaKanjiConverter {
         "から",
     ]
     static let multiClauseKanaHourCost = 3000
+    // 数字の直後の じ の後ろで、時刻と見る付属語(9+じに/9+じです/9+じか)。語が続く形(じ+しけん/たいさく/ひがい)は入れない
+    static let digitHourFunctionTails: Set<String> = [
+        "に", "には", "にも", "にね", "の", "は", "も", "で", "が", "を", "と", "より", "だ", "です", "でした", "だった", "か", "かな", "ね", "よ",
+        "だよ", "だね", "ですね", "ですか", "なら", "でも", "では", "とか", "だから", "なので", "って",
+    ]
+    static let digitHourCueSurfaces: [(reading: String, surface: String)] = [
+        ("はん", "半"), ("すぎ", "過ぎ"), ("まえ", "前"), ("ごろ", "ごろ"), ("ころ", "ころ"), ("ぐらい", "ぐらい"), ("くらい", "くらい"),
+        ("から", "から"), ("まで", "まで"), ("ちょうど", "ちょうど"), ("いこう", "以降"), ("いぜん", "以前"),
+    ]
+    // じ の後ろの読みが時刻の続きか(何も無い/付属語だけ/時刻の手がかり)
+    static func isHourTailReading(_ tail: String) -> Bool {
+        if tail.isEmpty || digitHourFunctionTails.contains(tail) || multiClauseKanaHourAfterCues.contains(where: { tail.hasPrefix($0) })
+            || multiClauseKanaHourAfterNiVerbCues.contains(where: { tail.hasPrefix($0) }) || startsWithKanaMinutes(tail) {
+            return true
+        }
+        return multiClauseKanaHourAfterEventCues.contains { cue in
+            tail.hasPrefix(cue) && (tail.dropFirst(cue.count).first.map { !"ゃゅょ".contains($0) } ?? true)
+        }
+    }
+    // 数字の直後の じ(9+じ/9+じから/9+じぐらいに)は 時 を先頭にする。助数詞の 次/字 が前に出て、9+じ が 次、字、時、9+じから が 次から、
+    // 9+じぐらいに が 次ぐらいに だった。後ろに語が続く形(2+じしけん の 次試験、2+じたいさくが の 次対策が、2+じひがい の 次被害)は
+    // 今までどおり 次 が先。数字は最後の 1 字しか分からないので、400+じ も 時 が先頭になる(字 は 2〜3 番め)。4240、ユーザ報告
+    static func digitContextHourOrdered(_ candidates: [String], reading: String, suppressedCandidates: Set<String>) -> [String] {
+        guard reading.hasPrefix("じ") else { return candidates }
+        let tail = String(reading.dropFirst())
+        guard isHourTailReading(tail) else { return candidates }
+        // 候補に 時 で始まる形が無いときは作る(7+じすぎ は 次すぎ、字すぎ だけだった)
+        func composed() -> String? {
+            if digitHourFunctionTails.contains(tail) { return "時" + tail }
+            for (cueReading, cueSurface) in digitHourCueSurfaces where tail.hasPrefix(cueReading) {
+                let rest = String(tail.dropFirst(cueReading.count))
+                if rest.isEmpty || digitHourFunctionTails.contains(rest) { return "時" + cueSurface + rest }
+            }
+            return nil
+        }
+        let supplied: String? = tail.isEmpty ? "時" : candidates.first(where: { $0.hasPrefix("時") }) ?? composed()
+        guard let hourForm = supplied, !suppressedCandidates.contains(hourForm) else { return candidates }
+        return [hourForm] + candidates.filter { $0 != hourForm }
+    }
+    // かなで打った時刻(9時ぐらいに)には、漢数字の形(九時ぐらいに)も X.14 の順と有無で並べる(4240、ユーザ指定: 9時ぐらいに、九時ぐらいに)。
+    // 上位 3 件まで。時刻のノードの表記(9時)の直前が数字のとき(19時 の 9時)は替えない
+    static func kanaHourNumeralStyleOrdered(reading: String, candidates: [String], style: NumeralStylePreference) -> [String] {
+        // 数+次(2次試験、二次試験)も同じ並べ方にする
+        let hours = Set(multiClauseKanaHourSurfacesByReading.filter { reading.contains($0.key) }.map(\.value))
+            .union(multiClauseKanaOrdinalJiSurfacesByReading.filter { reading.contains($0.key) }.map(\.value))
+        guard !candidates.isEmpty, !hours.isEmpty else { return candidates }
+        let pairs: [(arabic: [Character], kanji: [Character])] = hours.sorted { $0.count > $1.count }.compactMap { arabic in
+            guard let value = Int(arabic.dropLast()), let unit = arabic.last else { return nil }
+            return (Array(arabic), Array((value == 0 ? "零" : kanjiNumeralString(value)) + String(unit)))
+        }
+        func kanjiVariant(of candidate: String) -> String? {
+            var characters = Array(candidate)
+            var changed = false
+            for pair in pairs {
+                var index = 0
+                while index + pair.arabic.count <= characters.count {
+                    let end = index + pair.arabic.count
+                    if Array(characters[index..<end]) == pair.arabic,
+                        index == 0 || !multiClauseNumeralCharacters.contains(characters[index - 1]) {
+                        characters.replaceSubrange(index..<end, with: pair.kanji)
+                        changed = true
+                        index += pair.kanji.count
+                        // 時刻の直後の 分 も漢数字に揃える(10時15分 → 十時十五分。十時15分 は作らない)
+                        var digitsEnd = index
+                        while digitsEnd < characters.count, characters[digitsEnd].isASCII, characters[digitsEnd].isNumber { digitsEnd += 1 }
+                        if pair.kanji.last == "時", digitsEnd > index, digitsEnd < characters.count, characters[digitsEnd] == "分",
+                            let minutes = Int(String(characters[index..<digitsEnd])), minutes > 0 {
+                            let kanjiMinutes = Array(kanjiNumeralString(minutes))
+                            characters.replaceSubrange(index..<digitsEnd, with: kanjiMinutes)
+                            index += kanjiMinutes.count
+                        }
+                    } else {
+                        index += 1
+                    }
+                }
+            }
+            return changed ? String(characters) : nil
+        }
+        var result: [String] = []
+        var seen = Set<String>()
+        for (offset, candidate) in candidates.enumerated() {
+            let variant = offset < 3 ? kanjiVariant(of: candidate) : nil
+            let forms = variant.map {
+                !style.includesKanji ? [candidate] : !style.includesArabic ? [$0] : style.kanjiBeforeArabic ? [$0, candidate] : [candidate, $0]
+            } ?? [candidate]
+            for surface in forms where seen.insert(surface).inserted {
+                result.append(surface)
+            }
+        }
+        return result
+    }
     // 文の終わりの 連用形(中止法)の供給(4120)。小説の断片 かれはをふみ/こしをうかし/こいびとをすて が 負実/雨下し/ステ だった。
     // 連用形を単独で立てる一般の供給は以前に退行 19 件で撤回したので、を/に の直後で入力の終わりまでの区間に限る
     static let multiClauseSentenceFinalContinuativeTopK = 3

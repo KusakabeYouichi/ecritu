@@ -641,6 +641,12 @@ extension KanaKanjiConverter {
             isRegistered: { [initial = store.initialAjoutVocabulary(), manual = store.ajoutVocabulary()] in
                 (initial[$0]?.contains($1) ?? false) || (manual[$0]?.contains($1) ?? false)
             })
+        // かなで打った時刻(9時ぐらいに)に漢数字の形(九時ぐらいに)を並べる(4240)。直前が数字のとき(1+にじから)は掛けない
+        if !(precedingCharacter.map(Self.isCounterBoostDigit) ?? false) {
+            candidates = Self.kanaHourNumeralStyleOrdered(
+                reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates,
+                style: withStateLock { numeralStylePreference })
+        }
         // 数字(未確定の頭か、確定済みの直前)の後ろの 単位+助数詞(1+まんぼん→万本)。単文節と表示の段には前からあるが(3492)、
         // 連文節は 万ボン/マンボン だけで、列の先頭に出なかった(4221、ユーザ報告)
         if !candidates.isEmpty,
@@ -2670,7 +2676,7 @@ extension KanaKanjiConverter {
                 if len >= 2, len <= 6, let hour = Self.multiClauseKanaHourSurfacesByReading[segmentReading],
                     !surfaces.contains(where: { $0.surface == hour }) {
                     let before = Self.spanString(chars, max(0, start - 5)..<start)
-                    let after = Self.spanString(chars, end..<min(n, end + 4))
+                    let after = Self.spanString(chars, end..<min(n, end + 9))
                     // 前の手がかりは語の切れ目から(による/だから/それから の よる/から に当てない。4121 のレビュー)。
                     // から は 時刻+から(10時から8時)の 2 つめだけ
                     let beforeCue = Self.multiClauseKanaHourBeforeCues.contains { cue in
@@ -2680,6 +2686,15 @@ extension KanaKanjiConverter {
                         return head.isEmpty || start - cue.count == 0 || "のはがも、".contains(head.last!)
                     }
                     let afterCue = Self.multiClauseKanaHourAfterCues.contains { after.hasPrefix($0) }
+                        // 予定の語(開始/終了/集合…)。直後が小さい ゃ/ゅ/ょ なら別の語(かいしゃ=会社、かいしゅう=回収)なので手がかりにしない(4240)
+                        || Self.multiClauseKanaHourAfterEventCues.contains { cue in
+                            guard after.hasPrefix(cue) else { return false }
+                            return after.dropFirst(cue.count).first.map { !"ゃゅょ".contains($0) } ?? true
+                        }
+                        // に+移動・予定の動詞、数+分(4240)
+                        || (!Self.multiClauseKanaHourNiVerbExcludedReadings.contains(segmentReading)
+                            && Self.multiClauseKanaHourAfterNiVerbCues.contains { after.hasPrefix($0) })
+                        || Self.startsWithKanaMinutes(after)
                         || (beforeCue && (after.isEmpty || after.hasPrefix("に") || after.hasPrefix("の") || after.hasPrefix("は")))
                         || (after.hasPrefix("に") && !Self.multiClauseKanaHourCollidingReadings.contains(segmentReading))
                     if afterCue {
@@ -4792,9 +4807,24 @@ extension KanaKanjiConverter {
             // 時刻の直後の はん は 半(7時半/4時半ごろ。7時藩 だった。4118)
             // 過ぎ(11時過ぎ。11時杉 だった)も同じ
             // 前が 数字+時 のときだけ(その時/当時 の後ろは対象外。4121 のレビュー)
-            if surface == "半" && reading == "はん" || surface == "過ぎ" && reading == "すぎ", prev.hasSuffix("時"), prev.count >= 2,
+            // かな の くらい(9時くらいに が 9時食らいに だった)と 起床/就寝(6時起床 が 6時気象 だった)も同じ(4240)
+            if surface == "半" && reading == "はん" || surface == "過ぎ" && reading == "すぎ" || surface == "くらい" && reading == "くらい"
+                || surface == "起床" && reading == "きしょう" || surface == "就寝" && reading == "しゅうしん"
+                || surface == "開演" && reading == "かいえん",
+                prev.hasSuffix("時"), prev.count >= 2,
                 prev.dropLast().allSatisfy({ $0.isASCII && $0.isNumber }) {
                 base = min(base, Self.multiClauseKanaHourCost)
+                // 開演 は補助語彙の カイエン(定額 1500)より安く(じゅうじかいえん が 10時カイエン だった。4240)
+                if surface == "開演" { base = min(base, Self.multiClauseKanaHourCost / 3) }
+            }
+            // 時刻の直後の 分(10時15分/3時5分前。さんじごふんまえ が 3時後踏んまえ、じゅうじにじゅっぷん が 10時に十分 だった。4240)
+            if surface.hasSuffix("分"), surface.first.map({ $0.isASCII && $0.isNumber }) ?? false, Self.isNumericCompoundSurface(surface),
+                prev.hasSuffix("時"), prev.count >= 2, prev.dropLast().allSatisfy({ $0.isASCII && $0.isNumber }) {
+                base = min(base, Self.multiClauseKanaHourCost)
+            }
+            // 数+分 の直後の 前(ごふんまえ が 後踏んまえ だった。5分+前 は 94 安いのに文末へのつながりで負けていた。時刻の確認で見つけた。4240)
+            if surface == "前", reading == "まえ", prev.hasSuffix("分"), Self.isNumericCompoundSurface(prev) {
+                penalty -= 1000
             }
             // 同じ読みのカタカナの語がある擬態語の 〜っと の かな(定数コメント参照。4111)
             if isKanaIdentity, Self.multiClauseOnomatopoeicTtoAdverbReadingsID.contains(readingID) {
