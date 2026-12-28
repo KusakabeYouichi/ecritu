@@ -42193,6 +42193,15 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(presented("かみをきった").first, "髪を切った")
         converter.undoLearning(undo)
 
+        // さらにお→皿にお(打っている途中で 2 番めを確定した形): 続きを打っても さらに… が先頭
+        // (4240 は さらにおくれた が 皿におくれた、皿にお暮れた、皿にお呉れた、皿にお繰れた だった。テスターの画面)
+        undo = try XCTUnwrap(converter.learn(reading: "さらにお", candidate: "皿にお"))
+        XCTAssertEqual(Array(presented("さらにおくれた").prefix(2)), ["さらに遅れた", "皿に遅れた"], "\(presented("さらにおくれた"))")
+        XCTAssertEqual(presented("さらにおく").first, "さらに置く")
+        XCTAssertEqual(presented("さらにおくった").first, "さらに送った")
+        XCTAssertEqual(presented("さらにお").first, "皿にお")
+        converter.undoLearning(undo)
+
         // 句でない学習(1 語)は従来どおり読みの一部でも効く
         _ = converter.learn(reading: "かんじへんかん", candidate: "カンジヘンカン")
         XCTAssertEqual(presented("かんじへんかんを").first, "カンジヘンカンを")
