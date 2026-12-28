@@ -40915,7 +40915,8 @@ extension KanaKanjiConverterRegressionTests {
             ("よるのじゅういちじすぎ", ["夜の11時過ぎ"]), ("じゅうじからはちじ", ["10時から8時"]), ("いちじかんもしないうちに", ["一時間もしないうちに"]),
             ("じゅういちじからきゅうじ", ["11時から9時"]),
             // 手がかりが無い・同音のよく使う語があるものは変えない
-            ("じゅうじ", ["十字"]), ("さんじにあう", ["惨事に遭う"]), ("じゅうじにねる", ["十字に寝る"]), ("にじにかかる", ["虹にかかる"]),
+            // じゅうじにねる は 4240 で 10時に寝る に変えた(に+寝る/行く/帰る/起きる… が続けば時刻。ユーザ指摘: 時刻が弱い)
+            ("じゅうじ", ["十字"]), ("さんじにあう", ["惨事に遭う"]), ("じゅうじにねる", ["10時に寝る"]), ("にじにかかる", ["虹にかかる"]),
             ("いちじてきに", ["一時的に"]), ("じゅうじか", ["十字架"]), ("いちじ", ["一時"]),
         ] {
             let list = leadingCandidates3879(reading)
@@ -42040,5 +42041,102 @@ extension KanaKanjiConverterRegressionTests {
         for reading in ["いちばんにきた", "いちばんで", "いちばんかけて", "もういちばん"] {
             XCTAssertFalse(presented(reading).contains { $0.contains("一晩") }, "\(reading) \(presented(reading))")
         }
+    }
+}
+
+// 4240: はさみ焼き/全卵/群盲象を評す/数+番/地名+は+暑い/かな の うち/妥当/かなで打った時刻/数字の直後の じ
+extension KanaKanjiConverterRegressionTests {
+    func testTimesOrdinalsUchiDatou4240() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            return multi.isEmpty ? converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface) : multi
+        }
+        for (reading, expected) in [
+            // 食材+はさみ焼き(の を挟まない形も)。波佐見焼 は語だけ・器の話ではそのまま
+            ("れんこんはさみやき", "蓮根はさみ焼き"), ("なすはさみやき", "ナスはさみ焼き"), ("とりにくはさみやき", "鶏肉はさみ焼き"),
+            ("にくのはさみやき", "肉のはさみ焼き"), ("れんこんのはさみやき", "蓮根のはさみ焼き"), ("はさみやき", "波佐見焼"),
+            ("はさみやきをかう", "波佐見焼を買う"), ("ながさきのはさみやき", "長崎の波佐見焼"),
+            // 全卵(善鸞 は 親鸞 の話だけ)
+            ("ぜんらん", "全卵"), ("ぜんらんのまよねーず", "全卵のマヨネーズ"), ("ぜんらんをつかう", "全卵を使う"),
+            ("しんらんとぜんらん", "親鸞と善鸞"), ("しんらんのこぜんらん", "親鸞の子善鸞"),
+            // ことわざ
+            ("ぐんもうぞうをひょうす", "群盲象を評す"), ("ぐんもうぞうをなでる", "群盲象を撫でる"), ("ぐんもうぞうをなず", "群盲象を撫ず"),
+            // 数+番(版 の読みは はん)
+            ("にばんに", "二番に"), ("にばんにきた", "二番に来た"), ("さんばん", "三番"), ("さんばんに", "三番に"), ("よんばんに", "四番に"),
+            ("ろくばん", "六番"), ("ななばん", "七番"), ("きゅうばんに", "九番に"), ("にばんせんじ", "二番煎じ"), ("にばんて", "二番手"),
+            ("さんはん", "三版"), ("だいさんはん", "第3版"), ("ごばん", "碁盤"), ("ごばんのめ", "碁盤の目"),
+            // 地名・場所+は+暑い(本/壁 は 厚い のまま)
+            ("とうきょうはあつい", "東京は暑い"), ("ばんこくはあつい", "バンコクは暑い"), ("かいろはあつい", "カイロは暑い"),
+            ("おおさかはあつい", "大阪は暑い"), ("ここはあつい", "ここは暑い"), ("このほんはあつい", "この本は厚い"), ("かべがあつい", "壁が厚い"),
+            // かな の うち+と/を/が/へ(打ち/内田 はそのまま)
+            ("うちとちがうな", "うちと違うな"), ("うちをでる", "うちを出る"), ("うちがいい", "うちがいい"), ("うちへかえる", "うちへ帰る"),
+            ("あたまをうち", "頭を打ち"), ("くぎをうち", "釘を打ち"), ("うちだともうします", "内田と申します"), ("うちだとおもう", "内田と思う"),
+            // 妥当(打倒 の組はそのまま)
+            ("ひかくてきだとう", "比較的妥当"), ("かなりだとう", "かなり妥当"), ("ほぼだとう", "ほぼ妥当"), ("ひじょうにだとう", "非常に妥当"),
+            ("だとうだよね", "妥当だよね"), ("せいけんだとう", "政権打倒"), ("だとうじみんとう", "打倒自民党"), ("てきをだとうする", "敵を打倒する"),
+            ("じみんとうのだとう", "自民党の打倒"),
+            // かなで打った時刻
+            ("くじぐらいに", "9時ぐらいに"), ("くじくらいに", "9時くらいに"), ("じゅうじかいしです", "10時開始です"), ("じゅうじしゅうりょう", "10時終了"),
+            ("くじしゅうごう", "9時集合"), ("ろくじきしょう", "6時起床"), ("じゅうじいこう", "10時以降"), ("じゅうじかいえん", "10時開演"),
+            ("じゅうじじゅうごふん", "10時15分"), ("さんじごふんまえ", "3時5分前"), ("じゅうじにじゅっぷん", "10時20分"), ("ごふんまえ", "5分前"),
+            ("くじにいく", "9時に行く"), ("じゅうじにあつまる", "10時に集まる"), ("はちじにあう", "8時に会う"), ("いちじにかえる", "1時に帰る"),
+            ("じゅうじにねる", "10時に寝る"), ("さんじにおきた", "3時に起きた"),
+            ("さんじのおやつ", "3時のおやつ"), ("きょうのおやつ", "今日のおやつ"),
+            // 時刻でない語はそのまま
+            ("じゅうじかいしゃ", "十字会社"), ("にじかい", "二次会"), ("にじかいしゅっせき", "二次会出席"), ("いちじていし", "一時停止"),
+            ("いちじきこく", "一時帰国"), ("いちじちゅうだん", "一時中断"), ("にじがでた", "虹が出た"), ("にじのいろ", "虹の色"),
+            ("じゅうじに", "十字に"), ("じゅうじにきる", "十字に切る"), ("じゅうじにきって", "十字に切って"),
+            ("さんじにあう", "惨事に遭う"), ("きゅうじにでる", "球児に出る"), ("さんじかんちかく", "三時間近く"), ("にじかんご", "2時間後"),
+            ("かわさきにばんぱーを", "カワサキにバンパーを"), ("かべにばんがさが", "壁に番傘が"),
+            ("くじをひく", "くじを引く"), ("くじにあたる", "くじに当たる"), ("くじびき", "籤引き"),
+        ] {
+            XCTAssertEqual(presented(reading).first, expected, "\(reading) \(presented(reading).prefix(5))")
+        }
+        // アラビア数字の形の次に漢数字の形(X.14 が アラビア数字を先に のとき)
+        for (reading, expected) in [
+            ("くじぐらいに", ["9時ぐらいに", "九時ぐらいに"]), ("じゅうじかいしです", ["10時開始です", "十時開始です"]),
+            ("じゅうじじゅうごふん", ["10時15分", "十時十五分"]), ("にじしけん", ["2次試験", "二次試験"]),
+            ("にじたいさくが", ["2次対策が", "二次対策が"]), ("にじひがい", ["2次被害", "二次被害"]),
+        ] {
+            XCTAssertEqual(Array(presented(reading).prefix(2)), expected, "\(reading) \(presented(reading).prefix(5))")
+        }
+        // 数字の直後の じ: 後ろが無い・付属語・時刻の手がかり なら 時、語が続けば 次
+        func afterDigit(_ digits: String, _ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface, precedingCharacter: digits.last, precedingText: digits)
+            let single = converter.candidates(for: reading, limit: 8, systemCandidateMode: .surface)
+            return KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                KanaKanjiConverter.counterKanaTailPromotedCandidates(
+                    converter.applyMeSuffixPreferences(reading: reading, to: multi + single.filter { !multi.contains($0) }), reading: reading
+                ),
+                reading: reading, precedingCharacter: digits.last,
+                suppressedCandidates: converter.store.suppressedCandidatesByReading()[reading] ?? [],
+                ordinalMeKanaFirst: true,
+                tailConversion: { [converter] in converter.counterTailConversion($0) },
+                isCommonWord: { [converter] in converter.isCommonWordForCounterBlock($0) },
+                verbTailConversion: { [converter] in converter.counterVerbTailConversion($0) }
+            )
+        }
+        for (digits, reading, expected) in [
+            ("9", "じ", "時"), ("9", "じから", "時から"), ("9", "じぐらいに", "時ぐらいに"), ("10", "じに", "時に"), ("7", "じすぎ", "時過ぎ"),
+            ("3", "じしゅうごう", "時集合"), ("9", "じじゅうごふん", "時15分"), ("10", "じかいしです", "時開始です"),
+            ("2", "じしけん", "次試験"), ("2", "じたいさくが", "次対策が"), ("2", "じひがい", "次被害"), ("2", "じかい", "次回"),
+            ("400", "じいない", "字以内"),
+        ] {
+            XCTAssertEqual(afterDigit(digits, reading).first, expected, "\(digits)+\(reading) \(afterDigit(digits, reading).prefix(5))")
+        }
+        // うちだと は表示の段で かな を先頭に、内田と を 2 番めに
+        let reading = "うちだと"
+        let single = converter.candidates(for: reading, limit: 24, systemCandidateMode: .surface)
+        let multi = converter.multiClauseCandidatesWithShortReadingFallback(
+            for: reading, systemCandidateMode: .surface, precedingCharacter: nil, precedingText: nil,
+            composingText: reading, singleIsEmpty: single.isEmpty
+        )
+        let shown = converter.candidatesForPresentation(
+            from: converter.mergedCandidates(multiClause: multi, single: single, reading: reading),
+            reading: reading, composingText: reading, multiClauseLeadingKana: multi.first == reading
+        )
+        XCTAssertEqual(Array(shown.prefix(2)), ["うちだと", "内田と"], "\(shown.prefix(6))")
     }
 }
