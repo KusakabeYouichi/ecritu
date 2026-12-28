@@ -36867,6 +36867,17 @@ extension KanaKanjiConverterRegressionTests {
                     }
                     continue
                 }
+                // 「点だけ:さらにおくれた=皿に遅れた」は点数だけを足す(コンテナーの学習語彙の一覧から 1 件消した後の状態。
+                // 一覧からは消えるが点数は残る。4241)
+                if item.hasPrefix("点だけ:") {
+                    let pair = item.dropFirst(4).split(separator: "=", maxSplits: 1).map(String.init)
+                    if pair.count == 2 {
+                        converter.store.incrementLearning(reading: pair[0], candidate: pair[1])
+                        converter.invalidateCandidateCache()
+                        print("PROBE4041 点だけ \(pair[0])→\(pair[1])")
+                    }
+                    continue
+                }
                 // 「5|こうもく」は直前の文字 5 の後ろの こうもく(連文節が空なら単文節)
                 let parts = item.split(separator: "|", maxSplits: 1).map(String.init)
                 if parts.count == 2 {
@@ -42138,5 +42149,57 @@ extension KanaKanjiConverterRegressionTests {
             reading: reading, composingText: reading, multiClauseLeadingKana: multi.first == reading
         )
         XCTAssertEqual(Array(shown.prefix(2)), ["うちだと", "内田と"], "\(shown.prefix(6))")
+    }
+}
+
+// 4241: 学習した句(名詞+助詞+続き)は、読みの一部では格子の節点にも活用の基底にもしない
+extension KanaKanjiConverterRegressionTests {
+    func testLearnedClausePhraseDoesNotHijackLongerReading4241() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            return multi.isEmpty ? converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface) : multi
+        }
+        // 学習の無い状態
+        XCTAssertEqual(Array(presented("さらにおくれた").prefix(2)), ["さらに遅れた", "皿に遅れた"])
+
+        // 皿に置く を確定しても、さらにおくれた は 皿に置く+れ+た にならない(皿に置くれた だけになっていた)。
+        // 句で始まる読みは、句で始まる候補を先頭に上げ、もう一方も残す
+        var undo = try XCTUnwrap(converter.learn(reading: "さらにおく", candidate: "皿に置く"))
+        XCTAssertEqual(presented("さらにおく").first, "皿に置く")
+        XCTAssertEqual(Array(presented("さらにおくれた").prefix(2)), ["さらに遅れた", "皿に遅れた"], "\(presented("さらにおくれた"))")
+        XCTAssertEqual(Array(presented("さらにおくと").prefix(2)), ["皿に置くと", "さらに置くと"], "\(presented("さらにおくと"))")
+        XCTAssertEqual(presented("さらにおくった").first, "さらに送った")
+        converter.undoLearning(undo)
+
+        // 皿に遅れる を確定しても、活用形(さらにおくれた)は 皿に遅れた だけにならない(さらに遅れた が候補から消えていた)
+        undo = try XCTUnwrap(converter.learn(reading: "さらにおくれる", candidate: "皿に遅れる"))
+        XCTAssertEqual(presented("さらにおくれる").first, "皿に遅れる")
+        XCTAssertEqual(Array(presented("さらにおくれた").prefix(2)), ["さらに遅れた", "皿に遅れた"], "\(presented("さらにおくれた"))")
+        XCTAssertEqual(Array(presented("さらにおくれている").prefix(2)), ["さらに遅れている", "皿に遅れている"])
+        XCTAssertEqual(Array(presented("さらにおくれるので").prefix(2)), ["皿に遅れるので", "さらに遅れるので"])
+        converter.undoLearning(undo)
+
+        // 読み全体の学習は先頭(従来どおり)。選び直せるよう、もう一方が 2 番めに残る
+        undo = try XCTUnwrap(converter.learn(reading: "さらにおくれた", candidate: "皿に遅れた"))
+        XCTAssertEqual(Array(presented("さらにおくれた").prefix(2)), ["皿に遅れた", "さらに遅れた"])
+        converter.undoLearning(undo)
+        XCTAssertEqual(presented("さらにおくれた").first, "さらに遅れた")
+
+        // かみをきる→紙を切る: 後ろに語が続く形は 紙を… を先頭に、髪を… も残す(紙を切るのは だけになっていた)
+        undo = try XCTUnwrap(converter.learn(reading: "かみをきる", candidate: "紙を切る"))
+        XCTAssertEqual(Array(presented("かみをきるのは").prefix(2)), ["紙を切るのは", "髪を切るのは"], "\(presented("かみをきるのは"))")
+        XCTAssertEqual(presented("かみをきった").first, "髪を切った")
+        converter.undoLearning(undo)
+
+        // 句でない学習(1 語)は従来どおり読みの一部でも効く
+        _ = converter.learn(reading: "かんじへんかん", candidate: "カンジヘンカン")
+        XCTAssertEqual(presented("かんじへんかんを").first, "カンジヘンカンを")
+        _ = converter.learn(reading: "かく", candidate: "描く")
+        XCTAssertEqual(presented("えをかいた").first, "絵を描いた")
+        XCTAssertFalse(converter.isLearnedClausePhrase(reading: "かんじへんかん", surface: "カンジヘンカン"))
+        XCTAssertTrue(converter.isLearnedClausePhrase(reading: "さらにおく", surface: "皿に置く"))
+        XCTAssertFalse(converter.isLearnedClausePhrase(reading: "うけとる", surface: "受け取る"))
     }
 }
