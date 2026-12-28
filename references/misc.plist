@@ -1705,6 +1705,15 @@
 	<dict><key>phrase</key><string>海警船</string><key>shortcut</key><string>かいけいせん</string><key>pos</key><string>名詞</string></dict>
 	<!-- 世界万国(ばんこく の先頭を バンコク にしたので、せかいばんこく が 世界バンコク にならないよう 1 語で登録する。4239) -->
 	<dict><key>phrase</key><string>世界万国</string><key>shortcut</key><string>せかいばんこく</string><key>pos</key><string>名詞</string></dict>
+	<!-- 群盲象を評す(ことわざ。ぐんもうぞうをひょうす が 軍妄想を評す だった。群盲 も 象 も LM で薄く、軍+妄想 に 4700 負ける。言い方の違う 撫でる/撫ず も置く。4240、ユーザ指定) -->
+	<dict><key>phrase</key><string>群盲象を評す</string><key>shortcut</key><string>ぐんもうぞうをひょうす</string></dict>
+	<dict><key>phrase</key><string>群盲象を撫でる</string><key>shortcut</key><string>ぐんもうぞうをなでる</string></dict>
+	<dict><key>phrase</key><string>群盲象を撫ず</string><key>shortcut</key><string>ぐんもうぞうをなず</string></dict>
+	<!-- 七番(ななばん が 7晩 だった。三番/四番/六番/八番 は辞書にあるが、七番 は語が無い。4240)。二番煎じ/二番手 も辞書に無かった(にばんせんじ が に番線時)。二番 は登録しない: 登録語は定額で安く、かわさきにばんぱー が 川崎二番パー、かべにばんがさ が 壁二番傘 になった(連文節の加点 multiClauseThinNounBonusesByReading で上げる) -->
+	<dict><key>phrase</key><string>七番</string><key>shortcut</key><string>ななばん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>七番</string><key>shortcut</key><string>しちばん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>二番煎じ</string><key>shortcut</key><string>にばんせんじ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>二番手</string><key>shortcut</key><string>にばんて</string><key>pos</key><string>名詞</string></dict>
 
 </array>
 </plist>
