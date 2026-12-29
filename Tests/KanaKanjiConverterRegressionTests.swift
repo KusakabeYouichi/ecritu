@@ -42258,3 +42258,81 @@ extension KanaKanjiConverterRegressionTests {
         converter.undoLearning(undoBrewery)
     }
 }
+
+// 4243: かなで始まる句(さらに置く)の学習も、読みの一部では格子の節点にも活用の基底にもしない
+extension KanaKanjiConverterRegressionTests {
+    func testKanaHeadedLearnedPhraseDoesNotHijackLongerReading4243() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            return multi.isEmpty ? converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface) : multi
+        }
+        // さらにおく の先頭の さらに置く を確定しただけで、さらにおくれる が さらに置くれる だけ、さらにおくれた が さらに置くれた だけに
+        // なっていた(実機の確認で見つかった。4241 は 漢字・カタカナの語+助詞 で始まる句だけを見ていた)
+        var undo = try XCTUnwrap(converter.learn(reading: "さらにおく", candidate: "さらに置く"))
+        XCTAssertEqual(Array(presented("さらにおくれる").prefix(2)), ["さらに遅れる", "皿に遅れる"], "\(presented("さらにおくれる"))")
+        XCTAssertEqual(Array(presented("さらにおくれた").prefix(2)), ["さらに遅れた", "皿に遅れた"], "\(presented("さらにおくれた"))")
+        XCTAssertEqual(presented("さらにおくと").first, "さらに置くと")
+        XCTAssertEqual(presented("さらにおくった").first, "さらに送った")
+        XCTAssertEqual(presented("さらにおく").first, "さらに置く")
+        converter.undoLearning(undo)
+
+        // さらにおくと→さらに置くと の後の さらにおくとき は さらに置くと+木 にならない
+        undo = try XCTUnwrap(converter.learn(reading: "さらにおくと", candidate: "さらに置くと"))
+        XCTAssertEqual(presented("さらにおくとき").first, "さらに置くとき", "\(presented("さらにおくとき"))")
+        XCTAssertEqual(presented("さらにおくれる").first, "さらに遅れる")
+        converter.undoLearning(undo)
+
+        undo = try XCTUnwrap(converter.learn(reading: "うちにかえる", candidate: "うちに帰る"))
+        XCTAssertEqual(presented("うちにかえるので").first, "うちに帰るので")
+        XCTAssertEqual(presented("うちにかえった").first, "うちに帰った")
+        converter.undoLearning(undo)
+
+        XCTAssertTrue(converter.isLearnedClausePhrase(reading: "さらにおく", surface: "さらに置く"))
+        XCTAssertTrue(converter.isLearnedClausePhrase(reading: "うちにかえる", surface: "うちに帰る"))
+        XCTAssertTrue(converter.isLearnedClausePhrase(reading: "とてもおおきい", surface: "とても大きい"))
+        // 表記が漢字で終わるもの・読みの全体が辞書の 1 語のもの(語の書き方の違い)と、頭の かな が 1 字のものは句にしない
+        XCTAssertFalse(converter.isLearnedClausePhrase(reading: "やまとことば", surface: "やまと言葉"))
+        XCTAssertFalse(converter.isLearnedClausePhrase(reading: "ひとりぐらし", surface: "ひとり暮らし"))
+        XCTAssertFalse(converter.isLearnedClausePhrase(reading: "こどもしょくどう", surface: "こども食堂"))
+        XCTAssertFalse(converter.isLearnedClausePhrase(reading: "おねがいします", surface: "お願いします"))
+        // 語の書き方の違いの学習は、今までどおり読みの一部でも効く
+        undo = try XCTUnwrap(converter.learn(reading: "やまとことば", candidate: "やまと言葉"))
+        XCTAssertEqual(presented("やまとことばを").first, "やまと言葉を", "\(presented("やまとことばを"))")
+        converter.undoLearning(undo)
+    }
+}
+
+// 4243: 続日本紀、なるって、ってば、鈴が鳴る
+extension KanaKanjiConverterRegressionTests {
+    func testShokuNihongiNaruTteTtebaAndSuzuGaNaru4243() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            return multi.isEmpty ? converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface) : multi
+        }
+        for (reading, expected) in [
+            // 六国史(しょくにほんぎ が 続二本木、にほんさんだいじつろく が 日本3台実録、りっこくし が 立国詩 だった)
+            ("しょくにほんぎ", "続日本紀"), ("しょくにほんぎによると", "続日本紀によると"), ("にほんこうき", "日本後紀"),
+            ("しょくにほんこうき", "続日本後紀"), ("にほんさんだいじつろく", "日本三代実録"), ("りっこくし", "六国史"),
+            ("にほんしょき", "日本書紀"), ("へいあんじだいこうき", "平安時代後期"),
+            // なる は述語の直後の って でも かな(成るって/成るってことが分かってない/そう成るって だった)
+            ("なるって", "なるって"), ("なるってことがわかってない", "なるってことが分かってない"), ("そうなるって", "そうなるって"),
+            ("なるっていう", "なるっていう"), ("なるんだって", "なるんだって"),
+            // 変えないもの
+            ("なる", "なる"), ("なるよ", "なるよ"), ("なるね", "なるね"), ("かねがなる", "鐘が鳴る"), ("でんわがなる", "電話が鳴る"),
+            ("おとなになる", "大人になる"), ("いくって", "行くって"),
+            // ってば(行くって場/分かったって場/猫って場 だった)。場所/場合 は今までどおり
+            ("いくってば", "行くってば"), ("あるってば", "あるってば"), ("ちがうってば", "違うってば"), ("わかったってば", "分かったってば"),
+            ("やめてってば", "やめてってば"), ("なるってば", "なるってば"), ("よまないんだってば", "読まないんだってば"),
+            ("いくってばしょ", "行くって場所"), ("あるってばあい", "あるって場合"), ("あぷりってばしょ", "アプリって場所"),
+            ("ねこってば", "猫ってば"), ("おかあさんってば", "おかあさんってば"), ("いってば", "行って場"),
+            // 鈴が鳴る(鈴賀なる だった)
+            ("すずがなる", "鈴が鳴る"), ("すずがなった", "鈴が鳴った"), ("すずをならす", "鈴を鳴らす"),
+        ] {
+            XCTAssertEqual(presented(reading).first, expected, "\(reading): \(presented(reading).prefix(6))")
+        }
+    }
+}
