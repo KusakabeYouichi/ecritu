@@ -4939,6 +4939,14 @@ extension KanaKanjiConverter {
             if isKanaIdentity, prevIsDictionaryFormPredicate, reading == "って" {
                 base = min(base, Self.multiClauseQuotativeTteAfterPredicateCost)
             }
+            // ってば(強調の言い切り)も かな 単位で安く(4243)。って だけが安く、いくってば が 行く+って+場、わかったってば が
+            // 分かった+って+場、ねこってば が 猫+って+場 だった。後ろに ば が付く形は って より紛れが少ないので、活用した形や
+            // 名詞の直後も対象。手前の読みが 1 字のとき(衣+ってば)は対象外(っ 始まりの例外の条件と同じ)。
+            // 名詞の直後は読みの最後のときだけ(あぷりってばしょ が アプリ+ってば+署 になり、アプリって場所 が崩れた)
+            if isKanaIdentity, reading == "ってば", !prevIsBOS, (prevReading?.count ?? 0) >= 2,
+                prevIsDictionaryFormPredicate || prevIsInflectionDerived || nodeEndsInput {
+                base = min(base, Self.multiClauseQuotativeTteAfterPredicateCost)
+            }
             // て/ても の直後の いる系はかなが正書(定数コメント参照。3086)。漢字表層(居ない/射ない/以内)を減点し、
             // 変種枠を先頭文節(欠けても)に譲る。prev はかな識別の て形接続助詞に限る
             // prev は て形接続助詞そのもの(かな識別)か、ても を呑んだ派生ノード(かけても)。読み末尾で見る
@@ -5161,6 +5169,10 @@ extension KanaKanjiConverter {
                     // だったっけ)だけ正当な っ 始まり。塞ぐと でした+っけ が立てず 弟子たっけ が
                     // 最良になっていた(2757)
                     isForbiddenInitialExempt = prev.hasSuffix("た") || prev.hasSuffix("だ")
+                } else if reading == "ってば", isKanaIdentity {
+                    // 強調の言い切り ってば(行くってば/分かったってば/猫ってば)も正当な っ 始まり。禁止のままだと って+場 になる
+                    // (いくってば が 行くって場 だった。4243 の確認で見つけた)。手前の読みが 1 字のとき(衣+ってば)は対象外
+                    isForbiddenInitialExempt = !prevIsBOS && (prevReading?.count ?? 0) >= 2
                 } else {
                     // っぽい族(名詞接尾)も正当な っ 始まり(赤+っぽく。2650)
                     isForbiddenInitialExempt = Self.multiClauseForbiddenInitialExemptReadingsID.contains(readingID)
