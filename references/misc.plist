@@ -1703,6 +1703,10 @@
 	<dict><key>phrase</key><string>おかしげ</string><key>shortcut</key><string>おかしげ</string></dict>
 	<!-- 海警船(中国海警局の船。かいけいせん が 会計せん だった。海警 は辞書の 15 番めで、単独で上げると 会計 とぶつかるので 1 語で登録する。4236、ユーザ指定) -->
 	<dict><key>phrase</key><string>海警船</string><key>shortcut</key><string>かいけいせん</string><key>pos</key><string>名詞</string></dict>
+	<!-- 海警局/中国海警局(かいけいきょく は 会計局 だけ、ちゅうごくかいけいきょく は 中国会計局 だった。海警局 だけを登録すると 会計局(会計+局)を押しのけて先頭になるので、会計局 も先に登録し、seed でも 会計局、海警局 の順にする。中国海警局 は 1 語で登録して先頭に。4242、ユーザ指定) -->
+	<dict><key>phrase</key><string>会計局</string><key>shortcut</key><string>かいけいきょく</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>海警局</string><key>shortcut</key><string>かいけいきょく</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>中国海警局</string><key>shortcut</key><string>ちゅうごくかいけいきょく</string><key>pos</key><string>名詞</string></dict>
 	<!-- 世界万国(ばんこく の先頭を バンコク にしたので、せかいばんこく が 世界バンコク にならないよう 1 語で登録する。4239) -->
 	<dict><key>phrase</key><string>世界万国</string><key>shortcut</key><string>せかいばんこく</string><key>pos</key><string>名詞</string></dict>
 	<!-- 群盲象を評す(ことわざ。ぐんもうぞうをひょうす が 軍妄想を評す だった。群盲 も 象 も LM で薄く、軍+妄想 に 4700 負ける。言い方の違う 撫でる/撫ず も置く。4240、ユーザ指定) -->
