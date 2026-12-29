@@ -67,6 +67,8 @@ extension KanaKanjiConverter {
 
     // 動詞の辞書形の直後の かなの まい への加点(使う所のコメント参照。3851)。3851 では下の DEBUG 専用の囲みの中に置いていて、
     // Release 構成だけビルドが通らなかった(3877 で外へ出した)
+    // ってば の直後の 漢字 1 字の語・辞書に無い かな の素通り の減点(使う所のコメント参照。4244)
+    static let multiClauseSingleKanjiAfterTtebaPenalty = 4000
     static let multiClauseNegativeConjectureMaiAfterVerbBonus = 3000
     static let multiClauseNegativeConjectureMaiAfterVerbCost = 1500
     // かなで書く動詞の辞書形(かなの語は辞書形の述語の印が付かないので名指しする)
@@ -4955,10 +4957,15 @@ extension KanaKanjiConverter {
             // ってば(強調の言い切り)も かな 単位で安く(4243)。って だけが安く、いくってば が 行く+って+場、わかったってば が
             // 分かった+って+場、ねこってば が 猫+って+場 だった。後ろに ば が付く形は って より紛れが少ないので、活用した形や
             // 名詞の直後も対象。手前の読みが 1 字のとき(衣+ってば)は対象外(っ 始まりの例外の条件と同じ)。
-            // 名詞の直後は読みの最後のときだけ(あぷりってばしょ が アプリ+ってば+署 になり、アプリって場所 が崩れた)
-            if isKanaIdentity, reading == "ってば", !prevIsBOS, (prevReading?.count ?? 0) >= 2,
-                prevIsDictionaryFormPredicate || prevIsInflectionDerived || nodeEndsInput {
+            // 名詞の直後は文の途中でも対象(ねこってばかわいい が 猫って場かわいい だった。4244、ユーザ指定)。代わりに、ってば の
+            // 直後の 漢字 1 字の語、辞書に無い かな の素通り、終助詞でない 2 字以下の かな は減点する(あぷりってばしょ が
+            // アプリ+ってば+署、アプリ+ってば+しょ になり、アプリって場所 が崩れるのを防ぐ。さ/よ/ね は終助詞なのでそのまま)
+            if isKanaIdentity, reading == "ってば", !prevIsBOS, (prevReading?.count ?? 0) >= 2 {
                 base = min(base, Self.multiClauseQuotativeTteAfterPredicateCost)
+            }
+            if prev == "ってば", (surface.count == 1 && containsKanji(surface))
+                || (isKanaIdentity && (!isDictWord || (reading.count <= 2 && !Self.multiClauseFinalParticleReadings.contains(reading)))) {
+                penalty += Self.multiClauseSingleKanjiAfterTtebaPenalty
             }
             // て/ても の直後の いる系はかなが正書(定数コメント参照。3086)。漢字表層(居ない/射ない/以内)を減点し、
             // 変種枠を先頭文節(欠けても)に譲る。prev はかな識別の て形接続助詞に限る
