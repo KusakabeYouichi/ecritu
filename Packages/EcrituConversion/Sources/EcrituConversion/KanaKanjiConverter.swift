@@ -2210,7 +2210,8 @@ public final class KanaKanjiConverter {
         )
     }
 
-    // 学習した句(皿に置く=名詞+助詞+続き)かどうか。辞書・追加語彙に無い表記で、頭が 辞書の語+助詞 1 字 のもの。
+    // 学習した句(皿に置く=名詞+助詞+続き)かどうか。辞書・追加語彙に無い表記で、頭が 辞書の語+助詞 1 字 のもの
+    // (頭は漢字・カタカナの語か、かなのままの語)。
     // 句の学習は床 1500 の 1 節点になり、読みの一部でも最良になる。さらにおく→皿に置く を 1 度確定すると さらにおくれた が
     // 皿に置く+れ+た(皿に置くれた)だけになり、さらにおくれる→皿に遅れる を確定すると活用の基底にもなって さらにおくれた が
     // 皿に遅れた だけになっていた(どちらも さらに遅れた が候補から消える。4241、テスターの報告)。
@@ -2233,6 +2234,19 @@ public final class KanaKanjiConverter {
             if heads.contains(where: { word in
                 word != head && containsKanjiOrKatakana(word) && surface.count > word.count + 1 && surface.hasPrefix(word + particle)
             }) {
+                return true
+            }
+            // 頭がかなのままの句(さらに置く、うちに帰る、とても大きい)も同じ(4243)。読みの頭の かな 2 字以上+助詞 がそのまま表記の頭に
+            // あり、その後ろに漢字かカタカナがあるもの。さらにおく の先頭は さらに置く なので、ふつうに確定するだけで
+            // さらにおくれる が さらに置く+れる(さらに置くれる)だけ、さらにおくれた が さらに置くれた だけになっていた
+            // (4241 は 漢字・カタカナの語+助詞 で始まる句だけを見ていた。ユーザ報告)。頭の かな が辞書の読みのときだけ。
+            // 表記がかなで終わるもの(置く/置くと/帰る/大きい)に限る。漢字で終わる やまと言葉/こども食堂 は語の書き方の違いで、
+            // 句にすると やまとことばを が 大和言葉を だけになり、学習した書き方が出なくなる。読みの全体が辞書の 1 語のときも対象外
+            if index >= 2, surface.count > index + 1, surface.hasPrefix(head + particle),
+                containsKanjiOrKatakana(String(surface.dropFirst(index + 1))),
+                surface.last.map(Self.isHiraganaCharacter) ?? false,
+                !heads.isEmpty || !store.wordCosts(for: head + particle).isEmpty,
+                store.wordCosts(for: reading).isEmpty {
                 return true
             }
         }
