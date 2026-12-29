@@ -1713,6 +1713,8 @@
 	<dict><key>phrase</key><string>続日本後紀</string><key>shortcut</key><string>しょくにほんこうき</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>日本三代実録</string><key>shortcut</key><string>にほんさんだいじつろく</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>六国史</string><key>shortcut</key><string>りっこくし</string><key>pos</key><string>名詞</string></dict>
+	<!-- 瓦割り(かわらわり が 川原割り だった。かわら は文の中でも 川原 が先頭(4244)なので 1 語で登録する。4245、ユーザ指定) -->
+	<dict><key>phrase</key><string>瓦割り</string><key>shortcut</key><string>かわらわり</string><key>pos</key><string>名詞</string></dict>
 	<!-- US/ET(ゆーえす の先頭が U・S・、いーてぃー が E・T・ だけだった。Sudachi の U・S・/E・T・ は suppr で抑制し、ラテン文字の形を足す。カタカナは 2 番め。4245、ユーザ指定) -->
 	<dict><key>phrase</key><string>US</string><key>shortcut</key><string>ゆーえす</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>ET</string><key>shortcut</key><string>いーてぃー</string><key>pos</key><string>名詞</string></dict>
