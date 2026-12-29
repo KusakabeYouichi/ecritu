@@ -4963,6 +4963,11 @@ extension KanaKanjiConverter {
             if isKanaIdentity, reading == "ってば", !prevIsBOS, (prevReading?.count ?? 0) >= 2 {
                 base = min(base, Self.multiClauseQuotativeTteAfterPredicateCost)
             }
+            // し と読む 旨 は語の中だけ(趣旨/要旨)。seed の し の並びにあるので、述語+し+ね の し が 旨 になっていた
+            // (するしね が する旨ね。する旨(むね)の LM の組が し の読みにも効く。4244 の確認で見つけた)
+            if surface == "旨", reading == "し" {
+                penalty += Self.multiClauseSingleKanjiAfterTtebaPenalty
+            }
             if prev == "ってば", (surface.count == 1 && containsKanji(surface))
                 || (isKanaIdentity && (!isDictWord || (reading.count <= 2 && !Self.multiClauseFinalParticleReadings.contains(reading)))) {
                 penalty += Self.multiClauseSingleKanjiAfterTtebaPenalty
