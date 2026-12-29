@@ -7,6 +7,7 @@ public enum SupplyOnlyVocabularyTable {
     public static let surfacesByReading: [String: Set<String>] = [
         "こうしん": ["香信"],
         "せんざい": ["宣材"],
+        "ふえ": ["フエ"],
     ]
 
     public static func contains(reading: String, surface: String) -> Bool {

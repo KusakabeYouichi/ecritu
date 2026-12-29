@@ -6499,5 +6499,6 @@
 	<dict><key>phrase</key><string>放生橋</string><key>shortcut</key><string>ほうじょうばし</string></dict>	<!-- #2026écritu -->
 	<dict><key>phrase</key><string>龍淵橋</string><key>shortcut</key><string>りゅうえんきょう</string></dict>	<!-- #2026écritu -->
 	<dict><key>phrase</key><string>ヘンサ森</string><key>shortcut</key><string>へんさもり</string></dict>	<!-- #2026écritu -->
+	<dict><key>phrase</key><string>ジゴレ</string><key>shortcut</key><string>じごれ</string></dict>	<!-- #2026écritu -->
 </array>
 </plist>
