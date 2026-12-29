@@ -41083,7 +41083,8 @@ extension KanaKanjiConverterRegressionTests {
         try loadDeviceAddedVocabulary(includeSuppression: true)
         for (reading, expected) in [
             // 姓(〜田)が 名詞+だ を吸う。島田さん/島田と会う は変えない
-            ("ひろいかわらだ", ["広い河原だ"]), ("こきょうのしまだというと", ["故郷の島だというと"]), ("あついひだ", ["暑い日だ"]),
+            // ひろいかわらだ は 4244 で 広い川原だ に(かわら は文の中でも語だけの並びと同じ 川原 が先頭。ユーザ指定)
+            ("ひろいかわらだ", ["広い川原だ"]), ("こきょうのしまだというと", ["故郷の島だというと"]), ("あついひだ", ["暑い日だ"]),
             ("きょうはしまだとあう", ["今日は島田と会う"]), ("しまださん", ["島田さん"]), ("かねださんにあう", ["金田さんに会う"]),
             // 那覇 が 名+は/みんな+は を吸う。地名の 那覇 は変えない
             ("きみのなは", ["君の名は"]), ("みんなは", ["みんなは"]), ("くさばなは", ["草花は"]),
@@ -42331,6 +42332,78 @@ extension KanaKanjiConverterRegressionTests {
             ("ねこってば", "猫ってば"), ("おかあさんってば", "おかあさんってば"), ("いってば", "行って場"),
             // 鈴が鳴る(鈴賀なる だった)
             ("すずがなる", "鈴が鳴る"), ("すずがなった", "鈴が鳴った"), ("すずをならす", "鈴を鳴らす"),
+        ] {
+            XCTAssertEqual(presented(reading).first, expected, "\(reading): \(presented(reading).prefix(6))")
+        }
+    }
+}
+
+// 4244: 実がなる、いくし/なるし/なるか、名詞+ってば が文の途中にある形、フルアクセス権
+extension KanaKanjiConverterRegressionTests {
+    func testFruitNaruVerbShiKaTtebaMidSentenceAndFullAccessRight4244() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            return multi.isEmpty ? converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface) : multi
+        }
+        for (reading, expected) in [
+            // 実・果物+が+なる は かな(見賀なる/りんごが鳴る/花期が鳴る/夏季のみが鳴る/気に身が鳴る だった)
+            ("みがなる", "実がなる"), ("みがなった", "実がなった"), ("みがならない", "実がならない"), ("りんごがなる", "りんごがなる"),
+            ("かきがなる", "柿がなる"), ("とまとがなる", "トマトがなる"), ("かきのみがなる", "柿の実がなる"), ("きにみがなる", "木に実がなる"),
+            // かなの動詞の連語(実がなる/金がかかる)の後ろの名詞(お金がかかるきせつ/リンゴがなるころ と素通りの塊になっていた)
+            ("りんごがなるきせつ", "りんごがなる季節"), ("おかねがかかるきせつ", "お金がかかる季節"), ("おかねがかかるじき", "お金がかかる時期"),
+            ("おかねがかかります", "お金がかかります"), ("おかねがかからない", "お金がかからない"),
+            // 変えないもの
+            // 実 は連語の表に載せない(載せると み の読みの文がどれも 実 に寄った: 実になる/実がない/赤の身となります)
+            ("みになる", "身になる"), ("みがない", "身がない"), ("みがながい", "身が長い"), ("あかのみとなります", "赤のみとなります"),
+            ("なしがなる", "梨がなる"), ("なしがない", "なしがない"), ("うめのみがなる", "梅の実がなる"), ("きのみがなる", "木の実がなる"),
+            ("かねがなる", "鐘が鳴る"), ("すずがなる", "鈴が鳴る"), ("でんわがなる", "電話が鳴る"), ("みにつく", "身に付く"),
+            // 語だけの いくし/なるし/なるか(生石/成志/成香 が先頭だった)。いくか は 4113 から。高石 はそのまま
+            ("いくし", "行くし"), ("なるし", "なるし"), ("なるか", "なるか"), ("いくか", "行くか"), ("あるし", "あるし"), ("たかいし", "高石"),
+            ("いくしかない", "行くしかない"), ("なるしかない", "なるしかない"), ("なるかもしれない", "なるかもしれない"),
+            // 述語+しね(あるシネ/するシネ/なるシネ、する旨ね だった)
+            ("あるしね", "あるしね"), ("するしね", "するしね"), ("なるしね", "なるしね"), ("いくしね", "行くしね"),
+            ("そのむねをつたえる", "その旨を伝える"), ("しねま", "シネマ"),
+            // 名詞+ってば が文の途中(猫って場かわいい だった)。場所 は今までどおり
+            ("ねこってばかわいい", "猫ってばかわいい"), ("おかあさんってばひどい", "お母さんってばひどい"), ("ねこってばねてる", "猫ってば寝てる"),
+            ("あぷりってばしょ", "アプリって場所"), ("ねこってばしょ", "猫って場所"), ("いくってばよ", "行くってばよ"),
+            // フルアクセス権(フルアクセス県 だった)
+            ("ふるあくせすけん", "フルアクセス権"), ("ふるあくせすけんを", "フルアクセス権を"), ("ふるあくせすは", "フルアクセスは"),
+            ("あくせすけん", "アクセス権"),
+            // it の表の作り直し漏れ(TV/ZigBee)
+            ("てぃーゔぃーをみる", "TVを見る"), ("じぐびーをつかう", "ZigBeeを使う"),
+        ] {
+            XCTAssertEqual(presented(reading).first, expected, "\(reading): \(presented(reading).prefix(6))")
+        }
+        XCTAssertEqual(Array(presented("みがなる").prefix(2)), ["実がなる", "身がなる"])
+        XCTAssertEqual(Array(presented("なるし").prefix(3)), ["なるし", "成るし", "鳴るし"])
+    }
+}
+
+// 4244: かわら は文の中でも 川原 が先頭(語だけの並びと同じ)。瓦 の文脈と 拭く
+extension KanaKanjiConverterRegressionTests {
+    func testKawaraRiverbankFirstInSentenceAndRoofTileContexts4244() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            return multi.isEmpty ? converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface) : multi
+        }
+        XCTAssertEqual(Array(presented("かわら").prefix(3)), ["川原", "河原", "瓦"])
+        XCTAssertEqual(Array(presented("かわらへおりて").prefix(2)), ["川原へ下りて", "川原へ降りて"], "\(presented("かわらへおりて"))")
+        for (reading, expected) in [
+            // 文の中でも 川原 が先頭(河原へ下りて/広い河原だ/河原を歩き だった。ユーザ指定)
+            ("かわらへおりていく", "川原へ下りていく"), ("かわらへおりた", "川原へ下りた"), ("ひろいかわらだ", "広い川原だ"),
+            ("ころがったかわらだ", "転がった川原だ"), ("かわらをあるき", "川原を歩き"), ("かわらにすとーぶ", "川原にストーブ"),
+            ("かわらのむこうに", "川原の向こうに"), ("かわらであそぶ", "川原で遊ぶ"), ("かもがわのかわら", "鴨川の川原"),
+            // 瓦 の文脈(屋根の河原/河原を吹く/河原が割れる だった)
+            // 黒いかわら はかなのまま(黒い瓦 に寄せると、川原 の意味の かな書きが崩れる。小説の検査で 1 件壊れた)
+            ("くろいかわら", "黒いかわら"), ("やねのかわら", "屋根の瓦"), ("かわらをふく", "瓦を葺く"), ("かわらがわれる", "瓦が割れる"),
+            ("かわらがおちる", "瓦が落ちる"), ("かわらやね", "瓦屋根"), ("かわらまち", "河原町"),
+            // 拭く(窓を吹く/汗を吹く/手を吹く だった)。吹く の組はそのまま
+            ("まどをふく", "窓を拭く"), ("あせをふく", "汗を拭く"), ("てをふく", "手を拭く"), ("なみだをふく", "涙を拭く"),
+            ("かぜがふく", "風が吹く"), ("ふえをふく", "笛を吹く"), ("くちぶえをふく", "口笛を吹く"),
         ] {
             XCTAssertEqual(presented(reading).first, expected, "\(reading): \(presented(reading).prefix(6))")
         }
