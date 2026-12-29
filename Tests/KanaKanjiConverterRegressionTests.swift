@@ -42212,3 +42212,49 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(converter.isLearnedClausePhrase(reading: "うけとる", surface: "受け取る"))
     }
 }
+
+// 4242: 海警局/中国海警局、かいろがあつい の並び、かなで終わる語の後ろの母音 1 字
+extension KanaKanjiConverterRegressionTests {
+    func testKaikeikyokuKairoGaAtsuiAndVowelAfterKanaEndingWord4242() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            return multi.isEmpty ? converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface) : multi
+        }
+        // かいけいきょく は 会計局、海警局 の順(単独も連文節も。会計局 だけだった)。中国海警局 は先頭(中国会計局 だった)
+        for (reading, expected) in [
+            ("かいけいきょく", ["会計局", "海警局"]), ("かいけいきょくの", ["会計局の", "海警局の"]),
+            ("かいけいきょくが", ["会計局が", "海警局が"]), ("かいけいきょくにいく", ["会計局に行く", "海警局に行く"]),
+            ("ちゅうごくのかいけいきょく", ["中国の会計局", "中国の海警局"]),
+        ] {
+            XCTAssertEqual(Array(presented(reading).prefix(2)), expected, "\(reading): \(presented(reading).prefix(6))")
+        }
+        for (reading, expected) in [
+            ("ちゅうごくかいけいきょく", "中国海警局"), ("ちゅうごくかいけいきょくが", "中国海警局が"),
+            ("ちゅうごくかいけいきょくのふね", "中国海警局の船"), ("かいけいせん", "海警船"), ("かいけい", "会計"),
+            // かいろがあつい のまわりで変えないもの(カイロは暑い は 4240)と、巻き添えだった 使い捨てカイロ
+            ("かいろはあつい", "カイロは暑い"), ("かべがあつい", "壁が厚い"), ("おゆがあつい", "お湯が熱い"), ("へやがあつい", "部屋が暑い"),
+            ("かいろにいく", "カイロに行く"), ("つかいすてかいろがあつい", "使い捨てカイロが熱い"),
+        ] {
+            XCTAssertEqual(presented(reading).first, expected, "\(reading): \(presented(reading).prefix(6))")
+        }
+        // かいろがあつい は 回路が熱い、懐炉が熱い、回路が厚い の順(回路が厚い、回路が熱い、回路が暑い だった)
+        XCTAssertEqual(Array(presented("かいろがあつい").prefix(3)), ["回路が熱い", "懐炉が熱い", "回路が厚い"], "\(presented("かいろがあつい"))")
+        XCTAssertEqual(Array(presented("かいろがあつくなる").prefix(3)), ["回路が熱くなる", "懐炉が熱くなる", "回路が厚くなる"])
+
+        // かなで終わる語の後ろの母音 1 字は余りモーラにしない。かなで書く言葉の 副詞 を抑制しない設定で さらに→更に を学習すると、
+        // さらにお が 更に+お で捨てられ、単文節にも候補が無くて候補なしになっていた
+        let defaultCategories = Set(KanaSpellingCategory.allCases.filter(\.suppressedByDefault))
+        converter.setKanaSpellingSuppressedCategories([])
+        defer { converter.setKanaSpellingSuppressedCategories(defaultCategories) }
+        let undo = try XCTUnwrap(converter.learn(reading: "さらに", candidate: "更に"))
+        XCTAssertEqual(presented("さらにお").first, "更にお", "\(presented("さらにお"))")
+        XCTAssertEqual(presented("さらにおくれた").first, "更に遅れた")
+        converter.undoLearning(undo)
+        // 漢字で終わる語の後ろの余りモーラ(酒造所+う)は今までどおり捨てて単文節に任せる
+        let undoBrewery = try XCTUnwrap(converter.learn(reading: "しゅぞうじょ", candidate: "酒造所"))
+        XCTAssertEqual(presented("しゅぞうじょう").first, "酒造場")
+        converter.undoLearning(undoBrewery)
+    }
+}
