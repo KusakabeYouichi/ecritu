@@ -869,6 +869,9 @@ extension KanaKanjiConverter {
         var objectVerbCollocationVerbStarts = Set<Int>()
         var objectVerbCollocationRivalNodeKeys = Set<String>()
         var objectVerbCollocationRivalMaxEndByStart = [Int: Int]()
+        // 表(3774)で当たった読みの頭(かかる/かかりま)。辞書形に当たったのに、その先まで続く かな の素通り(かかるきせつ)を
+        // 連語の動詞として安くしないために使う(4244)
+        var objectVerbCollocationMatchedFormByStart = [Int: String]()
         // 目的語+助詞+動詞の連語表に当たった名詞の表記(鑿を砥ぐ の 鑿)。連語が単独の名詞として使われていることを示すので、
         // 1 字漢字の「単独名詞になれない字」の減点(2841)から外す(3744。のみをとぐ で 鑿 が 野見/飲み に負けて候補に無かった)
         var objectVerbCollocationNounSurfaces = Set<String>()
@@ -1630,6 +1633,7 @@ extension KanaKanjiConverter {
                                 objectVerbCollocationNounSurfaces.formUnion(hit.nouns)
                                 objectVerbCollocationVerbStarts.insert(verbStart)
                                 objectVerbCollocationRivalMaxEndByStart[verbStart] = verbStart + hit.matchedPrefix.count
+                                objectVerbCollocationMatchedFormByStart[verbStart] = hit.matchedPrefix
                                 objectVerbCollocationNounsForSpan = hit.nouns
                             }
                         }
@@ -2792,7 +2796,16 @@ extension KanaKanjiConverter {
                     }
                     // 連語の動詞側表層選好(虫がないてる→鳴いてる)。外側ループは start 昇順なので、
                     // 名詞区間の検出(連語キー登録)は動詞区間のノード生成より必ず先に済んでいる。
-                    if let preferredVerbPrefixes = collocationPreferredVerbSurfacePrefixesByStart[start],
+                    // かなの動詞の行(金がかかる/実がなる)は表記の頭も かな なので、辞書に無い かな の素通りにも当たる。辞書形(かかる)に
+                    // 当たったのに その先まで続く素通り(かかるきせつ/なるころ)は動詞ではないので外す。外さないと 1 つの塊が安くなり、
+                    // おかねがかかるきせつ が お金がかかるきせつ、りんごがなるころ が リンゴがなるころ になっていた(4244)
+                    let passthroughExtendsPastDictionaryForm: Bool = {
+                        guard surface == segmentReading, !isDictWord, !isInflectionDerived,
+                            let form = objectVerbCollocationMatchedFormByStart[start], let last = form.last else { return false }
+                        return end > start + form.count && "うくぐすつぬぶむる".contains(last)
+                    }()
+                    if !passthroughExtendsPastDictionaryForm,
+                        let preferredVerbPrefixes = collocationPreferredVerbSurfacePrefixesByStart[start],
                         surfaceMatchesCollocationVerb(surface, start: start, prefixes: preferredVerbPrefixes) {
                         collocationPreferredVerbNodeKeys.insert(spanKeyByStart[start][end] + "-" + surface)
                     } else if surface == segmentReading,
