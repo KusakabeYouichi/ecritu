@@ -1707,6 +1707,12 @@
 	<dict><key>phrase</key><string>会計局</string><key>shortcut</key><string>かいけいきょく</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>海警局</string><key>shortcut</key><string>かいけいきょく</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>中国海警局</string><key>shortcut</key><string>ちゅうごくかいけいきょく</string><key>pos</key><string>名詞</string></dict>
+	<!-- 続日本紀(しょくにほんぎ が 続二本木 だった。同じ六国史の 日本後紀/続日本後紀 も 日本後期/続日本後期、日本三代実録 が 日本3台実録、六国史 が 立国詩 だったので足す。4243、ユーザ指定) -->
+	<dict><key>phrase</key><string>続日本紀</string><key>shortcut</key><string>しょくにほんぎ</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>日本後紀</string><key>shortcut</key><string>にほんこうき</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>続日本後紀</string><key>shortcut</key><string>しょくにほんこうき</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>日本三代実録</string><key>shortcut</key><string>にほんさんだいじつろく</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>六国史</string><key>shortcut</key><string>りっこくし</string><key>pos</key><string>名詞</string></dict>
 	<!-- 世界万国(ばんこく の先頭を バンコク にしたので、せかいばんこく が 世界バンコク にならないよう 1 語で登録する。4239) -->
 	<dict><key>phrase</key><string>世界万国</string><key>shortcut</key><string>せかいばんこく</string><key>pos</key><string>名詞</string></dict>
 	<!-- 群盲象を評す(ことわざ。ぐんもうぞうをひょうす が 軍妄想を評す だった。群盲 も 象 も LM で薄く、軍+妄想 に 4700 負ける。言い方の違う 撫でる/撫ず も置く。4240、ユーザ指定) -->
