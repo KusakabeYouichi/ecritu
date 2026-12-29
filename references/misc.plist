@@ -1713,6 +1713,11 @@
 	<dict><key>phrase</key><string>続日本後紀</string><key>shortcut</key><string>しょくにほんこうき</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>日本三代実録</string><key>shortcut</key><string>にほんさんだいじつろく</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>六国史</string><key>shortcut</key><string>りっこくし</string><key>pos</key><string>名詞</string></dict>
+	<!-- US/ET(ゆーえす の先頭が U・S・、いーてぃー が E・T・ だけだった。Sudachi の U・S・/E・T・ は suppr で抑制し、ラテン文字の形を足す。カタカナは 2 番め。4245、ユーザ指定) -->
+	<dict><key>phrase</key><string>US</string><key>shortcut</key><string>ゆーえす</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ET</string><key>shortcut</key><string>いーてぃー</string><key>pos</key><string>名詞</string></dict>
+	<!-- USA(US を足したら ゆーえすえー が USエー になったので 1 語で登録する。4245) -->
+	<dict><key>phrase</key><string>USA</string><key>shortcut</key><string>ゆーえすえー</string><key>pos</key><string>名詞</string></dict>
 	<!-- 世界万国(ばんこく の先頭を バンコク にしたので、せかいばんこく が 世界バンコク にならないよう 1 語で登録する。4239) -->
 	<dict><key>phrase</key><string>世界万国</string><key>shortcut</key><string>せかいばんこく</string><key>pos</key><string>名詞</string></dict>
 	<!-- 群盲象を評す(ことわざ。ぐんもうぞうをひょうす が 軍妄想を評す だった。群盲 も 象 も LM で薄く、軍+妄想 に 4700 負ける。言い方の違う 撫でる/撫ず も置く。4240、ユーザ指定) -->

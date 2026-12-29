@@ -1041,6 +1041,10 @@
 	<!-- □ 語の全体を括弧で囲んだ書き方(2 語) -->
 	<dict><key>phrase</key><string>(天神)</string><key>shortcut</key><string>てんじん</string></dict>	<!-- 天神 -->
 	<dict><key>phrase</key><string>(平良)</string><key>shortcut</key><string>へら</string></dict>	<!-- 平良 -->
+	<!-- □ ラテン文字の後ろに ・ を付けた書き方(3 語。Sudachi の収穫。ゆーえす の先頭が U・S・ だった。US/ET は misc に足した。ユーザ報告 4245) -->
+	<dict><key>phrase</key><string>U・S・</string><key>shortcut</key><string>ゆーえす</string></dict>	<!-- US -->
+	<dict><key>phrase</key><string>E・T・</string><key>shortcut</key><string>いーてぃー</string></dict>	<!-- ET -->
+	<dict><key>phrase</key><string>NO・</string><key>shortcut</key><string>なんばー</string></dict>	<!-- ナンバー -->
 
 	<!-- ■ 交ぜ書き(2 字の漢語のうち、常用漢字でない字を音読みのかなにしたもの。改ざん/漏えい/抜てき 等 394 件。辞書を機械的に洗い出し(全部漢字が 2 字・かな部分が Unihan の音読み・活用語と収穫底値の全部漢字は除外・pos=名詞 で「この語だけ」の抑制にする(活用の語幹とは見なさない。3700))、例外 74 件(/tmp/reigai、大さじ/田んぼ/肉まん 等=ユーザ指定)を除いた一括登録。3699) -->
 	<dict><key>phrase</key><string>昼さん</string><key>shortcut</key><string>ちゅうさん</string><key>pos</key><string>名詞</string></dict>	<!-- 昼餐 -->
