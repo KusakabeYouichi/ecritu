@@ -263,6 +263,7 @@
 	<dict><key>phrase</key><string>Type-C</string><key>shortcut</key><string>たいぷしー</string></dict>
 	<dict><key>phrase</key><string>VScode</string><key>shortcut</key><string>ゔいえすこーど</string></dict>
 	<dict><key>phrase</key><string>フルアクセス</string><key>shortcut</key><string>ふるあくせす</string></dict>
+	<dict><key>phrase</key><string>フルアクセス権</string><key>shortcut</key><string>ふるあくせすけん</string></dict>
 	<dict><key>phrase</key><string>テンキー</string><key>shortcut</key><string>てんきー</string></dict>
 	<dict><key>phrase</key><string>Excel</string><key>shortcut</key><string>えくせる</string></dict>
 	<dict><key>phrase</key><string>Word</string><key>shortcut</key><string>わーど</string></dict>
