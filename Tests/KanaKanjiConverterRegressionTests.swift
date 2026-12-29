@@ -42398,8 +42398,9 @@ extension KanaKanjiConverterRegressionTests {
             ("ころがったかわらだ", "転がった川原だ"), ("かわらをあるき", "川原を歩き"), ("かわらにすとーぶ", "川原にストーブ"),
             ("かわらのむこうに", "川原の向こうに"), ("かわらであそぶ", "川原で遊ぶ"), ("かもがわのかわら", "鴨川の川原"),
             // 瓦 の文脈(屋根の河原/河原を吹く/河原が割れる だった)
-            // 黒いかわら はかなのまま(黒い瓦 に寄せると、川原 の意味の かな書きが崩れる。小説の検査で 1 件壊れた)
-            ("くろいかわら", "黒いかわら"), ("やねのかわら", "屋根の瓦"), ("かわらをふく", "瓦を葺く"), ("かわらがわれる", "瓦が割れる"),
+            // くろいかわら は 4245 で 黒い瓦 に(ユーザ指定。4244 は 黒いかわら、くろいかわらの だけ 黒い瓦の だった)
+            ("くろいかわら", "黒い瓦"), ("くろいかわらに", "黒い瓦に"), ("やねのかわら", "屋根の瓦"), ("かわらをふく", "瓦を葺く"),
+            ("かわらがわれる", "瓦が割れる"),
             ("かわらがおちる", "瓦が落ちる"), ("かわらやね", "瓦屋根"), ("かわらまち", "河原町"),
             // 拭く(窓を吹く/汗を吹く/手を吹く だった)。吹く の組はそのまま
             ("まどをふく", "窓を拭く"), ("あせをふく", "汗を拭く"), ("てをふく", "手を拭く"), ("なみだをふく", "涙を拭く"),
@@ -42407,5 +42408,82 @@ extension KanaKanjiConverterRegressionTests {
         ] {
             XCTAssertEqual(presented(reading).first, expected, "\(reading): \(presented(reading).prefix(6))")
         }
+    }
+}
+
+// 4245: Sudachi の括弧つきの表記(広(島)/駐(停)車/(天神))を抑制する
+extension KanaKanjiConverterRegressionTests {
+    func testParenthesizedSudachiSurfacesSuppressed4245() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        // ひろしま の 2 番めに 広(島) が出ていた(ユーザ報告)。同じ書き方の 17 語
+        for (reading, surface, first) in [
+            ("ひろしま", "広(島)", "広島"), ("ちょうりょく", "(張)力", "張力"), ("さいしゅほ", "採種(穂)", "採種穂"),
+            ("さいほしゅ", "採穂(種)", "採穂種"), ("さやんげ", "サヤン(ゲ)", "サヤンゲ"), ("しゅうてんしょく", "就(転)職", "就転職"),
+            ("すいゆうえい", "水(遊)泳", "水遊泳"), ("ぜんはんかい", "全(半)壊", "全半壊"), ("そうけいむ", "総(警)務", "総警務"),
+            ("だんじょし", "男(女)子", "男女子"), ("だんじょせい", "男(女)性", "男女性"), ("ちゅうていしゃ", "駐(停)車", "駐停車"),
+            ("りゅうしゅつにゅう", "流出(入)", "流出入"), ("おおなり", "(大成)", "大成"), ("しばざくら", "(芝桜)", "芝桜"),
+            ("てんじん", "(天神)", "天神"), ("へら", "(平良)", "箆"),
+        ] {
+            let single = converter.candidates(for: reading, limit: 48, systemCandidateMode: .surface)
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            XCTAssertFalse(single.contains(surface) || multi.contains(surface), "\(reading): \(single.prefix(8)) \(multi.prefix(4))")
+            XCTAssertEqual((multi.isEmpty ? single : multi).first, first, "\(reading): \(single.prefix(6))")
+        }
+        XCTAssertFalse(converter.multiClauseCandidates(for: "ひろしまに", systemCandidateMode: .surface).contains("広(島)に"))
+        // 今回は抑制しないもの
+        XCTAssertTrue(converter.candidates(for: "かぶしきがいしゃ", limit: 8, systemCandidateMode: .surface).contains("(株)"))
+        XCTAssertTrue(converter.candidates(for: "きろめーとるまいじ", limit: 8, systemCandidateMode: .surface).contains("km/時"))
+    }
+}
+
+// 4245: U・S・ の抑制と US/ET、瓦割り、相手の身になる、高いし、室内だ、フエ、ユーザ追加の語彙、追加語彙のまとめての削除
+extension KanaKanjiConverterRegressionTests {
+    func testLatinDotSurfacesKawarawariMiNiNaruTakaishiShitsunaiDa4245() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            return multi.isEmpty ? converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface) : multi
+        }
+        // ゆーえす の先頭が U・S・ だった。ラテン文字が先、カタカナが 2 番め
+        XCTAssertEqual(Array(presented("ゆーえす").prefix(2)), ["US", "ユーエス"], "\(presented("ゆーえす"))")
+        for (reading, surface) in [("ゆーえす", "U・S・"), ("いーてぃー", "E・T・"), ("なんばー", "NO・")] {
+            XCTAssertFalse(converter.candidates(for: reading, limit: 48, systemCandidateMode: .surface).contains(surface), reading)
+        }
+        // ふえ は今までの並びのまま、フエ(ユーザ追加)を 笛 の後ろに
+        XCTAssertEqual(Array(presented("ふえ").prefix(4)), ["増え", "ふえ", "笛", "フエ"], "\(presented("ふえ"))")
+        // たかいし は 高石 が先頭のまま、高いし も候補に出る(交ぜ書きの抑制で落ちていた)
+        XCTAssertTrue(presented("たかいし").contains("高いし"), "\(presented("たかいし"))")
+        XCTAssertTrue(presented("ながいし").contains("長いし"), "\(presented("ながいし"))")
+        for (reading, expected) in [
+            ("ゆーえすの", "USの"), ("ゆーえすえー", "USA"), ("ゆーえすびー", "USB"), ("いーてぃー", "ET"), ("なんばー", "ナンバー"),
+            // 瓦割り(川原割り だった)
+            ("かわらわり", "瓦割り"), ("かわらわりを", "瓦割りを"),
+            // 人+の+身になる(相手のみになる だった)。〜のみになる はそのまま
+            ("あいてのみになる", "相手の身になる"), ("おやのみになる", "親の身になる"), ("ひとのみになる", "人の身になる"),
+            ("あかのみになります", "赤のみになります"), ("これのみになる", "これのみになる"), ("あかのみとなります", "赤のみとなります"),
+            ("たかいし", "高石"), ("やすいし", "安いし"),
+            // 室内だ(し繋いだ だった)
+            ("しつないだ", "室内だ"), ("しつないだけど", "室内だけど"), ("しつないです", "室内です"), ("てをつないだ", "手を繋いだ"),
+            ("いとをつないだ", "糸を繋いだ"),
+            // フエ を足しても 笛 の言い回しはそのまま
+            ("ふえをふく", "笛を吹く"), ("ふえがなる", "笛が鳴る"), ("ふえた", "増えた"),
+            // ユーザ追加の語彙
+            ("かるかん", "カルカン"), ("たらばがに", "タラバガニ"), ("ろすびふ", "ロスビフ"), ("たいぷびー", "Type-B"), ("じごれ", "ジゴレ"),
+        ] {
+            XCTAssertEqual(presented(reading).first, expected, "\(reading): \(presented(reading).prefix(6))")
+        }
+    }
+
+    // 追加語彙の [登録したものを削除]: 自分で登録した語だけを外し、最初から入っている語は残す
+    func testRegisteredVocabularyRemovalKeepsInitialWords4245() {
+        let dictionary = ["ふえ": ["フエ"], "かるかん": ["カルカン", "軽羹"], "わいん": ["ワイン"], "カタカナ": ["片仮名", "登録語"]]
+        let registered = ["ふえ": ["フエ"], "かるかん": ["カルカン"], "かたかな": ["登録語"], "ない": ["無い"]]
+        let result = RegisteredVocabularyRemoval.removing(registered, from: dictionary, normalizedReading: { reading in
+            String(String.UnicodeScalarView(reading.unicodeScalars.map { (0x30A1...0x30F6).contains($0.value) ? Unicode.Scalar($0.value - 0x60)! : $0 }))
+        })
+        XCTAssertEqual(result, ["かるかん": ["軽羹"], "わいん": ["ワイン"], "カタカナ": ["片仮名"]])
+        XCTAssertEqual(RegisteredVocabularyRemoval.removing([:], from: dictionary, normalizedReading: { $0 }), dictionary)
     }
 }
