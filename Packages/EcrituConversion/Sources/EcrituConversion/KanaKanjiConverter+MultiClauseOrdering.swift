@@ -2191,7 +2191,8 @@ top.contains("一言") || top.contains("ひとこと") || top.contains("ひと�
     // 連文節のラティスで使う seed。単文節の並びだけを決める短い読み(い の 胃/意/威…。ユーザ指定 3686)は除く:
     // 連文節で seed を使うと 居た/いた のような動詞の い の並びまで変わる(そこにいたね が そこに居たね になった)
     // こう も(4030): seed の 高 を連文節に使うと しょくぶつがこうごうせいをし が 植物が高剛性をし になった
-    static let singleClauseOnlySeedReadings: Set<String> = ["い", "こう"]
+    // いくし/なるし/なるか(4244): 語だけの並びを決める seed。連文節の節点にすると いくしかない/なるかもしれない を割りかねない
+    static let singleClauseOnlySeedReadings: Set<String> = ["い", "こう", "いくし", "なるし", "なるか"]
     static func multiClauseSeed(_ reading: String) -> [String]? {
         singleClauseOnlySeedReadings.contains(reading) ? nil : KanaKanjiSeedDictionary.seed[reading]
     }
