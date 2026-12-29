@@ -9114,11 +9114,15 @@ extension KanaKanjiConverter {
         // 酒造所(しゅぞうじょ)+ う → 酒造所う が しゅぞうじょう で最良化する等。う は辞書語でも
         // あるため isDictWord では弾けない)。単文節(seed の 酒造場 等 丸ごと候補)に委ねる。
         // 助詞(か/わ/の…)・助動詞(た/て/だ)は母音でないため対象外。
+        // 手前の語がかなで終わるとき(更に+お、皿に+お)は対象外(4242)。余りモーラは漢字の語の読みの続きなので、かなで終わる語の
+        // 後ろの母音は次の語の打ちはじめ。さらに→更に を学習すると さらにお/さらにあ が 更に+お で空になり、単文節にも候補が
+        // 無くて候補なしになっていた(4241 の確認で見つけた)
         if lastNode.isKanaIdentity,
             !lastNode.isCurated,
             Self.multiClauseDanglingVowelKana.contains(lastNode.reading),
             let prevNode = lastPrevNode,
-            containsKanji(prevNode.surface) {
+            containsKanji(prevNode.surface),
+            !(prevNode.surface.last.map(Self.isHiraganaCharacter) ?? false) {
             return []
         }
         // 経路の全ノードが辞書語(素通り無し)の全かな=LM が変換候補の中から かな表記を
