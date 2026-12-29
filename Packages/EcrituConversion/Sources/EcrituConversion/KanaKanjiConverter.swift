@@ -551,6 +551,15 @@ public final class KanaKanjiConverter {
             injectedOverflow = Set(fresh)
         }
         inflectionDerivedCandidatesForScriptVariant = Set(inflectionDerivedCandidates)
+        // 形容詞+し(高い+し)も活用の形と同じく交ぜ書きの抑制から外す(4245)。高いし は 高石 の 石 をかなにした交ぜ書きに見えて
+        // 落ちていた(たかいし の候補に 高いし が無かった。ユーザ指定)
+        if reading.hasSuffix("し"), reading.count >= 3 {
+            let stemReading = String(reading.dropLast())
+            for (surface, inflectionClass) in inflectionMetadata(for: stemReading).classMap
+            where inflectionClass == InflectionClass.adjectiveI && scores[surface + "し"] != nil {
+                inflectionDerivedCandidatesForScriptVariant.insert(surface + "し")
+            }
+        }
         applySuppressionsAndDecorativeFilter(context, to: &scores)
         inflectionDerivedCandidatesForScriptVariant = []
 
