@@ -526,6 +526,36 @@ extension ContentView {
         loadAjoutVocabularyEntries()
     }
 
+    // 自分で登録した語だけをまとめて消す([自分の登録だけ]がオンのときの [登録したものを削除]。4245、ユーザ指定)。
+    // 最初から入っている語は残す。登録した語の学習も消す(removeAjoutVocabularyEntry と同じ理由。4228)。
+    // 追加語彙の保存がキーボードに知らせを送るので、学習はその前に消す
+    func removeUserRegisteredAjoutVocabularyEntries() {
+        let userRegistered = userRegisteredAjoutVocabulary()
+        guard !userRegistered.isEmpty else {
+            return
+        }
+        if let defaults = Self.sharedDefaults {
+            var learningChanged = false
+            for (reading, candidates) in userRegistered {
+                for candidate in candidates where LearnedWordRemoval.remove(
+                    reading: reading, surface: candidate, defaults: defaults,
+                    learnedKey: SettingsKeys.kanaKanjiLearnedVocabulary, scoresKey: SettingsKeys.kanaKanjiLearningScores
+                ) {
+                    learningChanged = true
+                }
+            }
+            if learningChanged {
+                loadLearnedDictionaryEntries()
+            }
+        }
+        let dictionary = loadDictionaryEntries(forKey: SettingsKeys.kanaKanjiAjoutVocabulary)
+        saveDictionaryEntries([:], forKey: SettingsKeys.kanaKanjiUserRegisteredAjoutVocabulary)
+        saveAjoutVocabulary(RegisteredVocabularyRemoval.removing(
+            userRegistered, from: dictionary, normalizedReading: { normalizedKanaReading(from: $0) }
+        ))
+        loadAjoutVocabularyEntries()
+    }
+
     func removeLearnedDictionaryEntry(_ entry: VocabularyEntry) {
         let dictionary = loadDictionaryEntries(forKey: SettingsKeys.kanaKanjiLearnedVocabulary)
         saveLearnedDictionary(Self.dictionaryByRemoving(entry, from: dictionary))

@@ -1494,6 +1494,7 @@ struct ContentView: View {
             onUpdateEntry: updateAjoutVocabularyEntry,
             onDeleteEntry: removeAjoutVocabularyEntry,
             onDeleteAll: removeAllAjoutVocabularyEntries,
+            onDeleteUserRegistered: removeUserRegisteredAjoutVocabularyEntries,
             onReimportInitialEntries: reimportInitialAjoutVocabularyEntries
         )
         .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("vocab.ajout"))

@@ -28,3 +28,21 @@ public enum LearnedWordRemoval {
         return changed
     }
 }
+
+// 追加語彙から、自分で登録した語だけをまとめて外す(アプリの追加語彙の画面の [登録したものを削除]。4245、ユーザ指定)。
+// 記録(registered)の読みは正規化した形なので、追加語彙の側の読みも normalizedReading で揃えて比べる。語が無くなった読みは表から消す
+public enum RegisteredVocabularyRemoval {
+    public static func removing(
+        _ registered: [String: [String]], from dictionary: [String: [String]], normalizedReading: (String) -> String
+    ) -> [String: [String]] {
+        var result: [String: [String]] = [:]
+        for (reading, candidates) in dictionary {
+            let removed = registered[reading] ?? registered[normalizedReading(reading)] ?? []
+            let kept = candidates.filter { !removed.contains($0) }
+            if !kept.isEmpty {
+                result[reading] = kept
+            }
+        }
+        return result
+    }
+}
