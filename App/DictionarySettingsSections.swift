@@ -172,9 +172,11 @@ struct AjoutVocabularySettingsSection: View {
     let onUpdateEntry: (VocabularyEntry) -> Void
     let onDeleteEntry: (VocabularyEntry) -> Void
     let onDeleteAll: () -> Void
+    let onDeleteUserRegistered: () -> Void
     let onReimportInitialEntries: () -> Void
 
     @State private var isDeleteAllConfirmationPresented = false
+    @State private var isDeleteUserRegisteredConfirmationPresented = false
     @State private var isReimportConfirmationPresented = false
     @State private var editingEntry: VocabularyEntry?
     @State private var pendingDeletionEntry: VocabularyEntry?
@@ -259,7 +261,32 @@ struct AjoutVocabularySettingsSection: View {
 
                     UserRegisteredVocabularyCopyButton(userRegisteredEntries: userRegisteredEntries)
 
-                    if !entries.isEmpty {
+                    // [自分の登録だけ]がオンのときは、[全削除]の代わりに自分で登録したものだけを消すボタンを出す(4245、ユーザ指定)。
+                    // 一覧が自分の登録だけになっているのに [全削除] が最初から入っている語まで消すと、勘違いして全部消してしまう
+                    if showsUserRegisteredOnly {
+                        if !userRegisteredEntries.isEmpty {
+                            Button(role: .destructive) {
+                                isDeleteUserRegisteredConfirmationPresented = true
+                            } label: {
+                                Text("登録したものを削除")
+                                    .font(.footnote)
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                            .confirmationDialog(
+                                "自分で登録した追加語彙(\(userRegisteredEntries.count)件)を削除しますか?",
+                                isPresented: $isDeleteUserRegisteredConfirmationPresented,
+                                titleVisibility: .visible
+                            ) {
+                                Button("登録したものを削除", role: .destructive) {
+                                    onDeleteUserRegistered()
+                                }
+                                Button("キャンセル", role: .cancel) {}
+                            } message: {
+                                Text("最初から入っている単語は残ります。この操作は元に戻せません。")
+                            }
+                        }
+                    } else if !entries.isEmpty {
                         Button(role: .destructive) {
                             isDeleteAllConfirmationPresented = true
                         } label: {

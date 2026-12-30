@@ -240,9 +240,12 @@
 	        <dict><key>phrase</key><string>神州一</string><key>shortcut</key><string>しんしゅういち</string></dict>
 	        <dict><key>phrase</key><string>本田味噌</string><key>shortcut</key><string>ほんだみそ</string></dict>
 	        <dict><key>phrase</key><string>玉那覇味噌</string><key>shortcut</key><string>たまなはみそ</string></dict>
-	<!-- 料理・食材 -->
+	<!-- 料理・食材・食べ物 -->
 	        <dict><key>phrase</key><string>甘葛</string><key>shortcut</key><string>あまかづら</string></dict>
 	        <dict><key>phrase</key><string>甘葛</string><key>shortcut</key><string>あまづら</string></dict>
+	        <dict><key>phrase</key><string>カルカン</string><key>shortcut</key><string>かるかん</string></dict>
+	        <dict><key>phrase</key><string>タラバガニ</string><key>shortcut</key><string>たらばがに</string></dict>
+	        <dict><key>phrase</key><string>ロスビフ</string><key>shortcut</key><string>ろすびふ</string></dict>
 	<!-- 餃子の複合語: 辞書は読みを ぎょーざ で持っており、ぎょうざ と打つと出ない
 	     (むしぎょうざ→虫餃子/無視餃子)。ぎょうざ の読みでも引けるよう併記する(ユーザ指定 2973) -->
 	<dict><key>phrase</key><string>蒸し餃子</string><key>shortcut</key><string>むしぎょうざ</string></dict>
@@ -707,6 +710,7 @@
 
 	<!-- 地名(部品は辞書にあるが合成では勝てないもの) -->
 	        <dict><key>phrase</key><string>馬瀬川</string><key>shortcut</key><string>まぜがわ</string><key>pos</key><string>名詞</string></dict>	<!-- 岐阜県の川(飛騨川の支流)。馬瀬(9219)+川 の合成は 混ぜ+側 に 4,000 以上負け、がわ の 川 はノードも作られない(ユーザ指定 3428) -->
+	        <dict><key>phrase</key><string>フエ</string><key>shortcut</key><string>ふえ</string><key>pos</key><string>名詞</string><key>supplyOnly</key><true/></dict>	<!-- ベトナムの都市(ユーザ追加 4245)。ふつうの登録にすると ふえ の先頭が フエ、ふえをふく が フエを吹く になる(笛 が負ける)ので、語を補うだけの登録にする -->
 
 	<!-- 植物 -->
 	        <dict><key>phrase</key><string>黒葉</string><key>shortcut</key><string>こくよう</string></dict>

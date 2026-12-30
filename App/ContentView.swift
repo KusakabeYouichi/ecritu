@@ -6,7 +6,7 @@ import UIKit
 
 struct ContentView: View {
     static let sharedDefaults = UserDefaults(suiteName: SettingsKeys.appGroupID)
-    private static let editionUpdatedAtRaw: String = "20261227212435"
+    private static let editionUpdatedAtRaw: String = "20261230142747"
     static let diagnosticsTimestampFormatter: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -1494,6 +1494,7 @@ struct ContentView: View {
             onUpdateEntry: updateAjoutVocabularyEntry,
             onDeleteEntry: removeAjoutVocabularyEntry,
             onDeleteAll: removeAllAjoutVocabularyEntries,
+            onDeleteUserRegistered: removeUserRegisteredAjoutVocabularyEntries,
             onReimportInitialEntries: reimportInitialAjoutVocabularyEntries
         )
         .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("vocab.ajout"))

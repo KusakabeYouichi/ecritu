@@ -551,6 +551,15 @@ public final class KanaKanjiConverter {
             injectedOverflow = Set(fresh)
         }
         inflectionDerivedCandidatesForScriptVariant = Set(inflectionDerivedCandidates)
+        // 形容詞+し(高い+し)も活用の形と同じく交ぜ書きの抑制から外す(4245)。高いし は 高石 の 石 をかなにした交ぜ書きに見えて
+        // 落ちていた(たかいし の候補に 高いし が無かった。ユーザ指定)
+        if reading.hasSuffix("し"), reading.count >= 3 {
+            let stemReading = String(reading.dropLast())
+            for (surface, inflectionClass) in inflectionMetadata(for: stemReading).classMap
+            where inflectionClass == InflectionClass.adjectiveI && scores[surface + "し"] != nil {
+                inflectionDerivedCandidatesForScriptVariant.insert(surface + "し")
+            }
+        }
         applySuppressionsAndDecorativeFilter(context, to: &scores)
         inflectionDerivedCandidatesForScriptVariant = []
 
@@ -2208,6 +2217,49 @@ public final class KanaKanjiConverter {
             from: (ajoutVocabulary[normalizedReading] ?? [])
                 + (learnedDictionary[normalizedReading] ?? [])
         )
+    }
+
+    // 学習した句(皿に置く=名詞+助詞+続き)かどうか。辞書・追加語彙に無い表記で、頭が 辞書の語+助詞 1 字 のもの
+    // (頭は漢字・カタカナの語か、かなのままの語)。
+    // 句の学習は床 1500 の 1 節点になり、読みの一部でも最良になる。さらにおく→皿に置く を 1 度確定すると さらにおくれた が
+    // 皿に置く+れ+た(皿に置くれた)だけになり、さらにおくれる→皿に遅れる を確定すると活用の基底にもなって さらにおくれた が
+    // 皿に遅れた だけになっていた(どちらも さらに遅れた が候補から消える。4241、テスターの報告)。
+    // 句は、読みの一部では節点にも活用の基底にもせず、格子の自然な候補の中にあれば先頭へ上げる(learnedClausePhraseLead)
+    static let learnedClausePhraseParticles: Set<Character> = ["を", "に", "が", "は", "で", "と", "へ", "も", "の"]
+    static let learnedClausePhraseMinReadingCount = 4
+
+    func isLearnedClausePhrase(reading: String, surface: String) -> Bool {
+        guard reading.count >= Self.learnedClausePhraseMinReadingCount, surface != reading,
+            store.wordCosts(for: reading)[surface] == nil,
+            !(store.ajoutVocabulary()[reading] ?? []).contains(surface),
+            !(store.initialAjoutVocabulary()[reading] ?? []).contains(surface) else {
+            return false
+        }
+        let chars = Array(reading)
+        for index in 1..<(chars.count - 1) where Self.learnedClausePhraseParticles.contains(chars[index]) {
+            let head = String(chars[0..<index])
+            let particle = String(chars[index])
+            let heads = Array(store.wordCosts(for: head).keys) + (store.ajoutVocabulary()[head] ?? []) + (store.initialAjoutVocabulary()[head] ?? [])
+            if heads.contains(where: { word in
+                word != head && containsKanjiOrKatakana(word) && surface.count > word.count + 1 && surface.hasPrefix(word + particle)
+            }) {
+                return true
+            }
+            // 頭がかなのままの句(さらに置く、うちに帰る、とても大きい)も同じ(4243)。読みの頭の かな 2 字以上+助詞 がそのまま表記の頭に
+            // あり、その後ろに漢字かカタカナがあるもの。さらにおく の先頭は さらに置く なので、ふつうに確定するだけで
+            // さらにおくれる が さらに置く+れる(さらに置くれる)だけ、さらにおくれた が さらに置くれた だけになっていた
+            // (4241 は 漢字・カタカナの語+助詞 で始まる句だけを見ていた。ユーザ報告)。頭の かな が辞書の読みのときだけ。
+            // 表記がかなで終わるもの(置く/置くと/帰る/大きい)に限る。漢字で終わる やまと言葉/こども食堂 は語の書き方の違いで、
+            // 句にすると やまとことばを が 大和言葉を だけになり、学習した書き方が出なくなる。読みの全体が辞書の 1 語のときも対象外
+            if index >= 2, surface.count > index + 1, surface.hasPrefix(head + particle),
+                containsKanjiOrKatakana(String(surface.dropFirst(index + 1))),
+                surface.last.map(Self.isHiraganaCharacter) ?? false,
+                !heads.isEmpty || !store.wordCosts(for: head + particle).isEmpty,
+                store.wordCosts(for: reading).isEmpty {
+                return true
+            }
+        }
+        return false
     }
 
     // 活用派生の内側で最も多く呼ばれる(サンプルで約 6%。3038)。String.hasSuffix は正規化込みの比較で高いので

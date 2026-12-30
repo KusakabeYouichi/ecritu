@@ -912,6 +912,8 @@
 	<dict><key>phrase</key><string>速る</string><key>shortcut</key><string>はやる</string></dict>	<!-- 速る(はやる): 速い(はやい)の形容詞を動詞化した非標準表記。逸る/早る は実在だが 速る は標準では使わない。早る は温存 -->
 
 	<!-- ■ 単漢字・断片が合成を乗っ取るもの(1ノードの安さで正しい分割に勝つ) -->
+	<dict><key>phrase</key><string>追い乗り</string><key>shortcut</key><string>おいのり</string></dict>	<!-- 追い乗り(おいのり): 辞書の おいのり はこの 1 語だけで、ごめいふくをおいのりします が ご冥福を追い乗りします、ごかいふくをおいのりします も同じだった。お祈り は misc に登録(4246、ユーザ報告) -->
+	<dict><key>phrase</key><string>恋われる</string><key>shortcut</key><string>こわれる</string></dict>	<!-- 恋われる(恋う の受け身): じんぞうがこわれるんだよ が 腎臓が恋われるんだよ、こわれるんだ が 恋われるんだ だった(壊れる が 4 番め)。請われる は残す(4246、ユーザ報告) -->
 	<dict><key>phrase</key><string>道</string><key>shortcut</key><string>どう</string></dict>	<!-- 道(どう): 北海道/柔道の接尾でしか使わず、単独の名詞ではない(Sudachi の収穫)。どうがとってない→道が撮ってない のように 動画/銅 を押しのけていた(ユーザ報告 3580)。接尾の 道 は 北海道/柔道 など語で辞書に在る -->
 	<dict><key>phrase</key><string>泰輝</string><key>shortcut</key><string>たいて</string></dict>
 	<dict><key>phrase</key><string>日圧</string><key>shortcut</key><string>にち</string></dict>	<!-- 日圧: Sudachi core に実在するエントリ(固有名詞・一般、読み=ニチ、wc10000。 日本圧着端子製造の通称の収穫とみられる)。誤合成ではなく辞書由来だが、単独読み にち で立つと にちめ→日圧め/日圧目 等の合成の温床になるため抑制(2430) -->
@@ -1020,6 +1022,31 @@
 	<dict><key>phrase</key><string>蚕糸</string><key>shortcut</key><string>さんし</string></dict>	<!-- 蚕糸(さんし): 絹糸の意の実語だが unigram7216 を持ち、ねろめさんしか→根路銘蚕糸か の ように 敬称「さん」+副助詞「しか」の分割を preempt する(レア名は →さん bigram が無く 蚕糸+か に負ける)。exactReadingOnlySeed で さんし 完全一致時のみ末尾供給し合成・連文節から排除。 他の さんし 名詞(参仕/散仕/三思 等)は unigram を持たずOOVで さん+しか に負けるため対象外 -->
 	<dict><key>phrase</key><string>甲虫</string><key>shortcut</key><string>かぶとむし</string></dict>	<!-- 甲虫(かぶとむし): 主読みは こうちゅう。かぶとむし では exactReadingOnlySeed の 完全一致末尾供給へ移す(かぶとむしも 等の合成で先頭を取るため) -->
 	<dict><key>phrase</key><string>方面</string><key>shortcut</key><string>かたも</string></dict>	<!-- 方面(かたも): 鳥取県湯梨浜町の地名のレア読み収穫(wc11000)。表層unigram(ほうめん用途 4792)にタダ乗りして連文節の区切りを奪う(そんなつくりかたも→そんな作り方面)。 exactReadingOnlySeed で かたも 完全一致時のみ末尾供給へ -->
+
+	<!-- ■ 括弧つきの表記(Sudachi の収穫): 語の一部を括弧で補った書き方(広(島)/駐(停)車/男(女)子)と、語の全体を括弧で囲んだ書き方((天神)/(平良))。元データは括弧を \u0028 \u0029 と書いていて、辞書を作る道具がそのまま収録し、読み出すときに括弧へ戻している(2026-07-18)。ひろしま の候補の 2 番めに 広(島) が出ていた(ユーザ報告 2026-12-30、4245)。同じ書き方の 29 語のうち 17 語。(株)/(有)/(財)/(社)、km/時、m/秒、1,3塁 などのカンマ入り、交る/″\ は今回は抑制しない(ユーザ判断) -->
+	<!-- □ 語の一部を括弧で補った書き方(15 語。後ろのコメントは同じ読みの先頭の表記) -->
+	<dict><key>phrase</key><string>広(島)</string><key>shortcut</key><string>ひろしま</string></dict>	<!-- 広島 -->
+	<dict><key>phrase</key><string>(張)力</string><key>shortcut</key><string>ちょうりょく</string></dict>	<!-- 張力 -->
+	<dict><key>phrase</key><string>採種(穂)</string><key>shortcut</key><string>さいしゅほ</string></dict>	<!-- 採種穂 -->
+	<dict><key>phrase</key><string>採穂(種)</string><key>shortcut</key><string>さいほしゅ</string></dict>	<!-- 採穂種 -->
+	<dict><key>phrase</key><string>サヤン(ゲ)</string><key>shortcut</key><string>さやんげ</string></dict>	<!-- サヤンゲ -->
+	<dict><key>phrase</key><string>就(転)職</string><key>shortcut</key><string>しゅうてんしょく</string></dict>	<!-- 就転職 -->
+	<dict><key>phrase</key><string>水(遊)泳</string><key>shortcut</key><string>すいゆうえい</string></dict>	<!-- 水遊泳 -->
+	<dict><key>phrase</key><string>全(半)壊</string><key>shortcut</key><string>ぜんはんかい</string></dict>	<!-- 全半壊 -->
+	<dict><key>phrase</key><string>総(警)務</string><key>shortcut</key><string>そうけいむ</string></dict>	<!-- 総警務 -->
+	<dict><key>phrase</key><string>男(女)子</string><key>shortcut</key><string>だんじょし</string></dict>	<!-- 男女子 -->
+	<dict><key>phrase</key><string>男(女)性</string><key>shortcut</key><string>だんじょせい</string></dict>	<!-- 男女性 -->
+	<dict><key>phrase</key><string>駐(停)車</string><key>shortcut</key><string>ちゅうていしゃ</string></dict>	<!-- 駐停車 -->
+	<dict><key>phrase</key><string>流出(入)</string><key>shortcut</key><string>りゅうしゅつにゅう</string></dict>	<!-- 流出入 -->
+	<dict><key>phrase</key><string>(大成)</string><key>shortcut</key><string>おおなり</string></dict>	<!-- 大成 -->
+	<dict><key>phrase</key><string>(芝桜)</string><key>shortcut</key><string>しばざくら</string></dict>	<!-- 芝桜 -->
+	<!-- □ 語の全体を括弧で囲んだ書き方(2 語) -->
+	<dict><key>phrase</key><string>(天神)</string><key>shortcut</key><string>てんじん</string></dict>	<!-- 天神 -->
+	<dict><key>phrase</key><string>(平良)</string><key>shortcut</key><string>へら</string></dict>	<!-- 平良 -->
+	<!-- □ ラテン文字の後ろに ・ を付けた書き方(3 語。Sudachi の収穫。ゆーえす の先頭が U・S・ だった。US/ET は misc に足した。ユーザ報告 4245) -->
+	<dict><key>phrase</key><string>U・S・</string><key>shortcut</key><string>ゆーえす</string></dict>	<!-- US -->
+	<dict><key>phrase</key><string>E・T・</string><key>shortcut</key><string>いーてぃー</string></dict>	<!-- ET -->
+	<dict><key>phrase</key><string>NO・</string><key>shortcut</key><string>なんばー</string></dict>	<!-- ナンバー -->
 
 	<!-- ■ 交ぜ書き(2 字の漢語のうち、常用漢字でない字を音読みのかなにしたもの。改ざん/漏えい/抜てき 等 394 件。辞書を機械的に洗い出し(全部漢字が 2 字・かな部分が Unihan の音読み・活用語と収穫底値の全部漢字は除外・pos=名詞 で「この語だけ」の抑制にする(活用の語幹とは見なさない。3700))、例外 74 件(/tmp/reigai、大さじ/田んぼ/肉まん 等=ユーザ指定)を除いた一括登録。3699) -->
 	<dict><key>phrase</key><string>昼さん</string><key>shortcut</key><string>ちゅうさん</string><key>pos</key><string>名詞</string></dict>	<!-- 昼餐 -->

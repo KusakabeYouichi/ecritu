@@ -77,8 +77,11 @@ extension KanaKanjiConverter {
             let seededSet = Set(seeded)
             ordered = seeded + suruStems.filter { !seededSet.contains($0) }
         }
+        // 形容詞の語幹(高い+し)は述語+し として成り立つので残す(4245)。サ変の語(他界)と同じ読みだと 高いし が候補から
+        // 消えていた(たかいし が 高石、鷹石、他界し、たかいし で 高いし が無かった。ユーザ指定)。サ変の語の後ろに置く
+        let adjectives = candidates.filter { classMap[$0] == InflectionClass.adjectiveI && Self.containsKanjiCandidate($0) }
         let others = candidates.filter { classMap[$0] != InflectionClass.suru && !Self.containsKanjiCandidate($0) }
-        return ordered + others
+        return ordered + adjectives + others
     }
 
     static func postfixSuffixRequiresVerbalStem(_ suffix: String, stemReading: String) -> Bool {

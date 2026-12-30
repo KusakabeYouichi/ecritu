@@ -83,7 +83,8 @@ extension KanaKanjiConverter {
     public static let kanaKeptAtSeedPositionReadings: Set<String> = ["かぶ", "ひろし", "しょう", "たこ", "きが", "うそつく", "うそついて", "うそついた"]
     // かなを変換候補の列のエンジンの位置に残す読み(seed の無い連文節の読み。3824、ユーザ指定)
     // いっしょに: 表示の並び(presentationOrderSeed)で先頭に置いた かな を残す(4211、ユーザ指定)
-    public static let kanaKeptAtEnginePositionReadings: Set<String> = ["なんでしたっけ", "なんでしたっけね", "なんでしたか", "いっしょに"]
+    // たった: 表示の並びで先頭に置いた かな を残す(4246、ユーザ指定)
+    public static let kanaKeptAtEnginePositionReadings: Set<String> = ["なんでしたっけ", "なんでしたっけね", "なんでしたか", "いっしょに", "たった"]
 
     /// 候補の列を表示用に整える。composingText は かな識別(候補==入力かな)を見分ける文字列。
     /// multiClauseLeadingKana は連文節エンジンが全かなを最良に選んだか(かな識別の退避を免除する根拠。

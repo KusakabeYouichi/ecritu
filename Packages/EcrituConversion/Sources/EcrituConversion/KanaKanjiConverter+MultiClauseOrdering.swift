@@ -48,6 +48,47 @@ extension KanaKanjiConverter {
         return [latinForm, top] + candidates.filter { $0 != latinForm && $0 != top }
     }
 
+    // 文の頭の登録語にラテン文字の表記が 2 つ以上あるとき(US/U.S.、USA/U.S.A.、ZigBee/Zigbee)は、登録した順に全部先に並べる
+    // (4246、ユーザ指定: ラテン文字が複数なら全部先、カタカナはその後ろ)。語だけの ゆーえす は US、U.S.、ユーエス なのに、
+    // 助詞が付くと ゆーえすの が USの、ユーエスの、U.S.の、ゆーえすのだいとうりょう が U.S.の大統領、ユーエスの大統領、USの大統領 だった。
+    // 読みごとの表は作らない(語が増えるたびに項目が増える)。先頭の候補がすでにラテン文字の表記で始まるときだけ働き、
+    // 候補にある形を並べ替えるだけで新しい形は作らない(文の中ではカタカナを先にするワインの語の指定や、
+    // US で始まる別の語 USB は動かさない)
+    func registeredLatinVariantsFirst(reading: String, candidates: [String]) -> [String] {
+        guard candidates.count >= 2, let first = candidates[0].unicodeScalars.first, Self.isLatinLetterScalar(first) else {
+            return candidates
+        }
+        let chars = Array(KanaTextNormalizer.normalizedReading(reading))
+        guard chars.count >= 3 else { return candidates }
+        func isLatinSurface(_ surface: String) -> Bool {
+            !Self.isSymbolOnlySurface(surface)
+                && surface.unicodeScalars.contains(where: Self.isLatinLetterScalar)
+                && !surface.contains(where: { ("ぁ"..."ゖ").contains($0) || ("ァ"..."ヺ").contains($0) || Self.isKanjiCharacter($0) })
+        }
+        let top = candidates[0]
+        // 読みの頭を長い順に試す(ゆーえすえー を ゆーえす より先に)
+        for length in stride(from: min(chars.count - 1, 12), through: 2, by: -1) {
+            let head = String(chars[0..<length])
+            // 並びを決めて登録した語(追加語彙・出荷の語彙)は登録の順。補助語彙(ワインの Crus/Cru など。一覧の順に意味は無い)は
+            // 先頭の候補をそのまま先頭に残し、ほかのラテン文字の形をその後ろへ(くりゅがそんざいします の 2 番めが Cru から Crus に替わった)
+            let ordered = (store.ajoutVocabulary()[head] ?? []) + (store.initialAjoutVocabulary()[head] ?? [])
+            let registered = ordered + store.loadSupplementalSystemDictionary().candidates(for: head)
+            var seen = Set<String>()
+            let latin = registered.filter { isLatinSurface($0) && seen.insert($0).inserted }
+            guard latin.count >= 2, let topHead = latin.filter({ top.hasPrefix($0) }).max(by: { $0.count < $1.count }) else {
+                continue
+            }
+            let rest = top.dropFirst(topHead.count)
+            var lead = latin.map { $0 + rest }.filter { candidates.contains($0) }
+            if !ordered.contains(topHead) {
+                lead = [top] + lead.filter { $0 != top }
+            }
+            guard lead.count >= 2 else { return candidates }
+            return lead + candidates.filter { !lead.contains($0) }
+        }
+        return candidates
+    }
+
     // 読みに対する ラテン文字だけ/カタカナだけ の表記(seed → 補助語彙 → 辞書 の順)。カタカナは語彙の表記(グラン・クリュ の中黒)を優先し、
     // 無ければ plainKatakana(かなをそのままカタカナにしたもの)が辞書・seed にあるときだけそれを返す(3677)
     func scriptCounterpartSurface(for reading: String, wantsLatin: Bool, plainKatakana: String?) -> String? {
@@ -432,6 +473,11 @@ extension KanaKanjiConverter {
     // (落下させる+病害、首席+として+析出、鮮明 と 船積みされた)
     static let contextCuedHomophoneRewrites: [(cue: String, targetReading: String, from: String, to: String)] = [
         ("びょうがい", "らっか", "落下", "落果"),
+        // 人+の+身になる(あいてのみになる が 相手のみになる、おやのみになる が 親のみになる だった。の+み は助詞の のみ に負ける。
+        // 赤のみになります/これのみになる のような 〜のみになる は変えないので、人の語を名指しする。4245、ユーザ指定)
+        ("あいてのみにな", "のみ", "相手のみにな", "相手の身にな"), ("おやのみにな", "のみ", "親のみにな", "親の身にな"),
+        ("ひとのみにな", "のみ", "人のみにな", "人の身にな"), ("たにんのみにな", "のみ", "他人のみにな", "他人の身にな"),
+        ("こどものみにな", "のみ", "子供のみにな", "子供の身にな"), ("かんじゃのみにな", "のみ", "患者のみにな", "患者の身にな"),
         // こんなのでいいの?/どんなのでしたかね の文末に 飯野/金 が立つ(4227)
         ("んなのでいいの", "いいの", "飯野", "いいの"), ("でしたかね", "かね", "金$", "かね"),
         ("ごしょくをなく", "なく", "失く", "なく"),  // 誤植を失くす だった(4227)
@@ -1533,6 +1579,28 @@ extension KanaKanjiConverter {
         // 単独の ひとり が かな 先頭になったので合わせる(4120、ユーザ指定)
         ("ひとりいた", ["ひとりいた", "1人いた", "一人いた", "ひとり居た", "1人居た", "一人居た"]),
         ("ひとりい", ["ひとりい", "1人い", "一人い"]),
+        // かいろがあつい は 回路が熱い、懐炉が熱い、回路が厚い の順(回路が厚い、回路が熱い、回路が暑い だった。あつく/あつかった も同じ。
+        // 4242、ユーザ指定)
+        ("かいろがあつ", ["回路が熱", "懐炉が熱", "回路が厚"]),
+        // 使い捨てカイロ は 熱い(カイロ+暑 の加点(4240、地名)で 使い捨てカイロが暑い になっていた。4242 の確認で見つけた)
+        ("つかいすてかいろがあつ", ["使い捨てカイロが熱", "使い捨てカイロが暑", "使い捨てカイロが厚"]),
+        ("つかいすてかいろはあつ", ["使い捨てカイロは熱", "使い捨てカイロは暑", "使い捨てカイロは厚"]),
+        // みがなる は 実がなる を先に(見賀なる だった。4244、ユーザ指定)。実 を連語の表に載せると み の読みの文がどれも 実 に寄る
+        // (みになる が 実になる、みがない が 実がない)ので、文の頭の なる の活用の形だけをここで決める(みがない/みがながい は 身 のまま)。
+        // 文の中の 柿の実がなる/木に実がなる は 果樹+実 の組(multiClauseAcrossNoCollocationBonuses)で決まる
+        ("みがなる", ["実がなる", "身がなる", "見賀なる"]), ("みがなっ", ["実がなっ", "身がなっ", "見賀なっ"]),
+        ("みがなり", ["実がなり", "身がなり", "見賀なり"]), ("みがなら", ["実がなら", "身がなら", "見賀なら"]),
+        ("みもなる", ["実もなる", "身もなる"]), ("みもなっ", ["実もなっ", "身もなっ"]),
+        // 果樹+の+実+が+なる(かきのみがなる が 夏季のみが鳴る だった。の+み は助詞の のみ に負ける)
+        ("かきのみがな", ["柿の実がな", "柿のみがな", "夏季のみがな"]), ("うめのみがな", ["梅の実がな", "梅のみがな"]),
+        ("もものみがな", ["桃の実がな", "桃のみがな"]), ("くりのみがな", ["栗の実がな", "栗のみがな"]),
+        // くろいかわら は 黒い瓦 を先頭に(4245、ユーザ指定。かわら の 川原 を文の中でも上げたら くろい川原 になり、4244 は
+        // くろいかわらの だけ 黒い瓦の、ほかの形は 黒いかわら と揃っていなかった)。かな、川原 を後ろに並べる
+        ("くろいかわら", ["黒い瓦", "黒いかわら", "黒い川原", "くろい川原"]),
+        // 文の頭の たった は かな を先に(たったさんにん が 立った3人、たったこれだけ が 立ったこれだけ だった。語だけの たった は
+        // 表示の並びで かな が先頭。文の途中の いすからたった/じかんがたった は 立った/経った のまま。4246、ユーザ指定)。
+        // 後ろが用言に付く語(たったのに/たったまま/たったら)のときは動詞なので外す(leadingSurfaceOrderExcludedFollowers)
+        ("たった", ["たった", "立った", "経った", "建った"]),
     ] + ["も", "を", "が", "は", "の"].map { particle in
         // 文の頭の さんま+助詞 は魚(さんまもつかうけどな が 三間も使うけどな、三摩も使うけどな で 秋刀魚 が出なかった。
         // 単独の さんま はかなが先頭のまま。ユーザ指定 3886)
@@ -1608,6 +1676,13 @@ extension KanaKanjiConverter {
         return candidates
     }
 
+    // 文の頭の並びの表(leadingSurfaceOrdersByReadingPrefix)を掛けない続き方(見出しの読み→その直後の読みの頭)。
+    // たった: 副詞(たった3人/たったこれだけ)のときだけ かな を先にする。動詞の 立った/経った の後ろに来る語が続くときは外す(4246)
+    static let leadingSurfaceOrderExcludedFollowers: [String: [String]] = [
+        "たった": ["のに", "ので", "のだ", "のです", "のは", "のが", "のを", "のか", "まま", "ら", "り", "とき", "あと", "こと", "から", "けど",
+            "けれど", "ん", "よ", "ね", "な", "か", "が", "し", "って", "と", "ばかり", "ほう", "つもり", "はず", "そう", "らしい", "みたい"],
+    ]
+
     static func leadingSurfaceOrdered(reading: String, candidates: [String]) -> [String] {
         // 擬態語の 〜っと+する が読みの全体のとき(はっとする/ぱっとしない/とろっとした)は かな を先頭にする(4111)。1 語の読みは
         // 単文節の並びで出るので、法度する/パットしない/トロットした が先頭だった
@@ -1619,6 +1694,9 @@ extension KanaKanjiConverter {
         // 手がかりは、頭が表の表記の最初の候補(単文節は 橋野ほうがいいね が先頭で、表の表記で始まる候補はその後ろにある。
         // 画面は単文節の先頭を連文節の 2 番めに差し込むので、単文節の先頭も揃えておく)
         guard let rule = leadingSurfaceOrdersByReadingPrefix.first(where: { reading.hasPrefix($0.readingPrefix) }),
+            !(leadingSurfaceOrderExcludedFollowers[rule.readingPrefix]?.contains(where: {
+                reading.dropFirst(rule.readingPrefix.count).hasPrefix($0)
+            }) ?? false),
             let top = candidates.first(where: { candidate in rule.surfaces.contains(where: { candidate.hasPrefix($0) }) }),
             let head = rule.surfaces.first(where: { top.hasPrefix($0) }) else {
             return candidates
@@ -2176,7 +2254,10 @@ top.contains("一言") || top.contains("ひとこと") || top.contains("ひと�
     // 連文節のラティスで使う seed。単文節の並びだけを決める短い読み(い の 胃/意/威…。ユーザ指定 3686)は除く:
     // 連文節で seed を使うと 居た/いた のような動詞の い の並びまで変わる(そこにいたね が そこに居たね になった)
     // こう も(4030): seed の 高 を連文節に使うと しょくぶつがこうごうせいをし が 植物が高剛性をし になった
-    static let singleClauseOnlySeedReadings: Set<String> = ["い", "こう"]
+    // いくし/なるし/なるか(4244): 語だけの並びを決める seed。連文節の節点にすると いくしかない/なるかもしれない を割りかねない
+    // ふえ(4245): 語だけの並びに フエ を足すための seed
+    // おとし(4246): 語だけの並びのための seed
+    static let singleClauseOnlySeedReadings: Set<String> = ["い", "こう", "いくし", "なるし", "なるか", "ふえ", "おとし"]
     static func multiClauseSeed(_ reading: String) -> [String]? {
         singleClauseOnlySeedReadings.contains(reading) ? nil : KanaKanjiSeedDictionary.seed[reading]
     }
