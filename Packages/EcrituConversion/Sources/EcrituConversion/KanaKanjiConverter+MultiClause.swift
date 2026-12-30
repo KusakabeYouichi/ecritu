@@ -67,6 +67,10 @@ extension KanaKanjiConverter {
 
     // 動詞の辞書形の直後の かなの まい への加点(使う所のコメント参照。3851)。3851 では下の DEBUG 専用の囲みの中に置いていて、
     // Release 構成だけビルドが通らなかった(3877 で外へ出した)
+    // 用言の直後の かね+助詞 を 金 にする加点(使う所のコメント参照。4246)
+    static let multiClauseKaneNounAfterPredicateBonus = 4000
+    static let multiClauseKaneNounFollowingParticles: Set<Character> = ["に", "を", "が", "は", "も", "で", "の"]
+    static let multiClauseKaneNounPrecedingKana: Set<Character> = ["う", "く", "ぐ", "す", "つ", "ぬ", "ぶ", "む", "る", "た", "だ", "い"]
     // ってば の直後の 漢字 1 字の語・辞書に無い かな の素通り の減点(使う所のコメント参照。4244)
     static let multiClauseSingleKanjiAfterTtebaPenalty = 4000
     static let multiClauseNegativeConjectureMaiAfterVerbBonus = 3000
@@ -1507,6 +1511,14 @@ extension KanaKanjiConverter {
                 if segmentReading == "けん", start >= 2, chars[start - 1] == "の",
                     Self.multiClauseMatterKenPrecedingReadings.contains(where: { prefixReadingByStart[start - 1].hasSuffix($0) }) {
                     seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-件", default: 0] += Self.multiClauseMatterKenAfterNoBonus
+                }
+
+                // 用言の直後で、後ろに助詞が続く かね は 金(払う金に/使った金を/働く金が)。はらうかねに が 払う+か+ね+に(かなの鎖)で
+                // 払うかねに、はらうかねがない が 払うか祈がない だった(払う→金 は LM で高い)。文末の 〜かね(払うかね/そうですかね)は
+                // 後ろに助詞が続かないので変わらない。手前の字が 動詞・形容詞の終わりの かな のときだけ(4246、ユーザ報告)
+                if segmentReading == "かね", start >= 2, end < n, Self.multiClauseKaneNounFollowingParticles.contains(chars[end]),
+                    Self.multiClauseKaneNounPrecedingKana.contains(chars[start - 1]) {
+                    seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-金", default: 0] += Self.multiClauseKaneNounAfterPredicateBonus
                 }
 
                 // 文頭の ご+はん の 語(定数コメント参照。3973)
