@@ -625,6 +625,32 @@
 	<dict><key>phrase</key><string>ルーピアック</string><key>shortcut</key><string>るーぴあっく</string></dict>
 	<dict><key>phrase</key><string>レ・ボー・ド・プロヴァンス</string><key>shortcut</key><string>れぼーどぷろゔぁんす</string></dict>
 
+	<!-- 別表記(J.S.A.に合わせず、より日本語に -->
+	<dict><key>phrase</key><string>Pouilly sur Loire</string><key>shortcut</key><string>ぷいいしゅーるろわーる</string></dict>
+	<dict><key>phrase</key><string>Pouilly-Fuissé</string><key>shortcut</key><string>ぷいいふゅいっせ</string></dict>
+	<dict><key>phrase</key><string>Pouilly-Fumé</string><key>shortcut</key><string>ぷいいふゅめ</string></dict>
+	<dict><key>phrase</key><string>Pouilly-Loché</string><key>shortcut</key><string>ぷいいろしぇ</string></dict>	<!-- ブルゴーニュの村名 A.O.C.(ユーザ指定 3678) -->
+	<dict><key>phrase</key><string>Pouilly-Vinzelles</string><key>shortcut</key><string>ぷいいゔぁんぜる</string></dict>	<!-- 同上 -->
+	<dict><key>phrase</key><string>プイイ・ヴァンゼル</string><key>shortcut</key><string>ぷいいゔぁんぜる</string></dict>
+	<dict><key>phrase</key><string>プイイ・シュール・ロワール</string><key>shortcut</key><string>ぷいいしゅーるろわーる</string></dict>
+	<dict><key>phrase</key><string>プイイ・フュイッセ</string><key>shortcut</key><string>ぷいいふゅいっせ</string></dict>
+	<dict><key>phrase</key><string>プイイ・フュメ</string><key>shortcut</key><string>ぷいいふゅめ</string></dict>
+	<dict><key>phrase</key><string>プイイ・ロシェ</string><key>shortcut</key><string>ぷいいろしぇ</string></dict>	<!-- ブルゴーニュの村名 A.O.C.(ユーザ指定 3678) -->
+	<dict><key>phrase</key><string>Pouilly sur Loire</string><key>shortcut</key><string>ぷいゆしゅーるろわーる</string></dict>
+	<dict><key>phrase</key><string>Pouilly-Fuissé</string><key>shortcut</key><string>ぷいゆふゅいっせ</string></dict>
+	<dict><key>phrase</key><string>Pouilly-Fumé</string><key>shortcut</key><string>ぷいゆふゅめ</string></dict>
+	<dict><key>phrase</key><string>Pouilly-Loché</string><key>shortcut</key><string>ぷいゆろしぇ</string></dict>	<!-- ブルゴーニュの村名 A.O.C.(ユーザ指定 3678) -->
+	<dict><key>phrase</key><string>Pouilly-Vinzelles</string><key>shortcut</key><string>ぷいゆゔぁんぜる</string></dict>	<!-- 同上 -->
+	<dict><key>phrase</key><string>プイユ・ヴァンゼル</string><key>shortcut</key><string>ぷいゆゔぁんぜる</string></dict>
+	<dict><key>phrase</key><string>プイユ・シュール・ロワール</string><key>shortcut</key><string>ぷいゆしゅーるろわーる</string></dict>
+	<dict><key>phrase</key><string>プイユ・フュイッセ</string><key>shortcut</key><string>ぷいゆふゅいっせ</string></dict>
+	<dict><key>phrase</key><string>プイユ・フュメ</string><key>shortcut</key><string>ぷいゆふゅめ</string></dict>
+	<dict><key>phrase</key><string>プイユ・ロシェ</string><key>shortcut</key><string>ぷいゆろしぇ</string></dict>	<!-- ブルゴーニュの村名 A.O.C.(ユーザ指定 3678) -->
+	<dict><key>phrase</key><string>Pouilly-Fumé</string><key>shortcut</key><string>ぷいいふめ</string></dict>
+	<dict><key>phrase</key><string>プイイ・フメ</string><key>shortcut</key><string>ぷいいふめ</string></dict>
+	<dict><key>phrase</key><string>Pouilly-Fumé</string><key>shortcut</key><string>ぷいゆふめ</string></dict>
+	<dict><key>phrase</key><string>プイユ・フメ</string><key>shortcut</key><string>ぷいゆふめ</string></dict>
+
 	<!-- □ イタリア -->
 	<dict><key>phrase</key><string>Aglianico del Taburno</string><key>shortcut</key><string>ありあにこでるたぶるの</string></dict>
 	<dict><key>phrase</key><string>Aglianico del Vulture Superiore</string><key>shortcut</key><string>ありあにこでるゔるとぅれすぺりおーれ</string></dict>

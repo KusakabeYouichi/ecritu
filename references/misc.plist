@@ -1025,6 +1025,41 @@
 	<dict><key>phrase</key><string>チョキ</string><key>shortcut</key><string>ちょき</string><key>pos</key><string>名詞</string></dict>	<!-- チョキ(じゃんけん): seed では 猪木が1人 に勝てなかった -->
 	<dict><key>phrase</key><string>ワカメ</string><key>shortcut</key><string>わかめ</string><key>pos</key><string>名詞</string></dict>	<!-- ワカメ: seed では 少め(少+め の合成)に勝てなかった -->
 
+	<!-- ■ 挨拶の決まり文句(年末年始・慶弔・手紙。4246、ユーザ報告: よいおとしを が 良い音子を で、お年 が候補に無く、慶弔の挨拶も崩れていた。部品の語が LM で薄い・辞書に無い・ご/お+語 の合成が別の語に負ける、のどれか。テストも無かった) -->
+	<!-- □ 年末年始(よいおとしを が 良い音子を、あけまして が 明間して、きゅうねんちゅうは が 9年中は だった) -->
+	<dict><key>phrase</key><string>よいお年を</string><key>shortcut</key><string>よいおとしを</string></dict>
+	<dict><key>phrase</key><string>良いお年を</string><key>shortcut</key><string>よいおとしを</string></dict>
+	<dict><key>phrase</key><string>お年</string><key>shortcut</key><string>おとし</string><key>pos</key><string>名詞</string><key>supplyOnly</key><true/></dict>	<!-- お年を召す/お年玉 の お年。おとし の先頭は 落とし のままにするので、語を補うだけの登録 -->
+	<dict><key>phrase</key><string>あけまして</string><key>shortcut</key><string>あけまして</string></dict>	<!-- かなが先(文の中の あけましておめでとうございます も かな が先頭になる)。明けまして は 2 番め -->
+	<dict><key>phrase</key><string>明けまして</string><key>shortcut</key><string>あけまして</string></dict>
+	<dict><key>phrase</key><string>旧年中</string><key>shortcut</key><string>きゅうねんちゅう</string><key>pos</key><string>名詞</string></dict>
+	<!-- □ お祝い(ごしゅうしょくおめでとう が 後修飾おめでとう、ごえいてん が ご栄典、ごしゅうぎ が ご衆議 だった) -->
+	<dict><key>phrase</key><string>ご就職</string><key>shortcut</key><string>ごしゅうしょく</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ご栄転</string><key>shortcut</key><string>ごえいてん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ご祝儀</string><key>shortcut</key><string>ごしゅうぎ</string><key>pos</key><string>名詞</string></dict>
+	<!-- □ お悔やみ(ごしゅうしょうさま が 護州生様、ごれいぜん が 後霊前、おいのりします が 追い乗りします だった) -->
+	<dict><key>phrase</key><string>ご愁傷様</string><key>shortcut</key><string>ごしゅうしょうさま</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ご霊前</string><key>shortcut</key><string>ごれいぜん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>御霊前</string><key>shortcut</key><string>ごれいぜん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>お祈り</string><key>shortcut</key><string>おいのり</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>お供え</string><key>shortcut</key><string>おそなえ</string><key>pos</key><string>名詞</string></dict>	<!-- ごれいぜんにおそなえください が ご霊前に御供ください だった -->
+	<!-- □ 手紙(ごけんしょうのことと が ご憲章のことと、ごせいえい が ご精鋭、ごせいしょう が ご斉唱、ごたこう が ご他行 だった。草々 は そうそう の候補に無かった) -->
+	<dict><key>phrase</key><string>ご健勝</string><key>shortcut</key><string>ごけんしょう</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ご清栄</string><key>shortcut</key><string>ごせいえい</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ご清祥</string><key>shortcut</key><string>ごせいしょう</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ご多幸</string><key>shortcut</key><string>ごたこう</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>草々</string><key>shortcut</key><string>そうそう</string><key>pos</key><string>名詞</string><key>supplyOnly</key><true/></dict>
+	<!-- □ 食事(ごちそうさまでした は候補が空だった。かなが先、漢字は 2 番め) -->
+	<dict><key>phrase</key><string>ごちそうさまでした</string><key>shortcut</key><string>ごちそうさまでした</string></dict>
+	<dict><key>phrase</key><string>ご馳走様でした</string><key>shortcut</key><string>ごちそうさまでした</string></dict>
+	<!-- □ 〜放題(くいほうだい が 杭放題、とりほうだい が 取り法第 だった。食べ放題/飲み放題/使い放題 は辞書にある。4246、ユーザ報告) -->
+	<dict><key>phrase</key><string>食い放題</string><key>shortcut</key><string>くいほうだい</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>取り放題</string><key>shortcut</key><string>とりほうだい</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>撮り放題</string><key>shortcut</key><string>とりほうだい</string><key>pos</key><string>名詞</string></dict>
+	<!-- □ 〜者(もの)。辞書に 1 語で無かった 正直者/卑怯者(しょうじきもの の先頭が 正直もの だった。4246) -->
+	<dict><key>phrase</key><string>正直者</string><key>shortcut</key><string>しょうじきもの</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>卑怯者</string><key>shortcut</key><string>ひきょうもの</string><key>pos</key><string>名詞</string></dict>
+
 	<!-- ■ 分割・断片に負ける語の救済(連文節の区切りを勝たせる固定句) -->
 	<dict><key>phrase</key><string>身に覚え</string><key>shortcut</key><string>みにおぼえ</string></dict>	<!-- 慣用句 身に覚え(がない/がある)。LM に 身に覚え が無く、文頭の 身 6730 と ミニ 6155 の差を に→覚え の bigram で埋めきれず(111 差)みにおぼえがない→ミニ覚えがない だった(ユーザ報告 3556) -->
 	<dict><key>phrase</key><string>土星の輪</string><key>shortcut</key><string>どせいのわ</string></dict>	<!-- 土星の輪: LM は 和 5199<輪 5449、の→和 3964<の→輪 4620 で どせいのわ→土星の和 だった。登録順=候補順(輪 が先頭、学術表記の 環 が 2 番手。ユーザ指定 3570) -->
@@ -1717,9 +1752,14 @@
 	<dict><key>phrase</key><string>瓦割り</string><key>shortcut</key><string>かわらわり</string><key>pos</key><string>名詞</string></dict>
 	<!-- US/ET(ゆーえす の先頭が U・S・、いーてぃー が E・T・ だけだった。Sudachi の U・S・/E・T・ は suppr で抑制し、ラテン文字の形を足す。カタカナは 2 番め。4245、ユーザ指定) -->
 	<dict><key>phrase</key><string>US</string><key>shortcut</key><string>ゆーえす</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>U.S.</string><key>shortcut</key><string>ゆーえす</string><key>pos</key><string>名詞</string></dict>	<!-- ピリオド付きの形(4246、ユーザ指定) -->
 	<dict><key>phrase</key><string>ET</string><key>shortcut</key><string>いーてぃー</string><key>pos</key><string>名詞</string></dict>
 	<!-- USA(US を足したら ゆーえすえー が USエー になったので 1 語で登録する。4245) -->
 	<dict><key>phrase</key><string>USA</string><key>shortcut</key><string>ゆーえすえー</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>U.S.A.</string><key>shortcut</key><string>ゆーえすえー</string><key>pos</key><string>名詞</string></dict>	<!-- ピリオド付きの形(4246、ユーザ指定) -->
+	<!-- ゆーえすえい の読みでも出す(U.S.A.、USA の順。4246、ユーザ指定) -->
+	<dict><key>phrase</key><string>U.S.A.</string><key>shortcut</key><string>ゆーえすえい</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>USA</string><key>shortcut</key><string>ゆーえすえい</string><key>pos</key><string>名詞</string></dict>
 	<!-- 世界万国(ばんこく の先頭を バンコク にしたので、せかいばんこく が 世界バンコク にならないよう 1 語で登録する。4239) -->
 	<dict><key>phrase</key><string>世界万国</string><key>shortcut</key><string>せかいばんこく</string><key>pos</key><string>名詞</string></dict>
 	<!-- 群盲象を評す(ことわざ。ぐんもうぞうをひょうす が 軍妄想を評す だった。群盲 も 象 も LM で薄く、軍+妄想 に 4700 負ける。言い方の違う 撫でる/撫ず も置く。4240、ユーザ指定) -->

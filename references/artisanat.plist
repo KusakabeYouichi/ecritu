@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <array>
-	<!-- 工芸(artisanat): 日本の焼き物と漆器の名前。補助語彙(ÉcrituSecondVocab)に入る。2026-12-26 新設(ユーザ指定)。名前と読みは Wikipedia 日本語版の「経済産業大臣指定伝統的工芸品」「日本の陶磁器産地一覧」「日本の漆器」と各記事の冒頭、英語版の List of Japanese ceramics sites(ローマ字)から集めた(2026-12-26 取得)。行末コメントは都道府県と補足 -->
+	<!-- 工芸(artisanat): 日本の焼き物と漆器の名前(末尾に、どちらでもない工芸の名前の節)。補助語彙(ÉcrituSecondVocab)に入る。2026-12-26 新設(ユーザ指定)。名前と読みは Wikipedia 日本語版の「経済産業大臣指定伝統的工芸品」「日本の陶磁器産地一覧」「日本の漆器」と各記事の冒頭、英語版の List of Japanese ceramics sites(ローマ字)から集めた(2026-12-26 取得)。行末コメントは都道府県と補足 -->
 
 	<!-- ■ 焼き物: 経済産業大臣指定の伝統的工芸品(陶磁器)の 33 品目(通称・別の表記も並べる): 登録 45 件 -->
 	<!-- □ 北海道・東北 -->
@@ -541,5 +541,9 @@
 	<!-- □ 〜彫り: 2 件 -->
 	<dict><key>phrase</key><string>鎌倉彫り</string><key>shortcut</key><string>かまくらぼり</string></dict>
 	<dict><key>phrase</key><string>日光彫り</string><key>shortcut</key><string>にっこうぼり</string></dict>
+
+	<!-- ■ その他(焼き物でも漆器でもない工芸の名前。織物・染め物など。2026-12-30 新設、ユーザ指定): 登録 1 件 -->
+	<!-- □ 織物 -->
+	<dict><key>phrase</key><string>河内木綿</string><key>shortcut</key><string>かわちもめん</string></dict>	<!-- 大阪府(河内地方の木綿織物)。かわちもめん が変換できなかった(ユーザ報告 4246) -->
 </array>
 </plist>
