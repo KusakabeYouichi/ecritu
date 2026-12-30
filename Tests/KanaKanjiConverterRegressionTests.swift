@@ -42518,6 +42518,87 @@ extension KanaKanjiConverterRegressionTests {
 
 // 4246: 挨拶の決まり文句、〜放題、たった、〜者(もの)、こわれる
 extension KanaKanjiConverterRegressionTests {
+    // 4248(ユーザ指定): フエ(ベトナムの都市)の文脈、数+年/日+たつ の算用数字の形と数字に続けて打つ形、恋われ〜 を出さない、
+    // なまけものだ、どういう意図で、すいすい、にほんごかける
+    func testHueElapsedArabicSuppressedInflectionsAndKakeru4248() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            return multi.isEmpty ? converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface) : multi
+        }
+        // 数字の直後の読み(キーボードの表示と同じ順で通す。4117 の実測と同じ)
+        func afterDigit(_ digits: String, _ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface, precedingCharacter: digits.last, precedingText: digits)
+            let single = converter.candidates(for: reading, limit: 8, systemCandidateMode: .surface)
+            let merged = multi + single.filter { !multi.contains($0) }
+            return KanaKanjiConverter.digitContextCounterBoostedCandidates(
+                KanaKanjiConverter.counterKanaTailPromotedCandidates(converter.applyMeSuffixPreferences(reading: reading, to: merged), reading: reading),
+                reading: reading, precedingCharacter: digits.last,
+                suppressedCandidates: converter.store.suppressedCandidatesByReading()[reading] ?? [],
+                ordinalMeKanaFirst: true,
+                tailConversion: { [converter] in converter.counterTailConversion($0) },
+                isCommonWord: { [converter] in converter.isCommonWordForCounterBlock($0) },
+                verbTailConversion: { [converter] in converter.counterVerbTailConversion($0) }
+            )
+        }
+        for (reading, expected) in [
+            // フエ: 行き先・滞在の言い方、暑い、ベトナムの地名と並ぶ形(増えに行く/笛を訪れる/笛は厚い/ハノイから増えへ だった)
+            ("ふえにいく", "フエに行く"), ("ふえへいく", "フエへ行く"), ("ふえにすむ", "フエに住む"), ("ふえでくらす", "フエで暮らす"),
+            ("ふえにとまる", "フエに泊まる"), ("ふえをおとずれる", "フエを訪れる"), ("ふえをかんこうする", "フエを観光する"),
+            ("ふえはあつい", "フエは暑い"), ("ふえもあつい", "フエも暑い"), ("ふえがあつい", "フエが暑い"),
+            ("はのいからふえへ", "ハノイからフエへ"), ("はのいとふえ", "ハノイとフエ"), ("ふえからはのいへ", "フエからハノイへ"),
+            ("だなんからふえまで", "ダナンからフエまで"), ("べとなむのふえにいく", "ベトナムのフエに行く"),
+            // 変えないもの(笛/増える)
+            ("ふえ", "増え"), ("ふえをふく", "笛を吹く"), ("べとなむのふえ", "ベトナムの笛"), ("べとなむのふえをふく", "ベトナムの笛を吹く"),
+            ("ひとがふえた", "人が増えた"), ("はのいでひとがふえた", "ハノイで人が増えた"), ("はのいからふえた", "ハノイから増えた"),
+            ("ふえがなる", "笛が鳴る"),
+            // 数+年、日数の和語+たつ/かかる は算用数字の形を先に(三年経った/三日経って で 3年/3日 が無かった)
+            ("さんねんたった", "3年経った"), ("じゅうねんたった", "10年経った"), ("ごねんたった", "5年経った"),
+            ("みっかたって", "3日経って"), ("みっかたった", "3日経った"), ("ふつかたった", "2日経った"), ("とおかたった", "10日経った"),
+            ("みっかかかった", "3日掛かった"), ("みっかつづいた", "3日続いた"), ("みっかがたった", "3日が経った"),
+            ("みっかぼうず", "三日坊主"), ("よっかいち", "四日市"), ("みかづき", "三日月"),
+            // 抑制した 恋われる の活用の形を連文節にも出さない(こわれている の 3 番めが 恋われている だった)
+            ("こわれている", "壊れている"), ("じんぞうがこわれている", "腎臓が壊れている"), ("こいしている", "恋している"),
+            // なまけもの は文の中でも 怠け者(ナマケモノだ だった)
+            ("なまけものだ", "怠け者だ"), ("かれはなまけものだ", "彼は怠け者だ"), ("なまけもの", "怠け者"),
+            // どういう+意図(どういう糸で だった)。糸 の文脈と どんな は変えない
+            ("どういういとで", "どういう意図で"), ("どういういとがあるのか", "どういう意図があるのか"), ("どういういとでぬう", "どういう糸で縫う"),
+            ("どんないとでぬう", "どんな糸で縫う"), ("あかいいとで", "赤い糸で"), ("いとでぬう", "糸で縫う"),
+            // すいすい は かな(綏酔/スイスイ泳ぐ だった)
+            ("すいすい", "すいすい"), ("すいすいおよぐ", "すいすい泳ぐ"), ("さかながすいすいおよぐ", "魚がすいすい泳ぐ"),
+            ("すいすいにほんごをかける", "すいすい日本語を書ける"),
+            // 言葉・文字+書ける(日本語かける/日本語掛けます/日本語をかける/感じ掛ける だった)
+            ("にほんごかける", "日本語書ける"), ("にほんごかけます", "日本語書けます"), ("にほんごかけない", "日本語書けない"),
+            ("にほんごをかける", "日本語を書ける"), ("にほんごがかける", "日本語が書ける"), ("えいごかける", "英語書ける"),
+            ("かんじかける", "漢字書ける"), ("もじかける", "文字書ける"),
+            ("でんわをかける", "電話をかける"), ("めがねをかける", "眼鏡を掛ける"), ("ちゃわんがかける", "茶碗が欠ける"),
+            // 副詞の あえて(うちでは会えて/私は会えて/彼は会えて黙っていた/彼にはあえていない/やっとあえて だった)
+            ("うちではあえて", "うちではあえて"), ("わたしはあえて", "私はあえて"), ("かれはあえてだまっていた", "彼はあえて黙っていた"),
+            ("うちではあえてつかわない", "うちではあえて使わない"), ("あえていう", "あえて言う"), ("あえて", "あえて"),
+            ("ともだちにあえて", "友達に会えて"), ("ともだちにあえてよかった", "友達に会えてよかった"), ("きょうはあえてよかった", "今日は会えてよかった"),
+            ("かれにはあえていない", "彼には会えていない"), ("うちではあえている", "うちでは会えている"), ("うちではあえない", "うちでは会えない"),
+            ("やっとあえて", "やっと会えて"), ("やっとあえた", "やっと会えた"),
+        ] {
+            XCTAssertEqual(presented(reading).first, expected, "\(reading): \(presented(reading).prefix(6))")
+        }
+        XCTAssertFalse(presented("こわれている").contains { $0.hasPrefix("恋われ") })
+        XCTAssertFalse(presented("こわれていた").contains { $0.hasPrefix("恋われ") })
+        XCTAssertEqual(Array(presented("すいすい").prefix(3)), ["すいすい", "スイスイ", "綏酔"])
+        XCTAssertEqual(Array(presented("なまけもの").prefix(2)), ["怠け者", "ナマケモノ"])
+        XCTAssertEqual(Array(presented("さんねんたった").prefix(2)), ["3年経った", "三年経った"])
+        XCTAssertEqual(Array(presented("みっかたって").prefix(2)), ["3日経って", "三日経って"])
+        // 数字に続けて打つ形(5+ねんがたった が 年が立った だった)。助数詞でない語(5+にんがたった)と に の形は変えない
+        for (digits, reading, expected) in [
+            ("5", "ねんがたった", "年が経った"), ("5", "ねんたった", "年経った"), ("5", "ねんもたった", "年も経った"),
+            ("3", "にちがたった", "日が経った"), ("3", "かげつがたった", "か月が経った"), ("2", "しゅうかんがたった", "週間が経った"),
+            ("5", "ねんがたって", "年が経って"), ("5", "ねんがたつ", "年が経つ"), ("10", "ぷんがたった", "分が経った"),
+            ("5", "にんがたった", "人が立った"), ("5", "ねんにたつ", "年に立つ"),
+        ] {
+            XCTAssertEqual(afterDigit(digits, reading).first, expected, "\(digits)+\(reading): \(afterDigit(digits, reading).prefix(5))")
+        }
+    }
+
     // 4247(ユーザ指定): ごちそうさま、としをとる の 歳をとる、数+年/日+たつ は 経つ、こわれない、〜者(もの)、おとしもの
     func testGochisousamaToshiElapsedKowarenaiAndPersonMono4247() throws {
         try prepareRealLMDictionary()
@@ -42539,7 +42620,7 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertFalse(presented("としをとらえる").contains("歳をとらえる"))
         for (reading, expected) in [
             // 数+年/日 の後ろの たつ は 経つ(5年が立った/3日が立った/十日立った だった)
-            ("ごねんがたった", "5年が経った"), ("ごねんたった", "5年経った"), ("みっかがたった", "3日が経った"), ("とおかたった", "十日経った"),
+            ("ごねんがたった", "5年が経った"), ("ごねんたった", "5年経った"), ("みっかがたった", "3日が経った"), ("とおかたった", "10日経った"),  // とおかたった は 4248 で算用数字の形が先に
             ("じゅうねんもたった", "10年も経った"), ("さんねんがたって", "3年が経って"), ("いちねんがたつ", "一年が経つ"),
             ("じかんがたった", "時間が経った"), ("いすからたった", "椅子から立った"), ("ようかにたつ", "8日に立つ"),
             // こわれない(かなが先頭だった。こう の seed のかなを 請う の活用の根拠にしていた)
