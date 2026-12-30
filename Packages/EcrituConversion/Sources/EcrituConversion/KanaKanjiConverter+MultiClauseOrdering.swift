@@ -1937,6 +1937,27 @@ extension KanaKanjiConverter {
         return [rewritten] + candidates.filter { $0 != rewritten }
     }
 
+    // すきすぎる は 好き過ぎる、好きすぎる の順(すきすぎて が すきすぎて、漉きすぎて、透きすぎて… で 好きすぎて は 8 番め、
+    // 好き過ぎて は無かった。4250、ユーザ指定)。すく の活用(漉き/透き/空き/梳き)と同じ読みになるので、格子の順では決まらない。
+    // お腹/電車/道 などが すく 文脈は すきすぎ、空きすぎ の順、髪/紙/海苔 を すく 文脈はそのまま
+    static let sukiSugiForms = ["好き", "すき", "漉き", "透き", "抄き", "空き", "梳き", "鋤き"]
+    static let sukiSugiEmptyContexts = ["お腹", "おなか", "腹", "電車", "道", "席"]
+    static let sukiSugiCombingReadings = ["かみを", "かみのけを", "のりを", "わしを"]
+    static func sukiSugiOrdered(reading: String, candidates: [String]) -> [String] {
+        guard let position = reading.range(of: "すきすぎ"),
+            !sukiSugiCombingReadings.contains(where: { reading[..<position.lowerBound].hasSuffix($0) }),
+            let top = candidates.first,
+            let range = sukiSugiForms.lazy.compactMap({ top.range(of: $0 + "すぎ") ?? top.range(of: $0 + "過ぎ") }).first else {
+            return candidates
+        }
+        let head = String(top[..<range.lowerBound])
+        let tail = String(top[range.upperBound...])
+        let noun = head.last.map { "がもは".contains($0) } ?? false ? String(head.dropLast()) : head
+        let middles = sukiSugiEmptyContexts.contains(where: { noun.hasSuffix($0) }) ? ["すきすぎ", "空きすぎ"] : ["好き過ぎ", "好きすぎ"]
+        let lead = middles.map { head + $0 + tail }
+        return lead + candidates.filter { !lead.contains($0) }
+    }
+
     // ベトナムの地名(ハノイ/ホーチミン/ダナン/ホイアン/ベトナム)が読みにあるとき、地名をつなぐ言葉の隣の ふえ は フエ(都市。
     // はのいからふえへ が ハノイから増えへ、はのいとふえ が ハノイと笛 だった。4248、ユーザ指定)。フエ は語だけでは 4 番め
     // (seed の ふえ)で、格子でも 笛/増え より高い。離れた語は格子の組の加点が届かないので、先頭の候補の表記を差し替える。

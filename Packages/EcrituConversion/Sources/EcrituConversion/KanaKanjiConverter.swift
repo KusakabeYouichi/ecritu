@@ -748,6 +748,8 @@ public final class KanaKanjiConverter {
         finalCandidates = Self.leadingSurfaceOrdered(reading: normalizedReading, candidates: finalCandidates)
         // 副詞の あえて と 会えて の取り違え(うちではあえて。連文節の側と揃える。4248)
         finalCandidates = Self.adverbAeteOrdered(reading: normalizedReading, candidates: finalCandidates)
+        // 好き過ぎて、好きすぎて の順(連文節の側と揃える。4250)
+        finalCandidates = Self.sukiSugiOrdered(reading: normalizedReading, candidates: finalCandidates)
         // 〜もの の読みは、辞書に 1 語である 〜者 を 語+かなの もの より先に(人気者。連文節の側と揃える。4247)
         finalCandidates = personNounOverKanaMonoTop(reading: normalizedReading, candidates: finalCandidates)
         // て形の後ろの ほしい はかなが先(してほしい。連文節の側と揃える。3859)
