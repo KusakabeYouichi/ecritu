@@ -1597,6 +1597,10 @@ extension KanaKanjiConverter {
         // くろいかわら は 黒い瓦 を先頭に(4245、ユーザ指定。かわら の 川原 を文の中でも上げたら くろい川原 になり、4244 は
         // くろいかわらの だけ 黒い瓦の、ほかの形は 黒いかわら と揃っていなかった)。かな、川原 を後ろに並べる
         ("くろいかわら", ["黒い瓦", "黒いかわら", "黒い川原", "くろい川原"]),
+        // 文の頭の たった は かな を先に(たったさんにん が 立った3人、たったこれだけ が 立ったこれだけ だった。語だけの たった は
+        // 表示の並びで かな が先頭。文の途中の いすからたった/じかんがたった は 立った/経った のまま。4246、ユーザ指定)。
+        // 後ろが用言に付く語(たったのに/たったまま/たったら)のときは動詞なので外す(leadingSurfaceOrderExcludedFollowers)
+        ("たった", ["たった", "立った", "経った", "建った"]),
     ] + ["も", "を", "が", "は", "の"].map { particle in
         // 文の頭の さんま+助詞 は魚(さんまもつかうけどな が 三間も使うけどな、三摩も使うけどな で 秋刀魚 が出なかった。
         // 単独の さんま はかなが先頭のまま。ユーザ指定 3886)
@@ -1672,6 +1676,13 @@ extension KanaKanjiConverter {
         return candidates
     }
 
+    // 文の頭の並びの表(leadingSurfaceOrdersByReadingPrefix)を掛けない続き方(見出しの読み→その直後の読みの頭)。
+    // たった: 副詞(たった3人/たったこれだけ)のときだけ かな を先にする。動詞の 立った/経った の後ろに来る語が続くときは外す(4246)
+    static let leadingSurfaceOrderExcludedFollowers: [String: [String]] = [
+        "たった": ["のに", "ので", "のだ", "のです", "のは", "のが", "のを", "のか", "まま", "ら", "り", "とき", "あと", "こと", "から", "けど",
+            "けれど", "ん", "よ", "ね", "な", "か", "が", "し", "って", "と", "ばかり", "ほう", "つもり", "はず", "そう", "らしい", "みたい"],
+    ]
+
     static func leadingSurfaceOrdered(reading: String, candidates: [String]) -> [String] {
         // 擬態語の 〜っと+する が読みの全体のとき(はっとする/ぱっとしない/とろっとした)は かな を先頭にする(4111)。1 語の読みは
         // 単文節の並びで出るので、法度する/パットしない/トロットした が先頭だった
@@ -1683,6 +1694,9 @@ extension KanaKanjiConverter {
         // 手がかりは、頭が表の表記の最初の候補(単文節は 橋野ほうがいいね が先頭で、表の表記で始まる候補はその後ろにある。
         // 画面は単文節の先頭を連文節の 2 番めに差し込むので、単文節の先頭も揃えておく)
         guard let rule = leadingSurfaceOrdersByReadingPrefix.first(where: { reading.hasPrefix($0.readingPrefix) }),
+            !(leadingSurfaceOrderExcludedFollowers[rule.readingPrefix]?.contains(where: {
+                reading.dropFirst(rule.readingPrefix.count).hasPrefix($0)
+            }) ?? false),
             let top = candidates.first(where: { candidate in rule.surfaces.contains(where: { candidate.hasPrefix($0) }) }),
             let head = rule.surfaces.first(where: { top.hasPrefix($0) }) else {
             return candidates
