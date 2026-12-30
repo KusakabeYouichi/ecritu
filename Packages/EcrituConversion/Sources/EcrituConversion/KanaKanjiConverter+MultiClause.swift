@@ -4964,6 +4964,13 @@ extension KanaKanjiConverter {
             if isKanaIdentity, reading == "ってば", !prevIsBOS, (prevReading?.count ?? 0) >= 2 {
                 base = min(base, Self.multiClauseQuotativeTteAfterPredicateCost)
             }
+            // 〜者 が しゃ の読みで辞書にある語(栽培者=さいばいしゃ、利用者、研究者)は、もの の読みでは出さない。LM の 栽培→者 の組は
+            // 読みを区別しないので、さいばいもの の先頭が 栽培者 だった(栽培もの、栽培物 が正しい。4246、ユーザ指定)。
+            // しゃ の読みの語が無い組(人気+者、正直+者)は今までどおり。候補に出さないよう禁止の値にする
+            if surface == "者", reading == "もの", !prevIsBOS, prev.count >= 2, Self.isAllKanjiSurface(prev),
+                let prevReading, store.wordCosts(for: prevReading + "しゃ")[prev + "者"] != nil {
+                penalty += Self.multiClauseForbiddenPenaltyCost
+            }
             // し と読む 旨 は語の中だけ(趣旨/要旨)。seed の し の並びにあるので、述語+し+ね の し が 旨 になっていた
             // (するしね が する旨ね。する旨(むね)の LM の組が し の読みにも効く。4244 の確認で見つけた)
             if surface == "旨", reading == "し" {
