@@ -1052,6 +1052,9 @@
 	<!-- □ 食事(ごちそうさまでした は候補が空だった。かなが先、漢字は 2 番め) -->
 	<dict><key>phrase</key><string>ごちそうさまでした</string><key>shortcut</key><string>ごちそうさまでした</string></dict>
 	<dict><key>phrase</key><string>ご馳走様でした</string><key>shortcut</key><string>ごちそうさまでした</string></dict>
+	<!-- ごちそうさま だけのときも同じ順に(御馳走さま、ご馳走さま、ごちそうさま の順だった。4247、ユーザ指定) -->
+	<dict><key>phrase</key><string>ごちそうさま</string><key>shortcut</key><string>ごちそうさま</string></dict>
+	<dict><key>phrase</key><string>ご馳走様</string><key>shortcut</key><string>ごちそうさま</string></dict>
 	<!-- □ 〜放題(くいほうだい が 杭放題、とりほうだい が 取り法第 だった。食べ放題/飲み放題/使い放題 は辞書にある。4246、ユーザ報告) -->
 	<dict><key>phrase</key><string>食い放題</string><key>shortcut</key><string>くいほうだい</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>取り放題</string><key>shortcut</key><string>とりほうだい</string><key>pos</key><string>名詞</string></dict>
@@ -1059,6 +1062,16 @@
 	<!-- □ 〜者(もの)。辞書に 1 語で無かった 正直者/卑怯者(しょうじきもの の先頭が 正直もの だった。4246) -->
 	<dict><key>phrase</key><string>正直者</string><key>shortcut</key><string>しょうじきもの</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>卑怯者</string><key>shortcut</key><string>ひきょうもの</string><key>pos</key><string>名詞</string></dict>
+	<!-- 辞書に 1 語で無かった、または 御調子者 の後ろだった語(かほうもの が 下方もの、しんざんもの が 信山もの、りちぎもの が 律儀もの、
+	     ふとどきもの が 不届きもの、おちょうしもの が 雄蝶しもの だった。4247) -->
+	<dict><key>phrase</key><string>果報者</string><key>shortcut</key><string>かほうもの</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>新参者</string><key>shortcut</key><string>しんざんもの</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>律儀者</string><key>shortcut</key><string>りちぎもの</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>不届き者</string><key>shortcut</key><string>ふとどきもの</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>お調子者</string><key>shortcut</key><string>おちょうしもの</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>粗忽者</string><key>shortcut</key><string>そこつもの</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>うっかり者</string><key>shortcut</key><string>うっかりもの</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ひょうきん者</string><key>shortcut</key><string>ひょうきんもの</string><key>pos</key><string>名詞</string></dict>
 
 	<!-- ■ 分割・断片に負ける語の救済(連文節の区切りを勝たせる固定句) -->
 	<dict><key>phrase</key><string>身に覚え</string><key>shortcut</key><string>みにおぼえ</string></dict>	<!-- 慣用句 身に覚え(がない/がある)。LM に 身に覚え が無く、文頭の 身 6730 と ミニ 6155 の差を に→覚え の bigram で埋めきれず(111 差)みにおぼえがない→ミニ覚えがない だった(ユーザ報告 3556) -->
