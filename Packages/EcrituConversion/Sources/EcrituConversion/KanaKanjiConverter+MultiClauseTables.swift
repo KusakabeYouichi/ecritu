@@ -805,6 +805,15 @@ extension KanaKanjiConverter {
     // 日数の後ろに助詞なしで続く動詞の頭(三日経って/三日掛かった/三日続いた/三日待った/三日泊まった/三日過ぎた/三日たった)。
     // みっかたって が 三日経って だけで 3日経って が無く、みっかがたった(3日が経った)と揃っていなかった(4248、ユーザ指定)
     static let multiClauseNativeWordDayVerbFollowerCharacters: Set<Character> = ["経", "掛", "続", "待", "泊", "過", "た"]
+    // 辞書に 1 語である漢語の 数+助数詞(一年)。数のノード(1年)と同じ語なのに、辞書の語には LM の組(一年→掛かっ/一年→に)があるので
+    // 文の中で勝ち、いちねんたった が 一年経った、いちねんかかった が 一年掛かった、いちねんにいっかい が 一年に1回 で 1年 が出なかった
+    // (さんねんかかった は 3年掛かった。4249、ユーザ指定)。日数の和語と同じく、区切りが決まった後の表記だけを X.14 の順に差し替える。
+    // 後ろが助詞・文の終わり・動詞の頭のときだけで、一年前/一年後/一年中/一年生/一年半 のような語は変えない(三年前 なども漢数字のまま)
+    static let multiClauseDictionaryKanjiNumeralDurationTwins: [(reading: String, kanji: String, arabic: String)] = [
+        ("いちねん", "一年", "1年"),
+    ]
+    // 漢数字のまま残す言い回しの続き(一年の計)
+    static let multiClauseKanjiNumeralIdiomTails: [String] = ["の計"]
     // 連文節の候補の中の、日付の和語の登録語(二日/三日…。misc の登録語)を、X.14 の順でアラビア数字の形と並べる(3793、ユーザ指摘:
     // 文の中では 二日に〜 が先頭のままだった)。格子にアラビア数字のノードを足すと、登録語の 二日 に掛かっている個別の扱い(より長い
     // 辞書語を分断する短い登録語の床外し 等)が付かず、よっかいち→4日一、はつかねずみ→20日ネズミ になったので、区切りが決まった後の
@@ -893,11 +902,14 @@ extension KanaKanjiConverter {
         guard style.includesArabic, !candidates.isEmpty else { return candidates }
         // 月名(五月)は読みが紛れないので登録語かどうかを問わない。後ろは 助詞・文末 のほか 日付(五月二日)と 上旬/中旬/下旬/末/頃
         let months = arabicMonthReadings.filter { reading.contains($0.reading) }
-            .map { (kanji: kanjiNumeralString($0.value) + "月", arabic: "\($0.value)月", reading: $0.reading, isMonth: true) }
+            .map { (kanji: kanjiNumeralString($0.value) + "月", arabic: "\($0.value)月", reading: $0.reading, isMonth: true, allowsTails: true) }
         let days = months + arabicNativeWordDayReadings.filter { reading.contains($0.reading) }
-            .map { (kanji: kanjiNumeralString($0.value) + "日", arabic: "\($0.value)日", reading: $0.reading, isMonth: false) }
+            .map { (kanji: kanjiNumeralString($0.value) + "日", arabic: "\($0.value)日", reading: $0.reading, isMonth: false, allowsTails: true) }
             // じゅうよっか/にじゅうよっか は読みが長く紛れないので登録語でなくても揃える(4204)
             .filter { isRegistered($0.reading, $0.kanji) || $0.reading.hasSuffix("じゅうよっか") }
+            // 辞書に 1 語である漢語の数+助数詞(一年)も同じ扱い(定数コメント参照。4249)
+            + multiClauseDictionaryKanjiNumeralDurationTwins.filter { reading.contains($0.reading) }
+            .map { (kanji: $0.kanji, arabic: $0.arabic, reading: $0.reading, isMonth: false, allowsTails: false) }
         guard !days.isEmpty else { return candidates }
         func arabicVariant(of candidate: String) -> String? {
             var characters = Array(candidate)
@@ -912,8 +924,9 @@ extension KanaKanjiConverter {
                         end == characters.count || multiClauseNativeWordDayFollowerCharacters.contains(characters[end])
                             || (day.isMonth
                                 ? multiClauseMonthFollowerCharacters.contains(characters[end]) || multiClauseNumeralCharacters.contains(characters[end])
-                                : nativeWordDayTailSurfaces.contains(where: { characters[end...].starts(with: $0) })
-                                    || multiClauseNativeWordDayVerbFollowerCharacters.contains(characters[end])) {
+                                : (day.allowsTails && nativeWordDayTailSurfaces.contains(where: { characters[end...].starts(with: $0) }))
+                                    || multiClauseNativeWordDayVerbFollowerCharacters.contains(characters[end])),
+                        !multiClauseKanjiNumeralIdiomTails.contains(where: { characters[end...].starts(with: Array($0)) }) {
                         characters.replaceSubrange(index..<end, with: Array(day.arabic))
                         changed = true
                         index += day.arabic.count
@@ -4946,6 +4959,8 @@ extension KanaKanjiConverter {
         "か月", "ヶ月", "カ月", "ケ月", "箇月", "ヵ月", "年", "日", "時間", "週間", "週", "分", "秒", "年間", "日間", "月"
     ]
     static let multiClauseElapsedTimeAfterDurationBonus = 2000
+    // 期間の直後の かかる(1日掛かった/3年かかる)への加点(4249)
+    static let multiClauseTakeTimeAfterDurationBonus = 2500
     // 数+年/日/週 の 1 つのノード(3年/三年)の直後の 経つ への上乗せ(4248、ユーザ指定)。さんねんたった は 三+年+経った の
     // 区切り(裸の 年 への上の加点)が 3年+経った に 534 の差で勝ち、三年経った で 3年経った が候補に無かった(ごねんたった は 5年経った)
     static let multiClauseElapsedTimeAfterCountCompoundExtraBonus = 1000

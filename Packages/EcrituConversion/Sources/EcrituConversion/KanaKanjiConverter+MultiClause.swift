@@ -4802,6 +4802,12 @@ extension KanaKanjiConverter {
                     penalty -= Self.multiClauseElapsedTimeAfterCountCompoundExtraBonus
                 }
             }
+            // 期間の直後の かかる は 掛かる(いちにちかかった が 位置に近かった だった。1日+掛かった が 位置+に+近かった に負ける。
+            // 経つ の加点と同じ判定。4249 の確認で見つけた)
+            if !prevIsBOS, surface.hasPrefix("掛か") || surface.hasPrefix("かか"), reading.hasPrefix("かか"),
+                Self.isDurationNounSurface(prev) || Self.isElapsedCountSurface(prev) || Self.isIndefiniteDurationSurface(prev) {
+                penalty -= Self.multiClauseTakeTimeAfterDurationBonus
+            }
             // よりやすい… は 比べる より+安い が普通で、よる(寄る/因る)+やすい の活用の 1 語(よりやすい/寄りやすい。派生の定額)に
             // 負けて おもったよりやすい が 思ったよりやすい だった(4104、言い回しの検査)。立ち寄りやすい は読みが別(たちより…)
             if isInflectionDerived, reading.count >= 5, reading.first == "よ", reading.hasPrefix("よりやす") {
