@@ -1899,6 +1899,41 @@ extension KanaKanjiConverter {
         return result
     }
 
+    // ベトナムの地名(ハノイ/ホーチミン/ダナン/ホイアン/ベトナム)が読みにあるとき、地名をつなぐ言葉の隣の ふえ は フエ(都市。
+    // はのいからふえへ が ハノイから増えへ、はのいとふえ が ハノイと笛 だった。4248、ユーザ指定)。フエ は語だけでは 4 番め
+    // (seed の ふえ)で、格子でも 笛/増え より高い。離れた語は格子の組の加点が届かないので、先頭の候補の表記を差し替える。
+    // の でつながる形(ベトナムの笛=楽器)と、動詞の 増える の活用(ハノイで人が増えた)は変えない
+    static let hueCityCueReadings = ["はのい", "ほーちみん", "だなん", "ほいあん", "べとなむ"]
+    static let hueCityLinkingHeads = ["から", "と", "や", "も", "、", "・"]
+    static let hueCityDestinationTails = ["へ", "まで", "から", "経由", "行き"]
+    static let hueCityParticleTails = ["へ", "まで", "から", "経由", "行き", "と", "や", "も", "に", "は", "が", "を", "で", "、", "・"]
+
+    static func hueCityRewritten(reading: String, top: String) -> String {
+        guard reading.contains("ふえ"), !top.contains("フエ"), hueCityCueReadings.contains(where: { reading.contains($0) }) else {
+            return top
+        }
+        var rewritten = top
+        for word in ["笛", "増え", "ふえ"] {
+            var searchStart = rewritten.startIndex
+            while let range = rewritten.range(of: word, range: searchStart..<rewritten.endIndex) {
+                let head = rewritten[..<range.lowerBound]
+                let tail = rewritten[range.upperBound...]
+                let linked = hueCityLinkingHeads.contains(where: { head.hasSuffix($0) })
+                    || hueCityDestinationTails.contains(where: { tail.hasPrefix($0) })
+                // 増え/ふえ は後ろが助詞か文の終わりのときだけ(増えた/増える/増えて は動詞)
+                let standsAsNoun = word == "笛" || tail.isEmpty || hueCityParticleTails.contains(where: { tail.hasPrefix($0) })
+                guard linked, standsAsNoun, !head.hasSuffix("の") else {
+                    searchStart = range.upperBound
+                    continue
+                }
+                let offset = rewritten.distance(from: rewritten.startIndex, to: range.lowerBound) + 2
+                rewritten.replaceSubrange(range, with: "フエ")
+                searchStart = rewritten.index(rewritten.startIndex, offsetBy: offset)
+            }
+        }
+        return rewritten
+    }
+
     // from の先頭が ^ の規則は、先頭の候補の頭にあるときだけ差し替える(持って来たが の 来たが を巻き込まない)
 
     static func contextCuedHomophoneOrdered(reading: String, candidates rawCandidates: [String]) -> [String] {
@@ -1957,6 +1992,8 @@ extension KanaKanjiConverter {
         }
         // 足/脚 の書き分け(定義コメント参照。4218)
         rewritten = legSenseAshiRewritten(reading: reading, top: rewritten)
+        // ベトナムの地名と並ぶ ふえ は フエ(定義コメント参照。4248)
+        rewritten = hueCityRewritten(reading: reading, top: rewritten)
         var ordered = candidates
         if rewritten != candidates.first {
             ordered = [rewritten] + candidates.filter { $0 != rewritten }
