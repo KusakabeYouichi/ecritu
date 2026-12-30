@@ -27306,7 +27306,9 @@ extension KanaKanjiConverterRegressionTests {
         // たって: 指定順(かなは 13 番め)。時間語の後は 経って
         let tatte = converter.candidates(for: "たって", limit: 14, systemCandidateMode: .surface)
         XCTAssertEqual(Array(tatte.prefix(13)), ["立って", "経って", "断って", "建って", "勃って", "発って", "絶って", "裁って", "截って", "佇って", "起って", "足って", "たって"], "\(tatte)")
-        XCTAssertEqual(converter.multiClauseCandidates(for: "さんにちたって", systemCandidateMode: .surface).first, "三日経って")
+        // 4247 で 数+日/年 の後ろの 経つ の加点を算用数字の形(3日)にも掛けたので、語だけの さんにち(3日、三日)と同じ順になった
+        // (それまでは 三日経って、3日立って で、漢数字の形だけ 経って だった)
+        XCTAssertEqual(Array(converter.multiClauseCandidates(for: "さんにちたって", systemCandidateMode: .surface).prefix(2)), ["3日経って", "三日経って"])
         XCTAssertEqual(converter.multiClauseCandidates(for: "じかんがたって", systemCandidateMode: .surface).first, "時間が経って")
         // 時間語でなければ 経って にしない。家 は 建つ(3893、ユーザ指定。それまでは 家が立って)
         XCTAssertEqual(converter.multiClauseCandidates(for: "いえがたって", systemCandidateMode: .surface).first, "家が建って")
@@ -42459,7 +42461,7 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertTrue(presented("たかいし").contains("高いし"), "\(presented("たかいし"))")
         XCTAssertTrue(presented("ながいし").contains("長いし"), "\(presented("ながいし"))")
         for (reading, expected) in [
-            ("ゆーえすの", "USの"), ("ゆーえすえー", "USA"), ("ゆーえすびー", "USB"), ("いーてぃー", "ET"), ("なんばー", "ナンバー"),
+            ("ゆーえすの", "USの"), ("ゆーえすえー", "U.S.A."), ("ゆーえすびー", "USB"), ("いーてぃー", "ET"), ("なんばー", "ナンバー"),
             // 瓦割り(川原割り だった)
             ("かわらわり", "瓦割り"), ("かわらわりを", "瓦割りを"),
             // 人+の+身になる(相手のみになる だった)。〜のみになる はそのまま
@@ -42499,10 +42501,10 @@ extension KanaKanjiConverterRegressionTests {
             let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
             return multi.isEmpty ? converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface) : multi
         }
-        // ラテン文字の形を全部先に、カタカナはその後ろ。ゆーえすえい は U.S.A.、USA の順(ユーザ指定)
+        // ラテン文字の形を全部先に、カタカナはその後ろ。ゆーえすえー/ゆーえすえい は U.S.A.、USA の順(4247、ユーザ指定)
         for (reading, expected) in [
-            ("ゆーえす", ["US", "U.S.", "ユーエス"]), ("ゆーえすえー", ["USA", "U.S.A.", "ユーエスエー"]), ("ゆーえすえい", ["U.S.A.", "USA"]),
-            ("ゆーえすの", ["USの", "U.S.の", "ユーエスの"]), ("ゆーえすえーの", ["USAの", "U.S.A.の", "ユーエスエーの"]),
+            ("ゆーえす", ["US", "U.S.", "ユーエス"]), ("ゆーえすえー", ["U.S.A.", "USA", "ユーエスエー"]), ("ゆーえすえい", ["U.S.A.", "USA"]),
+            ("ゆーえすの", ["USの", "U.S.の", "ユーエスの"]), ("ゆーえすえーの", ["U.S.A.の", "USAの", "ユーエスエーの"]),
             ("ゆーえすえいの", ["U.S.A.の", "USAの"]), ("ゆーえすどる", ["USドル", "U.S.ドル"]),
         ] {
             XCTAssertEqual(Array(presented(reading).prefix(expected.count)), expected, "\(reading): \(presented(reading))")
@@ -42510,12 +42512,57 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(presented("ゆーえすびー"), ["USB"])
         XCTAssertEqual(presented("ゆーえすえいにいく").first, "U.S.A.に行く")
         XCTAssertEqual(Array(presented("ゆーえすのだいとうりょう").prefix(2)), ["USの大統領", "U.S.の大統領"])
-        XCTAssertEqual(Array(presented("ゆーえすえーにいく").prefix(2)), ["USAに行く", "U.S.A.に行く"])
+        XCTAssertEqual(Array(presented("ゆーえすえーにいく").prefix(2)), ["U.S.A.に行く", "USAに行く"])
     }
 }
 
 // 4246: 挨拶の決まり文句、〜放題、たった、〜者(もの)、こわれる
 extension KanaKanjiConverterRegressionTests {
+    // 4247(ユーザ指定): ごちそうさま、としをとる の 歳をとる、数+年/日+たつ は 経つ、こわれない、〜者(もの)、おとしもの
+    func testGochisousamaToshiElapsedKowarenaiAndPersonMono4247() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            return multi.isEmpty ? converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface) : multi
+        }
+        // ごちそうさま は ごちそうさまでした と同じ順(御馳走さま、ご馳走さま、ごちそうさま だった)
+        XCTAssertEqual(Array(presented("ごちそうさま").prefix(2)), ["ごちそうさま", "ご馳走様"])
+        XCTAssertEqual(Array(presented("ごちそうさまでした").prefix(2)), ["ごちそうさまでした", "ご馳走様でした"])
+        // としをとる の 2 番めに 歳をとる(活用の形も)。取り巻く/捉える は巻き込まない
+        for reading in ["としをとる", "としをとった", "としをとって", "としをとると", "としをとりました", "としをとらない"] {
+            let tail = String(reading.dropFirst(4))
+            XCTAssertEqual(Array(presented(reading).prefix(2)), ["年を取" + tail, "歳をと" + tail], reading)
+        }
+        XCTAssertEqual(presented("としをとりまく").first, "都市を取り巻く")
+        XCTAssertEqual(presented("としをとりまくかんきょう").first, "都市を取り巻く環境")
+        XCTAssertFalse(presented("としをとらえる").contains("歳をとらえる"))
+        for (reading, expected) in [
+            // 数+年/日 の後ろの たつ は 経つ(5年が立った/3日が立った/十日立った だった)
+            ("ごねんがたった", "5年が経った"), ("ごねんたった", "5年経った"), ("みっかがたった", "3日が経った"), ("とおかたった", "十日経った"),
+            ("じゅうねんもたった", "10年も経った"), ("さんねんがたって", "3年が経って"), ("いちねんがたつ", "一年が経つ"),
+            ("じかんがたった", "時間が経った"), ("いすからたった", "椅子から立った"), ("ようかにたつ", "8日に立つ"),
+            // こわれない(かなが先頭だった。こう の seed のかなを 請う の活用の根拠にしていた)
+            ("こわれない", "壊れない"), ("こわれなかった", "壊れなかった"), ("こわれた", "壊れた"), ("こう", "こう"),
+            // 辞書に 1 語である 〜者 は 語+もの より先(人気もの/働きもの/怠けもの/うわきもの だった)
+            ("にんきもの", "人気者"), ("にんきものだ", "人気者だ"), ("かれはにんきものだ", "彼は人気者だ"), ("なまけもの", "怠け者"),
+            ("はたらきもの", "働き者"), ("おろかもの", "愚か者"), ("かわりもの", "変わり者"), ("きらわれもの", "嫌われ者"),
+            ("うわきもの", "浮気者"), ("やっかいもの", "厄介者"), ("じゃまもの", "邪魔者"), ("おくびょうもの", "臆病者"),
+            // 登録した語
+            ("かほうもの", "果報者"), ("しんざんもの", "新参者"), ("りちぎもの", "律儀者"), ("ふとどきもの", "不届き者"),
+            ("おちょうしもの", "お調子者"), ("そこつもの", "粗忽者"), ("うっかりもの", "うっかり者"), ("ひょうきんもの", "ひょうきん者"),
+            // 変えないもの(物 が普通の語、しゃ の読みの語、かな)
+            ("こまりもの", "困り物"), ("にせもの", "偽物"), ("たてもの", "建物"), ("さいばいもの", "栽培もの"), ("そのもの", "そのもの"),
+            ("わかもの", "若者"), ("なにもの", "何者"),
+            // おとしもの は 落とし物(かなが先頭、4 番めに お年もの だった)
+            ("おとしもの", "落とし物"), ("おとしものをした", "落とし物をした"), ("おとしものをとどける", "落とし物を届ける"),
+        ] {
+            XCTAssertEqual(presented(reading).first, expected, "\(reading): \(presented(reading).prefix(6))")
+        }
+        XCTAssertFalse(presented("おとしもの").contains("お年もの"))
+        XCTAssertEqual(Array(presented("おとし").prefix(2)), ["落とし", "お年"])
+    }
+
     func testGreetingsHoudaiTattaMonoAndKowareru4246() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
