@@ -2179,20 +2179,7 @@ public final class KanaKanjiConverter {
         let directSuppressed = suppressedByReading[normalizedReading] ?? []
         // 読みごとに覚える(3848。打鍵の模擬で 6%。同じ区間の読みを連文節の中で何度も引く)。抑制が変わる時は
         // clearSharedDataCaches → invalidateCandidateCache で捨てる
-        let probes: [DeinflectionSuppressionProbe]
-        if let cached = withStateLock({ deinflectionSuppressionProbeCache[normalizedReading] }) {
-            probes = cached
-        } else {
-            probes = deinflectionSuppressionProbes(
-                reading: normalizedReading, suppressedByReading: store.suppressedCandidatesByReadingForDeinflection()
-            )
-            withStateLock {
-                if deinflectionSuppressionProbeCache.count >= 512 {
-                    deinflectionSuppressionProbeCache.removeAll(keepingCapacity: true)
-                }
-                deinflectionSuppressionProbeCache[normalizedReading] = probes
-            }
-        }
+        let probes = cachedDeinflectionSuppressionProbes(for: normalizedReading)
 
         return candidates.filter { candidate in
             if directSuppressed.contains(candidate) {
@@ -2201,6 +2188,23 @@ public final class KanaKanjiConverter {
 
             return !isDeinflectedSuppressed(candidate: candidate, probes: probes)
         }
+    }
+
+    // 抑制した語の活用の形を見分ける探針を、読みごとに覚えて返す(単文節の候補と、格子の活用派生のノードで共用。4248)
+    func cachedDeinflectionSuppressionProbes(for normalizedReading: String) -> [DeinflectionSuppressionProbe] {
+        if let cached = withStateLock({ deinflectionSuppressionProbeCache[normalizedReading] }) {
+            return cached
+        }
+        let probes = deinflectionSuppressionProbes(
+            reading: normalizedReading, suppressedByReading: store.suppressedCandidatesByReadingForDeinflection()
+        )
+        withStateLock {
+            if deinflectionSuppressionProbeCache.count >= 512 {
+                deinflectionSuppressionProbeCache.removeAll(keepingCapacity: true)
+            }
+            deinflectionSuppressionProbeCache[normalizedReading] = probes
+        }
+        return probes
     }
 
     func combinedUserCandidates(

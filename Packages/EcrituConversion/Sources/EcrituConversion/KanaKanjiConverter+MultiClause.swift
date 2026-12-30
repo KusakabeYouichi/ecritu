@@ -1051,6 +1051,12 @@ extension KanaKanjiConverter {
                     if let suppressed, suppressed.contains(surface) {
                         return
                     }
+                    // 抑制した語(恋われる)の活用の形(恋われて/恋われている)を、活用派生のノードにも立てない(単文節の候補と同じ規則)。
+                    // こわれている の 3 番めに 恋われている が出ていた(単文節の こわれて には出ない。4248、ユーザ指定)
+                    if isInflectionDerived, !suppressedByReading.isEmpty,
+                        isDeinflectedSuppressed(candidate: surface, probes: cachedDeinflectionSuppressionProbes(for: segmentReading)) {
+                        return
+                    }
                     // 抑制の同一かな末尾合成(まったく→全く なら 全くありません も)を
                     // ラティスにも載せない(単文節ステージ4と同じ規則)。
                     if isComposedSuppressed(
