@@ -4782,6 +4782,9 @@ extension KanaKanjiConverter {
                 Self.isDurationNounSurface(prev) || Self.multiClauseDurationCounterBareSurfacesID.contains(prevID)
                     || Self.isIndefiniteDurationSurface(prev) || Self.isElapsedCountSurface(prev) {
                 penalty -= Self.multiClauseElapsedTimeAfterDurationBonus
+                if Self.isElapsedCountSurface(prev) {
+                    penalty -= Self.multiClauseElapsedTimeAfterCountCompoundExtraBonus
+                }
             }
             // よりやすい… は 比べる より+安い が普通で、よる(寄る/因る)+やすい の活用の 1 語(よりやすい/寄りやすい。派生の定額)に
             // 負けて おもったよりやすい が 思ったよりやすい だった(4104、言い回しの検査)。立ち寄りやすい は読みが別(たちより…)
@@ -7879,8 +7882,11 @@ extension KanaKanjiConverter {
                             Self.multiClauseElapsedTimeVerbStems.contains(where: { node.surface.hasPrefix($0) }),
                             backPointer[prevIdx] >= 0 {
                             let nounSurface = nodes[backPointer[prevIdx]].surface
+                            // 数字に続けて打つと読みは ねんがたった だけで、数の付かない 年/日/か月 が立つ(5+ねんがたった が 5年が立った
+                            // だった。助詞なしの 5+ねんたった は遷移コスト側の裸の助数詞の加点で 経った。4248、ユーザ指定)
                             if Self.isIndefiniteDurationSurface(nounSurface) || Self.isDurationNounSurface(nounSurface)
-                                || Self.isElapsedCountSurface(nounSurface) {
+                                || Self.isElapsedCountSurface(nounSurface)
+                                || Self.multiClauseDurationCounterBareSurfaces.contains(nounSurface) {
                                 cost -= Self.multiClauseElapsedTimeAfterDurationParticleBonus
                             }
                         }

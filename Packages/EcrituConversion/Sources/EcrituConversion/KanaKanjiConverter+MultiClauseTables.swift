@@ -798,6 +798,9 @@ extension KanaKanjiConverter {
     // 日付の和語の後ろがこの字(助詞の頭)か文末のときだけ、アラビア数字の形を並べる(3793)。語が続く形(三日坊主/二十日大根/
     // 二日酔い/四日市)は漢数字の形だけ
     static let multiClauseNativeWordDayFollowerCharacters: Set<Character> = ["に", "は", "が", "も", "を", "の", "で", "か", "ま", "と", "へ", "や", "お", "、", "。"]
+    // 日数の後ろに助詞なしで続く動詞の頭(三日経って/三日掛かった/三日続いた/三日待った/三日泊まった/三日過ぎた/三日たった)。
+    // みっかたって が 三日経って だけで 3日経って が無く、みっかがたった(3日が経った)と揃っていなかった(4248、ユーザ指定)
+    static let multiClauseNativeWordDayVerbFollowerCharacters: Set<Character> = ["経", "掛", "続", "待", "泊", "過", "た"]
     // 連文節の候補の中の、日付の和語の登録語(二日/三日…。misc の登録語)を、X.14 の順でアラビア数字の形と並べる(3793、ユーザ指摘:
     // 文の中では 二日に〜 が先頭のままだった)。格子にアラビア数字のノードを足すと、登録語の 二日 に掛かっている個別の扱い(より長い
     // 辞書語を分断する短い登録語の床外し 等)が付かず、よっかいち→4日一、はつかねずみ→20日ネズミ になったので、区切りが決まった後の
@@ -905,7 +908,8 @@ extension KanaKanjiConverter {
                         end == characters.count || multiClauseNativeWordDayFollowerCharacters.contains(characters[end])
                             || (day.isMonth
                                 ? multiClauseMonthFollowerCharacters.contains(characters[end]) || multiClauseNumeralCharacters.contains(characters[end])
-                                : nativeWordDayTailSurfaces.contains(where: { characters[end...].starts(with: $0) })) {
+                                : nativeWordDayTailSurfaces.contains(where: { characters[end...].starts(with: $0) })
+                                    || multiClauseNativeWordDayVerbFollowerCharacters.contains(characters[end])) {
                         characters.replaceSubrange(index..<end, with: Array(day.arabic))
                         changed = true
                         index += day.arabic.count
@@ -4927,6 +4931,9 @@ extension KanaKanjiConverter {
         "か月", "ヶ月", "カ月", "ケ月", "箇月", "ヵ月", "年", "日", "時間", "週間", "週", "分", "秒", "年間", "日間", "月"
     ]
     static let multiClauseElapsedTimeAfterDurationBonus = 2000
+    // 数+年/日/週 の 1 つのノード(3年/三年)の直後の 経つ への上乗せ(4248、ユーザ指定)。さんねんたった は 三+年+経った の
+    // 区切り(裸の 年 への上の加点)が 3年+経った に 534 の差で勝ち、三年経った で 3年経った が候補に無かった(ごねんたった は 5年経った)
+    static let multiClauseElapsedTimeAfterCountCompoundExtraBonus = 1000
     // 数を言わない期間(何年/何日/数日/半年/しばらく)。年・日 は 3日(日付)と紛れるので isDurationNounSurface には無い。
     // なんねんたっても が 何年立っても、なんねんかたったとき が 何年語ったとき だった(3891、ユーザ指定)
     static let multiClauseIndefiniteDurationSurfaces: Set<String> = ["半年", "半月", "半日", "しばらく", "暫く"]

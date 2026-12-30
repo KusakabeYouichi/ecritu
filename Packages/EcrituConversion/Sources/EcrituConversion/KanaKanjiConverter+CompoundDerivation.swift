@@ -1583,6 +1583,7 @@ extension KanaKanjiConverter {
         if let precedingCharacter, isCounterBoostDigit(precedingCharacter) {
             boosted = digitContextToCounterOrdered(boosted, reading: reading, suppressedCandidates: suppressedCandidates)
             boosted = digitContextHourOrdered(boosted, reading: reading, suppressedCandidates: suppressedCandidates)
+            boosted = digitContextElapsedTatsuOrdered(boosted, suppressedCandidates: suppressedCandidates)
         }
         // X.13 が『ひらがなが先』のとき、数字の直後の 助数詞+目+かな(4+かいめに の 回目に)も め の形を先に(3982、ユーザ報告)。
         // 読みが め で終わる形(回目/回め)は単文節の段で並んでいるので、め を含みそれで終わらない読みだけ
@@ -1591,6 +1592,28 @@ extension KanaKanjiConverter {
             return boosted
         }
         return applyOrdinalMeKanaFirst(to: boosted, digitPrefixed: true)
+    }
+
+    // 数字の直後の 期間の助数詞+が/も/は/か+たつ は 経つ(5+ねんがたった が 年が立った だった。4248、ユーザ指定)。この段は
+    // 助数詞+末尾の変換(がたった→が立った)を先頭に足すので、連文節が 年が経った を先頭にしていても 立った が前に出ていた。
+    // 助詞なしの 5+ねんたった は連文節の 年経った がそのまま先頭。先頭が 期間の助数詞+(助詞)+立… のときだけ 経 の形を前に置く
+    static func digitContextElapsedTatsuOrdered(_ candidates: [String], suppressedCandidates: Set<String>) -> [String] {
+        guard let top = candidates.first,
+            let counter = multiClauseDurationCounterBareSurfaces.filter({ top.hasPrefix($0) }).max(by: { $0.count < $1.count }) else {
+            return candidates
+        }
+        var rest = top.dropFirst(counter.count)
+        var particle = ""
+        if let first = rest.first, "がもはか".contains(first) {
+            particle = String(first)
+            rest = rest.dropFirst()
+        }
+        guard rest.first == "立", let next = rest.dropFirst().first, "っつちてた".contains(next) else {
+            return candidates
+        }
+        let elapsed = counter + particle + "経" + rest.dropFirst()
+        guard !suppressedCandidates.contains(elapsed) else { return candidates }
+        return [elapsed] + candidates.filter { $0 != elapsed }
     }
 
     // 数字の直後の と(4069、ユーザ指定)。2と3と4を が 2斗3斗4を になっていたので、と だけなら かな の と を先頭、斗 を 2 番めに。
