@@ -4779,7 +4779,7 @@ extension KanaKanjiConverter {
             if !prevIsBOS,
                 startsWithElapsedTimeVerbStem(surfaceID, surface),
                 Self.isDurationNounSurface(prev) || Self.multiClauseDurationCounterBareSurfacesID.contains(prevID)
-                    || Self.isIndefiniteDurationSurface(prev) {
+                    || Self.isIndefiniteDurationSurface(prev) || Self.isElapsedCountSurface(prev) {
                 penalty -= Self.multiClauseElapsedTimeAfterDurationBonus
             }
             // よりやすい… は 比べる より+安い が普通で、よる(寄る/因る)+やすい の活用の 1 語(よりやすい/寄りやすい。派生の定額)に
@@ -7871,7 +7871,8 @@ extension KanaKanjiConverter {
                             Self.multiClauseElapsedTimeVerbStems.contains(where: { node.surface.hasPrefix($0) }),
                             backPointer[prevIdx] >= 0 {
                             let nounSurface = nodes[backPointer[prevIdx]].surface
-                            if Self.isIndefiniteDurationSurface(nounSurface) || Self.isDurationNounSurface(nounSurface) {
+                            if Self.isIndefiniteDurationSurface(nounSurface) || Self.isDurationNounSurface(nounSurface)
+                                || Self.isElapsedCountSurface(nounSurface) {
                                 cost -= Self.multiClauseElapsedTimeAfterDurationParticleBonus
                             }
                         }
