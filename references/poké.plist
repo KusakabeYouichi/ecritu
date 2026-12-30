@@ -236,7 +236,6 @@
 	<dict><key>phrase</key><string>キングドラ</string><key>shortcut</key><string>きんぐどら</string></dict>	<!-- No.230 -->
 	<dict><key>phrase</key><string>ゴマゾウ</string><key>shortcut</key><string>ごまぞう</string></dict>	<!-- No.231 -->
 	<dict><key>phrase</key><string>ドンファン</string><key>shortcut</key><string>どんふぁん</string></dict>	<!-- No.232 -->
-	<dict><key>phrase</key><string>ポリゴン2</string><key>shortcut</key><string>ぽりごん2</string></dict>	<!-- No.233 -->
 	<dict><key>phrase</key><string>ポリゴン2</string><key>shortcut</key><string>ぽりごんつー</string></dict>	<!-- No.233 -->
 	<dict><key>phrase</key><string>オドシシ</string><key>shortcut</key><string>おどしし</string></dict>	<!-- No.234 -->
 	<dict><key>phrase</key><string>ドーブル</string><key>shortcut</key><string>どーぶる</string></dict>	<!-- No.235 -->
@@ -480,7 +479,6 @@
 	<dict><key>phrase</key><string>グレイシア</string><key>shortcut</key><string>ぐれいしあ</string></dict>	<!-- No.471 -->
 	<dict><key>phrase</key><string>グライオン</string><key>shortcut</key><string>ぐらいおん</string></dict>	<!-- No.472 -->
 	<dict><key>phrase</key><string>マンムー</string><key>shortcut</key><string>まんむー</string></dict>	<!-- No.473 -->
-	<dict><key>phrase</key><string>ポリゴンZ</string><key>shortcut</key><string>ぽりごんZ</string></dict>	<!-- No.474 -->
 	<dict><key>phrase</key><string>ポリゴンZ</string><key>shortcut</key><string>ぽりごんぜっと</string></dict>	<!-- No.474 -->
 	<dict><key>phrase</key><string>エルレイド</string><key>shortcut</key><string>えるれいど</string></dict>	<!-- No.475 -->
 	<dict><key>phrase</key><string>ダイノーズ</string><key>shortcut</key><string>だいのーず</string></dict>	<!-- No.476 -->

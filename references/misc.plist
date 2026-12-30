@@ -1072,6 +1072,8 @@
 	<dict><key>phrase</key><string>粗忽者</string><key>shortcut</key><string>そこつもの</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>うっかり者</string><key>shortcut</key><string>うっかりもの</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>ひょうきん者</string><key>shortcut</key><string>ひょうきんもの</string><key>pos</key><string>名詞</string></dict>
+	<!-- □ 期間(はんとしかん が 半年感、半年官 で 半年間 が無かった。4249 の確認で見つけた) -->
+	<dict><key>phrase</key><string>半年間</string><key>shortcut</key><string>はんとしかん</string><key>pos</key><string>名詞</string></dict>
 
 	<!-- ■ 分割・断片に負ける語の救済(連文節の区切りを勝たせる固定句) -->
 	<dict><key>phrase</key><string>身に覚え</string><key>shortcut</key><string>みにおぼえ</string></dict>	<!-- 慣用句 身に覚え(がない/がある)。LM に 身に覚え が無く、文頭の 身 6730 と ミニ 6155 の差を に→覚え の bigram で埋めきれず(111 差)みにおぼえがない→ミニ覚えがない だった(ユーザ報告 3556) -->
