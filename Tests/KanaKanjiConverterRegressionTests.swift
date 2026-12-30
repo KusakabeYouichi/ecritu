@@ -26406,7 +26406,8 @@ extension KanaKanjiConverterRegressionTests {
             ("いっとうせい", ["一党制"], ["一等星"]),
             ("いんび", ["因美", "韻尾"], ["隠微", "淫靡", "陰微"]),
             ("うぐいすいろ", ["ウグイス色"], ["鶯色", "鴬色", "うぐいす色"]),
-            ("おそなえ", ["御供"], ["お供え", "御供え"]),
+            // お供え は 4246 で misc に登録した(ごれいぜんにおそなえください が ご霊前に御供ください だった)。御供 は 2 番め
+            ("おそなえ", ["お供え"], ["御供え"]),
             ("おなか", ["お腹", "小中"], ["御腹"]),
             ("おもちゃばこ", ["おもちゃ箱"], ["玩具箱", "オモチャ箱"]),
             ("ぐしょう", ["具象"], ["俱生", "倶生", "救生", "虞韶"]),
@@ -42447,7 +42448,8 @@ extension KanaKanjiConverterRegressionTests {
             return multi.isEmpty ? converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface) : multi
         }
         // ゆーえす の先頭が U・S・ だった。ラテン文字が先、カタカナが 2 番め
-        XCTAssertEqual(Array(presented("ゆーえす").prefix(2)), ["US", "ユーエス"], "\(presented("ゆーえす"))")
+        // 4246 で U.S. を足した(ラテン文字を全部先に)
+        XCTAssertEqual(Array(presented("ゆーえす").prefix(3)), ["US", "U.S.", "ユーエス"], "\(presented("ゆーえす"))")
         for (reading, surface) in [("ゆーえす", "U・S・"), ("いーてぃー", "E・T・"), ("なんばー", "NO・")] {
             XCTAssertFalse(converter.candidates(for: reading, limit: 48, systemCandidateMode: .surface).contains(surface), reading)
         }
@@ -42485,5 +42487,101 @@ extension KanaKanjiConverterRegressionTests {
         })
         XCTAssertEqual(result, ["かるかん": ["軽羹"], "わいん": ["ワイン"], "カタカナ": ["片仮名"]])
         XCTAssertEqual(RegisteredVocabularyRemoval.removing([:], from: dictionary, normalizedReading: { $0 }), dictionary)
+    }
+}
+
+// 4246: U.S./U.S.A. と ゆーえすえい の読み
+extension KanaKanjiConverterRegressionTests {
+    func testUSWithPeriodsAndUSAReadings4246() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            return multi.isEmpty ? converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface) : multi
+        }
+        // ラテン文字の形を全部先に、カタカナはその後ろ。ゆーえすえい は U.S.A.、USA の順(ユーザ指定)
+        for (reading, expected) in [
+            ("ゆーえす", ["US", "U.S.", "ユーエス"]), ("ゆーえすえー", ["USA", "U.S.A.", "ユーエスエー"]), ("ゆーえすえい", ["U.S.A.", "USA"]),
+            ("ゆーえすの", ["USの", "U.S.の", "ユーエスの"]), ("ゆーえすえーの", ["USAの", "U.S.A.の", "ユーエスエーの"]),
+            ("ゆーえすえいの", ["U.S.A.の", "USAの"]), ("ゆーえすどる", ["USドル", "U.S.ドル"]),
+        ] {
+            XCTAssertEqual(Array(presented(reading).prefix(expected.count)), expected, "\(reading): \(presented(reading))")
+        }
+        XCTAssertEqual(presented("ゆーえすびー"), ["USB"])
+        XCTAssertEqual(presented("ゆーえすえいにいく").first, "U.S.A.に行く")
+        XCTAssertEqual(Array(presented("ゆーえすのだいとうりょう").prefix(2)), ["USの大統領", "U.S.の大統領"])
+        XCTAssertEqual(Array(presented("ゆーえすえーにいく").prefix(2)), ["USAに行く", "U.S.A.に行く"])
+    }
+}
+
+// 4246: 挨拶の決まり文句、〜放題、たった、〜者(もの)、こわれる
+extension KanaKanjiConverterRegressionTests {
+    func testGreetingsHoudaiTattaMonoAndKowareru4246() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            return multi.isEmpty ? converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface) : multi
+        }
+        for (reading, expected) in [
+            // 年末年始(良い音子を/明間しておめでとう/信念おめでとう/9年中は/都市をとる/落としを召した だった)
+            ("よいおとしを", "よいお年を"), ("よいおとしをおむかえください", "よいお年をお迎えください"), ("おとしをめした", "お年を召した"),
+            ("おとしをめしただんせい", "お年を召した男性"), ("おとしだま", "お年玉"), ("としをとる", "年を取る"), ("としをこす", "年を越す"),
+            ("あけましておめでとうございます", "あけましておめでとうございます"), ("しんねんおめでとうございます", "新年おめでとうございます"),
+            ("きゅうねんちゅうはおせわになりました", "旧年中はお世話になりました"), ("ことしもよろしくおねがいします", "今年もよろしくお願いします"),
+            // お祝い(後修飾おめでとう/ご栄典/ご衆議 だった)
+            ("ごしゅうしょくおめでとうございます", "ご就職おめでとうございます"), ("ごえいてんおめでとうございます", "ご栄転おめでとうございます"),
+            ("ごしゅうぎ", "ご祝儀"), ("ごけっこんおめでとうございます", "ご結婚おめでとうございます"),
+            // お悔やみ(護州生様/慎んでおく闇/追い乗りします/評します/後霊前/御供ください だった)
+            ("ごしゅうしょうさまです", "ご愁傷様です"), ("つつしんでおくやみもうしあげます", "謹んでお悔やみ申し上げます"),
+            ("つつしんでおいわいもうしあげます", "謹んでお祝い申し上げます"), ("ごめいふくをおいのりします", "ご冥福をお祈りします"),
+            ("ごかいふくをおいのりします", "ご回復をお祈りします"), ("あいとうのいをひょうします", "哀悼の意を表します"),
+            ("ごれいぜん", "ご霊前"), ("ごれいぜんにおそなえください", "ご霊前にお供えください"),
+            // 手紙・見舞い(書中お見舞い/関中お見舞い/ご憲章/ご精鋭/ご斉唱/刑具 だった)
+            ("しょちゅうおみまいもうしあげます", "暑中お見舞い申し上げます"), ("かんちゅうおみまいもうしあげます", "寒中お見舞い申し上げます"),
+            ("ごけんしょうのこととおよろこびもうしあげます", "ご健勝のこととお慶び申し上げます"),
+            ("ごせいえいのこととおよろこびもうしあげます", "ご清栄のこととお慶び申し上げます"),
+            ("ごせいしょうのこととおよろこびもうしあげます", "ご清祥のこととお慶び申し上げます"), ("ごたこうをおいのりします", "ご多幸をお祈りします"),
+            ("けいぐ", "敬具"), ("ごちそうさまでした", "ごちそうさまでした"),
+            // 変えないもの
+            ("おとし", "落とし"), ("おとした", "落とした"), ("そうそう", "早々"), ("しんねん", "新年"), ("えいてん", "栄典"),
+            ("あけましたら", "開けましたら"), ("けいいをひょうします", "敬意を表します"),
+            // 〜放題(杭放題/取り法第 だった)
+            ("くいほうだい", "食い放題"), ("くいほうだいのみせ", "食い放題の店"), ("とりほうだい", "取り放題"), ("たべほうだい", "食べ放題"),
+            // たった は語だけと文の頭で かな(立った/立った3人 だった)。文の途中は今までどおり
+            ("たったさんにん", "たった3人"), ("たったこれだけ", "たったこれだけ"), ("たったいま", "たった今"),
+            ("いすからたった", "椅子から立った"), ("じかんがたった", "時間が経った"),
+            // こわれる(恋われるんだよ/体がこわれる だった)。請われる は言い回しがあれば出る
+            ("こわれる", "壊れる"), ("こわれるんだよ", "壊れるんだよ"), ("じんぞうがこわれるんだよ", "腎臓が壊れるんだよ"),
+            ("こんどはじんぞうがこわれるんだよ", "今度は腎臓が壊れるんだよ"), ("からだがこわれる", "体が壊れる"), ("きかいがこわれる", "機械が壊れる"),
+            // 正直者/卑怯者(辞書に 1 語で無かった)
+            ("しょうじきもの", "正直者"), ("ひきょうもの", "卑怯者"), ("わかもの", "若者"), ("いなかもの", "田舎者"),
+        ] {
+            XCTAssertEqual(presented(reading).first, expected, "\(reading): \(presented(reading).prefix(6))")
+        }
+        XCTAssertEqual(Array(presented("おとし").prefix(2)), ["落とし", "お年"])
+        XCTAssertEqual(Array(presented("あけまして").prefix(2)), ["あけまして", "明けまして"])
+        XCTAssertEqual(Array(presented("そうそう").prefix(2)), ["早々", "草々"])
+        // たった の かな 先頭は表示の並び(presentationOrderSeed)。たったのに は 立ったのに のまま(3728)
+        XCTAssertEqual(
+            Array(SupplementaryCandidateMerger.promotingPresentationOrderSeed(presented("たった"), reading: "たった").prefix(3)),
+            ["たった", "立った", "経った"]
+        )
+        XCTAssertEqual(presented("たったのに").first, "立ったのに")
+        XCTAssertEqual(presented("たったまま").first, "立ったまま")
+        // かなの かね の直後に格助詞は続かない(払うかねに だった)。文末の かね はそのまま
+        XCTAssertEqual(presented("はらうかねに").first, "払う金に")
+        // 虫に食われる(蒸しに食われない だった)
+        XCTAssertEqual(presented("むしにくわれない").first, "虫に食われない")
+        // 〜者 が しゃ の読みで辞書にある語は、もの の読みでは出さない(さいばいもの の先頭が 栽培者 だった)
+        for (reading, surface) in [("さいばいもの", "栽培者"), ("けんきゅうもの", "研究者"), ("りようもの", "利用者")] {
+            XCTAssertFalse(presented(reading).contains(surface), "\(reading): \(presented(reading))")
+        }
+        XCTAssertEqual(Array(presented("さいばいもの").prefix(2)), ["栽培もの", "栽培物"])
+        XCTAssertEqual(presented("さいばいしゃ").first, "栽培者")
+        XCTAssertTrue(presented("にんきもの").contains("人気者"))
+        // 追い乗り(おいのり)と 恋われる は抑制
+        XCTAssertFalse(presented("おいのり").contains("追い乗り"))
+        XCTAssertFalse(presented("こわれる").contains("恋われる"))
     }
 }
