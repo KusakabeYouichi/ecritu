@@ -133,6 +133,28 @@ print_certificate_howto() {
 
 # ---- 自己検査(Release の実行ファイルを直接起動して、起動時のログ 3 行を見る) -----------------
 
+# 自己検査で起動した ecritu は、同じ ID で IMKServer を作る。終わると macOS に残る「つなぎ先」の登録が消え、
+# あとから起動したアプリ(Safari など)で écritu を打てなくなる(2026-12-30)。
+# 入れてある ecritu が動いていれば起動し直して、登録をやり直させる。失敗しても pkg 作りは止めない
+restart_installed_input_method() {
+  local app exe pid i
+  for app in "$HOME/Library/Input Methods/$APP_NAME" "/Library/Input Methods/$APP_NAME"; do
+    exe="$app/Contents/MacOS/ecritu"
+    pid="$(ps -axo pid=,command= | awk -v exe="$exe" '{ p = $1; sub(/^ *[0-9]+ +/, ""); if ($0 == exe) { print p; exit } }' || true)"
+    [[ -n "$pid" ]] || continue
+    kill "$pid" 2>/dev/null || true
+    for ((i = 0; i < 20; i++)); do   # 最長 10 秒
+      kill -0 "$pid" 2>/dev/null || break
+      sleep 0.5
+    done
+    if open -g "$app"; then
+      echo "  入れてある écritu を起動し直しました: $app"
+    else
+      echo "  注意: 入れてある écritu を起動し直せませんでした。打てないアプリが出たら、ログアウトしてログインし直してください: $app"
+    fi
+  done
+}
+
 run_self_check() {
   local exe="$1" log="$2"
   : > "$log"
@@ -146,6 +168,7 @@ run_self_check() {
   done
   kill "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
+  restart_installed_input_method
   echo "  起動時のログ:"
   grep '自己検査' "$log" | sed 's/^/    /' || true
   if (( ok == 0 )); then echo "  NG: 自己検査のログ 3 行が出なかった(ログ全体: $log)"; return 1; fi
