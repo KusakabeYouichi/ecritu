@@ -1755,8 +1755,8 @@
 	<dict><key>phrase</key><string>U.S.</string><key>shortcut</key><string>ゆーえす</string><key>pos</key><string>名詞</string></dict>	<!-- ピリオド付きの形(4246、ユーザ指定) -->
 	<dict><key>phrase</key><string>ET</string><key>shortcut</key><string>いーてぃー</string><key>pos</key><string>名詞</string></dict>
 	<!-- USA(US を足したら ゆーえすえー が USエー になったので 1 語で登録する。4245) -->
+	<dict><key>phrase</key><string>U.S.A.</string><key>shortcut</key><string>ゆーえすえー</string><key>pos</key><string>名詞</string></dict>	<!-- ピリオド付きの形を先に(ゆーえすえい と同じ順。4247、ユーザ指定) -->
 	<dict><key>phrase</key><string>USA</string><key>shortcut</key><string>ゆーえすえー</string><key>pos</key><string>名詞</string></dict>
-	<dict><key>phrase</key><string>U.S.A.</string><key>shortcut</key><string>ゆーえすえー</string><key>pos</key><string>名詞</string></dict>	<!-- ピリオド付きの形(4246、ユーザ指定) -->
 	<!-- ゆーえすえい の読みでも出す(U.S.A.、USA の順。4246、ユーザ指定) -->
 	<dict><key>phrase</key><string>U.S.A.</string><key>shortcut</key><string>ゆーえすえい</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>USA</string><key>shortcut</key><string>ゆーえすえい</string><key>pos</key><string>名詞</string></dict>
