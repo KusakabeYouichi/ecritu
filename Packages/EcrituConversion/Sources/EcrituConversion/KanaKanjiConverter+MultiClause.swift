@@ -570,6 +570,7 @@ extension KanaKanjiConverter {
         candidates = leadingLatinKatakanaCounterpart(reading: reading, candidates: candidates)
         candidates = latinFirstForRegisteredWordPlusParticle(reading: reading, candidates: candidates)
         candidates = registeredLatinVariantsFirst(reading: reading, candidates: candidates)
+        candidates = personNounOverKanaMonoTop(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates)
         candidates = placeNameSanOrdered(reading: reading, candidates: candidates, systemCandidateMode: systemCandidateMode)
         candidates = Self.liquorCategoryOrdered(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates)
         candidates = Self.brewingTsukuruOrdered(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates)
@@ -4982,6 +4983,13 @@ extension KanaKanjiConverter {
             if surface == "者", reading == "もの", !prevIsBOS, prev.count >= 2, Self.isAllKanjiSurface(prev),
                 let prevReading, store.wordCosts(for: prevReading + "しゃ")[prev + "者"] != nil {
                 penalty += Self.multiClauseForbiddenPenaltyCost
+            }
+            // 辞書に 〜者(もの)の 1 語がある語(人気者/働き者/変わり者)は、語+かなの もの より 者 を先に(にんきもの の先頭が
+            // 人気もの、かれはにんきものだ が 彼は人気ものだ だった。4247、ユーザ指定)。かなの もの を下げると別の語(任期もの)が
+            // 上がるので、者 の側を上げる。困り者 は 困りもの/困り物 が普通なので外す
+            if surface == "者", reading == "もの", !prevIsBOS, prev.count >= 2, prev != "困り",
+                let prevReading, store.wordCosts(for: prevReading + "もの")[prev + "者"] != nil {
+                penalty -= Self.multiClausePersonNounMonoAfterStemBonus
             }
             // し と読む 旨 は語の中だけ(趣旨/要旨)。seed の し の並びにあるので、述語+し+ね の し が 旨 になっていた
             // (するしね が する旨ね。する旨(むね)の LM の組が し の読みにも効く。4244 の確認で見つけた)

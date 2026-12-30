@@ -4938,6 +4938,8 @@ extension KanaKanjiConverter {
     }
     // 期間+か/も/は/が を挟んだ 経つ への加点(何年か経った、何年も経った)
     static let multiClauseElapsedTimeAfterDurationParticleBonus = 2500
+    // 辞書に 〜者(もの)の 1 語がある語の直後の 者(もの)への加点(人気+もの より 人気者。4247)
+    static let multiClausePersonNounMonoAfterStemBonus = 2500
     // 何年/何日/何か月 の直後の かたる 族(何年語った)。何年か+経った と読むのが普通
     static let multiClauseNarrateAfterIndefiniteDurationPenalty = 4000
     // 裸の格助詞の直後に立てる文末の終助詞1字(のにな/からな/までね/のにさ)。2873

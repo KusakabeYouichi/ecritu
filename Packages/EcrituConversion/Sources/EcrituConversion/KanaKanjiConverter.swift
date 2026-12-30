@@ -746,6 +746,8 @@ public final class KanaKanjiConverter {
         finalCandidates = Self.kanaLastOrdered(reading: normalizedReading, candidates: finalCandidates)
         // 文の頭の表記の並びを決めた読み(はしのほうがいいね。連文節の側と揃える。3855)
         finalCandidates = Self.leadingSurfaceOrdered(reading: normalizedReading, candidates: finalCandidates)
+        // 〜もの の読みは、辞書に 1 語である 〜者 を 語+かなの もの より先に(人気者。連文節の側と揃える。4247)
+        finalCandidates = personNounOverKanaMonoTop(reading: normalizedReading, candidates: finalCandidates)
         // て形の後ろの ほしい はかなが先(してほしい。連文節の側と揃える。3859)
         finalCandidates = Self.teHoshiiKanaFirstOrdered(finalCandidates)
         // になっ〜 は かな(に+なる)が先(になっています。4059)

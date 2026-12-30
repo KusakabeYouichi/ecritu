@@ -48,6 +48,28 @@ extension KanaKanjiConverter {
         return [latinForm, top] + candidates.filter { $0 != latinForm && $0 != top }
     }
 
+    // 〜もの の読みの語で、先頭が 語+かなの もの(人気もの/働きもの)か読みそのままのかな(うわきもの)のとき、辞書に 1 語である
+    // 〜者 を先頭にする(にんきもの が 人気もの、人気者、なまけもの が 怠けもの、懶け者、ナマケモノ、怠け者、うわきもの が
+    // うわきもの、浮気者 だった。4247、ユーザ指定)。語+もの は単文節の合成で、辞書の 1 語(頻度の低い行)より上に来ていた。
+    // 先頭と頭が同じ 〜者(怠けもの→怠け者)を優先し、無ければ候補のうち辞書にある最初の 〜者。先頭が漢字で終わる読み
+    // (こまりもの の 困り物、にせもの の 偽物、たてもの の 建物)は動かさない
+    func personNounOverKanaMonoTop(reading: String, candidates: [String]) -> [String] {
+        guard reading.count >= 4, reading.hasSuffix("もの"), let top = candidates.first, top.hasSuffix("もの") else {
+            return candidates
+        }
+        let dictionaryWords = store.wordCosts(for: reading)
+        let sameHead = String(top.dropLast(2)) + "者"
+        let person: String
+        if top != reading, dictionaryWords[sameHead] != nil {
+            person = sameHead
+        } else if let found = candidates.first(where: { $0.hasSuffix("者") && dictionaryWords[$0] != nil }) {
+            person = found
+        } else {
+            return candidates
+        }
+        return [person] + candidates.filter { $0 != person }
+    }
+
     // 文の頭の登録語にラテン文字の表記が 2 つ以上あるとき(US/U.S.、USA/U.S.A.、ZigBee/Zigbee)は、登録した順に全部先に並べる
     // (4246、ユーザ指定: ラテン文字が複数なら全部先、カタカナはその後ろ)。語だけの ゆーえす は US、U.S.、ユーエス なのに、
     // 助詞が付くと ゆーえすの が USの、ユーエスの、U.S.の、ゆーえすのだいとうりょう が U.S.の大統領、ユーエスの大統領、USの大統領 だった。
