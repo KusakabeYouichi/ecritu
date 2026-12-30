@@ -1899,6 +1899,36 @@ extension KanaKanjiConverter {
         return result
     }
 
+    // 副詞の あえて(敢えて)と、会う の可能の て形の 会えて の取り違えを、前後の語で直す(4248、ユーザ指定: うちではあえて が
+    // うちでは会えて だった)。格子は は→会えて の組が強く、後ろに動詞が続く形(うちではあえて使わない)だけ かな になっていた。
+    // 1) は/も の直後(には/にも/とは/とも は人が相手なので除く)の 会えて は、後ろが文の終わりか、会う の続きでない語のとき あえて
+    //    (うちではあえて/私はあえて/彼はあえて黙っていた)。会えてよかった/会えていない/会えてうれしい は 会えて のまま
+    // 2) に/と(+は/も)の直後の あえて は、後ろが 会う の続き(いない/いる/ない/よかった)のとき 会えて(彼にはあえていない だった)
+    static let aeteMeetingContinuations = ["よかっ", "良かっ", "うれし", "嬉し", "光栄", "幸せ", "ほっと", "安心", "感", "い", "な", "る", "た"]
+    static func adverbAeteOrdered(reading: String, candidates: [String]) -> [String] {
+        guard reading.contains("あえて"), let top = candidates.first else { return candidates }
+        func continuesMeeting(_ tail: Substring) -> Bool {
+            aeteMeetingContinuations.contains(where: { tail.hasPrefix($0) })
+        }
+        var rewritten: String?
+        if let range = top.range(of: "会えて") {
+            let head = top[..<range.lowerBound]
+            let tail = top[range.upperBound...]
+            if let last = head.last, last == "は" || last == "も", let before = head.dropLast().last, before != "に", before != "と",
+                !continuesMeeting(tail) {
+                rewritten = head + "あえて" + tail
+            }
+        } else if let range = top.range(of: "あえて") {
+            let head = top[..<range.lowerBound]
+            let tail = top[range.upperBound...]
+            if ["には", "にも", "とは", "とも", "に", "と"].contains(where: { head.hasSuffix($0) }), head.count >= 2, continuesMeeting(tail) {
+                rewritten = head + "会えて" + tail
+            }
+        }
+        guard let rewritten else { return candidates }
+        return [rewritten] + candidates.filter { $0 != rewritten }
+    }
+
     // ベトナムの地名(ハノイ/ホーチミン/ダナン/ホイアン/ベトナム)が読みにあるとき、地名をつなぐ言葉の隣の ふえ は フエ(都市。
     // はのいからふえへ が ハノイから増えへ、はのいとふえ が ハノイと笛 だった。4248、ユーザ指定)。フエ は語だけでは 4 番め
     // (seed の ふえ)で、格子でも 笛/増え より高い。離れた語は格子の組の加点が届かないので、先頭の候補の表記を差し替える。

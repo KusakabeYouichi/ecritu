@@ -603,6 +603,7 @@ extension KanaKanjiConverter {
         candidates = Self.hitokotoOrthographyOrdered(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates)
         candidates = Self.kanaLastOrdered(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates, removes: true)
         candidates = Self.leadingSurfaceOrdered(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates)
+        candidates = Self.adverbAeteOrdered(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates)
         candidates = Self.teHoshiiKanaFirstOrdered(candidates)
         // 動詞の終止形+終助詞の かい を 2 番めに(4211)。開いただけの形を 3 番めへ回す段(kanaOpenedSecondYieldsToHomophone)より後ろに置く
         candidates = Self.verbPlainFormKaiSecond(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates)
