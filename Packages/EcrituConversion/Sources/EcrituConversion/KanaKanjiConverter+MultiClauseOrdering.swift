@@ -1623,6 +1623,9 @@ extension KanaKanjiConverter {
         // 表示の並びで かな が先頭。文の途中の いすからたった/じかんがたった は 立った/経った のまま。4246、ユーザ指定)。
         // 後ろが用言に付く語(たったのに/たったまま/たったら)のときは動詞なので外す(leadingSurfaceOrderExcludedFollowers)
         ("たった", ["たった", "立った", "経った", "建った"]),
+        // よねんがない/よねんなく は 余念(よねん を 4年 にも読むようにしたので、語+助詞 の合成が 4年がない を先頭にした。4249)
+        ("よねんがな", ["余念がな", "余念が無"]), ("よねんもな", ["余念もな", "余念も無"]), ("よねんはな", ["余念はな", "余念は無"]),
+        ("よねんなく", ["余念なく", "余念無く"]), ("よねんがあり", ["余念があり"]),
         // としをとる は 年を取る の次に 歳をとる(年を取る、都市を取る、年をとる で 歳 が無かった。4247、ユーザ指定)。活用の形も揃える。
         // とり は ます/たい の形だけ(としをとりまく=都市を取り巻く、としをとりたてる、としをとりもどす は変えない)、
         // とら は とらえる(都市を捉える)を外す
@@ -2356,7 +2359,7 @@ top.contains("一言") || top.contains("ひとこと") || top.contains("ひと�
     // いくし/なるし/なるか(4244): 語だけの並びを決める seed。連文節の節点にすると いくしかない/なるかもしれない を割りかねない
     // ふえ(4245): 語だけの並びに フエ を足すための seed
     // おとし(4246): 語だけの並びのための seed
-    static let singleClauseOnlySeedReadings: Set<String> = ["い", "こう", "いくし", "なるし", "なるか", "ふえ", "おとし"]
+    static let singleClauseOnlySeedReadings: Set<String> = ["い", "こう", "いくし", "なるし", "なるか", "ふえ", "おとし", "よねん"]
     static func multiClauseSeed(_ reading: String) -> [String]? {
         singleClauseOnlySeedReadings.contains(reading) ? nil : KanaKanjiSeedDictionary.seed[reading]
     }

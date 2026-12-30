@@ -111,6 +111,10 @@ extension KanaKanjiConverter {
         "だい": ["台"],
         "にん": ["人"],
         "ねん": ["年"],
+        // 年間/日間(にねんかん が に年間、ごねんかん が ご年間、にねんかんすんだ が 2年冠すんだ、ににちかん が に日間 だった。数字文脈限定の
+        // 表にしか無く、かなの数詞からは作れなかった。4249 の確認で見つけた)
+        "ねんかん": ["年間"],
+        "にちかん": ["日間"],
         "ほん": ["本"],
         "びょう": ["秒"],
         "ふん": ["分"],
@@ -174,7 +178,9 @@ extension KanaKanjiConverter {
         "に": ["ほん", "ひき", "へん", "はく", "ねんせい", "かいせい", "ほ", "わ", "しゅるい"],
         "なな": ["ほん", "ひき", "へん", "はく", "ねんせい", "かいせい", "ほ", "ぱ", "わ", "しゅるい"],
         "はち": ["ねんせい", "しゅるい"],
-        "よ": ["ねんせい", "にん"],  // よにん(四人)。無いと よにん の先頭が 余人(普通は よじん)だった(4211、ユーザ指摘)
+        // よにん(四人)。無いと よにん の先頭が 余人(普通は よじん)だった(4211、ユーザ指摘)。
+        // よねん(4年/四年)。よねん が 余念、予燃 だけ、よねんたった が 四年経った で 4年 が無かった(4249、ユーザ指定)
+        "よ": ["ねんせい", "にん", "ねん", "ねんかん"],
         "ろく": ["ねんせい", "しゅるい"],
         // 数詞に付く助数詞は大抵「何」にも付く(ユーザ指摘 2597)。もん を足して 何問 を生成する
         // (辞書に 何N があるのは 何階/何月/何度 だけで、それ以外は生成しないと出ない)
@@ -383,17 +389,18 @@ extension KanaKanjiConverter {
         return total
     }
 
-    // よ で終わる数詞(4)は 年生 と 人 の前だけ(よねんせい→4年生 3967、よにん→4人/じゅうよにん→14人 4211)。
-    // 一般の数詞の読みに足すと よかん→4巻 のように崩れる。2 桁以上(じゅうよ/にじゅうよ)は 人 の前だけ
+    // よ で終わる数詞(4)は 年生・人・年・年間 の前だけ(よねんせい→4年生 3967、よにん→4人/じゅうよにん→14人 4211、よねん→4年 4249)。
+    // 一般の数詞の読みに足すと よかん→4巻 のように崩れる。2 桁以上(じゅうよ/にじゅうよ)は 人・年・年間 の前だけ
+    static let yoEndingNumberCounterReadings: Set<String> = ["ねんせい", "にん", "ねん", "ねんかん"]
     static func yoEndingNumberValue(numberReading: String, counterReading: String) -> Int? {
-        guard numberReading.hasSuffix("よ"), counterReading == "ねんせい" || counterReading == "にん" else {
+        guard numberReading.hasSuffix("よ"), yoEndingNumberCounterReadings.contains(counterReading) else {
             return nil
         }
         let head = String(numberReading.dropLast())
         if head.isEmpty {
             return 4
         }
-        guard counterReading == "にん", head.hasSuffix("じゅう"), let tens = japaneseNumberReadingValue(head) else {
+        guard counterReading != "ねんせい", head.hasSuffix("じゅう"), let tens = japaneseNumberReadingValue(head) else {
             return nil
         }
         return tens + 4

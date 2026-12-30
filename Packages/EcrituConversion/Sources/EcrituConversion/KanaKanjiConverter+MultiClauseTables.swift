@@ -755,6 +755,10 @@ extension KanaKanjiConverter {
     // curated の数量語(misc の 二つ/2つ)が同じ読みに両方あるとき、X.14 の順の表記に付ける加点(3708)。
     // 生成でなく登録語なので帯(400/360)の差が付かず、登録順(二つ が先)のままだった(ふたつかって→二つ買って)
     static let multiClauseNumeralStyleCuratedBonus = 500
+    // 余念 が後ろに取る形(余念がない/余念が無い/余念もない/余念はない/余念なく/余念がありません)。読みで見る(定義は適用箇所のコメント。4249)
+    static let multiClauseYonenIdiomContinuations: [String] = ["がな", "もな", "はな", "なく", "なし", "があり"]
+    static let multiClauseYonenIdiomBonus = 3000
+    static let multiClauseYonenOutsideIdiomPenalty = 4000
     // 述語の連体形(繋がっている/安い/買った)の直後の ほう は 方(3797、ユーザ報告: つながっているほう が 繋がっている法、
     // やすいほう が 安い法、かったほう が 買った法 だった)。後ろに は/が があれば 方+は のつながりで 方 になるが、文末で止まると
     // 語の頻度だけの勝負で 法 が 341 安かった。名詞+法(勉強法/解決法)は述語でないので対象外

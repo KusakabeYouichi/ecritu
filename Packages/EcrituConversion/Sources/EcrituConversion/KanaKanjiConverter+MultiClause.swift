@@ -1524,6 +1524,15 @@ extension KanaKanjiConverter {
                 // 用言の直後で、後ろに助詞が続く かね は 金(払う金に/使った金を/働く金が)。はらうかねに が 払う+か+ね+に(かなの鎖)で
                 // 払うかねに、はらうかねがない が 払うか祈がない だった(払う→金 は LM で高い)。文末の 〜かね(払うかね/そうですかね)は
                 // 後ろに助詞が続かないので変わらない。手前の字が 動詞・形容詞の終わりの かな のときだけ(4246、ユーザ報告)
+                // 余念 は 余念がない/余念なく の形でしか使わない。よねん を 4年 にも読むようにした(4249)ので、その形のときだけ
+                // 余念 を上げ(しごとによねんがない が 仕事に4年がない になった)、ほかの続き方では 4年 に譲る
+                // (よねんがたった が 余念が立った だった。余念→が の組が強い)。読みの全体が よねん のときは触らない
+                if segmentReading == "よねん", end < n {
+                    let rest = Self.spanString(chars, end..<min(n, end + 3))
+                    seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-余念", default: 0]
+                        += Self.multiClauseYonenIdiomContinuations.contains(where: { rest.hasPrefix($0) })
+                            ? Self.multiClauseYonenIdiomBonus : -Self.multiClauseYonenOutsideIdiomPenalty
+                }
                 if segmentReading == "かね", start >= 2, end < n, Self.multiClauseKaneNounFollowingParticles.contains(chars[end]),
                     Self.multiClauseKaneNounPrecedingKana.contains(chars[start - 1]) {
                     seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-金", default: 0] += Self.multiClauseKaneNounAfterPredicateBonus
