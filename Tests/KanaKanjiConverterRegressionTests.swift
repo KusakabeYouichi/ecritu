@@ -26,7 +26,7 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         // 従来の containerURL は UUID group ごとに別コンテナ=テスト間隔離だったので、
         // テストごとのサブディレクトリーで同じ隔離を保つ(共有にすると2件が挙動変化)
         testContainerURL = URL(
-            fileURLWithPath: "\(ecrituRepositoryRoot)/tmp/test_app_group/\(defaultsSuiteName)",
+            fileURLWithPath: "\(Self.testAppGroupRootPath)/\(defaultsSuiteName)",
             isDirectory: true
         )
         KanaKanjiStore.sharedContainerURLOverride = testContainerURL
@@ -40,7 +40,9 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
     // シミュレータ内に AppGroup コンテナが13万件・辞書コピー8.2万件まで蓄積し、
     // ディスクを埋めて全体スイートが73件失敗した(2026-08-13)。現方式は tearDown で
     // 消えるが、クラッシュや強制終了では残るため、起動時に残骸を掃除して再発を防ぐ。
+    // 2 台のシミュレーターで同時に回すときは ECRITU_TEST_GROUP で置き場を分ける(共通だと、起動時の掃除が相手の使用中の辞書を消す。4249)
     static let testAppGroupRootPath = "\(ecrituRepositoryRoot)/tmp/test_app_group"
+        + (ProcessInfo.processInfo.environment["ECRITU_TEST_GROUP"].map { "_\($0)" } ?? "")
     private static var didPurgeStaleTestContainers = false
 
     static func purgeStaleTestContainersIfNeeded() {
@@ -30564,7 +30566,7 @@ extension KanaKanjiConverterRegressionTests {
         try loadDeviceAddedVocabulary(includeSuppression: true)
         let expectations = [
             "ほしょうきかん": "保証期間",
-            "いちねんのほしょうきかん": "一年の保証期間",
+            "いちねんのほしょうきかん": "1年の保証期間",  // いちねん は 4249 で算用数字の形が先に
             "むりょうほしょうきかん": "無料保証期間",
             "ほしょうきかんがきれた": "保証期間が切れた",
             "ほしょうきかんちゅう": "保証期間中"
@@ -33197,7 +33199,7 @@ extension KanaKanjiConverterRegressionTests {
             ("またねんのため", "また念のため"), ("すみませんねんのためかくにんです", "すみません念のため確認です"),
             ("ねんのためねんのためといわれた", "念のため念のためと言われた"),
             ("さんねんのため", "三年のため"), ("なんねんのため", "何年のため"), ("すうねんのため", "数年のため"), ("らいねんのため", "来年のため"),
-            ("さくねんのため", "昨年のため"), ("ことしいちねんのため", "今年一年のため"), ("まいねんのこと", "毎年のこと"), ("よねんのあいだ", "四年の間"),
+            ("さくねんのため", "昨年のため"), ("ことしいちねんのため", "今年1年のため"), ("まいねんのこと", "毎年のこと"), ("よねんのあいだ", "4年の間"),
             ("ねんにいちど", "年に一度"), ("ねんをおす", "念を押す")
         ] {
             let list = leadingCandidates3879(reading)
@@ -42518,6 +42520,47 @@ extension KanaKanjiConverterRegressionTests {
 
 // 4246: 挨拶の決まり文句、〜放題、たった、〜者(もの)、こわれる
 extension KanaKanjiConverterRegressionTests {
+    // 4249(ユーザ指定): いちねんたった の 1年、よねん の 4年、かんじかけた、どんな+意図。あわせて 〜年間/〜日間、余念がない、意図を汲む
+    func testIchinenYonenKanjiKaketaAndDonnaIto4249() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func presented(_ reading: String) -> [String] {
+            let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+            return multi.isEmpty ? converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface) : multi
+        }
+        for (reading, expected) in [
+            // 辞書にも 一年 がある いちねん は、算用数字の形を先に(一年経った、1年経った だった)。一番/一度/一年中/一年の計 は変えない
+            ("いちねんたった", "1年経った"), ("いちねんがたった", "1年が経った"), ("いちじかんたった", "1時間経った"),
+            ("いちねんかかった", "1年掛かった"), ("いちねんにいっかい", "1年に1回"), ("いちねんで", "1年で"), ("いちにちかかった", "1日掛かった"),
+            // 半年(ハントし だった)。ハントする の活用は変えない
+            ("いちねんとはんとし", "1年と半年"), ("さんねんとはんとし", "3年と半年"), ("それとはんとし", "それと半年"), ("はんとしまえ", "半年前"),
+            ("いちねんまえ", "一年前"), ("いちねんご", "一年後"), ("いちねんぶり", "一年ぶり"), ("さんねんかかった", "3年掛かった"),
+            ("いちばんすき", "一番好き"), ("いちどいった", "一度行った"), ("いちねんじゅう", "一年中"), ("いちねんのけい", "一年の計"),
+            // よ+年(4年)。余念 は 余念がない/余念なく の形のときだけ
+            ("よねん", "4年"), ("よねんたった", "4年経った"), ("よねんがたった", "4年が経った"), ("じゅうよねん", "14年"),
+            ("よねんかん", "4年間"), ("よねんごに", "4年後に"), ("よねんせい", "4年生"), ("よにん", "4人"),
+            ("よねんがない", "余念がない"), ("しごとによねんがない", "仕事に余念がない"), ("じゅんびによねんがない", "準備に余念がない"),
+            ("よねんなく", "余念なく"), ("よねんがありません", "余念がありません"),
+            // 数+年間/日間(に年間/ご年間/2年冠すんだ/に日間 だった)
+            ("にねんかん", "2年間"), ("さんねんかん", "3年間"), ("ごねんかん", "5年間"), ("いちねんかん", "1年間"), ("じゅうねんかん", "10年間"),
+            ("ごねんかんはたらいた", "5年間働いた"), ("ににちかん", "2日間"), ("さんにちかん", "3日間"), ("ふつかかん", "2日間"),
+            ("はんとしかん", "半年間"), ("なんねんかん", "何年間"), ("すうねんかん", "数年間"),
+            ("ねんかんけいかく", "年間計画"), ("きょねんかんがえた", "去年考えた"), ("ごねんかんがえた", "5年考えた"), ("らいねんかんこうする", "来年刊行する"),
+            // 漢字+書けた(感じ掛けた だった)
+            ("かんじかけた", "漢字書けた"), ("かんじかける", "漢字書ける"), ("かんじがかけた", "漢字が書けた"), ("いいかんじ", "いい感じ"),
+            // どんな+意図(どんな糸で だった。BCCWJ と LM の語の頻度は 意図 が上)。糸 の文脈は変えない
+            ("どんないとで", "どんな意図で"), ("どんないとがあるのか", "どんな意図があるのか"), ("どんないとでぬう", "どんな糸で縫う"),
+            ("どんないとをつかう", "どんな糸を使う"), ("どういういとをつかう", "どういう糸を使う"), ("いとをとおす", "糸を通す"),
+            // 意図を汲む(糸を組む/相手の意図を組む だった)
+            ("いとをくむ", "意図を汲む"), ("あいてのいとをくむ", "相手の意図を汲む"), ("きもちをくむ", "気持ちを汲む"),
+            ("みずをくむ", "水を汲む"), ("うでをくむ", "腕を組む"),
+        ] {
+            XCTAssertEqual(presented(reading).first, expected, "\(reading): \(presented(reading).prefix(6))")
+        }
+        XCTAssertEqual(Array(presented("よねん").prefix(3)), ["4年", "四年", "余念"])
+        XCTAssertEqual(Array(presented("いちねんたった").prefix(2)), ["1年経った", "一年経った"])
+    }
+
     // 4248(ユーザ指定): フエ(ベトナムの都市)の文脈、数+年/日+たつ の算用数字の形と数字に続けて打つ形、恋われ〜 を出さない、
     // なまけものだ、どういう意図で、すいすい、にほんごかける
     func testHueElapsedArabicSuppressedInflectionsAndKakeru4248() throws {
@@ -42621,7 +42664,8 @@ extension KanaKanjiConverterRegressionTests {
         for (reading, expected) in [
             // 数+年/日 の後ろの たつ は 経つ(5年が立った/3日が立った/十日立った だった)
             ("ごねんがたった", "5年が経った"), ("ごねんたった", "5年経った"), ("みっかがたった", "3日が経った"), ("とおかたった", "10日経った"),  // とおかたった は 4248 で算用数字の形が先に
-            ("じゅうねんもたった", "10年も経った"), ("さんねんがたって", "3年が経って"), ("いちねんがたつ", "一年が経つ"),
+            ("じゅうねんもたった", "10年も経った"), ("さんねんがたって", "3年が経って"), ("いちねんがたつ", "1年が経つ"),  // いちねん は 4249 で算用数字の形が先に
+           
             ("じかんがたった", "時間が経った"), ("いすからたった", "椅子から立った"), ("ようかにたつ", "8日に立つ"),
             // こわれない(かなが先頭だった。こう の seed のかなを 請う の活用の根拠にしていた)
             ("こわれない", "壊れない"), ("こわれなかった", "壊れなかった"), ("こわれた", "壊れた"), ("こう", "こう"),
