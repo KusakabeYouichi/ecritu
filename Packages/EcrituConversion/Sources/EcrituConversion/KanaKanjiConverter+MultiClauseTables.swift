@@ -759,6 +759,11 @@ extension KanaKanjiConverter {
     static let multiClauseYonenIdiomContinuations: [String] = ["がな", "もな", "はな", "なく", "なし", "があり"]
     static let multiClauseYonenIdiomBonus = 3000
     static let multiClauseYonenOutsideIdiomPenalty = 4000
+    // 数+年 と同じ読みの稀な語への減点(さんねんの が 産年の、ごねんの が 護念の、じゅうねんの が 揉捻の、にねんの が 仁念の だった。4250)
+    static let multiClauseYearHomophonePenalizedSurfaces: [String: [String]] = [
+        "さんねん": ["産年", "賛念"], "にねん": ["仁念"], "ごねん": ["護念", "御年", "後年"], "じゅうねん": ["揉捻"], "よねん": ["予燃"],
+    ]
+    static let multiClauseYearHomophonePenalty = 6000
     // 述語の連体形(繋がっている/安い/買った)の直後の ほう は 方(3797、ユーザ報告: つながっているほう が 繋がっている法、
     // やすいほう が 安い法、かったほう が 買った法 だった)。後ろに は/が があれば 方+は のつながりで 方 になるが、文末で止まると
     // 語の頻度だけの勝負で 法 が 341 安かった。名詞+法(勉強法/解決法)は述語でないので対象外
@@ -805,15 +810,63 @@ extension KanaKanjiConverter {
     // 日数の後ろに助詞なしで続く動詞の頭(三日経って/三日掛かった/三日続いた/三日待った/三日泊まった/三日過ぎた/三日たった)。
     // みっかたって が 三日経って だけで 3日経って が無く、みっかがたった(3日が経った)と揃っていなかった(4248、ユーザ指定)
     static let multiClauseNativeWordDayVerbFollowerCharacters: Set<Character> = ["経", "掛", "続", "待", "泊", "過", "た"]
-    // 辞書に 1 語である漢語の 数+助数詞(一年)。数のノード(1年)と同じ語なのに、辞書の語には LM の組(一年→掛かっ/一年→に)があるので
-    // 文の中で勝ち、いちねんたった が 一年経った、いちねんかかった が 一年掛かった、いちねんにいっかい が 一年に1回 で 1年 が出なかった
-    // (さんねんかかった は 3年掛かった。4249、ユーザ指定)。日数の和語と同じく、区切りが決まった後の表記だけを X.14 の順に差し替える。
-    // 後ろが助詞・文の終わり・動詞の頭のときだけで、一年前/一年後/一年中/一年生/一年半 のような語は変えない(三年前 なども漢数字のまま)
-    static let multiClauseDictionaryKanjiNumeralDurationTwins: [(reading: String, kanji: String, arabic: String)] = [
-        ("いちねん", "一年", "1年"),
-    ]
-    // 漢数字のまま残す言い回しの続き(一年の計)
-    static let multiClauseKanjiNumeralIdiomTails: [String] = ["の計"]
+    // 数+年(一年/三年/十年)。格子は 1年/3年 のノードのほかに、辞書の 一年 や 三+年 の漢数字の経路を持ち、LM の組(一年→掛かっ/
+    // 三年→の/年→前)で漢数字が勝つので、いちねんたった が 一年経った、さんねんのため が 三年のため、さんねんまえ が 三年前 だった
+    // (4249 は いちねん だけ。4250 で全部の数へ。ユーザ指定)。日数の和語と同じく、区切りが決まった後の表記だけを X.14 の順に差し替える。
+    // 後ろが助詞・文の終わり・動詞の頭か、前/後/目/間/以内/ぶり/ごと のときだけで、一年中/一年生/三年半/十年一昔 のような語は変えない。
+    // 百・千の付く数は 百年の恋/千年の都 があるので、後ろが 前/後/以内/のため などのときだけ
+    static let yearNumeralTailSurfaces = ["前", "後", "間", "分", "以内", "以上", "ぶり", "ごと", "越し"]
+    // 漢数字のまま残す言い回し(一年の計/国家百年の計、ことわざ)
+    static let yearKanjiNumeralIdiomTails: [String] = ["の計"]
+    static let yearKanjiNumeralIdioms: [String] = ["石の上にも三年", "桃栗三年柿八年", "三年寝太郎"]
+    // 漢数字(千の位まで)の値。一九 のような並べ書きや、万の付く数は nil
+    static func kanjiNumeralValue(_ text: ArraySlice<Character>) -> Int? {
+        var total = 0
+        var current = 0
+        for character in text {
+            if let unit = ["十": 10, "百": 100, "千": 1000][character] {
+                total += max(current, 1) * unit
+                current = 0
+            } else if current == 0, let digit = kanjiNumerals.firstIndex(of: String(character)), (1...9).contains(digit) {
+                current = digit
+            } else {
+                return nil
+            }
+        }
+        let value = total + current
+        return value > 0 ? value : nil
+    }
+    // 候補の中の 数+年 を、もう一方の数字の形にしたもの(toArabic: 三年前→3年前、false: 3年前→三年前)。変わらなければ nil
+    static func yearNumeralVariant(of candidate: String, toArabic: Bool) -> String? {
+        guard candidate.contains("年"), !yearKanjiNumeralIdioms.contains(where: { candidate.contains($0) }) else { return nil }
+        var characters = Array(candidate)
+        var changed = false
+        var index = 0
+        while index < characters.count {
+            guard multiClauseNumeralCharacters.contains(characters[index]) else {
+                index += 1
+                continue
+            }
+            let start = index
+            while index < characters.count, multiClauseNumeralCharacters.contains(characters[index]) { index += 1 }
+            guard index < characters.count, characters[index] == "年" else { continue }
+            let numeral = characters[start..<index]
+            let rest = String(characters[(index + 1)...])
+            let value = toArabic ? kanjiNumeralValue(numeral) : (numeral.count <= 2 ? Int(String(numeral)) : nil)
+            guard let value, value > 0, !yearKanjiNumeralIdiomTails.contains(where: { rest.hasPrefix($0) }) else { continue }
+            let hasTail = yearNumeralTailSurfaces.contains(where: { rest.hasPrefix($0) })
+                || rest.first.map(multiClauseNativeWordDayVerbFollowerCharacters.contains) ?? false
+            let follows = value < 100
+                ? hasTail || rest.isEmpty || rest.hasPrefix("目") || multiClauseNativeWordDayFollowerCharacters.contains(rest.first!)
+                : hasTail || rest.hasPrefix("のため")
+            guard follows else { continue }
+            let replacement = Array(toArabic ? String(value) : kanjiNumeralString(value))
+            characters.replaceSubrange(start..<index, with: replacement)
+            index = start + replacement.count
+            changed = true
+        }
+        return changed ? String(characters) : nil
+    }
     // 連文節の候補の中の、日付の和語の登録語(二日/三日…。misc の登録語)を、X.14 の順でアラビア数字の形と並べる(3793、ユーザ指摘:
     // 文の中では 二日に〜 が先頭のままだった)。格子にアラビア数字のノードを足すと、登録語の 二日 に掛かっている個別の扱い(より長い
     // 辞書語を分断する短い登録語の床外し 等)が付かず、よっかいち→4日一、はつかねずみ→20日ネズミ になったので、区切りが決まった後の
@@ -907,10 +960,9 @@ extension KanaKanjiConverter {
             .map { (kanji: kanjiNumeralString($0.value) + "日", arabic: "\($0.value)日", reading: $0.reading, isMonth: false, allowsTails: true) }
             // じゅうよっか/にじゅうよっか は読みが長く紛れないので登録語でなくても揃える(4204)
             .filter { isRegistered($0.reading, $0.kanji) || $0.reading.hasSuffix("じゅうよっか") }
-            // 辞書に 1 語である漢語の数+助数詞(一年)も同じ扱い(定数コメント参照。4249)
-            + multiClauseDictionaryKanjiNumeralDurationTwins.filter { reading.contains($0.reading) }
-            .map { (kanji: $0.kanji, arabic: $0.arabic, reading: $0.reading, isMonth: false, allowsTails: false) }
-        guard !days.isEmpty else { return candidates }
+        // 数+年 も同じ扱い(yearNumeralVariant。4249、4250)
+        let hasYear = reading.contains("ねん")
+        guard !days.isEmpty || hasYear else { return candidates }
         func arabicVariant(of candidate: String) -> String? {
             var characters = Array(candidate)
             var changed = false
@@ -925,8 +977,7 @@ extension KanaKanjiConverter {
                             || (day.isMonth
                                 ? multiClauseMonthFollowerCharacters.contains(characters[end]) || multiClauseNumeralCharacters.contains(characters[end])
                                 : (day.allowsTails && nativeWordDayTailSurfaces.contains(where: { characters[end...].starts(with: $0) }))
-                                    || multiClauseNativeWordDayVerbFollowerCharacters.contains(characters[end])),
-                        !multiClauseKanjiNumeralIdiomTails.contains(where: { characters[end...].starts(with: Array($0)) }) {
+                                    || multiClauseNativeWordDayVerbFollowerCharacters.contains(characters[end])) {
                         characters.replaceSubrange(index..<end, with: Array(day.arabic))
                         changed = true
                         index += day.arabic.count
@@ -935,7 +986,31 @@ extension KanaKanjiConverter {
                     }
                 }
             }
-            return changed ? String(characters) : nil
+            let daysReplaced = String(characters)
+            if hasYear, let yearsReplaced = yearNumeralVariant(of: daysReplaced, toArabic: true) {
+                return yearsReplaced
+            }
+            return changed ? daysReplaced : nil
+        }
+        // 先頭が 2年前 のように初めから算用数字のときは、漢数字の形をすぐ隣に並べる(に寝ん前/に年前 が間に入っていた。4250)
+        var candidates = candidates
+        // 稀な同音の語(産年の/護念の/揉捻の)は後ろへ。格子の減点だけでは、語+助詞 の合成が先頭に入れる(4250)。生産年 は対象外
+        if hasYear {
+            let rare = multiClauseYearHomophonePenalizedSurfaces.filter { reading.contains($0.key) }.flatMap(\.value)
+            func isRare(_ candidate: String) -> Bool {
+                rare.contains { surface in
+                    guard let range = candidate.range(of: surface) else { return false }
+                    return candidate[..<range.lowerBound].last.map { !containsKanjiCandidate(String($0)) } ?? true
+                }
+            }
+            if !rare.isEmpty, let top = candidates.first, isRare(top) {
+                candidates = candidates.filter { !isRare($0) } + candidates.filter(isRare)
+            }
+        }
+        if hasYear, style.includesKanji, let top = candidates.first, let kanji = yearNumeralVariant(of: top, toArabic: false),
+            !reading.contains(where: { $0.isNumber }) {
+            candidates.removeAll { $0 == kanji }
+            candidates.insert(kanji, at: style.kanjiBeforeArabic ? 0 : 1)
         }
         var result: [String] = []
         var seen = Set<String>()
@@ -2965,6 +3040,8 @@ extension KanaKanjiConverter {
     // 濃厚6427)。文として成立しない組み合わせを避けるため、正しいペアに割引を与える。
     // 値は bigram コストからの減算。同読みの対抗馬との unigram 差を跨げる幅にする(2564)
     static let multiClauseBigramPairBonuses: [String: Int] = [
+        // 数+年 を割った形(昭和さん年の夏/さん年前/に年ぶり だった。4250)
+        "さん\t年": -4000, "サン\t年": -4000, "に\t年": -4000,
         // 初めて+見る(はじめてみる/はじめてみるな が 始めてみる だけで 初めて見る が無かった。3850、ユーザ指定)
         // 幅は、を の後ろ(仕事を始めてみる)で 始めてみる を抜かない値(2200 では 仕事を初めて見る になった)
         "初めて\t見る": 1500, "初めて\t見るな": 1500,

@@ -645,12 +645,27 @@ extension KanaKanjiConverter {
             candidates = candidates.filter { !isNounPpanashi($0) } + candidates.filter(isNounPpanashi)
         }
         // 日付の和語の登録語(二日)は、X.14 の順でアラビア数字の形(2日)と並べる(3793)
+        let candidatesBeforeDayNumerals = candidates
         candidates = Self.nativeWordDayNumeralStyleOrdered(
             reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates,
             style: withStateLock { numeralStylePreference },
             isRegistered: { [initial = store.initialAjoutVocabulary(), manual = store.ajoutVocabulary()] in
                 (initial[$0]?.contains($1) ?? false) || (manual[$0]?.contains($1) ?? false)
             })
+        // 抑制した 数+年 の表記(じゅうねん の 10年)は、読みの全体でも文の中(じゅうねんまえ)でも、上の並べ替えで作った分から外す(4250)
+        if candidates != candidatesBeforeDayNumerals, reading.contains("ねん") {
+            let characters = Array(KanaTextNormalizer.normalizedReading(reading))
+            let suppressed = store.suppressedCandidatesByReading()
+            var blocked = Set<String>()
+            for end in characters.indices.dropFirst() where characters[end] == "ん" && characters[end - 1] == "ね" {
+                for start in 0..<end { blocked.formUnion(suppressed[String(characters[start...end])] ?? []) }
+            }
+            if !blocked.isEmpty {
+                candidates.removeAll { candidate in
+                    !candidatesBeforeDayNumerals.contains(candidate) && blocked.contains(where: { candidate.contains($0) })
+                }
+            }
+        }
         // かなで打った時刻(9時ぐらいに)に漢数字の形(九時ぐらいに)を並べる(4240)。直前が数字のとき(1+にじから)は掛けない
         if !(precedingCharacter.map(Self.isCounterBoostDigit) ?? false) {
             candidates = Self.kanaHourNumeralStyleOrdered(
@@ -1532,6 +1547,9 @@ extension KanaKanjiConverter {
                     seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-余念", default: 0]
                         += Self.multiClauseYonenIdiomContinuations.contains(where: { rest.hasPrefix($0) })
                             ? Self.multiClauseYonenIdiomBonus : -Self.multiClauseYonenOutsideIdiomPenalty
+                }
+                for surface in Self.multiClauseYearHomophonePenalizedSurfaces[segmentReading] ?? [] {
+                    seedOrderNounNodeBonuses[spanKeyByStart[start][end] + "-" + surface, default: 0] -= Self.multiClauseYearHomophonePenalty
                 }
                 if segmentReading == "かね", start >= 2, end < n, Self.multiClauseKaneNounFollowingParticles.contains(chars[end]),
                     Self.multiClauseKaneNounPrecedingKana.contains(chars[start - 1]) {
