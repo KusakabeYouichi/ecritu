@@ -196,6 +196,47 @@ final class ConversionServiceTests: XCTestCase {
         XCTAssertEqual(afterDigits.first, "でいいよね")
     }
 
+    // iPhone 版の 4239〜4246 の直し(バンコク/カイロ、かなで打った時刻、ってば、瓦、挨拶、たった など)が Mac の候補の列にもそのまま出る
+    func testMainFixesFrom4239To4246AreApplied() {
+        for (reading, expected) in [
+            ("ばんこくにいく", ["バンコクに行く"]), ("かいろにいく", ["カイロに行く"]), ("いちばんにきた", ["一番に来た"]), ("とかいにいく", ["都会に行く"]),
+            ("きょうはつかれる", ["今日は疲れる"]), ("ばんこくはあつい", ["バンコクは暑い"]), ("れんこんはさみやき", ["蓮根はさみ焼き"]),
+            ("ぜんらんをつかう", ["全卵を使う"]), ("ぐんもうぞうをひょうす", ["群盲象を評す"]), ("さんばんに", ["三番に"]), ("うちをでる", ["うちを出る"]),
+            ("ひかくてきだとう", ["比較的妥当"]), ("くじぐらいに", ["9時ぐらいに", "九時ぐらいに"]), ("にじしけん", ["2次試験", "二次試験"]),
+            ("かいけいきょく", ["会計局", "海警局"]), ("ちゅうごくかいけいきょく", ["中国海警局"]), ("かいろがあつい", ["回路が熱い", "懐炉が熱い", "回路が厚い"]),
+            ("しょくにほんぎ", ["続日本紀"]), ("なるって", ["なるって"]), ("いくってば", ["行くってば"]), ("ねこってばかわいい", ["猫ってばかわいい"]),
+            ("すずがなる", ["鈴が鳴る"]), ("みがなる", ["実がなる", "身がなる"]), ("いくし", ["行くし"]), ("するしね", ["するしね"]),
+            ("ふるあくせすけん", ["フルアクセス権"]), ("かわらへおりて", ["川原へ下りて"]), ("くろいかわら", ["黒い瓦"]), ("まどをふく", ["窓を拭く"]),
+            ("ひろしま", ["広島"]), ("ゆーえす", ["US", "U.S.", "ユーエス"]), ("かわらわり", ["瓦割り"]), ("あいてのみになる", ["相手の身になる"]),
+            ("たかいし", ["高石"]), ("しつないだ", ["室内だ"]), ("ふえ", ["増え", "ふえ", "笛", "フエ"]),
+            ("よいおとしを", ["よいお年を"]), ("しんねんおめでとうございます", ["新年おめでとうございます"]), ("つつしんでおくやみもうしあげます", ["謹んでお悔やみ申し上げます"]),
+            ("しょちゅうおみまい", ["暑中お見舞い"]), ("くいほうだい", ["食い放題"]), ("たった", ["たった", "立った", "経った"]), ("たったさんにん", ["たった3人"]),
+            ("じんぞうがこわれるんだよ", ["腎臓が壊れるんだよ"]), ("さいばいもの", ["栽培もの", "栽培物"]), ("はらうかねに", ["払う金に"]), ("むしにくわれない", ["虫に食われない"]),
+        ] {
+            let list = candidates(reading)
+            print("[並び] \(reading) → \(list)")
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading) \(list)")
+        }
+        XCTAssertFalse(candidates("ひろしま").contains("広(島)"))
+        XCTAssertTrue(candidates("たかいし").contains("高いし"))
+        for (digits, reading, expected) in [("9", "じぐらいに", "時ぐらいに"), ("2", "じしけん", "次試験")] {
+            let list = candidates(reading, after: digits)
+            print("[並び] \(digits)+\(reading) → \(list)")
+            XCTAssertEqual(list.first, expected, "\(list)")
+        }
+    }
+
+    // 学習した句(さらに置く/皿に置く)は、それで始まる長い読みを乗っ取らない(さらにおくれた が さらに置くれた だけになっていた。4241・4243)
+    func testLearnedPhraseDoesNotHijackLongerReading() {
+        for surface in ["さらに置く", "皿に置く"] {
+            service.learn(reading: "さらにおく", candidate: surface)
+            XCTAssertEqual(candidates("さらにおく").first, surface)
+            let list = candidates("さらにおくれた")
+            print("[並び] (\(surface) を確定した後)さらにおくれた → \(list)")
+            XCTAssertEqual(Array(list.prefix(2)), ["さらに遅れた", "皿に遅れた"], "\(list)")
+        }
+    }
+
     // 自分で登録した語の一覧と削除: 消すと並びが登録の前に戻り(学習も残らない)、ほかの登録と、同じ読みのほかの学習は残る
     func testRemovingRegisteredWordRestoresTheOrderBeforeRegistration() throws {
         XCTAssertEqual(service.registeredWords(), [])
@@ -344,9 +385,12 @@ final class ConversionServiceTests: XCTestCase {
         XCTAssertEqual(candidates("こ", after: "3").first, "個")
     }
 
-    // C5(設計 B 9 章: エンジンの数字直後の助数詞の表 "じ": ["次"] に従う)
-    func testCounterJiAfterDigitPrefersJiAsOrder() {
-        XCTAssertEqual(candidates("じ", after: "2").first, "次")
+    // C5(数字の直後の じ は、後ろが無ければ 時 が先頭。前は 次 だった。iPhone 版の 4240、ユーザ報告)
+    func testCounterJiAfterDigitPrefersHour() {
+        let list = candidates("じ", after: "9")
+        print("[並び] 9+じ → \(list)")
+        XCTAssertEqual(list.first, "時")
+        XCTAssertEqual(candidates("じ", after: "2").first, "時")
     }
 
     // C6
