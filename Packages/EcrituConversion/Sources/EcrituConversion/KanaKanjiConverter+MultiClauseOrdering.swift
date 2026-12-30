@@ -48,6 +48,47 @@ extension KanaKanjiConverter {
         return [latinForm, top] + candidates.filter { $0 != latinForm && $0 != top }
     }
 
+    // 文の頭の登録語にラテン文字の表記が 2 つ以上あるとき(US/U.S.、USA/U.S.A.、ZigBee/Zigbee)は、登録した順に全部先に並べる
+    // (4246、ユーザ指定: ラテン文字が複数なら全部先、カタカナはその後ろ)。語だけの ゆーえす は US、U.S.、ユーエス なのに、
+    // 助詞が付くと ゆーえすの が USの、ユーエスの、U.S.の、ゆーえすのだいとうりょう が U.S.の大統領、ユーエスの大統領、USの大統領 だった。
+    // 読みごとの表は作らない(語が増えるたびに項目が増える)。先頭の候補がすでにラテン文字の表記で始まるときだけ働き、
+    // 候補にある形を並べ替えるだけで新しい形は作らない(文の中ではカタカナを先にするワインの語の指定や、
+    // US で始まる別の語 USB は動かさない)
+    func registeredLatinVariantsFirst(reading: String, candidates: [String]) -> [String] {
+        guard candidates.count >= 2, let first = candidates[0].unicodeScalars.first, Self.isLatinLetterScalar(first) else {
+            return candidates
+        }
+        let chars = Array(KanaTextNormalizer.normalizedReading(reading))
+        guard chars.count >= 3 else { return candidates }
+        func isLatinSurface(_ surface: String) -> Bool {
+            !Self.isSymbolOnlySurface(surface)
+                && surface.unicodeScalars.contains(where: Self.isLatinLetterScalar)
+                && !surface.contains(where: { ("ぁ"..."ゖ").contains($0) || ("ァ"..."ヺ").contains($0) || Self.isKanjiCharacter($0) })
+        }
+        let top = candidates[0]
+        // 読みの頭を長い順に試す(ゆーえすえー を ゆーえす より先に)
+        for length in stride(from: min(chars.count - 1, 12), through: 2, by: -1) {
+            let head = String(chars[0..<length])
+            // 並びを決めて登録した語(追加語彙・出荷の語彙)は登録の順。補助語彙(ワインの Crus/Cru など。一覧の順に意味は無い)は
+            // 先頭の候補をそのまま先頭に残し、ほかのラテン文字の形をその後ろへ(くりゅがそんざいします の 2 番めが Cru から Crus に替わった)
+            let ordered = (store.ajoutVocabulary()[head] ?? []) + (store.initialAjoutVocabulary()[head] ?? [])
+            let registered = ordered + store.loadSupplementalSystemDictionary().candidates(for: head)
+            var seen = Set<String>()
+            let latin = registered.filter { isLatinSurface($0) && seen.insert($0).inserted }
+            guard latin.count >= 2, let topHead = latin.filter({ top.hasPrefix($0) }).max(by: { $0.count < $1.count }) else {
+                continue
+            }
+            let rest = top.dropFirst(topHead.count)
+            var lead = latin.map { $0 + rest }.filter { candidates.contains($0) }
+            if !ordered.contains(topHead) {
+                lead = [top] + lead.filter { $0 != top }
+            }
+            guard lead.count >= 2 else { return candidates }
+            return lead + candidates.filter { !lead.contains($0) }
+        }
+        return candidates
+    }
+
     // 読みに対する ラテン文字だけ/カタカナだけ の表記(seed → 補助語彙 → 辞書 の順)。カタカナは語彙の表記(グラン・クリュ の中黒)を優先し、
     // 無ければ plainKatakana(かなをそのままカタカナにしたもの)が辞書・seed にあるときだけそれを返す(3677)
     func scriptCounterpartSurface(for reading: String, wantsLatin: Bool, plainKatakana: String?) -> String? {
