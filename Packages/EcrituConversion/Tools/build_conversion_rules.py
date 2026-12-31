@@ -124,6 +124,23 @@ def homophone_demotions(rules, path):
     return rows
 
 
+def homophone_rewrites(rules, path):
+    """手がかりの読みごとに 1 行にまとめ、値は 行の順、差し替える語の読み、前の表記、後の表記 の繰り返し"""
+    grouped = {}
+    for order, (number, fields) in enumerate(rules.read(path, key_columns=3)):
+        if len(fields) != 4:
+            rules.error(path, number, f"[{fields[0]}] の行は 4 列で書きます")
+            continue
+        cue, target, before, after = fields
+        for reading in {cue, target}:
+            if not READING.fullmatch(reading):
+                rules.error(path, number, f"読み [{reading}] にひらがな以外の文字があります")
+        if before.strip("^$|") in ("", after):
+            rules.error(path, number, f"[{cue}] の行は差し替えても変わりません")
+        grouped.setdefault(cue, (number, [cue]))[1].extend([str(order), target, before, after])
+    return list(grouped.values())
+
+
 # 値が 表記と整数の組 の表(Swift では WeightedRuleTable)
 WEIGHTED_TABLES = {"next_word_prefix_bonuses", "next_word_bonuses", "across_particle_bonuses", "homophone_demotions"}
 
@@ -140,6 +157,7 @@ TABLES = {
     "next_word_prefix_bonuses": next_word_prefix_bonuses,
     "across_particle_bonuses": weights,
     "homophone_demotions": homophone_demotions,
+    "homophone_rewrites": homophone_rewrites,
 }
 
 
@@ -197,6 +215,8 @@ def main():
         table = f"ConversionRuleTable(offset: {len(blob)}, slotCount: {slot_count}, rowCount: {len(rows)}, longestKeyLength: {longest})"
         if name in WEIGHTED_TABLES:
             table = f"WeightedRuleTable(table: {table})"
+        if name == "homophone_rewrites":
+            table = f"RewriteRuleTable(table: {table})"
         lines.append(f"    static let {camel_case(name)} = {table}")
         blob += body
     if rules.errors:

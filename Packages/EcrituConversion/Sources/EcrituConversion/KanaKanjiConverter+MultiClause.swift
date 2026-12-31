@@ -3251,7 +3251,7 @@ extension KanaKanjiConverter {
                         // 国名のカタカナ(チリ)が同じ読みの語(地理)と僅差で負けているだけなら、消さずに後ろへ送るだけにする。
                         // 国名を や で並べる形(タイやチリ/チリやペルー)では、この減点を打ち消す(定数コメント参照。3762)
                         // 3776 から後ろへ送るのもやめた(チリの気候/チリ最大の産地/正解はチリです が 塵/地理 で、確認表の [直す] が 47 行)。
-                        // 塵が積もる/地理に詳しい のような一般の言い回しは、読みの手掛かりの差し替え(contextCuedHomophoneRewrites)で守る
+                        // 塵が積もる/地理に詳しい のような一般の言い回しは、読みの手掛かりの差し替え(homophone_rewrites.tsv)で守る
                         if isKatakanaCountryNameNearTie(reading: node.reading, surface: node.surface, katakanaUnigram: kataUni, alternativeUnigram: altUni) {
                             // 強調表記とみなさない
                         } else if katakanaEmphasisCandidateMode == .suppress {

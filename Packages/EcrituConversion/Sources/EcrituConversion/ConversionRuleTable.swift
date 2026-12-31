@@ -154,3 +154,35 @@ struct WeightedRuleTable {
         }
     }
 }
+
+// 読みの中の手がかりで選ぶ差し替えの規則の表。手がかりの読みごとに 行の順、差し替える語の読み、前の表記、後の表記 が並ぶ
+struct RewriteRuleTable {
+    struct Rule {
+        /// 元の表での行の順
+        let order: Int
+        let targetReading: String
+        let from: String
+        let to: String
+    }
+    let table: ConversionRuleTable
+
+    /// 手がかりが読みのどこかにある規則を、元の表の順に返す。読みの中の区間を引くので、規則が増えても遅くならない
+    func rules(in reading: String) -> [Rule] {
+        var rules: [Rule] = []
+        var seen = Set<Substring>()
+        for start in reading.indices {
+            var end = start
+            for _ in 0..<table.longestKeyLength where end < reading.endIndex {
+                end = reading.index(after: end)
+                let cue = reading[start..<end]
+                guard let values = table[cue], seen.insert(cue).inserted else {
+                    continue
+                }
+                for index in stride(from: 0, to: values.count, by: 4) {
+                    rules.append(Rule(order: Int(values[index]) ?? 0, targetReading: values[index + 1], from: values[index + 2], to: values[index + 3]))
+                }
+            }
+        }
+        return rules.sorted { $0.order < $1.order }
+    }
+}

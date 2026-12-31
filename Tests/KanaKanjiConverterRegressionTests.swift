@@ -42716,6 +42716,19 @@ extension KanaKanjiConverterRegressionTests {
         XCTAssertEqual(ConversionRuleTables.homophoneDemotions.rows(prefixing: "ゆきみちで").map(\.key).filter { $0.count > 2 }, ["ゆきみち"])
     }
 
+    // 差し替えの規則の表。読みの中の手がかりを引いて選んだ規則が、表を上から全部見て選んだ規則と順番も含めて同じになる
+    func testRewriteRuleTable4257() {
+        let source = try? String(contentsOfFile: "\(ecrituRepositoryRoot)/Packages/EcrituConversion/Rules/homophone_rewrites.tsv", encoding: .utf8)
+        let rows = (source ?? "").split(separator: "\n").filter { !$0.hasPrefix("#") }.map { $0.split(separator: "\t").map(String.init) }
+        XCTAssertGreaterThan(rows.count, 1_600)
+        let long = "きょうはかわさきのばいくにのってあいてのみになるはなしをききながらびょうがいでらっかしたりんごをみた"
+        for reading in [long, "", "の"] + rows.map({ $0[0] }) {
+            let expected = rows.filter { reading.contains($0[0]) }
+            let actual = ConversionRuleTables.homophoneRewrites.rules(in: reading).map { [$0.targetReading, $0.from, $0.to] }
+            XCTAssertEqual(actual, expected.map { Array($0.dropFirst()) }, reading)
+        }
+    }
+
     func testUserReports4255() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
