@@ -238,6 +238,18 @@ extension KanaKanjiConverter {
         ("の", ["の"]), ("くらい", ["くらい", "位"]), ("ぐらい", ["ぐらい", "位"]), ("ころ", ["ころ", "頃"]), ("ごろ", ["ごろ", "頃"]),
         ("まで", ["まで"]), ("から", ["から"]), ("だ", ["だ"]), ("で", ["で"]),
     ]
+    // 何年か前/何か月か前。何年+構え(蒲江)に割れて 何年構えに が先頭だった(4255、ユーザ報告)。何日か前/何回か前 は 何日→か の組が
+    // 言語モデルにあるので正しく出る。何+単位 の直後の 構え/蒲江 を か前 に読み替え、かまえ の読みの候補は外す
+    static func countBeforeOrdered(reading: String, candidates: [String]) -> [String] {
+        guard reading.hasPrefix("なん"), reading.contains("かまえ"), let top = candidates.first, top.hasPrefix("何") else { return candidates }
+        let misreadings = ["構え", "構", "蒲江"]
+        for misreading in misreadings {
+            guard let range = top.range(of: misreading), (2...5).contains(top.distance(from: top.startIndex, to: range.lowerBound)) else { continue }
+            let lead = ["か前", "かまえ"].map { String(top[..<range.lowerBound] + $0 + top[range.upperBound...]) }
+            return lead + candidates.filter { candidate in !lead.contains(candidate) && !misreadings.contains(where: { candidate.contains($0) }) }
+        }
+        return candidates
+    }
     func approximateCountOrdered(reading: String, candidates: [String]) -> [String] {
         let style = withStateLock { numeralStylePreference }
         func ordered(lead leadSurface: String, value: Int, tail: String) -> [String] {

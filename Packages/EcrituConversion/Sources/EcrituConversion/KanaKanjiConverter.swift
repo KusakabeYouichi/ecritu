@@ -746,6 +746,7 @@ public final class KanaKanjiConverter {
         finalCandidates = Self.kanaLastOrdered(reading: normalizedReading, candidates: finalCandidates)
         // 文の頭の表記の並びを決めた読み(はしのほうがいいね。連文節の側と揃える。3855)
         finalCandidates = Self.leadingSurfaceOrdered(reading: normalizedReading, candidates: finalCandidates)
+        finalCandidates = Self.countBeforeOrdered(reading: normalizedReading, candidates: finalCandidates)
         // 副詞の あえて と 会えて の取り違え(うちではあえて。連文節の側と揃える。4248)
         finalCandidates = Self.adverbAeteOrdered(reading: normalizedReading, candidates: finalCandidates)
         // 好き過ぎて、好きすぎて の順(連文節の側と揃える。4250)
