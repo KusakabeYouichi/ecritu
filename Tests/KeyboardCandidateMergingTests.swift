@@ -222,8 +222,11 @@ extension KeyboardCandidateMergingTests {
             SupplementaryCandidateMerger.promotingPresentationOrderSeed(["ひがわ", "比川", "樋川", "比側"], reading: "ひがわ"),
             ["樋川", "比川", "比側", "ひがわ"]
         )
-        // 3610: 元素名はカタカナが先(本来の漢字は残す)
-        XCTAssertEqual(SupplementaryCandidateMerger.promotingPresentationOrderSeed(["燐", "林", "リン", "りん"], reading: "りん"), ["リン", "燐", "林", "りん"])
+        // 3610: 元素名はカタカナが先(本来の漢字は残す)。4260: りん と読む 林 は単独の名詞に使わないので、かな・凛・鈴 より後ろ(ユーザ指摘)
+        XCTAssertEqual(
+            SupplementaryCandidateMerger.promotingPresentationOrderSeed(["燐", "林", "リン", "りん"], reading: "りん"),
+            ["リン", "燐", "りん", "凛", "鈴", "林"]
+        )
         XCTAssertEqual(SupplementaryCandidateMerger.promotingPresentationOrderSeed(["砒素", "檜曽", "ヒ素"], reading: "ひそ"), ["ヒ素", "砒素", "檜曽"])
         XCTAssertEqual(
             SupplementaryCandidateMerger.promotingPresentationOrderSeed(["放射", "硼砂", "ホウ砂", "報謝"], reading: "ほうしゃ"),
