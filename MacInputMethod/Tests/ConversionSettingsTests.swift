@@ -229,7 +229,7 @@ final class ConversionSettingsTests: XCTestCase {
         EngineCase(item: "X.12", reading: "おわる", change: { $0.inflectionalKanaVariants.modes[.stemInternal] = .permittedFirst },
                    before: [.first("終わる"), .lacks("終る")], after: [.first("終る")]),
         EngineCase(item: "X.13 序数化", reading: "さんばんめ", change: { $0.ordinalMeKanjiPreferred = true },
-                   before: [.first("三番め")], after: [.first("三番目")]),
+                   before: [.first("3番め")], after: [.first("3番目")]),
         EngineCase(item: "X.13 形式名詞化", reading: "ひどいめにあう", change: { $0.formalNounMeKanaEnabled = false },
                    before: [.contains("ひどいめに遭う")], after: [.lacks("ひどいめに遭う"), .contains("ひどい目に遭う")]),
         EngineCase(item: "X.13 形状名詞化", reading: "すくなめ", change: { $0.adjectiveMeKanjiEnabled = false },

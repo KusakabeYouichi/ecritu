@@ -498,6 +498,55 @@ final class ConversionServiceTests: XCTestCase {
         XCTAssertEqual(candidates("かんじ").first, before)
     }
 
+    // 先頭でない候補を自分で選んだら、並びを決める表があっても次から先頭にする。リセットで記録も消える(iPhone 版 4259)
+    func testChosenCandidateLeadsNextTimeAndIsClearedByReset() {
+        let cases = [("らん", "蘭"), ("ほんと", "本当"), ("はしのほうがいいね", "橋の方がいいね")]
+        let before = cases.map { candidates($0.0) }
+        for (index, (reading, surface)) in cases.enumerated() {
+            XCTAssertNotEqual(before[index].first, surface, "前提: \(before[index])")
+            XCTAssertTrue(before[index].contains(surface), "前提: \(before[index])")
+            service.learn(reading: reading, candidate: surface, chosen: true)
+            print("[並び] (\(surface) を選んだ後)\(reading) → \(candidates(reading))")
+            XCTAssertEqual(candidates(reading).first, surface)
+        }
+        // 直後の削除での取り消しで、選んだ記録も戻る
+        service.undoLastLearning()
+        XCTAssertEqual(candidates(cases[2].0).first, before[2].first)
+        waitForLearningPersist()
+        XCTAssertNotNil(UserDefaults(suiteName: suiteName)?.object(forKey: "kanaKanjiChosenSurfaces"))
+        service.resetLearningAndCaches()
+        XCTAssertNil(UserDefaults(suiteName: suiteName)?.object(forKey: "kanaKanjiChosenSurfaces"))
+        for (index, (reading, _)) in cases.enumerated() {
+            XCTAssertEqual(candidates(reading), before[index])
+        }
+    }
+
+    // iPhone 版の 4247〜4259 の直しが Mac の候補の列にもそのまま出る
+    func testMainFixesFrom4247To4259AreApplied() {
+        for (reading, expected) in [
+            ("ごちそうさま", ["ごちそうさま"]), ("こわれない", ["壊れない"]), ("おとしもの", ["落とし物"]), ("にんきもの", ["人気者"]), ("かれはにんきものだ", ["彼は人気者だ"]),
+            ("としをとる", ["年を取る", "歳をとる"]), ("としをとりまく", ["都市を取り巻く"]), ("ふえにいく", ["フエに行く"]), ("にほんごをかける", ["日本語を書ける"]),
+            ("ふえはあつい", ["フエは暑い"]), ("さんねんたった", ["3年経った"]), ("みっかたって", ["3日経って"]), ("なまけものだ", ["怠け者だ"]),
+            ("どういういとで", ["どういう意図で"]), ("すいすい", ["すいすい", "スイスイ"]), ("にほんごかける", ["日本語書ける"]), ("うちではあえて", ["うちではあえて"]),
+            ("はんとしかん", ["半年間"]), ("いとをくむ", ["意図を汲む"]), ("よねん", ["4年", "四年"]), ("いちねんたった", ["1年経った"]), ("さんねんまえ", ["3年前"]),
+            ("いしのうえにもさんねん", ["石の上にも三年"]), ("すきすぎる", ["好き過ぎる", "好きすぎる"]), ("さんねんせいのとき", ["3年生のとき"]), ("はるだけ", ["貼るだけ"]),
+            ("さんばんめ", ["3番め", "3番目", "三番め", "三番目"]), ("にさんにちまえ", ["2、3日前", "二、三日前"]), ("じゅうにさんにち", ["12、3日"]), ("やまおかけ", ["山岡家"]),
+            ("わけだ", ["わけだ", "訳だ", "分けだ"]), ("おんで", ["オンで", "Onで"]), ("なんねんかまえに", ["何年か前に"]), ("おもちをつく", ["お餅をつく", "お餅を搗く"]),
+            ("なんとかく", ["何と書く"]), ("つるつるしてます", ["つるつるしてます"]), ("ならば", ["ならば"]), ("にさんの", ["2、3の"]),
+            ("とおくへいきうせても", ["遠くへ行きうせても"]), ("こいはおわりね", ["恋は終わりね"]), ("くろずみ", ["黒ずみ"]), ("てすりにつかまる", ["手すりに掴まる"]),
+            ("らん", ["欄"]), ("らんがない", ["欄がない"]), ("ふともも", ["太もも"]),
+        ] {
+            let list = candidates(reading)
+            print("[並び] \(reading) → \(list)")
+            XCTAssertEqual(Array(list.prefix(expected.count)), expected, "\(reading) \(list)")
+        }
+        for (digits, reading, expected) in [("5", "ねんがたった", "年が経った")] {
+            let list = candidates(reading, after: digits)
+            print("[並び] \(digits)+\(reading) → \(list)")
+            XCTAssertEqual(list.first, expected, "\(list)")
+        }
+    }
+
     // C14
     func testHontoDoesNotLeadWithHontouButKeepsIt() {
         let list = candidates("ほんと")
