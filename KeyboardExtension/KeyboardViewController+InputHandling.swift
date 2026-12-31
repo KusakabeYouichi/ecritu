@@ -56,13 +56,11 @@ extension KeyboardViewController {
             }
 
             if !composingRawText.isEmpty {
-                markTextProxyEdit()
-                textDocumentProxy.unmarkText()
+                commitMarkedComposingTextAsIs()
                 clearComposingState()
             }
 
-            markTextProxyEdit()
-            textDocumentProxy.insertText(text)
+            insertTextAfterPendingCommit(text)
             clearComposingState()
         }
 
@@ -79,6 +77,7 @@ extension KeyboardViewController {
         guard offset != 0 else {
             return
         }
+        flushPendingCommitInsertion()
         markTextProxyEdit()
         textDocumentProxy.adjustTextPosition(byCharacterOffset: offset)
     }
@@ -214,8 +213,7 @@ extension KeyboardViewController {
 
         guard !composingRawText.isEmpty,
                 !composingReading.isEmpty else {
-            markTextProxyEdit()
-            textDocumentProxy.unmarkText()
+            commitMarkedComposingTextAsIs()
             clearComposingState()
             return
         }
@@ -314,8 +312,13 @@ extension KeyboardViewController {
         if activeConversion != nil {
             commitActiveConversion(learn: false)
             clearComposingState()
-            markTextProxyEdit()
-            textDocumentProxy.deleteBackward()
+            if let pending = pendingCommitInsertion {
+                pendingCommitInsertion = String(pending.dropLast())
+                invalidateTextContextCache()
+            } else {
+                markTextProxyEdit()
+                textDocumentProxy.deleteBackward()
+            }
             refreshKeyboardStateAsync()
             return
         }
@@ -394,13 +397,11 @@ extension KeyboardViewController {
             commitActiveConversion(learn: true)
 
             if !composingRawText.isEmpty {
-                markTextProxyEdit()
-                textDocumentProxy.unmarkText()
+                commitMarkedComposingTextAsIs()
             }
 
             clearComposingState()
-            markTextProxyEdit()
-            textDocumentProxy.insertText(" ")
+            insertTextAfterPendingCommit(" ")
             refreshKeyboardStateAsync()
             return
         }
@@ -423,10 +424,8 @@ extension KeyboardViewController {
         }
 
         guard beginConversionFromComposingText() else {
-            markTextProxyEdit()
-            textDocumentProxy.unmarkText()
-            markTextProxyEdit()
-            textDocumentProxy.insertText(" ")
+            commitMarkedComposingTextAsIs()
+            insertTextAfterPendingCommit(" ")
             clearComposingState()
             refreshKeyboardStateAsync()
             return
@@ -573,10 +572,10 @@ extension KeyboardViewController {
         commitActiveConversion(learn: true)
 
         if !composingRawText.isEmpty {
-            markTextProxyEdit()
-            textDocumentProxy.unmarkText()
+            commitMarkedComposingTextAsIs()
             clearComposingState()
         }
+        flushPendingCommitInsertion()
 
         let contextBeforeInput = currentTextContextBeforeInput()
 
@@ -798,7 +797,20 @@ extension KeyboardViewController {
     // viewWillDisappear の時点ではプロキシ編集がまだ届くので、ここで実テキストに確定する。
     // 学習はしない(ユーザが候補を選んだわけではない)。
     func commitPendingComposingTextForKeyboardDismiss() {
+        // 閉じた後の番では届かないので、待たせているものはここで入れる(4254)
+        flushPendingCommitInsertion()
+        isCommittingForDismiss = true
+        defer { isCommittingForDismiss = false }
         guard currentInputMode == .kana else {
+            return
+        }
+        // まだホストへ渡していない未確定は、下線を外すだけでは入らない
+        if let held = heldMarkedText, activeConversion != nil || !composingRawText.isEmpty {
+            heldMarkedText = nil
+            markTextProxyEdit()
+            textDocumentProxy.insertText(held)
+            activeConversion = nil
+            clearComposingState()
             return
         }
         if let activeConversion {
@@ -1090,6 +1102,8 @@ extension KeyboardViewController {
         composingRawText = recent.sourceText
         composingReading = recent.sourceReading
         rememberComposingContextPrefixTail()
+        // 消した直後なので、未確定は少し待ってから送る(4254)
+        holdMarkedTextBriefly()
         setMarkedComposingText(recent.sourceText)
 
         appendKeyboardDiagnosticsLogFromInputHandling(
@@ -1104,6 +1118,7 @@ extension KeyboardViewController {
             return
         }
 
+        flushPendingCommitInsertion()
         markTextProxyEdit()
         for _ in 0..<count {
             textDocumentProxy.deleteBackward()

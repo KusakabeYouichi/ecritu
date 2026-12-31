@@ -294,6 +294,14 @@ final class KeyboardViewController: UIInputViewController {
     var lastSynchronizedContextBeforeInputTail = ""
     var lastSynchronizedContextBeforeInputLength = 0
     var composingContextPrefixTail = ""
+    // 入れ直しの確定(4254。KeyboardViewController+MarkedTextCommit.swift): まだホストへ入れていない確定文字と、
+    // 次の未確定を送るのを待っているあいだの未確定
+    var pendingCommitInsertion: String?
+    var heldMarkedText: String?
+    var isMarkedTextHeld = false
+    var markedTextHoldGeneration = 0
+    // キーボードが閉じる直前の確定の最中。次の番では届かないので、入れ直しにせずその場で確定する
+    var isCommittingForDismiss = false
     // 未確定の方式 mountain view(3210)。ホストに確定文字として置いてある未確定と、その中のカーソル位置(nil=末尾)。
     // 設定の読みは 1 秒だけ覚える(KeyboardViewController+PlainTextComposition.swift)
     var plainCompositionPresentedText = ""
@@ -1888,7 +1896,8 @@ final class KeyboardViewController: UIInputViewController {
             return (cachedContextBeforeInput, cachedContextAfterInput)
         }
 
-        let rawBefore = textDocumentProxy.documentContextBeforeInput ?? ""
+        // 次の番で入れる確定文字は、もう入ったものとして扱う(入った時点で markTextProxyEdit がキャッシュを捨てる。4254)
+        let rawBefore = (textDocumentProxy.documentContextBeforeInput ?? "") + (pendingCommitInsertion ?? "")
         let rawAfter = textDocumentProxy.documentContextAfterInput ?? ""
 
         let beforeInput: String
