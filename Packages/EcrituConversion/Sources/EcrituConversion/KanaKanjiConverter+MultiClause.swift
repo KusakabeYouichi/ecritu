@@ -5600,6 +5600,18 @@ extension KanaKanjiConverter {
                 !Self.multiClauseDurationCounterBareSurfaces.contains(where: { prev.hasSuffix($0) }) {
                 penalty -= Self.multiClausePredicateAfterNumericCompoundBonus
             }
+            // 数量語の直後の かな あった(定数コメント参照。4258)。1つ は外す(防音の部屋がひとつあった は かな が先)
+            if prevIsNumericCompound, isInflectionDerived, isKanaIdentity, reading.hasPrefix("あっ") || reading.hasPrefix("ありま"),
+                prev != "1つ", prev != "一つ", prev != "ひとつ",
+                !Self.multiClauseMeetingCounterSuffixes.contains(where: { prev.hasSuffix($0) }),
+                !Self.multiClauseDurationCounterBareSurfaces.contains(where: { prev.hasSuffix($0) }) {
+                penalty -= Self.multiClauseExistenceAfterNumericCompoundBonus
+            }
+            // 3回/3人 の直後は 会う(さんかいあう が 3回合う だった。合う を下げると 山海合う に負けるので 会う を上げる。4258)
+            if prevIsNumericCompound, !isKanaIdentity, reading.hasPrefix("あ"), surface.hasPrefix("会"), !surface.hasPrefix("会わせ"),
+                Self.multiClauseMeetingCounterSuffixes.contains(where: { prev.hasSuffix($0) }) {
+                penalty -= Self.multiClauseMeetAfterCounterBonus
+            }
             // 方角 1 字の直後の複数接尾辞 ら(定数コメント参照。3705)
             // 前ノードは 北 単独とは限らず 栄町北(複合地名の 1 ノード)にもなるので末尾の字で見る
             if readingID == SID.ら, surfaceID == SID.ら, !prevIsBOS, !prevIsKanaIdentity,

@@ -1043,6 +1043,12 @@ extension KanaKanjiConverter {
     // たい は 何回+も+見たい が 何回+揉みたい になるので入れない
     static let multiClausePredicateAfterNumericCompoundBonus = 2000
     static let multiClausePredicateAfterNumericCompoundSuffixes = ["て", "で", "た", "だ", "ます", "ません", "ない", "う", "れば", "たら"]
+    // 数量語の直後の かな あった/あって/あったら(4258、ユーザ報告: すうまんけんあった が 数万件会った、合った… だった)。上の加点は漢字の
+    // 述語にしか付かず、かなの あった だけ残っていた。軒 は 件 より 1500 高いので、数万軒あった が 2 番めに来る幅にする。
+    // 会う回数・相手になる 人/名/回/度 と期間は外す(3人会った/3回会った)
+    static let multiClauseExistenceAfterNumericCompoundBonus = 3700
+    static let multiClauseMeetAfterCounterBonus = 500
+    static let multiClauseMeetingCounterSuffixes = ["人", "名", "回", "度", "遍"]
     // 方角 1 字(東西南北)の直後の複数接尾辞 ら への減点(3705)。ら は頻出かなとして床免除で安く、
     // 栄町+北(住所の連接)+ら が 栄町+来たら に勝っていた(さかえまちきたら→栄町北ら)
     static let multiClausePluralRaAfterDirectionPenalty = 3000
