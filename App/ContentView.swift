@@ -1338,7 +1338,7 @@ struct ContentView: View {
         ScriptVariantModeSettingsSection(
             title: "X.5 交ぜ書きの候補",
             selectionRawValue: $mixedScriptCandidateModeRawValue,
-            footnote: "『まん延(蔓延)』『作ひん(作品)』のような、漢字の一部をかなに開いた交ぜ書き表記の扱いです。抑制=候補に出さない(3つの初期設定とも)、リスト後方=候補の末尾に回す、同列に使う=通常の順位。『子ども』など定着した表記は対象外です。"
+            footnote: "『まん延(蔓延)』『作ひん(作品)』のような、漢字の一部をかなに開いた交ぜ書き表記の扱いです。抑制=候補に出さない(3つの初期設定とも)、リスト後方=候補の末尾に回す、同列に使う=通常の順位。『子ども』『手すり』『太もも』など定着した表記は対象外です。"
         )
         .settingsJumpAnchor(SettingsJumpMenu.sectionAnchorID("X.5"))
 
