@@ -4852,7 +4852,12 @@ extension KanaKanjiConverter {
     static let multiClauseRareruAfterNounPenalty = 2000
     // 単文節の先頭(seed)に差し替えない 語の読み → 助詞(singleTopLeadBeforeParticle)。冬季には(季節の には)は
     // 連文節の 冬季 を残す(ユーザ指定 3696。とうき 単独・とうきは 等は seed 2963 の 陶器 先頭のまま)
-    static let multiClauseSingleTopLeadKeptTails: [String: Set<String>] = ["とうき": ["には"]]
+    static let multiClauseSingleTopLeadKeptTails: [String: Set<String>] = [
+        "とうき": ["には"],
+        // らん/りん/ひそ は、語だけの並びを表示の表(presentation_orders)で決めていて、単文節の先頭(蘭/燐/砒素)と違う。
+        // 欄がない/リンがない が 蘭がない/燐がない になっていた(4259)
+        "らん": ["が", "は", "も"], "りん": ["が", "は", "も"], "ひそ": ["が", "は", "も"]
+    ]
     // 述語+接続助詞 から+の(来たからの)は非文。同じ区間の名詞(北)で覆った経路を最良にする差の上限(3696)
     static let multiClausePredicateKaraNoNounAlternativeMaxDelta = 3000
     // ほう/方+が+です の減点(3696)
