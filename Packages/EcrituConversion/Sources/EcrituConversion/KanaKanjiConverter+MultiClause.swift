@@ -3860,16 +3860,15 @@ extension KanaKanjiConverter {
             return value
         }
         var derivedHomophoneDemotionMemo: [Int64: Int] = [:]
-        // 活用派生の語の同音語の降格(読みの接頭一致で表を全部走査する)。読みと表記だけで決まる
+        // 活用派生の語の同音語の降格(読みの頭に当たる行を全部足す)。読みと表記だけで決まる
         func derivedHomophoneDemotion(readingID: Int32, surfaceID: Int32, reading: String, surface: String) -> Int {
             let memoKey = (Int64(readingID) << 32) | Int64(surfaceID)
             if let known = derivedHomophoneDemotionMemo[memoKey] {
                 return known
             }
             var total = 0
-            for (readingKey, demotions) in Self.multiClauseHomophoneDemotionsByReading
-            where (reading == readingKey || reading.hasPrefix(readingKey))
-                && !Self.multiClauseHomophoneDemotionUnderivedOnlyReadings.contains(readingKey) {
+            for (readingKey, demotions) in ConversionRuleTables.homophoneDemotions.rows(prefixing: reading)
+            where !Self.multiClauseHomophoneDemotionUnderivedOnlyReadings.contains(readingKey) {
                 let exactOnly = Self.multiClauseHomophoneDemotionExactOnlyReadings.contains(readingKey)
                 for (demotedSurface, demotion) in demotions
                 where surface == demotedSurface || (!exactOnly && surface.hasPrefix(demotedSurface)) {
@@ -5754,13 +5753,11 @@ extension KanaKanjiConverter {
             }
             if !isKanaIdentity {
                 // 活用派生でない語は読みの完全一致だけなので辞書引き(打鍵あたり全ノード×全キーの走査をやめる。3625)。
-                // 派生は読みの接頭一致が要るので従来どおり走査する
+                // 派生は読みの接頭一致が要る
                 if isInflectionDerived {
                     penalty += derivedHomophoneDemotion(readingID: readingID, surfaceID: surfaceID, reading: reading, surface: surface)
-                } else if let demotions = Self.multiClauseHomophoneDemotionsByReading[reading] {
-                    for (demotedSurface, demotion) in demotions where surface == demotedSurface {
-                        penalty += demotion
-                    }
+                } else if let demotion = ConversionRuleTables.homophoneDemotions[reading, surface] {
+                    penalty += demotion
                 }
             }
             // 連用形/語幹(派生の え段)+終助詞 よ/よね/よな(さけ+よね)は非文。LM に 裂け→よね が観測され 1200 と安く、
@@ -7319,7 +7316,7 @@ extension KanaKanjiConverter {
                             cost += Self.multiClauseCrawlVerbAfterTeFormPenalty
                         }
                         // 人名の直後の でんか は 殿下(悠仁殿下/佳子殿下。ひさひとでんか が 悠仁電化 だった。ユーザ指定 3843)。
-                        // 称号の後ろ(親王殿下/内親王殿下/妃殿下)は組の加点の表(multiClauseBigramPairBonuses)
+                        // 称号の後ろ(親王殿下/内親王殿下/妃殿下)は組の加点の表(next_word_bonuses.tsv)
                         if nodeIsImperialHighnessTitle, personNameKindByNodeKey[prevNode.key] != nil {
                             cost -= Self.multiClauseHonorificSamaAfterPersonNameBonus
                         }
@@ -7456,7 +7453,7 @@ extension KanaKanjiConverter {
                             !store.isSuruNoun(reading: prevNode.reading, candidate: prevNode.surface),
                             store.hasSuruNounCandidate(reading: prevNode.reading),
                             // 連接を明示して加点している組(当然+する)は口語として認めた形なので対象外
-                            Self.multiClauseBigramPairBonuses[prevNode.surface + "\t" + node.surface] == nil {
+                            ConversionRuleTables.nextWordBonuses[prevNode.surface, node.surface] == nil {
                             cost += Self.multiClauseNonSuruSiblingBeforeSuruClusterPenalty
                         }
                         // 同じ区間が丸ごと 1 つの用言の活用形(話したい)なのに、サ変でない漢字名詞(花)の直後に する の付属部のかな
@@ -7466,7 +7463,7 @@ extension KanaKanjiConverter {
                             derivedKanjiSpanKeys.contains(prevNode.start * 1000 + node.end),
                             nodeReadingStartsWithSuruCluster,
                             !store.isSuruNoun(reading: prevNode.reading, candidate: prevNode.surface),
-                            Self.multiClauseBigramPairBonuses[prevNode.surface + "\t" + node.surface] == nil {
+                            ConversionRuleTables.nextWordBonuses[prevNode.surface, node.surface] == nil {
                             cost += Self.multiClauseNonSuruNounBeforeSuruClusterOverDerivedPenalty
                         }
                         // サ変名詞+後(ご): 受諾後/終了後/確認後 は最も生産的な接尾で、語(ご) は 国名+語 以外では立たない。
@@ -9840,11 +9837,11 @@ extension KanaKanjiConverter {
                     chosen.surface.count == 1, objectVerbCollocationNounSurfaces.contains(chosen.surface) {
                     delta = min(delta, 1)
                 }
-                // 文脈の pair bonus(行→返る 等、multiClauseBigramPairBonuses の正値)が付く変種は、seed 順(帰る が先)より
+                // 文脈の pair bonus(行→返る 等、next_word_bonuses.tsv の正値)が付く変種は、seed 順(帰る が先)より
                 // 文脈の選好を優先して変種の先頭に出す。DP ではすでに 返る<帰る なのに、変種順だけ seed 順で
                 // 帰る/買える が前に並び、変種枠(3)から 返る が漏れていた(2ぎょうかえるはず、2820)
-                if let contextBonus = Self.multiClauseBigramPairBonuses[prevSurface + "\t" + alt.surface], contextBonus > 0,
-                    Self.multiClauseBigramPairBonuses[prevSurface + "\t" + chosen.surface] == nil {
+                if let contextBonus = ConversionRuleTables.nextWordBonuses[prevSurface, alt.surface], contextBonus > 0,
+                    ConversionRuleTables.nextWordBonuses[prevSurface, chosen.surface] == nil {
                     delta = max(1, delta - contextBonus)
                 }
                 // 連語(格助詞を跨ぐ 火→通 等)に合う兄弟表記(通りすぎる/通り過ぎる)は、連語外の兄弟(徹り/透り)より前に出す(3537)。

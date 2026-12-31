@@ -33,7 +33,7 @@ class Rules:
     def error(self, path, line, message):
         self.errors.append(f"{path}:{line}: error: {message}")
 
-    def read(self, path):
+    def read(self, path, key_columns=1):
         """[(行番号, [列…])] を返す。どの表にも共通の検査はここで行なう"""
         rows = []
         first_line = {}
@@ -48,10 +48,11 @@ class Rules:
                 self.error(path, number, "私用領域の字がそのまま書いてあります(バックスラッシュ+u{F8FF} の形で書く)")
             if FORBIDDEN.search(line):
                 self.error(path, number, "U+FF00〜U+FFEF か U+3000 の文字があります")
-            if fields[0] in first_line:
-                self.error(path, number, f"[{fields[0]}] は {first_line[fields[0]]} 行めにもあります")
+            key = "+".join(fields[:key_columns])
+            if key in first_line:
+                self.error(path, number, f"[{key}] は {first_line[key]} 行めにもあります")
                 continue
-            first_line[fields[0]] = number
+            first_line[key] = number
             rows.append((number, fields))
         if not rows:
             self.error(path, 1, "項目が 1 つもありません")
@@ -95,6 +96,37 @@ def reading_surfaces(rules, path):
     return rows
 
 
+def weights(rules, path, any_surface=False):
+    """キー、表記、整数 の表。キーごとに 1 行にまとめて返す"""
+    grouped = {}
+    for number, fields in rules.read(path, key_columns=2):
+        if len(fields) != 3 or not re.fullmatch(r"-?[1-9][0-9]*", fields[2]):
+            rules.error(path, number, f"[{fields[0]}] の行は 3 列(3 列めは 0 でない整数)で書きます")
+            continue
+        key, surface, weight = fields
+        if surface == "*":
+            if not any_surface:
+                rules.error(path, number, "* はこの表では使えません")
+            surface = ""
+        grouped.setdefault(key, (number, [key]))[1].append((surface, int(weight)))
+    return list(grouped.values())
+
+
+def next_word_prefix_bonuses(rules, path):
+    return weights(rules, path, any_surface=True)
+
+
+def homophone_demotions(rules, path):
+    rows = weights(rules, path)
+    for number, (reading, *_) in rows:
+        if not READING.fullmatch(reading):
+            rules.error(path, number, f"読み [{reading}] にひらがな以外の文字があります")
+    return rows
+
+
+# 値が 表記と整数の組 の表(Swift では WeightedRuleTable)
+WEIGHTED_TABLES = {"next_word_prefix_bonuses", "next_word_bonuses", "across_particle_bonuses", "homophone_demotions"}
+
 # 表のファイル名(拡張子なし) → 読み込みと検査。Swift での名前はこれを lowerCamelCase にしたもの
 TABLES = {
     "seed": reading_surfaces,
@@ -104,6 +136,10 @@ TABLES = {
     "exact_reading_surfaces": reading_surfaces,
     "leading_surface_orders": leading_surface_orders,
     "leading_surface_order_exclusions": leading_surface_order_exclusions,
+    "next_word_bonuses": weights,
+    "next_word_prefix_bonuses": next_word_prefix_bonuses,
+    "across_particle_bonuses": weights,
+    "homophone_demotions": homophone_demotions,
 }
 
 
@@ -126,8 +162,9 @@ def pack(rows):
         text += key
         value_offset = len(text)
         for value in values:
+            value, *weight = value if isinstance(value, tuple) else (value,)
             value = value.encode("utf-8")
-            text += struct.pack("<H", len(value)) + value
+            text += struct.pack("<H", len(value)) + value + b"".join(struct.pack("<i", number) for number in weight)
         index = key_hash(key) & (slot_count - 1)
         while slots[index]:
             index = (index + 1) & (slot_count - 1)
@@ -157,10 +194,10 @@ def main():
         rows = load(rules, path)
         slot_count, body = pack(rows)
         longest = max((len(fields[0]) for _, fields in rows), default=0)
-        lines.append(
-            f"    static let {camel_case(name)} = ConversionRuleTable("
-            f"offset: {len(blob)}, slotCount: {slot_count}, rowCount: {len(rows)}, longestKeyLength: {longest})"
-        )
+        table = f"ConversionRuleTable(offset: {len(blob)}, slotCount: {slot_count}, rowCount: {len(rows)}, longestKeyLength: {longest})"
+        if name in WEIGHTED_TABLES:
+            table = f"WeightedRuleTable(table: {table})"
+        lines.append(f"    static let {camel_case(name)} = {table}")
         blob += body
     if rules.errors:
         print("\n".join(dict.fromkeys(rules.errors)))

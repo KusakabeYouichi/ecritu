@@ -49,7 +49,7 @@ ICHIDAN_FOLLOWERS = "るれろよたてなまずさそちやら"
 # 連語表の Swift リテラルを分ける大きさ(組の数)。1 つの大きなリテラルは型検査が遅い(3740)
 CHUNK_ROWS = 100
 
-# manual.json は group ごとに bonus で指定(古い multiClauseAcrossNoCollocationBonuses の値を引き継ぐ。標準 3000)
+# manual.json は group ごとに bonus で指定(古い across_particle_bonuses.tsv の値を引き継ぐ。標準 3000)
 DECISION_NOUN_BONUS = 0
 DEFAULT_NOUN_BONUS = 3000
 # サ変は し/す/さ/せ の後ろの 1 字まで含める(かんし だけだと 関した(かんした)が対抗の区間から外れる)。

@@ -42692,6 +42692,30 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 表記と整数の組の表(隣り合う語の加点、助詞を挟む連語の加点、同音語の減点)。TSV の行と 1 対 1 で引ける
+    func testWeightedRuleTables4257() {
+        let tables: [(name: String, table: WeightedRuleTable)] = [
+            ("next_word_bonuses", ConversionRuleTables.nextWordBonuses),
+            ("next_word_prefix_bonuses", ConversionRuleTables.nextWordPrefixBonuses),
+            ("across_particle_bonuses", ConversionRuleTables.acrossParticleBonuses),
+            ("homophone_demotions", ConversionRuleTables.homophoneDemotions),
+        ]
+        for (name, table) in tables {
+            let source = try? String(contentsOfFile: "\(ecrituRepositoryRoot)/Packages/EcrituConversion/Rules/\(name).tsv", encoding: .utf8)
+            let rows = (source ?? "").split(separator: "\n").filter { !$0.hasPrefix("#") }.map { $0.split(separator: "\t").map(String.init) }
+            XCTAssertFalse(rows.isEmpty, name)
+            XCTAssertEqual(table.rows.reduce(0) { $0 + $1.weights.count }, rows.count, name)
+            for row in rows where row[1] != "*" {
+                XCTAssertEqual(table[row[0], row[1]], Int(row[2]), "\(name) \(row)")
+            }
+        }
+        // 頭が * の行は、空の頭として入る(後ろにどんな語が続いても当たる)
+        XCTAssertEqual(ConversionRuleTables.nextWordPrefixBonuses["等しく"]?.first { $0.surface.isEmpty }?.weight, -6000)
+        XCTAssertNil(ConversionRuleTables.nextWordBonuses["さん", "年の"])
+        // 読みの頭に当たる行
+        XCTAssertEqual(ConversionRuleTables.homophoneDemotions.rows(prefixing: "ゆきみちで").map(\.key).filter { $0.count > 2 }, ["ゆきみち"])
+    }
+
     func testUserReports4255() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)

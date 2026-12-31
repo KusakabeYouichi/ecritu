@@ -28,6 +28,37 @@ struct ConversionRuleTable {
             }
             return result
         }
+
+        // 重みの表の値は 表記(長さ+UTF-8)と Int32 の組の並び
+        fileprivate var weights: WeightedRuleTable.Weights {
+            var result: WeightedRuleTable.Weights = []
+            result.reserveCapacity(valueCount)
+            var cursor = values
+            for _ in 0..<valueCount {
+                let length = Int(cursor.loadUnaligned(as: UInt16.self))
+                let surface = String(decoding: UnsafeRawBufferPointer(start: cursor + 2, count: length), as: UTF8.self)
+                cursor += 2 + length
+                result.append((surface, Int(cursor.loadUnaligned(as: Int32.self))))
+                cursor += 4
+            }
+            return result
+        }
+
+        fileprivate func weight(of surface: String) -> Int? {
+            var surface = surface
+            return surface.withUTF8 { bytes in
+                guard let start = bytes.baseAddress else { return nil }
+                var cursor = values
+                for _ in 0..<valueCount {
+                    let length = Int(cursor.loadUnaligned(as: UInt16.self))
+                    if length == bytes.count, memcmp(cursor + 2, start, length) == 0 {
+                        return Int((cursor + 2 + length).loadUnaligned(as: Int32.self))
+                    }
+                    cursor += 2 + length + 4
+                }
+                return nil
+            }
+        }
     }
 
     private static let slotSize = 16
@@ -94,5 +125,32 @@ struct ConversionRuleTable {
             }
         }
         return best
+    }
+}
+
+// 前の語(か読み) → 表記ごとの重み の表。1 つのキーに 表記と整数の組が並ぶ
+struct WeightedRuleTable {
+    typealias Weights = [(surface: String, weight: Int)]
+    let table: ConversionRuleTable
+
+    subscript(key: some StringProtocol) -> Weights? {
+        table.row(key)?.weights
+    }
+
+    subscript(key: String, surface: String) -> Int? {
+        table.row(key)?.weight(of: surface)
+    }
+
+    /// 全部の行。順は決まっていない
+    var rows: [(key: String, weights: Weights)] {
+        table.keys.map { ($0, self[$0] ?? []) }
+    }
+
+    /// キーが読みの頭に当たる行(読みそのものも含む)
+    func rows(prefixing reading: String) -> [(key: String, weights: Weights)] {
+        stride(from: 1, through: min(table.longestKeyLength, reading.count), by: 1).compactMap { length in
+            let key = String(reading.prefix(length))
+            return self[key].map { (key, $0) }
+        }
     }
 }
