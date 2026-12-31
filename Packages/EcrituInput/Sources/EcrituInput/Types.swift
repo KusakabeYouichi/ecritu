@@ -4,7 +4,8 @@ import Foundation
 public protocol ConversionProviding: AnyObject {
     /// 先頭が最良。空で返ることがある。precedingText は読みの直前にある確定済みの文字列(最大 8 文字。無ければ空)
     func candidates(reading: String, precedingText: String) -> [String]
-    func learn(reading: String, candidate: String)
+    /// chosen: 先頭でない候補(か F7 のカタカナ)を使う人が自分で選んだ確定。次からその読みで先頭にする(iPhone 版 4259 と同じ)
+    func learn(reading: String, candidate: String, chosen: Bool)
     /// 直前の learn を学習前に戻す(確定の直後に削除キーで消したとき)。覚えていなければ何もしない
     func undoLastLearning()
     /// 待たずに答えられるときだけ候補を返す。nil = まだ求めていない(candidates を呼ぶと、求め終わるまで待つ)。

@@ -608,10 +608,17 @@ public final class InputSession {
     private func learn(_ selection: Selection) {
         let reading = String(composer.text.prefix(selection.targetLength))
         let candidate = selection.candidates[selection.index]
-        conversion.learn(reading: reading, candidate: candidate)
+        conversion.learn(reading: reading, candidate: candidate, chosen: isChosen(candidate, over: selection.candidates.first))
         if reading != candidate {
             learnedEndInCall = committedInCall.count + candidate.count
         }
+    }
+
+    /// 先頭と違う語を自分で選んだか。数字の後ろで選んだ助数詞(3+階)は、数字なしの読み(かい)で選んだことにしない(iPhone 版 4259 と同じ)。
+    /// 直前の文字列を見るので、確定の前に呼ぶ
+    private func isChosen(_ word: String, over top: String?) -> Bool {
+        let followsDigit = precedingText.last.map { $0.isASCII && $0.isNumber } ?? false
+        return word != top && !followsDigit
     }
 
     /// 入力中の表示を確定するときの学習の中身(読みと語)。F7 でカタカナにした表示だけを学習する。確定できない子音の残りは含めない。
@@ -654,12 +661,15 @@ public final class InputSession {
     private func commitDisplayed(appending suffix: String = "") {
         settleRunForCommit()
         let learning = displayedLearning()
+        let isChosenKatakana = learning.map {
+            isChosen($0.word, over: conversion.cachedCandidates(reading: $0.reading, precedingText: precedingText)?.first)
+        } ?? false
         let text = displayedText()
         let learnedEnd = learning.map { committedInCall.count + $0.word.count }
         commit(text + suffix)
         resetComposition()
         if let learning {
-            conversion.learn(reading: learning.reading, candidate: learning.word)
+            conversion.learn(reading: learning.reading, candidate: learning.word, chosen: isChosenKatakana)
             learnedEndInCall = learnedEnd
         }
     }

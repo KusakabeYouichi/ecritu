@@ -129,7 +129,8 @@ final class ConversionService: ConversionProviding {
         memorized(MemoKey(reading: reading, precedingText: precedingText))
     }
 
-    func learn(reading: String, candidate: String) {
+    /// chosen: 先頭でない候補を使う人が自分で選んだ確定。変換が記録して、次からどの表や設定の並びよりも先にする(4259)
+    func learn(reading: String, candidate: String, chosen: Bool = false) {
         converterLock.lock()
         defer { converterLock.unlock() }
         // Shift で打ったカタカナを含む読みは学習しない(カタカナは打った人が決めた表記で、選んだ変換ではない。
@@ -140,7 +141,7 @@ final class ConversionService: ConversionProviding {
         }
         // Mac が学習するのは候補を選んで確定したときと F7 のカタカナだけ(ライヴ変換の表示のままの確定は学習しない)。
         // どれも明示の選択なので、かな(読みそのまま)を選んだときも覚える(iPhone 版で候補の列からかなを選んだときと同じ。4139)
-        lastLearningSnapshot = converter.learn(reading: reading, candidate: candidate, allowKanaIdentity: true)
+        lastLearningSnapshot = converter.learn(reading: reading, candidate: candidate, allowKanaIdentity: true, chosen: chosen)
         memoLock.lock()
         let offeredKatakana = offeredKatakanaCandidates[reading]
         memo.removeAll()
@@ -176,6 +177,7 @@ final class ConversionService: ConversionProviding {
         if let defaults {
             defaults.removeObject(forKey: Self.learningScoresKey)
             defaults.removeObject(forKey: Self.learnedVocabularyKey)
+            defaults.removeObject(forKey: ChosenSurfacesRecord.storageKey)
         }
         converter.applyLearningReset()
         converter.clearAllCaches()

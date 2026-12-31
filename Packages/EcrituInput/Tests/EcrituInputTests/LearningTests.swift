@@ -114,6 +114,42 @@ final class LearningTests: XCTestCase {
         }
     }
 
+    // MARK: - 先頭でない候補を自分で選んだ確定(iPhone 版 4259)
+
+    func testChoosingAnotherCandidateIsMarkedAsChosen() {
+        // 2 番めの 感じ を選ぶ
+        session.type("kanji")
+        session.press(.space)
+        session.press(.enter)
+        // ↑ で先頭の 漢字 に戻して確定
+        session.type("kanji")
+        session.press(.space)
+        session.press(.up)
+        XCTAssertEqual(session.handle(.enter).committed, "漢字")
+        // 番号で 3 番めの 幹事
+        session.type("kanji")
+        session.press(.space)
+        XCTAssertEqual(session.handle(.character("3")).committed, "幹事")
+        // F7 のカタカナ
+        typeKanjiAsKatakana()
+        session.press(.enter)
+        // 選択中のまま句読点
+        session.type("kanji")
+        session.press(.space)
+        XCTAssertEqual(session.handle(.character(".")).committed, "感じ。")
+        XCTAssertEqual(fake.chosenFlags, [true, false, true, true, true])
+    }
+
+    /// 3+こ で選んだ 子 は、数字なしの こ で選んだことにしない
+    func testChoosingAfterDigitIsNotMarkedAsChosen() {
+        session.press(.character("3"))
+        session.type("ko")
+        session.press(.space)
+        XCTAssertEqual(session.handle(.enter).committed, "子")
+        XCTAssertEqual(fake.learned, [learned("こ", "子")])
+        XCTAssertEqual(fake.chosenFlags, [false])
+    }
+
     func testHiraganaDisplayDoesNotLearn() {
         session.type("kanji")
         session.press(.toHiragana)

@@ -15,6 +15,8 @@ final class FakeConversion: ConversionProviding {
 
     private(set) var calls: [Call] = []
     private(set) var learned: [Learned] = []
+    /// learned と同じ順の、自分で選んだ確定かどうか
+    private(set) var chosenFlags: [Bool] = []
     private(set) var undoCount = 0
     /// 表に足す規則(S55・S56)。nil を返したら表を引く
     var additionalRule: ((String) -> [String]?)?
@@ -114,8 +116,9 @@ final class FakeConversion: ConversionProviding {
         return table[reading] ?? []
     }
 
-    func learn(reading: String, candidate: String) {
+    func learn(reading: String, candidate: String, chosen: Bool) {
         learned.append(Learned(reading: reading, candidate: candidate))
+        chosenFlags.append(chosen)
     }
 
     func undoLastLearning() {
@@ -147,8 +150,8 @@ final class DeferredFakeConversion: ConversionProviding {
         cache[Key(reading: reading, precedingText: precedingText)]
     }
 
-    func learn(reading: String, candidate: String) {
-        inner.learn(reading: reading, candidate: candidate)
+    func learn(reading: String, candidate: String, chosen: Bool) {
+        inner.learn(reading: reading, candidate: candidate, chosen: chosen)
     }
 
     func undoLastLearning() {
