@@ -205,9 +205,73 @@ extension KanaKanjiConverter {
         return []
     }
 
+    // 続いた 2 つの数+助数詞(2、3日前/五、六人)。にさんにちまえ が に3日前、ごろくにん が 後6人、にさんにん が に3人 だった(4252、ユーザ指定)。
+    // 文の頭か、数を後ろに取る語(あと/もう/この)の後ろだけ。ここにさんにん は ここに3人 なので変えない。
+    // 先頭の候補が後ろの数+助数詞(3日)を持つとき、その前を 2、3 に替える。読みが助数詞(+前/後 など+助詞)で終わるときは 3 番めまで見る
+    static let approximateFirstNumerals: [(reading: String, value: Int, nextHeads: [String])] = [
+        ("いち", 1, ["に"]), ("に", 2, ["さん"]), ("さん", 3, ["よ"]), ("し", 4, ["ご"]), ("よん", 4, ["ご"]), ("ご", 5, ["ろく", "ろっ"]),
+        ("ろく", 6, ["しち", "なな"]), ("しち", 7, ["はち", "はっ"]), ("はち", 8, ["きゅう", "く"]),
+    ]
+    static let approximateLeadingWords: [(reading: String, surfaces: [String])] = [
+        ("", [""]), ("あと", ["あと", "後"]), ("もう", ["もう"]), ("この", ["この"]), ("まだ", ["まだ"]), ("ほんの", ["ほんの"]), ("わずか", ["わずか", "僅か"]),
+    ]
+    func approximateCountOrdered(reading: String, candidates: [String]) -> [String] {
+        for (leadReading, leadSurfaces) in Self.approximateLeadingWords where reading.hasPrefix(leadReading) {
+            let body = Array(reading.dropFirst(leadReading.count))
+            for first in Self.approximateFirstNumerals where String(body).hasPrefix(first.reading) {
+                let second = Array(body.dropFirst(first.reading.count))
+                guard second.count >= 2, first.nextHeads.contains(where: { String(second).hasPrefix($0) }) else { continue }
+                for length in stride(from: min(second.count, 9), through: 2, by: -1) {
+                    let counted = String(second[..<length])
+                    var units = arabicNumericCompoundCandidates(for: counted).compactMap { compound -> String? in
+                        let digits = compound.prefix(while: { $0.isNumber })
+                        return Int(digits) == first.value + 1 && digits.count < compound.count ? String(compound.dropFirst(digits.count)) : nil
+                    }
+                    if counted.hasSuffix("ど"),
+                        arabicNumericCompoundCandidates(for: String(counted.dropLast()) + "まい").contains("\(first.value + 1)枚") { units.append("度") }
+                    guard !units.isEmpty else { continue }
+                    let rest = String(second[length...])
+                    let isWhole = Self.countedUnitClosingParticles.contains(where: { particle in
+                        rest == particle || Self.countedUnitTails.contains(where: { rest == $0.reading + particle })
+                    })
+                    let numerals = [String(first.value + 1), Self.kanjiNumeralString(first.value + 1)]
+                    for candidate in candidates.prefix(isWhole ? 3 : 1) {
+                        for leadSurface in leadSurfaces where candidate.hasPrefix(leadSurface) {
+                            let text = candidate.dropFirst(leadSurface.count)
+                            for unit in units {
+                                for numeral in numerals {
+                                    guard let range = text.range(of: numeral + unit) else { continue }
+                                    // 数の前は、前の数の読みに当たる字だけ(に/後/五/2・)
+                                    let before = text[..<range.lowerBound]
+                                    guard (1...2).contains(before.count) else { continue }
+                                    let isMonth = unit.hasPrefix("か月") || unit.dropFirst().hasPrefix("月")
+                                    let tail = (isMonth ? "か" + unit.dropFirst() : unit) + text[range.upperBound...]
+                                    let arabic = "\(leadSurface)\(first.value)、\(first.value + 1)\(tail)"
+                                    let kanji = "\(leadSurface)\(Self.kanjiNumeralString(first.value))、\(Self.kanjiNumeralString(first.value + 1))\(tail)"
+                                    let style = withStateLock { numeralStylePreference }
+                                    let lead = !style.includesKanji ? [arabic] : !style.includesArabic ? [kanji]
+                                        : style.kanjiBeforeArabic ? [kanji, arabic] : [arabic, kanji]
+                                    return lead + candidates.filter { !lead.contains($0) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return candidates
+    }
+
     func countedUnitNumeralOrdered(reading: String, candidates: [String], precedingCharacter: Character? = nil, limit: Int? = nil) -> [String] {
-        guard !candidates.isEmpty, !(precedingCharacter.map(Self.isCounterBoostDigit) ?? false),
-            Self.countedUnits.contains(where: { reading.contains($0.reading) })
+        guard !candidates.isEmpty, !(precedingCharacter.map(Self.isCounterBoostDigit) ?? false) else {
+            return candidates
+        }
+        var candidates = candidates
+        if store.learnedDictionary()[reading]?.isEmpty ?? true {
+            candidates = approximateCountOrdered(reading: reading, candidates: candidates)
+            if let limit { candidates = Array(candidates.prefix(limit)) }
+        }
+        guard Self.countedUnits.contains(where: { reading.contains($0.reading) })
                 || ["しゅうめ", "かいぶり", "どぶり", "ばんめ"].contains(where: { reading.contains($0) })
                 || Self.arabicNativeWordDayReadings.contains(where: { reading.contains($0.reading) }) else {
             return candidates
