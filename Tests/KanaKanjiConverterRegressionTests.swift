@@ -21657,7 +21657,7 @@ extension KanaKanjiConverterRegressionTests {
         mark("開始")
         _ = KanaKanjiSeedDictionary.seed.count
         mark("seed の表")
-        _ = KanaKanjiConverter.multiClauseObjectVerbCollocations.count
+        _ = ConversionRuleTables.objectVerbCollocations.table.rowCount
         _ = KanaKanjiConverter.multiClauseObjectVerbAdjacentBonusesByNoun.count
         mark("連語の表")
         _ = KanaKanjiConverter.MultiClauseSymbols.count
@@ -29178,19 +29178,6 @@ extension KanaKanjiConverterRegressionTests {
         let switchableWords = Set(KanjiRewriteTable.switchablePairs.flatMap { [$0.before, $0.after] })
         XCTAssertTrue(lateWords.isDisjoint(with: switchableWords), "\(lateWords.intersection(switchableWords))")
         XCTAssertEqual(lateWords.intersection(KanjiRewritePreference.everydayAfterFirstPairs), ["理屈", "理窟"])
-    }
-
-    // 連語表(目的語で決まる動詞の表)を最初に使うときの組み立ての時間(3740。小さなリテラルに分けたので起動時に遅くならないかを見る)。
-    // 他のテストが先に使うと測れないので、このテストだけを TEST_RUNNER_OVT_TIME=1 で流す
-    func testDiagnosticObjectVerbTableInitTime() throws {
-        guard ProcessInfo.processInfo.environment["OVT_TIME"] != nil else {
-            throw XCTSkip("TEST_RUNNER_OVT_TIME=1 のときだけ実行")
-        }
-        let start = DispatchTime.now().uptimeNanoseconds
-        let count = KanaKanjiConverter.multiClauseObjectVerbCollocations.count
-        let elapsed = Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000
-        print("OVTTIME first access \(String(format: "%.2f", elapsed)) ms nouns=\(count)")
-        XCTAssertEqual(count, 1298)
     }
 
     func testDiagnosticCollocationSweep() throws {
@@ -42727,6 +42714,25 @@ extension KanaKanjiConverterRegressionTests {
             let actual = ConversionRuleTables.homophoneRewrites.rules(in: reading).map { [$0.targetReading, $0.from, $0.to] }
             XCTAssertEqual(actual, expected.map { Array($0.dropFirst()) }, reading)
         }
+    }
+
+    // 目的語で決まる動詞の表。TSV の行と 1 対 1 で、名詞の読みと助詞で引ける
+    func testCollocationRuleTable4257() {
+        let source = try? String(contentsOfFile: "\(ecrituRepositoryRoot)/Packages/EcrituConversion/Rules/object_verb_collocations.tsv", encoding: .utf8)
+        let rows = (source ?? "").split(separator: "\n").filter { !$0.hasPrefix("#") }.map { $0.split(separator: "\t").map(String.init) }
+        XCTAssertGreaterThan(rows.count, 4_800)
+        let table = ConversionRuleTables.objectVerbCollocations
+        XCTAssertEqual(table.allEntries.count, rows.count)
+        for (key, group) in Dictionary(grouping: rows, by: { $0[0] + $0[1] }) {
+            let entries = table.entries(nounReading: group[0][0], particle: Character(group[0][1])) ?? []
+            XCTAssertEqual(entries.map { $0.heads.joined(separator: ",") }, group.map { $0[3] }, key)
+            XCTAssertEqual(entries.map { $0.nouns.joined(separator: ",") }, group.map { $0[4] }, key)
+            XCTAssertEqual(entries.map { String($0.nounBonus) }, group.map { $0[5] }, key)
+            XCTAssertFalse(entries.contains { $0.prefixes.isEmpty }, key)
+        }
+        // 名詞の読みが無ければ nil、助詞が合わないだけなら空(ナカグロの語の最後の言葉で引き直すかどうかの分かれ目)
+        XCTAssertNil(table.entries(nounReading: "ぬぬぬ", particle: "を"))
+        XCTAssertEqual(table.entries(nounReading: "あいすわいん", particle: "へ")?.count, 0)
     }
 
     func testUserReports4255() throws {

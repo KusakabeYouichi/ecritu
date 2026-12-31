@@ -1109,12 +1109,10 @@ extension KanaKanjiConverter {
             byPrevPrev[prevPrev] = bonuses.map { ($0.surface, $0.weight) }
         }
         // 目的語+同音動詞の連語表の 名詞の表記→動詞の頭 も同じ引きに合流する(名詞側の取り違えを防ぐ。3777)
-        for entries in multiClauseObjectVerbCollocations.values {
-            for entry in entries where entry.nounBonus > 0 {
-                for noun in entry.nouns {
-                    for head in entry.heads where !(byPrevPrev[noun]?.contains { $0.prefix == head && $0.bonus >= entry.nounBonus } ?? false) {
-                        byPrevPrev[noun, default: []].append((head, entry.nounBonus))
-                    }
+        for entry in ConversionRuleTables.objectVerbCollocations.allEntries where entry.nounBonus > 0 {
+            for noun in entry.nouns {
+                for head in entry.heads where !(byPrevPrev[noun]?.contains { $0.prefix == head && $0.bonus >= entry.nounBonus } ?? false) {
+                    byPrevPrev[noun, default: []].append((head, entry.nounBonus))
                 }
             }
         }
@@ -4652,8 +4650,8 @@ extension KanaKanjiConverter {
             byPrev[prev] = bonuses.map { ($0.surface, $0.weight, false) }
         }
         // 目的語で決まる動詞の表の 助詞なしの組(時間計って/靴下履いて。3779)も同じ引きに合流する
-        for entry in multiClauseObjectVerbAdjacentBonuses {
-            byPrev[entry.noun, default: []].append((entry.head, entry.bonus, true))
+        for (noun, bonuses) in ConversionRuleTables.objectVerbAdjacentBonuses.rows {
+            byPrev[noun, default: []] += bonuses.map { ($0.surface, $0.weight, true) }
         }
         return byPrev
     }()
@@ -4671,13 +4669,9 @@ extension KanaKanjiConverter {
         return (0x3041...0x309F).contains(last.value)
     }
     // 目的語で決まる動詞の表の 助詞なしの組を名詞の表記で引く形(変種の並び用。3738)
-    static let multiClauseObjectVerbAdjacentBonusesByNoun: [String: [(head: String, bonus: Int)]] = {
-        var byNoun: [String: [(head: String, bonus: Int)]] = [:]
-        for entry in multiClauseObjectVerbAdjacentBonuses {
-            byNoun[entry.noun, default: []].append((entry.head, entry.bonus))
-        }
-        return byNoun
-    }()
+    static let multiClauseObjectVerbAdjacentBonusesByNoun: [String: [(head: String, bonus: Int)]] = Dictionary(
+        uniqueKeysWithValues: ConversionRuleTables.objectVerbAdjacentBonuses.rows.map { row in (row.key, row.weights.map { ($0.surface, $0.weight) }) }
+    )
     // かな表記(読みそのもの)の降格(読み → 加算)。LM がかな表記だけを知り漢字表記を知らない語で、漢字を先に出すため。
     // しゃべれる: LM には かな の しゃべれる(7884)しか無く 喋れる は未収録で、しゃべれるやつか の先頭が かな だった
     // (ユーザ指定 3442。単文節は辞書順で 喋れる が先頭)。表示層は keepKana の根拠で かな を 2 位に保つ
@@ -4979,7 +4973,7 @@ extension KanaKanjiConverter {
     //     北側さん が先頭だった(→さん の bigram はどちらも未観測)。差 350 を跨ぐ幅
     // (2) 収穫底値(wc≥10000)の人名は、漢字/カタカナの断片(非かな・非人名・非 curated)の直後には立たない。いつもまんせきな が
     //     マン+昔奈(姓 せきな、wc10000)で 満席+な を押し出していた(な の名詞直後減点 9394 より 昔奈 9500 が僅差で安い)
-    // 目的語+助詞+動詞の連語(+ObjectVerbCollocations)で、助詞と動詞の間に挟まっても連語として扱う様子の副詞。
+    // 目的語+助詞+動詞の連語(object_verb_collocations.tsv)で、助詞と動詞の間に挟まっても連語として扱う様子の副詞。
     // 写真も きれいに とれてますね が 取れて だった(写真+撮る の連語が隣接の形しか見ていなかった。ユーザ指定 3649)
     static let multiClauseObjectVerbSkippableAdverbs: [String] = [
         // もう は もうける/もうしこむ の頭と紛れるので入れない(3649)

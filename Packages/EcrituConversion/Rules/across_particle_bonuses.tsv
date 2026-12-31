@@ -1,6 +1,6 @@
 # 助詞を挟む連語の加点表 - (A+助詞+B の B に加点。甲州の果皮/北から南へ。動詞の字は目的語で決まる動詞の表が受け持つ)
 # 名詞+助詞+動詞の頭(履く/打つ/占める 等、約 290 組)は 3777 で目的語+同音動詞の連語表
-# (KanaKanjiConverter+ObjectVerbCollocations.swift、元は references/colloc_sweep/manual.json)へ移した。
+# (object_verb_collocations.tsv、元は references/colloc_sweep/manual.json)へ移した。
 # ここに残すのは名詞どうし・形容詞・2 番めの並びの調整だけ
 #
 # 列は 前の語の表記、助詞を挟んだ後ろの語の表記の頭、加点(負の値は減点。区切りはタブ)

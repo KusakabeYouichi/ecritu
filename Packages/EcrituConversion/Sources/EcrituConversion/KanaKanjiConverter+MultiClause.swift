@@ -1638,31 +1638,32 @@ extension KanaKanjiConverter {
                     }
                 }
 
-                // 目的語+助詞+同音動詞の連語(責任を取る/頭角を現す 等。表と方針は +ObjectVerbCollocations.swift。3774)。
+                // 目的語+助詞+同音動詞の連語(責任を取る/頭角を現す 等。表と方針は object_verb_collocations.tsv。3774)。
                 // 名詞の表記は縛らず、動詞側の表記選好だけを記録する。同じ動詞位置に複数の名詞区間が掛かるときは
                 // 先に処理される長い名詞(年間に 対 間に)と、上の個別指定の連語を優先する(既に記録があれば触らない)。
                 // 名詞の読みが長い辞書語の末尾に埋まっているとき(げんさく の さく、もじ の じ)は発火しない
                 // この区間が連語の名詞の位置のとき、表の名詞(下の辞書ノードの TopK から漏れても立てる。4101)
                 var objectVerbCollocationNounsForSpan: [String] = []
                 // ナカグロでつないだ登録語(ストップ・ランプ)は 1 ノードになって ランプ のつながりが効かないので、最後の言葉(らんぷ)で引く(4229)
-                if end + 1 < n, let objectEntries = Self.multiClauseObjectVerbCollocations[segmentReading]
-                    ?? KatakanaMiddleDotOrdering.lastPartReadingByReading[segmentReading].flatMap({ Self.multiClauseObjectVerbCollocations[$0] }) {
+                if end + 1 < n, let objectEntries = ConversionRuleTables.objectVerbCollocations.entries(nounReading: segmentReading, particle: chars[end])
+                    ?? KatakanaMiddleDotOrdering.lastPartReadingByReading[segmentReading].flatMap({
+                        ConversionRuleTables.objectVerbCollocations.entries(nounReading: $0, particle: chars[end])
+                    }), !objectEntries.isEmpty {
                     let particle = chars[end]
                     // 助詞と動詞の間の様子の副詞 1 つは読み飛ばす(写真も きれいに 撮れて。定数コメント参照。3649)。
                     // 助詞の直後で連語が成り立つときは読み飛ばさない(すぐれる/もうける の頭を副詞と取り違えない)
                     let afterParticle = Self.spanString(chars, (end + 1)..<n)
                     let adjacentHit = objectEntries.contains(where: { entry in
-                        entry.particle == particle && entry.prefixes.contains(where: { afterParticle.hasPrefix($0) })
+                        entry.prefixes.contains(where: { afterParticle.hasPrefix($0) })
                     })
                     let skippedAdverb = adjacentHit ? nil : Self.multiClauseObjectVerbSkippableAdverbs.first(where: {
                         afterParticle.count > $0.count && afterParticle.hasPrefix($0)
                     })
                     let verbStart = end + 1 + (skippedAdverb?.count ?? 0)
-                    if collocationPreferredVerbSurfacePrefixesByStart[verbStart] == nil,
-                        objectEntries.contains(where: { $0.particle == particle }) {
+                    if collocationPreferredVerbSurfacePrefixesByStart[verbStart] == nil {
                         let rest = Self.spanString(chars, verbStart..<n)
                         var objectHit: (heads: [String], matchedPrefix: String, nouns: [String])?
-                        for entry in objectEntries where entry.particle == particle {
+                        for entry in objectEntries {
                             if let prefix = entry.prefixes.first(where: { rest.hasPrefix($0) }) {
                                 objectHit = (entry.heads, prefix, entry.nouns)
                                 break
@@ -1671,7 +1672,7 @@ extension KanaKanjiConverter {
                         // 入力が動詞の頭の途中で終わるとき(かぜがふき の ふき: 表の頭は ふきま/ふきた…の 3 字)は、残りが頭の
                         // 1 字手前まで一致すれば引く(風が付記 だった。小説の検査 4125)。1 字だけの残りは引かない
                         if objectHit == nil, rest.count >= 2 {
-                            for entry in objectEntries where entry.particle == particle {
+                            for entry in objectEntries {
                                 if entry.prefixes.contains(where: { $0.count == rest.count + 1 && $0.hasPrefix(rest) }) {
                                     objectHit = (entry.heads, rest, entry.nouns)
                                     break

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""確認表の判定(decisions.json)から 目的語+助詞+同音動詞 の連語表(Swift)を生成する。
+"""確認表の判定(decisions.json)から 目的語+助詞+同音動詞 の連語表(Rules の TSV 3 つ)を生成する。
 
-使い方: .venv/bin/python -I tools/colloc_sweep/gen_table.py references/colloc_sweep/<id> Packages/EcrituConversion/Sources/EcrituConversion/KanaKanjiConverter+ObjectVerbCollocations.swift
+使い方: .venv/bin/python -I tools/colloc_sweep/gen_table.py references/colloc_sweep/<id> Packages/EcrituConversion/Rules
 
 - mark が fix の組だけを採る(ok/未入力は載せない)
 - 備考で順位を指定された組は OVERRIDES で扱う(備考は期待表記より優先)
@@ -46,8 +46,6 @@ RENYOU_FOLLOWERS = "まただなそにつや"
 ONBIN_FOLLOWERS = "たてだでちじ"
 ICHIDAN_FOLLOWERS = "るれろよたてなまずさそちやら"
 # 名詞の表記の直後の動詞の頭への加点。判定由来の組は 0(加点は接頭の絞り込みを素通りし、下に書くした/役目を負えた が出た。3777)。
-# 連語表の Swift リテラルを分ける大きさ(組の数)。1 つの大きなリテラルは型検査が遅い(3740)
-CHUNK_ROWS = 100
 
 # manual.json は group ごとに bonus で指定(古い across_particle_bonuses.tsv の値を引き継ぐ。標準 3000)
 DECISION_NOUN_BONUS = 0
@@ -110,15 +108,17 @@ def head_of(verb, ctype):
     return verb[:-1]
 
 
-def swift_str_list(xs):
-    return "[" + ", ".join('"' + x + '"' for x in xs) + "]"
+def form_name(vr, ctype, with_continuative=False):
+    """動詞の活用形の並びの名前(object_verb_forms.tsv の 1 列め)。のぞく・五段・連用止め は のぞき で止まる形も含む"""
+    kind = "サ変" if ctype.startswith("サ行変格") else "一段" if "一段" in ctype else "五段"
+    return f"{vr}・{kind}" + ("・連用止め" if with_continuative else "")
 
 
 def main():
     src, out_path = sys.argv[1], sys.argv[2]
     items = json.load(open(os.path.join(src, "items.json"), encoding="utf-8"))
     dec = {d["key"]: d for d in json.load(open(os.path.join(src, "decisions.json"), encoding="utf-8"))}
-    table = collections.OrderedDict()   # noun_r -> [[particle, prefixes, heads, nouns, bonus, comment]]
+    table = collections.OrderedDict()   # noun_r -> [[particle, prefixes, heads, nouns, bonus, comment, form]]
     skipped = []
     decided = {}   # (名詞の読み, 助詞, 動詞の読み) -> 表の行
     adjacent = collections.OrderedDict()   # (名詞の表記, 動詞の頭) -> (加点, 注記)。助詞なしの組
@@ -150,7 +150,7 @@ def main():
                 if nr and nr not in noun_readings:
                     noun_readings.append(nr)
         for nr in noun_readings:
-            row = [it["p"], prefixes, heads, [it["noun"]], DECISION_NOUN_BONUS, key]
+            row = [it["p"], prefixes, heads, [it["noun"]], DECISION_NOUN_BONUS, key, form_name(it["vr"], ctype)]
             table.setdefault(nr, []).append(row)
             decided[(nr, it["p"], it["vr"])] = row
     # 手で足す組(references/colloc_sweep/manual.json)。判定で載せた組(同じ名詞の読み・助詞・動詞の読み)と備考で外した組が優先
@@ -203,73 +203,46 @@ def main():
                             # 行の接頭の並びは他の行と共有していることがあるので、足すときは写しを作る
                             if bare and bare not in row[1]:
                                 row[1] = row[1] + [bare]
+                                row[6] += "・連用止め"
                             continue
-                        row = [p, prefixes, heads, [noun], bonus, key + "(手)"]
+                        row = [p, prefixes, heads, [noun], bonus, key + "(手)", form_name(vr, ctype, bare is not None)]
                         decided[(nr, p, vr)] = row
                         table.setdefault(nr, []).append(row)
                         manual_count += 1
-    lines = [
-        "// このファイルは tools/colloc_sweep/gen_table.py が生成する。手で直さず、判定(references/colloc_sweep/<id>/decisions.json)",
-        "// か生成スクリプトの上書き表、手で足す組(references/colloc_sweep/manual.json、行末の注記が (手))を直して再生成すること。",
-        "",
-        "extension KanaKanjiConverter {",
-        "    // 目的語で決まる動詞の表 - (名詞+助詞の後ろの同音動詞の字を決める。味を変える/靴を履く。判定と manual.json から生成)",
-        "    // 目的語+助詞+同音動詞の連語(3774、コーパス由来の 1058 組をユーザ判定)。名詞の読みの区間の直後が",
-        "    // 助詞 particle、その直後が動詞の読みの接頭 prefixes のとき、その位置から始まる動詞ノードのうち表記が",
-        "    // heads で始まり残りがかなだけのものを連語選好にする(席を立つ/消息を絶つ と同じ仕組み)。",
-        "    // 名詞の表記 nouns の直後(助詞を挟む)の heads には nounBonus を加点し、名詞の取り違え(端を渡る/日が通る)も防ぐ",
-        "    // (multiClauseAcrossNoCollocationBonusesByPrevPrev に合流する。3777)",
-        "    // 表は 1 つの大きなリテラルにすると型検査が遅い(2296 組で実機向けのコンパイルが 10 分近く。3740)。名詞の読みの順に",
-        f"    // 約 {CHUNK_ROWS} 組ずつの小さなリテラル(objectVerbCollocationChunkN)に分け、最初に使うときに 1 つにまとめる(中身は同じ)",
-        "    typealias ObjectVerbCollocationRow = (particle: Character, prefixes: [String], heads: [String], nouns: [String], nounBonus: Int)",
+    source_note = [
+        "# このファイルは tools/colloc_sweep/gen_table.py が生成する。手で直さず、判定(references/colloc_sweep/<id>/decisions.json)か",
+        "# 生成スクリプトの上書き表、手で足す組(references/colloc_sweep/manual.json、出どころが (手))を直して再生成すること。",
+        "#",
     ]
-    chunks = [[]]
+    forms = {}
+    rows = source_note + [
+        "# 目的語で決まる動詞の表 - (名詞+助詞の後ろの同音動詞の字を決める。味を変える/靴を履く)",
+        "# 目的語+助詞+同音動詞の連語(3774、コーパス由来の 1058 組をユーザ判定)。名詞の読みの区間の直後が助詞、その直後が動詞の形の",
+        "# どれかのとき、その位置から始まる動詞ノードのうち 表記の頭 で始まり残りがかなだけのものを連語選好にする(席を立つ/消息を絶つ と同じ仕組み)。",
+        "# 名詞の表記 の直後(助詞を挟む)の 表記の頭 には加点もして、名詞の取り違え(端を渡る/日が通る)も防ぐ",
+        "# (multiClauseAcrossNoCollocationBonusesByPrevPrev に合流する。3777)",
+        "#",
+        "# 列は 名詞の読み、助詞、動詞の形(object_verb_forms.tsv の名前)、動詞の表記の頭、名詞の表記、名詞への加点、出どころ(区切りはタブ、1 列に複数あるときは『,』)",
+    ]
     for nr, entries in sorted(table.items()):
-        if chunks[-1] and sum(len(e) for _, e in chunks[-1]) >= CHUNK_ROWS:
-            chunks.append([])
-        chunks[-1].append((nr, entries))
-    lines += [
-        "    static let multiClauseObjectVerbCollocations: [String: [ObjectVerbCollocationRow]] = {",
-        "        var table: [String: [ObjectVerbCollocationRow]] = [:]",
-        f"        table.reserveCapacity({len(table)})",
-        "        for chunk in [",
-    ]
-    for i in range(len(chunks)):
-        lines.append(f"            objectVerbCollocationChunk{i}(),")
-    lines += [
-        "        ] {",
-        "            table.merge(chunk) { first, _ in first }",
-        "        }",
-        "        return table",
-        "    }()",
-    ]
-    for i, chunk in enumerate(chunks):
-        lines += [
-            "",
-            f"    private static func objectVerbCollocationChunk{i}() -> [String: [ObjectVerbCollocationRow]] {{",
-            "        [",
-        ]
-        for nr, entries in chunk:
-            lines.append(f'            "{nr}": [')
-            for p, prefixes, heads, nouns, bonus, key in entries:
-                lines.append(f'                ("{p}", {swift_str_list(prefixes)}, {swift_str_list(heads)}, {swift_str_list(nouns)}, {bonus}),  // {key}')
-            lines.append("            ],")
-        lines += [
-            "        ]",
-            "    }",
-        ]
-    lines += [
-        "",
-        "    // 目的語で決まる動詞の表の 助詞なしの組 - (名詞の表記の直後の動詞の頭へ加点。時間計って/靴下履いて/この道通ってて。",
-        "    // multiClauseBigramPrefixPairBonusesByPrev に合流する。3779)",
-        "    static let multiClauseObjectVerbAdjacentBonuses: [(noun: String, head: String, bonus: Int)] = [",
-    ]
-    for (noun, head), (bonus, key) in adjacent.items():
-        lines.append(f'        ("{noun}", "{head}", {bonus}),  // {key}')
-    lines.append("    ]")
-    lines.append("}")
-    lines.append("")
-    open(out_path, "w", encoding="utf-8").write("\n".join(lines))
+        for p, prefixes, heads, nouns, bonus, key, form in entries:
+            if forms.setdefault(form, prefixes) != prefixes:
+                sys.exit(f"動詞の形の名前 {form} に違う活用形の並びがあります: {key}")
+            rows.append("\t".join([nr, p, form, ",".join(heads), ",".join(nouns), str(bonus), key]))
+    form_rows = source_note + [
+        "# 目的語で決まる動詞の表の 動詞の活用形の読みの頭。列は 名前、読みの頭、読みの頭…(区切りはタブ)",
+    ] + ["\t".join([name] + prefixes) for name, prefixes in sorted(forms.items())]
+    adjacent_rows = source_note + [
+        "# 目的語で決まる動詞の表の 助詞なしの組 - (名詞の表記の直後の動詞の頭へ加点。時間計って/靴下履いて/この道通ってて。",
+        "# multiClauseBigramPrefixPairBonusesByPrev に合流する。3779)",
+        "#",
+        "# 列は 名詞の表記、動詞の表記の頭、加点(区切りはタブ)",
+    ] + [f"{noun}\t{head}\t{bonus}" for (noun, head), (bonus, _) in adjacent.items()]
+    for name, lines in [
+        ("object_verb_collocations", rows), ("object_verb_forms", form_rows), ("object_verb_adjacent_bonuses", adjacent_rows),
+    ]:
+        with open(os.path.join(out_path, name + ".tsv"), "w", encoding="utf-8") as file:
+            file.write("\n".join(lines) + "\n")
     n = sum(len(v) for v in table.values())
     print(f"entries {n} (manual {manual_count}) nouns {len(table)} skipped {len(skipped)}", file=sys.stderr)
     for k, why in skipped:

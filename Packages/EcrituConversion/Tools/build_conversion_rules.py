@@ -141,8 +141,40 @@ def homophone_rewrites(rules, path):
     return list(grouped.values())
 
 
+def object_verb_forms(rules, path):
+    rows = rules.read(path)
+    used = {fields[2] for _, fields in rules.read(path.with_name("object_verb_collocations.tsv"), key_columns=5) if len(fields) > 2}
+    for number, (name, *prefixes) in rows:
+        if not prefixes or any(not READING.fullmatch(prefix) for prefix in prefixes):
+            rules.error(path, number, f"[{name}] の読みの頭が無いか、ひらがな以外の文字があります")
+        if len(set(prefixes)) != len(prefixes):
+            rules.error(path, number, f"[{name}] に同じ読みの頭が 2 回あります")
+        if name not in used:
+            rules.error(path, number, f"[{name}] は object_verb_collocations.tsv で使われていません")
+    return rows
+
+
+def object_verb_collocations(rules, path):
+    """名詞の読みごとに 1 行にまとめ、値は 助詞、動詞の形、動詞の表記の頭、名詞の表記、加点 の繰り返し(出どころの列は入れない)"""
+    forms = {fields[0] for _, fields in rules.read(path.with_name("object_verb_forms.tsv"))}
+    grouped = {}
+    for number, fields in rules.read(path, key_columns=5):
+        if len(fields) != 7 or not re.fullmatch(r"[0-9]+", fields[5]):
+            rules.error(path, number, f"[{fields[0]}] の行は 7 列(6 列めは 0 以上の整数)で書きます")
+            continue
+        reading, particle, form, heads, nouns, bonus, _ = fields
+        if not READING.fullmatch(reading) or not READING.fullmatch(particle) or len(particle) != 1:
+            rules.error(path, number, f"[{reading}] の読みか助詞 [{particle}] が正しくありません")
+        if form not in forms:
+            rules.error(path, number, f"動詞の形 [{form}] は object_verb_forms.tsv にありません")
+        if "" in heads.split(",") + nouns.split(","):
+            rules.error(path, number, f"[{reading}] の行に空の表記があります")
+        grouped.setdefault(reading, (number, [reading]))[1].extend([particle, form, heads, nouns, bonus])
+    return list(grouped.values())
+
+
 # 値が 表記と整数の組 の表(Swift では WeightedRuleTable)
-WEIGHTED_TABLES = {"next_word_prefix_bonuses", "next_word_bonuses", "across_particle_bonuses", "homophone_demotions"}
+WEIGHTED_TABLES = {"next_word_prefix_bonuses", "next_word_bonuses", "across_particle_bonuses", "homophone_demotions", "object_verb_adjacent_bonuses"}
 
 # 表のファイル名(拡張子なし) → 読み込みと検査。Swift での名前はこれを lowerCamelCase にしたもの
 TABLES = {
@@ -158,6 +190,9 @@ TABLES = {
     "across_particle_bonuses": weights,
     "homophone_demotions": homophone_demotions,
     "homophone_rewrites": homophone_rewrites,
+    "object_verb_forms": object_verb_forms,
+    "object_verb_collocations": object_verb_collocations,
+    "object_verb_adjacent_bonuses": weights,
 }
 
 
@@ -217,6 +252,8 @@ def main():
             table = f"WeightedRuleTable(table: {table})"
         if name == "homophone_rewrites":
             table = f"RewriteRuleTable(table: {table})"
+        if name == "object_verb_collocations":
+            table = f"CollocationRuleTable(table: {table})"
         lines.append(f"    static let {camel_case(name)} = {table}")
         blob += body
     if rules.errors:

@@ -186,3 +186,42 @@ struct RewriteRuleTable {
         return rules.sorted { $0.order < $1.order }
     }
 }
+
+// 目的語で決まる動詞の表。名詞の読みごとに 助詞、動詞の形の名前、動詞の表記の頭、名詞の表記、加点 が並ぶ
+struct CollocationRuleTable {
+    struct Entry {
+        let particle: Character
+        /// 動詞の活用形の読みの頭
+        let prefixes: [String]
+        /// 動詞の表記の頭
+        let heads: [String]
+        /// 名詞の表記
+        let nouns: [String]
+        let nounBonus: Int
+    }
+    let table: ConversionRuleTable
+
+    /// 名詞の読みと助詞に合う組(表の順)。名詞の読みが表に無ければ nil、あっても助詞が合わなければ空
+    func entries(nounReading: String, particle: Character) -> [Entry]? {
+        entries(nounReading: nounReading) { $0 == particle }
+    }
+
+    /// 全部の組。順は決まっていない
+    var allEntries: [Entry] {
+        table.keys.flatMap { entries(nounReading: $0) { _ in true } ?? [] }
+    }
+
+    private func entries(nounReading: String, matching isMatch: (Character) -> Bool) -> [Entry]? {
+        guard let values = table[nounReading] else { return nil }
+        return stride(from: 0, to: values.count, by: 5).compactMap { index in
+            guard let particle = values[index].first, isMatch(particle) else { return nil }
+            return Entry(
+                particle: particle,
+                prefixes: ConversionRuleTables.objectVerbForms[values[index + 1]] ?? [],
+                heads: values[index + 2].split(separator: ",").map(String.init),
+                nouns: values[index + 3].split(separator: ",").map(String.init),
+                nounBonus: Int(values[index + 4]) ?? 0
+            )
+        }
+    }
+}
