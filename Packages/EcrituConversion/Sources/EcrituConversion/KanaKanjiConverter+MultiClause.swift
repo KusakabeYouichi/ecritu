@@ -7319,11 +7319,17 @@ extension KanaKanjiConverter {
                         }
                         // 国名+籍(日本籍/米国籍/フランス籍)。LM に 国名→籍 が無いと 関野(せきの、姓)が 籍+の を飲み込み
                         // 日本関野/米国関野 になっていた(中国籍/韓国籍 は LM にあって正しい。ユーザ指定 3485)
-                        if node.surface == "籍", node.reading == "せき", !prevNode.isKanaIdentity,
-                            prevNode.surface.hasSuffix("国")
-                                || Self.isKatakanaString(prevNode.surface)
-                                || Self.multiClauseNationalityPrefixSurfaces.contains(prevNode.surface) {
-                            cost -= Self.multiClauseNationalitySuffixBonus
+                        // カタカナの語は国名のときだけ(国旗の読みがある区間)。ほかのカタカナの語の後ろは 席(定数コメント参照。4260)
+                        if node.reading == "せき", node.surface == "籍" || node.surface == "席", !prevNode.isKanaIdentity {
+                            let isAfterKatakana = Self.isKatakanaString(prevNode.surface)
+                            let isAfterCountryName = prevNode.surface.hasSuffix("国")
+                                || (isAfterKatakana && countryNameSpanKeys.contains(prevNode.spanKey))
+                                || Self.multiClauseNationalityPrefixSurfaces.contains(prevNode.surface)
+                            if node.surface == "籍", isAfterCountryName {
+                                cost -= Self.multiClauseNationalitySuffixBonus
+                            } else if node.surface == "席", isAfterKatakana, !isAfterCountryName, prevNode.reading.count >= 2 {
+                                cost -= Self.multiClauseSeatAfterKatakanaBonus
+                            }
                         }
                         // て形の直後の 這う(冷やして這います)。〜ては+います/いません(強調・限定の は)が 146 差で負けていた
                         // (ユーザ報告 3840)。這う のほうを下げる。床を這います/赤ちゃんが這います は て形の後ろではないのでそのまま
