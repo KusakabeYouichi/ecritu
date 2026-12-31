@@ -329,6 +329,13 @@ extension KeyboardViewController {
         composingContextPrefixTail = String(
             contextBeforeInput.suffix(CommitSafetyLimits.composingContextPrefixTailLength)
         )
+        // 未確定を始める時点の文脈を、ホストが確定したかの照合(reconcileHostCommittedMarkedTextIfNeeded)の起点にする。
+        // 自分の確定では textDidChange が来ず起点が古いままなので、はは を確定した直後の はな が『は はホストが確定済み』と
+        // 取り違えられて な だけになっていた(4254)
+        lastSynchronizedContextBeforeInputTail = String(
+            contextBeforeInput.suffix(TextContextLimits.synchronizedContextTailLength)
+        )
+        lastSynchronizedContextBeforeInputLength = contextBeforeInput.count
     }
 
     func performNonDestructiveUnderlineClearPass(
