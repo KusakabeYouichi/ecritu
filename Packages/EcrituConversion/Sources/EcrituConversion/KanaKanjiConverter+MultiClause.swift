@@ -702,6 +702,12 @@ extension KanaKanjiConverter {
                 )
             }
         }
+        // 数+単位(3年生のとき/3日ぶり/3か月前/1年め)を X.14・X.13 の順に(4251。KanaKanjiConverter+CountedUnitNumerals.swift)
+        if !reading.contains(where: { $0.isASCII && $0.isNumber }) {
+            candidates = countedUnitNumeralOrdered(
+                reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates, precedingCharacter: precedingCharacter
+            )
+        }
         // 名詞以外の熟字訓やそれに類するもの(X.7)の、効いている語の漢字を かな に置き換える(4073。KanaKanjiConverter+CompoundReading.swift)
         if !candidates.isEmpty {
             candidates = compoundReadingSuppressedSentenceCandidates(
