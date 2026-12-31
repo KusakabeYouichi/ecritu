@@ -163,7 +163,8 @@ extension KanaKanjiConverter {
         let kanaIndex = candidates.firstIndex(of: composingText)
         // かなを変換候補の列のエンジンの位置(2 番め)に残す読み(何でしたっけ/なんでしたっけ/ナンでしたっけ。かなが末尾のチップに
         // 回って ナン が 2 番めになっていた。3824、ユーザ指定)
-        if Self.kanaKeptAtEnginePositionReadings.contains(reading), let kanaIndex, kanaIndex <= 2 {
+        // ただだった は活用の続き(ただだったよ/ただだったので)でも タダだった の次に かな(4260、ユーザ指定)
+        if Self.kanaKeptAtEnginePositionReadings.contains(reading) || reading.hasPrefix("ただだった"), let kanaIndex, kanaIndex <= 2 {
             return candidates
         }
         let withoutKana = candidates.filter { $0 != composingText }
