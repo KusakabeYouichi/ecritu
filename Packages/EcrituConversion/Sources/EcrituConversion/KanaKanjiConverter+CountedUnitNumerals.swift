@@ -26,6 +26,10 @@ extension KanaKanjiConverter {
         // 番 は 〜目(3番め)だけ。三度目 は漢数字のまま(三度目の正直/二度目の手紙)なので入れない
         CountedUnit(reading: "ばん", surfaces: ["番"], allowsAnyTail: false),
     ]
+    // 読みの全体がこの読みのときだけ足す形(10人前 が 住人前、11次元 が 11時弦 だった。4253)
+    static let wholeReadingNumeralForms: [String: (value: Int, unit: String)] = [
+        "じゅうにんまえ": (10, "人前"), "じゅうじげん": (10, "次元"), "じゅういちじげん": (11, "次元"), "じゅうさんじげん": (13, "次元"),
+    ]
     // かなの数詞から作る表に無い助数詞は、同じ数の読みの別の助数詞で数を読む(さんばん→さんまい=3枚、さんしゅう→3週間)
     static let countedUnitProxies: [String: (reading: String, surface: String)] = [
         "ばん": ("まい", "枚"), "ど": ("まい", "枚"), "しゅう": ("しゅうかん", "週間"),
@@ -215,45 +219,105 @@ extension KanaKanjiConverter {
     static let approximateLeadingWords: [(reading: String, surfaces: [String])] = [
         ("", [""]), ("あと", ["あと", "後"]), ("もう", ["もう"]), ("この", ["この"]), ("まだ", ["まだ"]), ("ほんの", ["ほんの"]), ("わずか", ["わずか", "僅か"]),
     ]
+    // 12、3日/25、6人 の十の位(じゅうにさんにち が 重に3日 だった。4253、ユーザ指定)
+    static let approximateTens: [(reading: String, value: Int)] = [
+        ("", 0), ("じゅう", 10), ("にじゅう", 20), ("さんじゅう", 30), ("よんじゅう", 40), ("ごじゅう", 50), ("ろくじゅう", 60), ("ななじゅう", 70),
+        ("しちじゅう", 70), ("はちじゅう", 80), ("きゅうじゅう", 90),
+    ]
+    static let approximateSecondReadings: [Int: [String]] = [
+        2: ["に"], 3: ["さん"], 4: ["よん", "よっ", "よ"], 5: ["ご"], 6: ["ろく", "ろっ"], 7: ["なな", "しち"], 8: ["はち", "はっ"], 9: ["きゅう", "く"],
+    ]
+    // かなの数詞から作る表に無い助数詞のうち、続いた 2 つの数の後ろなら助数詞と決まるもの(にさんさい が に山菜、にさんじ が 2、3次 だった。
+    // 4253、ユーザ指定)。か(に参加)/と(仕事)/ほ(に散歩)のような紛れるものは入れない
+    static let approximateExtraUnits: [String: String] = [
+        "さい": "歳", "じ": "時", "じかん": "時間", "めい": "名", "てん": "点", "つう": "通", "きょく": "曲", "ちゃく": "着", "ぎょう": "行",
+        "わ": "話", "しゃ": "社", "ばん": "番", "まんえん": "万円", "まんにん": "万人",
+    ]
+    // 2、3歳 の後ろに文が続くとき(2、3歳の子供)に見る語。を/が は に山菜を採る があるので見ない
+    static let approximateAgeFollowers: [(reading: String, surfaces: [String])] = [
+        ("の", ["の"]), ("くらい", ["くらい", "位"]), ("ぐらい", ["ぐらい", "位"]), ("ころ", ["ころ", "頃"]), ("ごろ", ["ごろ", "頃"]),
+        ("まで", ["まで"]), ("から", ["から"]), ("だ", ["だ"]), ("で", ["で"]),
+    ]
     func approximateCountOrdered(reading: String, candidates: [String]) -> [String] {
+        let style = withStateLock { numeralStylePreference }
+        func ordered(lead leadSurface: String, value: Int, tail: String) -> [String] {
+            let next = value % 10 + 1
+            let arabic = "\(leadSurface)\(value)、\(next)\(tail)"
+            let kanji = "\(leadSurface)\(Self.kanjiNumeralString(value))、\(Self.kanjiNumeralString(next))\(tail)"
+            let lead = !style.includesKanji ? [arabic] : !style.includesArabic ? [kanji] : style.kanjiBeforeArabic ? [kanji, arabic] : [arabic, kanji]
+            return lead + candidates.filter { !lead.contains($0) }
+        }
         for (leadReading, leadSurfaces) in Self.approximateLeadingWords where reading.hasPrefix(leadReading) {
-            let body = Array(reading.dropFirst(leadReading.count))
-            for first in Self.approximateFirstNumerals where String(body).hasPrefix(first.reading) {
-                let second = Array(body.dropFirst(first.reading.count))
-                guard second.count >= 2, first.nextHeads.contains(where: { String(second).hasPrefix($0) }) else { continue }
-                for length in stride(from: min(second.count, 9), through: 2, by: -1) {
-                    let counted = String(second[..<length])
-                    var units = arabicNumericCompoundCandidates(for: counted).compactMap { compound -> String? in
-                        let digits = compound.prefix(while: { $0.isNumber })
-                        return Int(digits) == first.value + 1 && digits.count < compound.count ? String(compound.dropFirst(digits.count)) : nil
+            let body = String(reading.dropFirst(leadReading.count))
+            for tens in Self.approximateTens where body.hasPrefix(tens.reading) {
+                let ones = String(body.dropFirst(tens.reading.count))
+                for first in Self.approximateFirstNumerals where ones.hasPrefix(first.reading) {
+                    let second = Array(ones.dropFirst(first.reading.count))
+                    guard second.count >= 2, first.nextHeads.contains(where: { String(second).hasPrefix($0) }) else { continue }
+                    let value = tens.value + first.value
+                    let next = first.value + 1
+                    let numeralReadingCount = tens.reading.count + first.reading.count
+                    func isWhole(_ rest: String) -> Bool {
+                        Self.countedUnitClosingParticles.contains(where: { particle in
+                            rest == particle || Self.countedUnitTails.contains(where: { rest == $0.reading + particle })
+                        })
                     }
-                    if counted.hasSuffix("ど"),
-                        arabicNumericCompoundCandidates(for: String(counted.dropLast()) + "まい").contains("\(first.value + 1)枚") { units.append("度") }
-                    guard !units.isEmpty else { continue }
-                    let rest = String(second[length...])
-                    let isWhole = Self.countedUnitClosingParticles.contains(where: { particle in
-                        rest == particle || Self.countedUnitTails.contains(where: { rest == $0.reading + particle })
-                    })
-                    let numerals = [String(first.value + 1), Self.kanjiNumeralString(first.value + 1)]
-                    for candidate in candidates.prefix(isWhole ? 3 : 1) {
-                        for leadSurface in leadSurfaces where candidate.hasPrefix(leadSurface) {
-                            let text = candidate.dropFirst(leadSurface.count)
-                            for unit in units {
-                                for numeral in numerals {
-                                    guard let range = text.range(of: numeral + unit) else { continue }
-                                    // 数の前は、前の数の読みに当たる字だけ(に/後/五/2・)
-                                    let before = text[..<range.lowerBound]
-                                    guard (1...2).contains(before.count) else { continue }
-                                    let isMonth = unit.hasPrefix("か月") || unit.dropFirst().hasPrefix("月")
-                                    let tail = (isMonth ? "か" + unit.dropFirst() : unit) + text[range.upperBound...]
-                                    let arabic = "\(leadSurface)\(first.value)、\(first.value + 1)\(tail)"
-                                    let kanji = "\(leadSurface)\(Self.kanjiNumeralString(first.value))、\(Self.kanjiNumeralString(first.value + 1))\(tail)"
-                                    let style = withStateLock { numeralStylePreference }
-                                    let lead = !style.includesKanji ? [arabic] : !style.includesArabic ? [kanji]
-                                        : style.kanjiBeforeArabic ? [kanji, arabic] : [arabic, kanji]
-                                    return lead + candidates.filter { !lead.contains($0) }
+                    for length in stride(from: min(second.count, 9), through: 2, by: -1) {
+                        let counted = String(second[..<length])
+                        let rest = String(second[length...])
+                        // 表の助数詞(歳/時/名)は、読みの全体が 数+助数詞(+前/後 など+助詞)のときに組み立てる
+                        let extra = (Self.approximateSecondReadings[next] ?? []).lazy
+                            .filter { counted.hasPrefix($0) }.compactMap { Self.approximateExtraUnits[String(counted.dropFirst($0.count))] }.first
+                        if let extra {
+                            if let particle = Self.countedUnitClosingParticles.first(where: { rest == $0 }) {
+                                return ordered(lead: leadSurfaces[0], value: value, tail: extra + particle)
+                            }
+                            for tail in Self.countedUnitTails {
+                                if let particle = Self.countedUnitClosingParticles.first(where: { rest == tail.reading + $0 }) {
+                                    return ordered(lead: leadSurfaces[0], value: value, tail: extra + tail.surface + particle)
                                 }
                             }
+                            if extra == "歳" || extra == "時", let follower = Self.approximateAgeFollowers.first(where: { rest.hasPrefix($0.reading) }), let top = candidates.first {
+                                if rest == follower.reading { return ordered(lead: leadSurfaces[0], value: value, tail: extra + rest) }
+                                let skipped = top.index(top.startIndex, offsetBy: min(leadReading.count + 1, top.count))
+                                for surface in follower.surfaces {
+                                    if let range = top.range(of: surface, range: skipped..<top.endIndex),
+                                        top.distance(from: top.startIndex, to: range.lowerBound) <= leadReading.count + numeralReadingCount + length {
+                                        return ordered(lead: leadSurfaces[0], value: value, tail: extra + top[range.lowerBound...])
+                                    }
+                                }
+                            }
+                        }
+                        var units = arabicNumericCompoundCandidates(for: counted).compactMap { compound -> String? in
+                            let digits = compound.prefix(while: { $0.isNumber })
+                            // 歩 は 散歩 と紛れる(に散歩 が 2、3歩 になった)
+                            return Int(digits) == next && digits.count < compound.count && !compound.hasSuffix("歩") ? String(compound.dropFirst(digits.count)) : nil
+                        }
+                        if counted.hasSuffix("ど"),
+                            arabicNumericCompoundCandidates(for: String(counted.dropLast()) + "まい").contains("\(next)枚") { units.append("度") }
+                        if let extra { units.append(extra) }
+                        guard !units.isEmpty else { continue }
+                        func normalized(_ unit: String) -> String {
+                            unit.hasPrefix("か月") || unit.dropFirst().hasPrefix("月") ? "か" + unit.dropFirst() : unit
+                        }
+                        let numerals = [String(next), Self.kanjiNumeralString(next)]
+                        for candidate in candidates.prefix(isWhole(rest) ? 3 : 1) {
+                            for leadSurface in leadSurfaces where candidate.hasPrefix(leadSurface) {
+                                let text = candidate.dropFirst(leadSurface.count)
+                                for unit in units {
+                                    for numeral in numerals {
+                                        guard let range = text.range(of: numeral + unit) else { continue }
+                                        // 数の前は、前の数の読みに当たる字だけ(に/後/五/2・/重に/十五)
+                                        let count = text.distance(from: text.startIndex, to: range.lowerBound)
+                                        guard (1...max(2, numeralReadingCount)).contains(count) else { continue }
+                                        return ordered(lead: leadSurface, value: value, tail: normalized(unit) + text[range.upperBound...])
+                                    }
+                                }
+                            }
+                        }
+                        // 十の位が付けば数と決まるので、候補に無くても組み立てる
+                        if tens.value > 0, let particle = Self.countedUnitClosingParticles.first(where: { rest == $0 }) {
+                            return ordered(lead: leadSurfaces[0], value: value, tail: normalized(units[0]) + particle)
                         }
                     }
                 }
@@ -269,6 +333,18 @@ extension KanaKanjiConverter {
         var candidates = candidates
         if store.learnedDictionary()[reading]?.isEmpty ?? true {
             candidates = approximateCountOrdered(reading: reading, candidates: candidates)
+            // 13〜24時(じゅうさんじ が 13次 だけだった。seed に置くと 13次元 が 13時弦 になるので、読みの全体のときだけ足す。4253)
+            var form = Self.wholeReadingNumeralForms[reading]
+            if form == nil, let hour = Self.multiClauseKanaHourSurfacesByReading[reading], let value = Int(hour.dropLast()), value >= 13 {
+                form = (value, "時")
+            }
+            if let form {
+                let style = withStateLock { numeralStylePreference }
+                let arabic = String(form.value) + form.unit
+                let kanji = Self.kanjiNumeralString(form.value) + form.unit
+                let lead = !style.includesKanji ? [arabic] : !style.includesArabic ? [kanji] : style.kanjiBeforeArabic ? [kanji, arabic] : [arabic, kanji]
+                candidates = lead + candidates.filter { !lead.contains($0) }
+            }
             if let limit { candidates = Array(candidates.prefix(limit)) }
         }
         guard Self.countedUnits.contains(where: { reading.contains($0.reading) })

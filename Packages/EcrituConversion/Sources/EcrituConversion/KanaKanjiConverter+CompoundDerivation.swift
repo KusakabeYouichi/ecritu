@@ -389,9 +389,10 @@ extension KanaKanjiConverter {
         return total
     }
 
-    // よ で終わる数詞(4)は 年生・人・年・年間 の前だけ(よねんせい→4年生 3967、よにん→4人/じゅうよにん→14人 4211、よねん→4年 4249)。
-    // 一般の数詞の読みに足すと よかん→4巻 のように崩れる。2 桁以上(じゅうよ/にじゅうよ)は 人・年・年間 の前だけ
-    static let yoEndingNumberCounterReadings: Set<String> = ["ねんせい", "にん", "ねん", "ねんかん"]
+    // よ で終わる数詞(4)は 年生・人・年・年間 の前だけ(よねんせい→4年生 3967、よにん→4人/じゅうよにん→14人 4211、よねん→4年 4249、
+    // にじゅうよじかん→24時間 4253: にじゅうよじかんえいぎょう が 二重よ時間営業 だった)。
+    // 一般の数詞の読みに足すと よかん→4巻 のように崩れる。2 桁以上(じゅうよ/にじゅうよ)は 人・年・年間・時間 の前だけ
+    static let yoEndingNumberCounterReadings: Set<String> = ["ねんせい", "にん", "ねん", "ねんかん", "じかん"]
     static func yoEndingNumberValue(numberReading: String, counterReading: String) -> Int? {
         guard numberReading.hasSuffix("よ"), yoEndingNumberCounterReadings.contains(counterReading) else {
             return nil

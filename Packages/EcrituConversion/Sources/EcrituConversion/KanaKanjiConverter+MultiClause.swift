@@ -2780,7 +2780,7 @@ extension KanaKanjiConverter {
                     }
                 }
                 // かなで打った時刻(はちじから/くじまで/あさのしちじ)。前後に時刻の手がかりがあるときだけ N時 のノードを足す(定数コメント参照。4118)
-                if len >= 2, len <= 6, let hour = Self.multiClauseKanaHourSurfacesByReading[segmentReading],
+                if len >= 2, len <= 7, let hour = Self.multiClauseKanaHourSurfacesByReading[segmentReading],
                     !surfaces.contains(where: { $0.surface == hour }) {
                     let before = Self.spanString(chars, max(0, start - 5)..<start)
                     let after = Self.spanString(chars, end..<min(n, end + 9))
@@ -2802,6 +2802,7 @@ extension KanaKanjiConverter {
                         || (!Self.multiClauseKanaHourNiVerbExcludedReadings.contains(segmentReading)
                             && Self.multiClauseKanaHourAfterNiVerbCues.contains { after.hasPrefix($0) })
                         || Self.startsWithKanaMinutes(after)
+                        || (Int(hour.dropLast()) ?? 0) >= 13 && (after.isEmpty || Self.multiClauseKanaLateHourFollowers.contains { after.hasPrefix($0) })
                         || (beforeCue && (after.isEmpty || after.hasPrefix("に") || after.hasPrefix("の") || after.hasPrefix("は")))
                         || (after.hasPrefix("に") && !Self.multiClauseKanaHourCollidingReadings.contains(segmentReading))
                     if afterCue {
