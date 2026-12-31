@@ -35118,8 +35118,8 @@ extension KanaKanjiConverterRegressionTests {
         converter.setNumeralStylePreference(.arabicFirst)
         converter.invalidateCandidateCache()
         for (reading, expected) in [
-            ("なんねんせい", "何年生"), ("なんかいせい", "何回生"), ("こうこうにねんせいのとき", "高校二年生のとき"),
-            ("むすこはにねんせいです", "息子は二年生です"), ("しょうがくにねんせい", "小学二年生"),
+            ("なんねんせい", "何年生"), ("なんかいせい", "何回生"), ("こうこうにねんせいのとき", "高校2年生のとき"),
+            ("むすこはにねんせいです", "息子は2年生です"), ("しょうがくにねんせい", "小学2年生"),  // 4251 から算用数字が先(ユーザ指定)
             // 変えない
             ("きそくにかいせいする", "規則に改正する"), ("ほうりつのかいせい", "法律の改正"), ("かいせい", "改正"), ("ねんせい", "粘性"),
         ] {
@@ -36860,6 +36860,8 @@ extension KanaKanjiConverterRegressionTests {
             #if DEBUG
             if ProcessInfo.processInfo.environment["AUDIT_WINE"] != nil { converter.setWineTermPriorityEnabled(true) }
             #endif
+            // AUDIT_ME_KANA=1 で X.13 の順序の め を『め(ひらがな)が先』にする(現代的初期設定と同じ。4251)
+            if ProcessInfo.processInfo.environment["AUDIT_ME_KANA"] != nil { converter.setOrdinalMeKanjiPreferred(false) }
             // AUDIT_KATAKANA_EMPHASIS=suppress/demote でカタカナの強調の候補の設定を実機に合わせる(現代的初期設定は suppress。4141)
             switch ProcessInfo.processInfo.environment["AUDIT_KATAKANA_EMPHASIS"] {
             case "suppress": converter.setKatakanaEmphasisCandidateMode(.suppress)
@@ -42554,6 +42556,61 @@ extension KanaKanjiConverterRegressionTests {
             XCTAssertEqual(Array(presented(reading).prefix(expected.count)), expected, "\(reading): \(presented(reading).prefix(6))")
         }
         XCTAssertEqual(Array(converter.candidates(for: "すきすぎて", limit: 9, systemCandidateMode: .surface).prefix(2)), ["好き過ぎて", "好きすぎて"])
+    }
+}
+
+// 4251: 数+単位(年生/日/か月/時間 など)の表記を文の中でも揃える、め が先の設定の 1年め、貼るだけ
+extension KanaKanjiConverterRegressionTests {
+    private func presented4251(_ reading: String) -> [String] {
+        let multi = converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface)
+        return multi.isEmpty ? converter.candidates(for: reading, limit: 9, systemCandidateMode: .surface) : multi
+    }
+
+    func testCountedUnitNumerals4251() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("さんねんせいのとき", ["3年生のとき", "三年生のとき"]), ("にねんせいのため", ["2年生のため", "二年生のため"]),
+            ("いちねんせいになったら", ["1年生になったら", "一年生になったら"]), ("ちゅうがくさんねんせい", ["中学3年生", "中学三年生"]),
+            ("みっかぶり", ["3日ぶり", "三日ぶり"]), ("みっかぶりにあった", ["3日ぶりにあった", "三日ぶりにあった"]), ("みっかごと", ["3日ごと", "三日ごと"]),
+            ("みっかごし", ["3日越し", "三日越し"]), ("はつかぶり", ["20日ぶり", "二十日ぶり"]), ("じゅうよっかぶり", ["14日ぶり", "十四日ぶり"]),
+            ("さんかげつまえ", ["3か月前", "三か月前"]), ("さんかげつまえに", ["3か月前に", "三か月前に"]), ("にかげつまえ", ["2か月前", "二か月前"]),
+            ("ごかげつぶり", ["5か月ぶり", "五か月ぶり"]), ("さんかげついない", ["3か月以内", "三か月以内"]), ("さんかげつかん", ["3か月間", "三か月間"]),
+            ("さんかげつの", ["3か月の", "三か月の"]), ("いちじかんまえ", ["1時間前", "一時間前"]), ("にじかんまえ", ["2時間前", "二時間前"]),
+            ("じゅっぷんご", ["10分後", "十分後"]), ("さんかいぶり", ["3回ぶり", "三回ぶり"]), ("さんどぶり", ["3度ぶり", "三度ぶり"]),
+            ("さんしゅうめ", ["3週目", "三週目", "3周目", "三周目"]),
+            // 変えない
+            ("いちねんせいしょくぶつ", ["一年生植物"]), ("さんねんせいぞんりつ", ["三年生存率"]), ("なんねんせい", ["何年生"]), ("みっかぼうず", ["三日坊主"]),
+            ("みっかてんか", ["三日天下"]), ("すうかげつまえ", ["数か月前"]), ("じゅうぶんまえ", ["十分前"]), ("さんかげつかんがえた", ["3か月考えた"]),
+            // 貼るだけ(春だけ だった)
+            ("はるだけ", ["貼るだけ", "春だけ"]), ("はるだけでいい", ["貼るだけでいい", "春だけでいい"]), ("ことしのはるだけ", ["今年の春だけ"]),
+            ("しーるをはるだけ", ["シールを貼るだけ"]), ("ふゆだけ", ["冬だけ"]),
+        ] {
+            XCTAssertEqual(Array(presented4251(reading).prefix(expected.count)), expected, "\(reading): \(presented4251(reading).prefix(6))")
+        }
+        // X.14 の漢数字が先/だけ
+        defer { converter.setNumeralStylePreference(.arabicFirst) }
+        for (style, expected) in [(NumeralStylePreference.kanjiFirst, ["三か月前", "3か月前"]), (.kanjiOnly, ["三か月前"]), (.arabicOnly, ["3か月前"])] {
+            converter.setNumeralStylePreference(style)
+            converter.invalidateCandidateCache()
+            let list = presented4251("さんかげつまえ").filter { $0 == "三か月前" || $0 == "3か月前" }
+            XCTAssertEqual(list, expected, "\(style)")
+        }
+    }
+
+    // X.13 が『め(ひらがな)が先』のとき(現代的初期設定)、いちねんめ が 一年め、一年目、1年め、1年目 だった
+    func testOrdinalMeKanaFirstWithArabicNumerals4251() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        converter.setOrdinalMeKanjiPreferred(false)
+        defer { converter.setOrdinalMeKanjiPreferred(true) }
+        for (reading, expected) in [
+            ("いちねんめ", ["1年め", "1年目", "一年め", "一年目"]), ("いちねんめの", ["1年めの", "1年目の", "一年めの", "一年目の"]),
+            ("にねんめ", ["2年め", "2年目", "二年め", "二年目"]), ("みっかめの", ["3日めの", "3日目の", "三日めの", "三日目の"]),
+            ("さんじかんめ", ["3時間め", "3時間目", "三時間め", "三時間目"]), ("さんかげつめ", ["3か月め", "3か月目", "三か月め", "三か月目"]),
+        ] {
+            XCTAssertEqual(Array(presented4251(reading).prefix(4)), expected, "\(reading): \(presented4251(reading).prefix(6))")
+        }
     }
 }
 
