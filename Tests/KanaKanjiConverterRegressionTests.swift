@@ -42667,6 +42667,15 @@ extension KanaKanjiConverterRegressionTests {
     }
 
     // 4255(ユーザ報告): 何年か前/餅をつく/何と書く/擬態語+してます/ならば・まま・ちらつく の かな
+    // あっぷる の末尾のりんごマーク(U+F8FF)は、足したとき(2026-07-16)に字が消えて空の候補になっていた(4256)
+    func testAppleMarkCandidate4256() throws {
+        try prepareRealLMDictionary()
+        let list = converter.candidates(for: "あっぷる", limit: 24, systemCandidateMode: .surface)
+        XCTAssertEqual(list.first, "Apple")
+        XCTAssertTrue(list.contains("\u{F8FF}"), "\(list)")
+        XCTAssertFalse(list.contains(""), "\(list)")
+    }
+
     // 変換の規則の表(Rules/*.tsv → ConversionRules.bin)が読めること。中身の検査はビルドの途中の道具が行なう(4256)
     func testConversionRuleTables4256() {
         let table = ConversionRuleTables.leadingSurfaceOrders
