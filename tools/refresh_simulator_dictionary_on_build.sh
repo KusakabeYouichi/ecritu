@@ -141,9 +141,8 @@ seed_entry_count() {
   ROOT_DIR="$ROOT_DIR" python3 - <<'PY'
 from pathlib import Path
 import os
-import re
 
-seed_path = Path(os.environ["ROOT_DIR"]) / "Packages" / "EcrituConversion" / "Sources" / "EcrituConversion" / "KanaKanjiSeedDictionary.swift"
+seed_path = Path(os.environ["ROOT_DIR"]) / "Packages" / "EcrituConversion" / "Rules" / "seed.tsv"
 
 try:
     text = seed_path.read_text(encoding="utf-8")
@@ -151,7 +150,7 @@ except OSError:
     print("108")
     raise SystemExit(0)
 
-entries = len(re.findall(r'"[^"]+"\s*:\s*\[', text))
+entries = sum(1 for line in text.split("\n") if line and not line.startswith("#"))
 print(entries if entries > 0 else 108)
 PY
 }

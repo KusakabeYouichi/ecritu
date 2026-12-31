@@ -29,7 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DB = ROOT / "tmp" / "kana_kanji_dictionary.sqlite"
 OUT = ROOT / "tmp" / "rare_in_top3.tsv"
-SEED = ROOT / "Packages" / "EcrituConversion" / "Sources" / "EcrituConversion" / "KanaKanjiSeedDictionary.swift"
+SEED_TABLES = [ROOT / "Packages" / "EcrituConversion" / "Rules" / f"{name}.tsv" for name in ["seed", "standalone_orders", "presentation_orders", "presentation_tail", "exact_reading_surfaces"]]
 FILTERS = ROOT / "Packages" / "EcrituConversion" / "Sources" / "EcrituConversion" / "KanaKanjiConverter+SurfaceFilters.swift"
 
 HIRAGANA = re.compile(r"^[ぁ-ゖー]+$")
@@ -37,8 +37,8 @@ KANJI = re.compile(r"[㐀-鿿豈-﫿]")
 
 
 def seed_readings() -> set:
-    text = SEED.read_text(encoding="utf-8")
-    return set(re.findall(r'^\s*"([^"]+)":\s*\[', text, re.M))
+    lines = [line for path in SEED_TABLES for line in path.read_text(encoding="utf-8").split("\n")]
+    return {line.split("\t")[0] for line in lines if line and not line.startswith("#")}
 
 
 def variant_characters() -> set:

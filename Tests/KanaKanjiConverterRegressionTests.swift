@@ -4479,11 +4479,9 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         }
     }
 
-    // Swift の辞書リテラルはキー重複で実行時に必ずクラッシュする(Dictionary.swift:840
-    // "Dictionary literal contains duplicate keys" → SIGTRAP)。2564で なはし を既存と
-    // 気づかず重複追加し、実機のキーボードが起動46秒で落ちた。静的な表なので早期に検出する。
-    func testSeedDictionaryHasNoDuplicateKeys() throws {
-        // 参照するだけでリテラルが評価される。重複があればここで落ちる
+    // seed は 4255 まで Swift の辞書リテラルで、キーが重なると実行時に必ず落ちた(2564 で なはし を重ねて足し、実機のキーボードが
+    // 起動 46 秒で落ちた)。4256 からは Rules/seed.tsv で、重複や空の列はビルドのときに止まる。ここでは表が引けることを見る
+    func testSeedTablesAreReadable4256() throws {
         XCTAssertFalse(KanaKanjiSeedDictionary.seed.isEmpty)
         XCTAssertFalse(KanaKanjiSeedDictionary.exactReadingOnlySeed.isEmpty)
         // 値側も空でないこと(空配列は候補ゼロを招く)

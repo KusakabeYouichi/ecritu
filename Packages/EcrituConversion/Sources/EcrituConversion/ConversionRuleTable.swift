@@ -72,6 +72,18 @@ struct ConversionRuleTable {
         row(key)?.strings
     }
 
+    /// 全部のキー。順は決まっていない
+    var keys: [String] {
+        let slots = Self.file.bytes + offset
+        let text = slots + slotCount * Self.slotSize
+        return (0..<slotCount).compactMap { index in
+            let slot = slots + index * Self.slotSize
+            let length = Int(slot.load(fromByteOffset: 4, as: UInt16.self))
+            guard length > 0 else { return nil }
+            return String(decoding: UnsafeRawBufferPointer(start: text + Int(slot.load(as: UInt32.self)), count: length), as: UTF8.self)
+        }
+    }
+
     /// キーが読みの頭に当たる行のうち、元の表でいちばん上のもの
     func firstRow(prefixing reading: String) -> (key: Substring, row: Row)? {
         var best: (key: Substring, row: Row)?

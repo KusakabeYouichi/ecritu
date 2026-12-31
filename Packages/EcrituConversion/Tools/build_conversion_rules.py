@@ -6,6 +6,7 @@ Swift Package の plugin(Plugins/BuildConversionRules)がビルドのたびに�
 「ファイル:行: error: 説明」の形で出して終了コード 1 で終わる(Xcode がその行に赤く出して、ビルドが止まる)。
 
 TSV の書き方: 1 行 1 項目、区切りはタブ、# で始まる行は説明、空行は読み飛ばす。
+そのまま書くと編集で消えやすい字(りんごマークなど)は U+F8FF なら バックスラッシュ+u{F8FF} と書く。
 
 バイナリの形(数はすべてリトルエンディアン):
   全体: 表ごとの [区画 × 区画の数][文字の並び] を 4 バイト境界で並べたもの。位置と区画の数は ConversionRuleTables.swift に書く
@@ -19,6 +20,9 @@ import struct
 import sys
 
 READING = re.compile(r"[ぁ-ゖー]+")
+# 編集で消えやすい字(りんごマーク U+F8FF など)は \u{F8FF} と書く
+ESCAPE = re.compile(r"\\u\{([0-9A-F]{4,6})\}")
+PRIVATE_USE = re.compile("[\ue000-\uf8ff]")
 FORBIDDEN = re.compile("[\uff00-\uffef\u3000]")
 
 
@@ -36,10 +40,12 @@ class Rules:
         for number, line in enumerate(path.read_text(encoding="utf-8").split("\n"), 1):
             if not line or line.startswith("#"):
                 continue
-            fields = line.split("\t")
+            fields = [ESCAPE.sub(lambda match: chr(int(match[1], 16)), field) for field in line.split("\t")]
             if any(field == "" or field != field.strip() for field in fields):
                 self.error(path, number, "空の列か、前後に空白のある列があります(区切りはタブ 1 つ)")
                 continue
+            if PRIVATE_USE.search(line):
+                self.error(path, number, "私用領域の字がそのまま書いてあります(バックスラッシュ+u{F8FF} の形で書く)")
             if FORBIDDEN.search(line):
                 self.error(path, number, "U+FF00〜U+FFEF か U+3000 の文字があります")
             if fields[0] in first_line:
@@ -83,8 +89,19 @@ def leading_surface_order_exclusions(rules, path):
     return rows
 
 
+def reading_surfaces(rules, path):
+    rows = rules.read(path)
+    check_reading_lists(rules, path, rows, 1)
+    return rows
+
+
 # 表のファイル名(拡張子なし) → 読み込みと検査。Swift での名前はこれを lowerCamelCase にしたもの
 TABLES = {
+    "seed": reading_surfaces,
+    "standalone_orders": reading_surfaces,
+    "presentation_orders": reading_surfaces,
+    "presentation_tail": reading_surfaces,
+    "exact_reading_surfaces": reading_surfaces,
     "leading_surface_orders": leading_surface_orders,
     "leading_surface_order_exclusions": leading_surface_order_exclusions,
 }
