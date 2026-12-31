@@ -14133,7 +14133,7 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         // 序数・既定(目先): 辞書丸ごと語(三番目)が先頭のまま、め形も補生成されて後続
         // (両形とも常に出す — スイッチは順序のみ。2430)
         let sanbanKanji = converter.candidates(for: "さんばんめ", limit: 10, systemCandidateMode: .surface)
-        XCTAssertEqual(sanbanKanji.first, "三番目", "sanbanKanji=\(sanbanKanji)")
+        XCTAssertEqual(sanbanKanji.first, "3番目", "sanbanKanji=\(sanbanKanji)")
         if let kanji = sanbanKanji.firstIndex(of: "三番目"), let me = sanbanKanji.firstIndex(of: "三番め") {
             XCTAssertTrue(kanji < me, "sanbanKanji=\(sanbanKanji)")
         } else {
@@ -42579,6 +42579,14 @@ extension KanaKanjiConverterRegressionTests {
             ("さんかげつの", ["3か月の", "三か月の"]), ("いちじかんまえ", ["1時間前", "一時間前"]), ("にじかんまえ", ["2時間前", "二時間前"]),
             ("じゅっぷんご", ["10分後", "十分後"]), ("さんかいぶり", ["3回ぶり", "三回ぶり"]), ("さんどぶり", ["3度ぶり", "三度ぶり"]),
             ("さんしゅうめ", ["3週目", "三週目", "3周目", "三周目"]),
+            // 続いた 2 つの数(に3日前/後6人 だった。4252、ユーザ指定)。ここにさんにん は ここに3人 のまま
+            ("にさんにちまえ", ["2、3日前", "二、三日前"]), ("にさんにち", ["2、3日", "二、三日"]), ("にさんねんまえ", ["2、3年前", "二、三年前"]),
+            ("にさんかげつまえ", ["2、3か月前", "二、三か月前"]), ("ごろくにん", ["5、6人", "五、六人"]), ("さんよっか", ["3、4日", "三、四日"]),
+            ("いちにど", ["1、2度", "一、二度"]), ("あとにさんにち", ["あと2、3日", "あと二、三日"]), ("にさんにちしたら", ["2、3日したら", "二、三日したら"]),
+            ("ここにさんにんいる", ["ここに3人いる"]), ("さんしまい", ["三姉妹"]), ("いちにち", ["1日"]), ("にさんかたんそ", ["二酸化炭素"]),
+            // 数+番目(三番目、碁盤目 だった。4252、ユーザ指定)
+            ("いちばんめ", ["1番目", "一番目"]), ("さんばんめ", ["3番目", "三番目"]), ("ごばんめ", ["5番目", "五番目"]), ("さんばんめのひと", ["3番目の人", "三番目の人"]),
+            ("さんどめのしょうじき", ["三度目の正直"]), ("いちばんめがおおきい", ["一番目が大きい"]), ("いちどめをとおす", ["一度目を通す"]),
             // 変えない
             ("いちねんせいしょくぶつ", ["一年生植物"]), ("さんねんせいぞんりつ", ["三年生存率"]), ("なんねんせい", ["何年生"]), ("みっかぼうず", ["三日坊主"]),
             ("みっかてんか", ["三日天下"]), ("すうかげつまえ", ["数か月前"]), ("じゅうぶんまえ", ["十分前"]), ("さんかげつかんがえた", ["3か月考えた"]),
@@ -42604,10 +42612,15 @@ extension KanaKanjiConverterRegressionTests {
         try loadDeviceAddedVocabulary(includeSuppression: true)
         converter.setOrdinalMeKanjiPreferred(false)
         defer { converter.setOrdinalMeKanjiPreferred(true) }
+        // 一番+目 は序数でない(一番め立つ だった。4252)
+        for (reading, expected) in [("いちばんめだつ", "一番目立つ"), ("いちばんめがおおきい", "一番目が大きい"), ("いちばんめにつく", "一番目につく")] {
+            XCTAssertEqual(presented4251(reading).first, expected, "\(reading): \(presented4251(reading).prefix(6))")
+        }
         for (reading, expected) in [
             ("いちねんめ", ["1年め", "1年目", "一年め", "一年目"]), ("いちねんめの", ["1年めの", "1年目の", "一年めの", "一年目の"]),
             ("にねんめ", ["2年め", "2年目", "二年め", "二年目"]), ("みっかめの", ["3日めの", "3日目の", "三日めの", "三日目の"]),
             ("さんじかんめ", ["3時間め", "3時間目", "三時間め", "三時間目"]), ("さんかげつめ", ["3か月め", "3か月目", "三か月め", "三か月目"]),
+            ("さんばんめ", ["3番め", "3番目", "三番め", "三番目"]), ("さんばんめに", ["3番めに", "3番目に", "三番めに", "三番目に"]),
         ] {
             XCTAssertEqual(Array(presented4251(reading).prefix(4)), expected, "\(reading): \(presented4251(reading).prefix(6))")
         }
