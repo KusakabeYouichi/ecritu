@@ -4541,6 +4541,14 @@ extension KanaKanjiConverter {
             if isDakeAfterERowDerived {
                 penalty += Self.multiClauseImperativeParticlePenalty
             }
+            // 断定の だ/です も 命令形の直後には付かない(わけだった の 湧けだった、かけだった の 書けだった。4253、ユーザ指摘)。
+            // 名詞になる 焼け/負け/掛け は辞書の語なので派生ノードにならない。て形は除く
+            if isKanaIdentity, Self.multiClauseCopulaSurfaces.contains(surface),
+                prevIsInflectionDerived, !prevIsKanaIdentity,
+                let prevLast = prevReading?.last, prevLast != "て", prevLast != "で",
+                Self.multiClauseERowKanaCharacters.contains(prevLast), !prev.hasSuffix("始め") {
+                penalty += Self.multiClauseImperativeParticlePenalty
+            }
             // 格助詞(で/に/を/が/は/へ/も)も 命令形・仮定形(え段)の直後には付かない。あれはあれでいい が あれは有れでいい
             // (有る の 有れ+で)だった(3726、ユーザ報告)。あれ→で は観測(2907)が未観測の 有れ→で(2597)より高かった。
             // て形(書いて/読んで)は除く(行ってでも)

@@ -4660,6 +4660,10 @@ extension KanaKanjiConverter {
         "え", "け", "げ", "せ", "ぜ", "て", "で", "ね", "へ", "べ", "ぺ", "め", "れ"
     ]
     static let multiClauseImperativeParticlePenalty = 3000
+    // 命令形の直後に来ない断定の だ/です(引用の だと/だって は含めない。4253)
+    static let multiClauseCopulaSurfaces: Set<String> = [
+        "だ", "だった", "だろう", "だろ", "だから", "だし", "だな", "だね", "だよ", "だよね", "です", "でした", "でしょう", "でしょ", "ですか", "ですね", "ですよ"
+    ]
     // 指示語+って(それって/これって)を 剃れって/反れって(命令形+引用 って)の 1 ノードにしない(3568)
     static let multiClauseDemonstrativeTteReadings: Set<String> = ["それって", "これって", "あれって", "どれって"]
     // 終止形動詞の直後の 着る 活用形(着なくなる)。気 と取り違える(3566)

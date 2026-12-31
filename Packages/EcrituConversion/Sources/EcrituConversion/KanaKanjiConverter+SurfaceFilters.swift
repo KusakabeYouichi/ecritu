@@ -103,6 +103,13 @@ extension KanaKanjiConverter {
         "に", "を", "が", "へ", "で", "と", "は", "も", "の", "から", "まで", "より", "には", "では", "とは"
     ]
 
+    // 断定の だ/です も、五段のえ段(命令形)には付かない(わけだ の 湧けだ/沸けだ/涌けだ、いけだ の 行けだ。4253、ユーザ指摘)。
+    // 引用の だと/だって(行けだと?)と だけ は含めない
+    private static let copulaPostfixPrefixes = ["だった", "だろ", "だから", "だし", "だな", "だね", "だよ", "です", "でし"]
+    static func isCopulaPostfix(_ suffix: String) -> Bool {
+        suffix == "だ" || copulaPostfixPrefixes.contains { suffix.hasPrefix($0) }
+    }
+
     // 読みの末尾がえ段か(五段のえ段判定の前段)。
     private static func endsWithEDanKana(_ reading: String) -> Bool {
         guard let last = reading.last else {
@@ -125,7 +132,7 @@ extension KanaKanjiConverter {
         stemReading: String,
         nextSuffix: String
     ) -> [String] {
-        guard Self.caseParticlePostfixSuffixes.contains(nextSuffix),
+        guard Self.caseParticlePostfixSuffixes.contains(nextSuffix) || Self.isCopulaPostfix(nextSuffix),
             Self.endsWithEDanKana(stemReading) else {
             return candidates
         }
@@ -138,6 +145,7 @@ extension KanaKanjiConverter {
         guard consonantStemMetadata.hasMetadata else {
             return candidates
         }
+        let nounSurfaces = Self.isCopulaPostfix(nextSuffix) ? store.wordCosts(for: stemReading) : nil
 
         return candidates.filter { candidate in
             // その表層が五段の活用形として説明できるか(断て→断つ)。
@@ -151,6 +159,11 @@ extension KanaKanjiConverter {
             let isConsonantStemEDan = consonantStemMetadata.classMap[consonantStemBase]?.hasPrefix("godan-") == true
             guard isConsonantStemEDan else {
                 return true
+            }
+            // だ/です は名詞に付くので、可能動詞(書ける/飲める)の語幹は受け皿にならない。え段の形が 1 語の名詞として辞書に
+            // あるもの(焼け/負け/掛け)だけを残す
+            if nounSurfaces != nil {
+                return nounSurfaces?[candidate] != nil
             }
             // 同じ表層が一段の連用形としても説明できるなら正当(立て→立てる)
             let vowelStemBase = candidate + "る"
