@@ -4868,11 +4868,18 @@ extension KanaKanjiConverter {
     static let multiClauseHouGaDesuPenalty = 2000
     // 数以外+杯(ばい/ぱい)の減点(3695)
     static let multiClauseSequentialVoicingHaiAfterNonNumeralPenalty = 3000
-    // 連濁した読みでだけ立つ語(表記 → 連濁の読み)。前が文頭か かな(助詞等)のときは複合語の後ろ側でないので減点する。
-    // 喧嘩(げんか)は 夫婦喧嘩/親子喧嘩 の連濁で、単独では けんか。当月のげんかを が 当月の喧嘩を だった(喧嘩@げんか 5737 <
-    // 原価 7401。ユーザ指摘 3736)。夫婦+喧嘩 のように漢字の語の後ろは減点しない(辞書に 1 語で無い複合が崩れるので抑制はしない)
-    static let multiClauseSequentialVoicingOnlyReadingsBySurface: [String: String] = ["喧嘩": "げんか"]
-    static let multiClauseSequentialVoicingOnlyAfterNonNounPenalty = 3000
+    // 複合語の中でだけ使う読みの語(表記 → その読み)。中身は Rules/compound_only_readings.tsv。前が文頭か かな(助詞等)のときは
+    // 複合語の後ろ側でないので減点する。喧嘩(げんか)は 夫婦喧嘩/親子喧嘩 の連濁で、単独では けんか。当月のげんかを が 当月の喧嘩を だった
+    // (喧嘩@げんか 5737 < 原価 7401。ユーザ指摘 3736)。夫婦+喧嘩 のように漢字の語の後ろは減点しない(辞書に 1 語で無い複合が
+    // 崩れるので抑制はしない)。4261 で表にして、林(りん)・店(てん)・腕(わん)を足した(読みごとに どこでも下げる と、ブナ林/雑木林 が消えた)
+    static let multiClauseCompoundOnlyReadingsBySurface: [String: Set<String>] = {
+        var readingsBySurface: [String: Set<String>] = [:]
+        for (reading, surfaces) in ReadingSurfaces(ConversionRuleTables.compoundOnlyReadings) {
+            for surface in surfaces { readingsBySurface[surface, default: []].insert(reading) }
+        }
+        return readingsBySurface
+    }()
+    static let multiClauseCompoundOnlyReadingAfterNonNounPenalty = 3000
     // 指示語(その/この/あの/どの)の直後の 間(ま)の減点(3739)。その間 は そのあいだ/そのかん と読み、そのま とは読まない
     // (ユーザ判定: その間 は vin の ソノマ と競合しない)。その+間(ま) が ソノマ(7995)より安く、そのまのかくかうんてぃと が
     // その間の各カウンティと、なぱでもそのまでも が その間でも だった(learningBOX 確認表 3697 の [直す])

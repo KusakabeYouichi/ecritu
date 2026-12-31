@@ -5547,10 +5547,10 @@ extension KanaKanjiConverter {
                 let first = reading.first, first == "し" || first == "さ" || first == "す" || first == "せ" {
                 penalty += Self.multiClauseVolitionalBeforeSuruPenalty
             }
-            // 連濁した読みでだけ立つ語(喧嘩=げんか)は、前が文頭か かな のときは減点(定数コメント参照。3736)
+            // 複合語の中でだけ使う読みの語(喧嘩=げんか、林=りん)は、前が文頭か かな のときは減点(定数コメント参照。3736、4261)
             if !isKanaIdentity, prevIsBOS || prevIsKanaIdentity,
-                Self.multiClauseSequentialVoicingOnlyReadingsBySurface[surface] == reading {
-                penalty += Self.multiClauseSequentialVoicingOnlyAfterNonNounPenalty
+                Self.multiClauseCompoundOnlyReadingsBySurface[surface]?.contains(reading) == true {
+                penalty += Self.multiClauseCompoundOnlyReadingAfterNonNounPenalty
             }
             // だろう/でしょう を途中で漢字・カタカナの語へ区切らない(だ+労使/だろ+牛/でしょ+宇)。いるだろうし が 居るだ労使 だった
             // (ユーザ報告 3710)。かなのまま続く形(読んだ+ろう の口語)は対象外。ID の比較で絞ってから読みを見る
