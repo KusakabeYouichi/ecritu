@@ -247,6 +247,34 @@ final class KatakanaCandidateChipTests: XCTestCase {
         XCTAssertEqual(store.ajoutVocabulary()["えくりちゅ"], ["エクリチュ"])
     }
 
+    // 4259: 先頭でない候補を選んだ記録は、保存され、学習を消すと一緒に消える(消した語を端末に残さない)
+    func testChosenSurfacesPersistAndFollowLearningRemoval4259() throws {
+        let suiteName = "KatakanaCandidateChipTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let converter = KanaKanjiConverter(store: KanaKanjiStore(appGroupID: suiteName))
+        converter.learn(reading: "らん", candidate: "蘭", chosen: true)
+        converter.learn(reading: "らん", candidate: "欄", chosen: true)
+        converter.learn(reading: "ひそ", candidate: "砒素", chosen: true)
+        converter.learn(reading: "りん", candidate: "燐")
+        XCTAssertEqual(converter.store.chosenSurfaces(for: "らん"), ["欄", "蘭"], "新しい順")
+        XCTAssertTrue(converter.store.chosenSurfaces(for: "りん").isEmpty, "先頭の候補の確定は記録しない")
+        converter.store.waitForPendingLearningPersists()
+
+        let reloaded = KanaKanjiStore(appGroupID: suiteName)
+        XCTAssertEqual(reloaded.chosenSurfaces(for: "らん"), ["欄", "蘭"])
+        // 1 組だけ消す
+        XCTAssertTrue(LearnedWordRemoval.remove(
+            reading: "らん", surface: "欄", defaults: defaults,
+            learnedKey: KanaKanjiStorageKeys.learnedDictionary, scoresKey: KanaKanjiStorageKeys.learningScores))
+        reloaded.clearSharedDataCaches()
+        XCTAssertEqual(reloaded.chosenSurfaces(for: "らん"), ["蘭"])
+        XCTAssertEqual(SeededVocabularyMigration.loadEntries(defaults: defaults, key: ChosenSurfacesRecord.storageKey), ["らん": ["蘭"], "ひそ": ["砒素"]])
+        // 学習語彙全削除
+        ChosenSurfacesRecord.prune(defaults: defaults, learned: [:])
+        XCTAssertNil(defaults.object(forKey: ChosenSurfacesRecord.storageKey))
+    }
+
     // 4228: 追加語彙から消すと、その語の学習も消える。同じ読みのほかの語の学習は残る
     func testRemovingRegisteredWordForgetsItsLearning4228() throws {
         let suiteName = "KatakanaCandidateChipTests.\(UUID().uuidString)"

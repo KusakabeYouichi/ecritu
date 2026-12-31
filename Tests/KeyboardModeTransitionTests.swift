@@ -1227,6 +1227,37 @@ final class KeyboardViewControllerLifecycleTests: XCTestCase {
         XCTAssertNil(converter.learn(reading: reading, candidate: reading))
     }
 
+    // 4259: 変換キーで次の候補へ送って確定すると、選んだ候補として記録する。先頭のまま確定したときは記録しない。
+    // 送った後に句読点を打つと、選んだ候補で確定する(以前は先頭の候補に戻って確定した)
+    @MainActor
+    func testCycledCandidateIsRecordedAsChosen4259() throws {
+        let controller = KeyboardViewController()
+        let store = controller.kanaKanjiConverter.store
+        let reading = "りょうかい"
+        func begin() throws -> String {
+            controller.composingRawText = reading
+            controller.composingReading = reading
+            XCTAssertTrue(controller.beginConversionFromComposingText())
+            return try XCTUnwrap(controller.activeConversion?.committedText)
+        }
+        let first = try begin()
+        controller.commitActiveConversion(learn: true)
+        XCTAssertTrue(store.chosenSurfaces(for: reading).isEmpty)
+
+        XCTAssertEqual(try begin(), first)
+        controller.cycleActiveConversionCandidate()
+        let second = try XCTUnwrap(controller.activeConversion?.committedText)
+        XCTAssertNotEqual(second, first)
+        controller.commitActiveConversionBeforeDelimiterInput(try XCTUnwrap(controller.activeConversion), delimiter: "。")
+        XCTAssertEqual(store.chosenSurfaces(for: reading), [second])
+        XCTAssertEqual(store.learnedDictionary()[reading]?.first, second)
+
+        // 後始末
+        store.forgetLearning(reading: reading, candidate: first)
+        store.forgetLearning(reading: reading, candidate: second)
+        XCTAssertTrue(store.chosenSurfaces(for: reading).isEmpty)
+    }
+
     // 3985: mountain view で[変換]を push した後も、本文に置いた候補を覚えている。以前は変換を始めた直後に空にして
     // いたので、削除キーで確定すると候補を消さずにもう一度差し込み、了解 が 了解了 になっていた(テスター報告)
     @MainActor
