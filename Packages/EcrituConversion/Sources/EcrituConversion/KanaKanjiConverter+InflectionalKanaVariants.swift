@@ -115,9 +115,20 @@ extension KanaKanjiConverter {
         // 料理名で固定した語(告示外)。刺し身 の許容形と見て、初期設定で 刺身 が消えていた(4120、ユーザ指定: 焼鳥 と同じく 刺身 を先に)
         "刺身"
     ]
+    // 送り仮名を付けないのが普通の名詞(4258)。本則だけ の設定(初期設定)で 隙き間/迷い子/指し図/産ぶ声/流れ山 の許容形と見て、
+    // 隙間/迷子/指図/産声/流山 が候補から消えていた(すきま の並びを直す途中で見つけた)。活用しないので助詞が続いても守る。
+    // 告示と 公用文の表記の表(覚書/挿絵/貸方/売主/詰所/履物/払戻金/引込線 など)、一般の辞書の見出し、固有名から選んだ。
+    // 落ち葉/入り江/押し入れ/貸し切り のように送るほうが普通の語は入れない
+    static let inflectionalKanaFixedNounForms: [String] = [
+        "隙間", "終値", "始値", "迷子", "指図", "合言葉", "産声", "境目", "続柄", "浮世", "有明", "生粋", "読売", "流山",
+        "挿絵", "漬物", "引数", "覚書", "成金", "切妻", "山吹", "手甲", "切子", "生贄", "売主", "買主", "貸方", "借方",
+        "履物", "詰所", "払戻金", "引込線", "取説", "釣鐘", "釣具", "貸金庫", "星取表", "詰碁", "呼子", "持分", "持株", "乗合",
+        "入母屋", "両側", "化学", "飲料", "飼料", "本当", "濃口", "貸本"
+    ]
     // 振袖/留袖/打掛 も活用しない名詞。振袖を着る が 振り袖を着る の許容形と見られ、表示側の 2 回目の適用で
     // 振り袖を着る が前に出ていた(3884、ユーザ報告。設定が 名詞化=本則を先に の端末だけ)
     private static let inflectionalKanaNounOnlyFixedShortForms: [String] = ["入口", "出口", "振袖", "留袖", "打掛", "刺身"]
+        + inflectionalKanaFixedNounForms
     private static let inflectionalKanaSuruConjugationHeads: [String] = [
         "する", "した", "して", "しな", "しま", "しよ", "しろ", "しそ", "しち", "しと", "すれ", "され", "させ", "せず"
     ]
@@ -146,6 +157,17 @@ extension KanaKanjiConverter {
         let standard: String
         let variant: String
         let group: InflectionalKanaVariantGroup
+    }
+
+    // short の omittedAt(省かれたかなが入る位置)が、送らないのが普通の名詞(入口/隙間)の中か末尾にあるか
+    private static func isInsideFixedNoun(short: [Character], shortString: String, omittedAt position: Int) -> Bool {
+        inflectionalKanaNounOnlyFixedShortForms.contains { form in
+            guard shortString.contains(form) else { return false }
+            let characters = Array(form)
+            return (max(0, position - characters.count)..<max(0, position)).contains { start in
+                start + characters.count <= short.count && Array(short[start..<(start + characters.count)]) == characters
+            }
+        }
     }
 
     // 2 候補が送り仮名のゆれの組なら(本則, 許容形, グループ)を返す。漢字列(ひらがな以外の文字列)が同じで
@@ -195,7 +217,9 @@ extension KanaKanjiConverter {
         let longString = String(long)
         // 入口/出口 は活用しない名詞なので、助詞が続いても(入口に/出口から)固定表記。下の判定は 全漢字の短い形だけが対象で、
         // 入口に の に で外れ 入口に が許容形として落ち 入り口に だけになっていた(3617、ユーザ報告: いりぐちに)
-        if inflectionalKanaNounOnlyFixedShortForms.contains(where: { shortString.contains($0) }) {
+        // 外すのは、省かれたかなが その語の中にあるときだけ。文のどこかに語があるだけで外すと、両側から取囲んで の 取囲んで まで
+        // 本則だけ の設定で残った(4258)
+        if removed.enumerated().allSatisfy({ isInsideFixedNoun(short: short, shortString: shortString, omittedAt: $0.element - $0.offset) }) {
             return nil
         }
         if !short.contains(where: isHiragana), inflectionalKanaFixedShortFormsMultiChar.contains(where: { shortString.contains($0) }) {
