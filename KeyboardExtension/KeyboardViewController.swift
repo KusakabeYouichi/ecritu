@@ -300,6 +300,7 @@ final class KeyboardViewController: UIInputViewController {
     var heldMarkedText: String?
     var isMarkedTextHeld = false
     var markedTextHoldGeneration = 0
+    var lastMarkedCommitRoute: MarkedCommitRoute?
     // キーボードが閉じる直前の確定の最中。次の番では届かないので、入れ直しにせずその場で確定する
     var isCommittingForDismiss = false
     // 未確定の方式 mountain view(3210)。ホストに確定文字として置いてある未確定と、その中のカーソル位置(nil=末尾)。

@@ -14,22 +14,45 @@ extension KeyboardViewController {
         static let minimumNoReplaceClearNudgeWidth = 8
         // 確定した文字を入れてから、次の未確定を送るまでの間(4254)。カレンダーの予定の自動入力の欄は Apple Intelligence が使える
         // 機種(メモリ 8GB 以上)の iOS 27 からで、カレンダーの処理が重いと 80ms でも通知より先に着いたので、そこだけ長く取る
-        static let markedTextHoldAfterCommitMs: Int = {
-            if #available(iOS 27.0, *), ProcessInfo.processInfo.physicalMemory > 7_000_000_000 {
-                return 120
+        static let markedTextHoldAfterCommitMs: Int = mayMeetEventAutofillField ? 120 : 30
+        static let mayMeetEventAutofillField: Bool = {
+            if #available(iOS 27.0, *) {
+                return ProcessInfo.processInfo.physicalMemory > 7_000_000_000
             }
-            return 30
+            return false
         }()
     }
 
-    // 入れ直しの確定(4254)。未確定を unmarkText で確定すると、文字が変わらないので、変更の通知で本文の写しを持つ入力欄
+    // 入れ直しの確定(4254/4255)。未確定を unmarkText で確定すると、文字が変わらないので、変更の通知で本文の写しを持つ入力欄
     // (iOS 27 のカレンダーの件名)が確定に気付かず、次の打鍵で範囲外になってカレンダーが落ちる。
-    // そこで、未確定を空にし、次の番で確定した文字をふつうの挿入として入れる。
+    // そこで、未確定を空にして、確定した文字をふつうの挿入として入れる。欄によって手順を分ける(シミュレーターで確認)
     // - 下線を付けたまま insertText すると、ウェブの入力欄では未確定も残って二重になる(かいぎ会議)。空にする setMarkedText と
-    //   同じ番に送っても同じ。次の番に分ければ、ウェブでも UITextView でも 1 回だけ入る(シミュレーターで確認)
-    // - 入れた直後に次の未確定を送ると、カレンダーの欄は入れた分の通知を捨てる(未確定がある間は知らせない作り)ので、少し待つ
-    // - これまでの確定(unmarkText)は、変換中に続けて次のかなを打つと、同じ番の setMarkedText に確定が負けて変換した語が
-    //   消えることがあった(会議+です が です。シミュレーター 26.5)。こちらは消えないので、iOS の版によらず使う
+    //   同じ番に送っても同じ
+    // - 番を分けると、どの欄でも正しいが、文字の無い画面が 1 コマはさまってちらつく(4254、ユーザ報告)
+    // - 確定した直後に次の未確定を送ると、カレンダーの欄は入れた分の通知を捨て(未確定がある間は知らせない作り)、
+    //   unmarkText の確定では変換した語が消えることがある(会議+です が です)。どの手順でも少し待ってから送る
+    enum MarkedCommitRoute: String {
+        // UIKit の欄: 空にする+入れる を同じ番に送る(途中の画面が出ない)
+        case replaceInOneTurn
+        // ウェブの欄: 確定する文字に置き換えて下線を外す
+        case replaceAndUnmark
+        // どちらか分からない欄(補正の有無を決めている UIKit の欄か、明暗を差し替えたウェブの欄): 番を分ける
+        // (1 コマちらつくが、どの欄でも正しい)
+        case clearThenInsert
+    }
+
+    // ウェブの欄(WebKit)は autocorrectionType が必ず yes/no で、keyboardAppearance は default のまま。
+    // UIKit の欄は、指定が無ければ autocorrectionType が default で、keyboardAppearance は明暗のどちらかに決まって届く
+    var markedCommitRoute: MarkedCommitRoute {
+        if (textDocumentProxy.autocorrectionType ?? .default) == .default {
+            return .replaceInOneTurn
+        }
+        guard (textDocumentProxy.keyboardAppearance ?? .default) != .default else {
+            return .replaceAndUnmark
+        }
+        return .clearThenInsert
+    }
+
     var usesReinsertCommit: Bool {
         !usesPlainTextComposition && !usesInternalCompositionPreview && !isCommittingForDismiss
     }
@@ -44,14 +67,50 @@ extension KeyboardViewController {
             pendingCommitInsertion = pending + committedText
             return
         }
-        markTextProxyEdit()
-        textDocumentProxy.setMarkedText("", selectedRange: NSRange(location: 0, length: 0))
-        pendingCommitInsertion = committedText
+        let route = markedCommitRoute
+        noteMarkedCommitRoute(route)
+        switch route {
+        case .replaceInOneTurn:
+            markTextProxyEdit()
+            textDocumentProxy.setMarkedText("", selectedRange: NSRange(location: 0, length: 0))
+            textDocumentProxy.insertText(committedText)
+            holdMarkedTextBriefly()
+        case .clearThenInsert:
+            markTextProxyEdit()
+            textDocumentProxy.setMarkedText("", selectedRange: NSRange(location: 0, length: 0))
+            deferInsertionToNextTurn(startingWith: committedText)
+        case .replaceAndUnmark:
+            // カーソルを動かす掃除(clearMarkedTextArtifactsAfterCommit)は、ウェブでは遅れて効いて、続けて打った次の
+            // 未確定まで確定してしまう(はは+はな が はははな)。ウェブの下線は unmarkText だけで消える
+            markTextProxyEdit()
+            textDocumentProxy.setMarkedText(
+                committedText,
+                selectedRange: NSRange(location: committedText.utf16.count, length: 0)
+            )
+            textDocumentProxy.unmarkText()
+            // 同じ番に続けて入れる文字は、下線を外すのと競って消えるので、次の番に回す
+            deferInsertionToNextTurn(startingWith: "")
+        }
+    }
+
+    func deferInsertionToNextTurn(startingWith text: String) {
+        pendingCommitInsertion = text
         invalidateTextContextCache()
         isMarkedTextHeld = true
         DispatchQueue.main.async { [weak self] in
             self?.flushPendingCommitInsertion()
         }
+    }
+
+    // どの手順で確定しているかを、変わったときだけ診断ログに残す(本文は残さない)
+    func noteMarkedCommitRoute(_ route: MarkedCommitRoute) {
+        guard lastMarkedCommitRoute != route else {
+            return
+        }
+        lastMarkedCommitRoute = route
+        appendKeyboardDiagnosticsLogFromInputHandling(
+            "確定の手順 \(route.rawValue) autocorrection=\(textDocumentProxy.autocorrectionType?.rawValue ?? -1) appearance=\(textDocumentProxy.keyboardAppearance?.rawValue ?? -1)"
+        )
     }
 
     func flushPendingCommitInsertion() {
@@ -383,6 +442,8 @@ extension KeyboardViewController {
 
         noteOwnTextProxyEditTimestamp()
         textDocumentProxy.unmarkText()
+        // 掃除の直後に送った未確定は、掃除のほうが遅れて効いて確定されることがある(4255)
+        holdMarkedTextBriefly()
 
         appendCommitUnderlineDiagnostics(
             "clearPass:end:\(stage)",
@@ -417,7 +478,11 @@ extension KeyboardViewController {
         schedulePendingHostCallbackUnderlineClearPass(nudgeWidth: resolvedNudgeWidth)
 
         DispatchQueue.main.async { [weak self] in
-            self?.performNonDestructiveUnderlineClearPass(
+            // 続けて打ち始めた未確定まで確定しない(4255。下の遅れて行なう分と同じ)
+            guard let self, self.activeConversion == nil, self.composingRawText.isEmpty else {
+                return
+            }
+            self.performNonDestructiveUnderlineClearPass(
                 stage: "async",
                 nudgeWidth: resolvedNudgeWidth
             )
@@ -522,6 +587,7 @@ extension KeyboardViewController {
 
         markTextProxyEdit()
         textDocumentProxy.unmarkText()
+        holdMarkedTextBriefly()
 
         let contextAfterPass = currentTextContextBeforeInput()
         appendCommitUnderlineDiagnostics(
@@ -737,12 +803,12 @@ extension KeyboardViewController {
             return
         }
         if usesReinsertCommit {
+            commitMarkedTextByReinserting(committedText)
             appendCommitUnderlineDiagnostics(
                 "commitReplace:reinsert",
                 committedTextLength: committedText.count,
                 markedTextLength: currentMarkedText.count
             )
-            commitMarkedTextByReinserting(committedText)
             return
         }
         appendCommitUnderlineDiagnostics(

@@ -309,13 +309,16 @@ extension KeyboardViewController {
 
         clearRecentKanaPlainCommitUpgradeContext()
 
-        if activeConversion != nil {
-            commitActiveConversion(learn: false)
-            clearComposingState()
-            if let pending = pendingCommitInsertion {
-                pendingCommitInsertion = String(pending.dropLast())
-                invalidateTextContextCache()
+        if let conversion = activeConversion {
+            if usesReinsertCommit {
+                // 確定と削除を同じ番に送ると、削除が落ちることがある。最後の 1 字を除いて確定する(4255)
+                let committedText = wrappedCommittedTextIfNeeded(conversion.committedText)
+                hasParenthesesWrapper = false
+                commitActiveConversion(conversion, committedText: String(committedText.dropLast()), learn: false)
+                clearComposingState()
             } else {
+                commitActiveConversion(learn: false)
+                clearComposingState()
                 markTextProxyEdit()
                 textDocumentProxy.deleteBackward()
             }
