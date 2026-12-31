@@ -914,6 +914,7 @@
 	<!-- ■ 単漢字・断片が合成を乗っ取るもの(1ノードの安さで正しい分割に勝つ) -->
 	<dict><key>phrase</key><string>追い乗り</string><key>shortcut</key><string>おいのり</string></dict>	<!-- 追い乗り(おいのり): 辞書の おいのり はこの 1 語だけで、ごめいふくをおいのりします が ご冥福を追い乗りします、ごかいふくをおいのりします も同じだった。お祈り は misc に登録(4246、ユーザ報告) -->
 	<dict><key>phrase</key><string>恋われる</string><key>shortcut</key><string>こわれる</string></dict>	<!-- 恋われる(恋う の受け身): じんぞうがこわれるんだよ が 腎臓が恋われるんだよ、こわれるんだ が 恋われるんだ だった(壊れる が 4 番め)。請われる は残す(4246、ユーザ報告) -->
+	<dict><key>phrase</key><string>お年もの</string><key>shortcut</key><string>おとしもの</string></dict>	<!-- お年もの(お年+もの): お年 を登録した(4246)ので、おとしもの の 4 番めに お年+もの の合成が出ていた。落とし物/落としもの/おとしもの で足りる(4247、ユーザ指定) -->
 	<dict><key>phrase</key><string>道</string><key>shortcut</key><string>どう</string></dict>	<!-- 道(どう): 北海道/柔道の接尾でしか使わず、単独の名詞ではない(Sudachi の収穫)。どうがとってない→道が撮ってない のように 動画/銅 を押しのけていた(ユーザ報告 3580)。接尾の 道 は 北海道/柔道 など語で辞書に在る -->
 	<dict><key>phrase</key><string>泰輝</string><key>shortcut</key><string>たいて</string></dict>
 	<dict><key>phrase</key><string>日圧</string><key>shortcut</key><string>にち</string></dict>	<!-- 日圧: Sudachi core に実在するエントリ(固有名詞・一般、読み=ニチ、wc10000。 日本圧着端子製造の通称の収穫とみられる)。誤合成ではなく辞書由来だが、単独読み にち で立つと にちめ→日圧め/日圧目 等の合成の温床になるため抑制(2430) -->
@@ -1047,6 +1048,18 @@
 	<dict><key>phrase</key><string>U・S・</string><key>shortcut</key><string>ゆーえす</string></dict>	<!-- US -->
 	<dict><key>phrase</key><string>E・T・</string><key>shortcut</key><string>いーてぃー</string></dict>	<!-- ET -->
 	<dict><key>phrase</key><string>NO・</string><key>shortcut</key><string>なんばー</string></dict>	<!-- ナンバー -->
+
+	<!-- ■ ナカグロ入りの不要な表記(Sudachi の収穫): 必要のない表記が Sudachi の small_lex に載っていて、そのまま候補に出るので抑制する(ユーザ指定 2026-12-31、4255)。同じく Sudachi にある 不・思・議 は上の節で抑制済み。さ・え・ら/ぱ・る・る は固有名詞として misc にも登録してあるので、ここには入れない。2 語を並べた書き方(上・下/日・米)と、後ろの字を共有する書き方(前・後期/送・受信)は実際に使うので抑制しない -->
+	<!-- □ 続いた 2 つの数(2 語)。Sudachi では品詞が数詞で、読みは にさん。にさんさい(2、3歳)を にさんさ まで打ったところで 2・3さ が先頭に見えていた -->
+	<dict><key>phrase</key><string>2・3</string><key>shortcut</key><string>にさん</string></dict>	<!-- Sudachi にあるが不要。2、3 と書く -->
+	<dict><key>phrase</key><string>二・三</string><key>shortcut</key><string>にさん</string></dict>	<!-- Sudachi にあるが不要。二、三 と書く -->
+	<!-- □ 語を 1 字ずつ区切った書き方(6 語。題名・広告などの飾りの表記。後ろのコメントは Sudachi が正規化先にしている語) -->
+	<dict><key>phrase</key><string>そ・し・て</string><key>shortcut</key><string>そして</string></dict>	<!-- Sudachi にあるが不要。そして -->
+	<dict><key>phrase</key><string>ち・ゃ・ん</string><key>shortcut</key><string>ちゃん</string></dict>	<!-- Sudachi にあるが不要。ちゃん -->
+	<dict><key>phrase</key><string>く・も</string><key>shortcut</key><string>くも</string></dict>	<!-- Sudachi にあるが不要。雲 -->
+	<dict><key>phrase</key><string>ぐ・も</string><key>shortcut</key><string>ぐも</string></dict>	<!-- Sudachi にあるが不要。雲(連濁) -->
+	<dict><key>phrase</key><string>ま・ん・こ</string><key>shortcut</key><string>まんこ</string></dict>	<!-- Sudachi にあるが不要。かなの同じ語 -->
+	<dict><key>phrase</key><string>人・脈</string><key>shortcut</key><string>じんみゃく</string></dict>	<!-- Sudachi にあるが不要。人脈 -->
 
 	<!-- ■ 交ぜ書き(2 字の漢語のうち、常用漢字でない字を音読みのかなにしたもの。改ざん/漏えい/抜てき 等 394 件。辞書を機械的に洗い出し(全部漢字が 2 字・かな部分が Unihan の音読み・活用語と収穫底値の全部漢字は除外・pos=名詞 で「この語だけ」の抑制にする(活用の語幹とは見なさない。3700))、例外 74 件(/tmp/reigai、大さじ/田んぼ/肉まん 等=ユーザ指定)を除いた一括登録。3699) -->
 	<dict><key>phrase</key><string>昼さん</string><key>shortcut</key><string>ちゅうさん</string><key>pos</key><string>名詞</string></dict>	<!-- 昼餐 -->

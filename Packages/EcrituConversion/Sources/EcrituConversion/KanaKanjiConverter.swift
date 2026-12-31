@@ -746,6 +746,22 @@ public final class KanaKanjiConverter {
         finalCandidates = Self.kanaLastOrdered(reading: normalizedReading, candidates: finalCandidates)
         // 文の頭の表記の並びを決めた読み(はしのほうがいいね。連文節の側と揃える。3855)
         finalCandidates = Self.leadingSurfaceOrdered(reading: normalizedReading, candidates: finalCandidates)
+        finalCandidates = reduplicatedMimeticSuruOrdered(reading: normalizedReading, candidates: finalCandidates)
+        finalCandidates = Self.countBeforeOrdered(reading: normalizedReading, candidates: finalCandidates)
+        // 副詞の あえて と 会えて の取り違え(うちではあえて。連文節の側と揃える。4248)
+        finalCandidates = Self.adverbAeteOrdered(reading: normalizedReading, candidates: finalCandidates)
+        // 好き過ぎて、好きすぎて の順(連文節の側と揃える。4250)
+        finalCandidates = Self.sukiSugiOrdered(reading: normalizedReading, candidates: finalCandidates)
+        // 数+単位(3度ぶり/1年め。連文節の側と揃える。4251)
+        if !hasDigitPrefix {
+            finalCandidates = countedUnitNumeralOrdered(reading: normalizedReading, candidates: finalCandidates, limit: limit)
+        }
+        // 名字+家(山岡家/田中家。連文節の側と揃える。4253)
+        if !hasDigitPrefix {
+            finalCandidates = familyHouseOrdered(reading: normalizedReading, candidates: finalCandidates)
+        }
+        // 〜もの の読みは、辞書に 1 語である 〜者 を 語+かなの もの より先に(人気者。連文節の側と揃える。4247)
+        finalCandidates = personNounOverKanaMonoTop(reading: normalizedReading, candidates: finalCandidates)
         // て形の後ろの ほしい はかなが先(してほしい。連文節の側と揃える。3859)
         finalCandidates = Self.teHoshiiKanaFirstOrdered(finalCandidates)
         // になっ〜 は かな(に+なる)が先(になっています。4059)
@@ -758,6 +774,10 @@ public final class KanaKanjiConverter {
         finalCandidates = TrailingCandidateTable.promoted(reading: normalizedReading, candidates: finalCandidates)
         // ナカグロでつなぐカタカナ言葉(X.15。連文節の側と揃える。4229)
         finalCandidates = katakanaMiddleDotOrdered(reading: normalizedReading, candidates: finalCandidates)
+        // 使う人が選んだ表記は、どの表・設定の並びよりも先(4259、ユーザ指定。連文節の側と揃える)
+        if !hasDigitPrefix {
+            finalCandidates = chosenSurfacesLeading(reading: normalizedReading, candidates: finalCandidates, keepsChosenTop: true)
+        }
         #if DEBUG
         markStage("末尾")
         #endif
@@ -2017,7 +2037,9 @@ public final class KanaKanjiConverter {
 
     // 学習した場合は学習する前の状態を返す(確定の直後に削除キーで消したときの取り消しに使う。3741)
     @discardableResult
-    public func learn(reading: String, candidate: String, allowKanaIdentity: Bool = false) -> KanaKanjiStore.LearningUndoSnapshot? {
+    public func learn(
+        reading: String, candidate: String, allowKanaIdentity: Bool = false, chosen: Bool = false
+    ) -> KanaKanjiStore.LearningUndoSnapshot? {
         let normalizedReading = KanaTextNormalizer.normalizedReading(reading)
         let trimmedCandidate = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -2046,6 +2068,11 @@ public final class KanaKanjiConverter {
             allowKanaIdentity: allowKanaIdentity
         )
         store.incrementLearning(reading: normalizedReading, candidate: trimmedCandidate)
+        // chosen: 先頭でない候補を使う人が自分で選んだ(タップ、変換キーで送って確定)。どの表・設定の並びよりも先にする(4259)。
+        // 先頭の候補の確定(句読点での自動の確定を含む)は false。今までどおり学習だけ
+        if chosen, Self.isWordForChosenRecord(trimmedCandidate) {
+            store.recordChosenSurface(reading: normalizedReading, candidate: trimmedCandidate)
+        }
 
         withStateLock {
             // 学習は派生基底(かう→かった 等)経由で任意の読みに波及するため、読みで絞る
@@ -2055,6 +2082,16 @@ public final class KanaKanjiConverter {
             invalidateCandidateCache()
         }
         return undoSnapshot
+    }
+
+    // 選んだ記録に入れる表記か。文字と、語の中で使う記号だけの表記に限る。絵文字・顔文字・記号は入れない
+    // (かめら で 📷 を 1 度選んだだけで、次から カメラ より先になるのを防ぐ。4259)
+    static func isWordForChosenRecord(_ surface: String) -> Bool {
+        guard !containsEmoji(surface), surface.unicodeScalars.contains(where: { CharacterSet.letters.contains($0) }) else {
+            return false
+        }
+        let marks = CharacterSet(charactersIn: "・ー々ゝゞヽヾ〆、 .,'’-&%")
+        return surface.unicodeScalars.allSatisfy { CharacterSet.alphanumerics.contains($0) || marks.contains($0) }
     }
 
     // 学習を学習する前の状態に戻す(確定の直後に削除キーで消したとき。3741、ユーザ指定)
@@ -2177,20 +2214,7 @@ public final class KanaKanjiConverter {
         let directSuppressed = suppressedByReading[normalizedReading] ?? []
         // 読みごとに覚える(3848。打鍵の模擬で 6%。同じ区間の読みを連文節の中で何度も引く)。抑制が変わる時は
         // clearSharedDataCaches → invalidateCandidateCache で捨てる
-        let probes: [DeinflectionSuppressionProbe]
-        if let cached = withStateLock({ deinflectionSuppressionProbeCache[normalizedReading] }) {
-            probes = cached
-        } else {
-            probes = deinflectionSuppressionProbes(
-                reading: normalizedReading, suppressedByReading: store.suppressedCandidatesByReadingForDeinflection()
-            )
-            withStateLock {
-                if deinflectionSuppressionProbeCache.count >= 512 {
-                    deinflectionSuppressionProbeCache.removeAll(keepingCapacity: true)
-                }
-                deinflectionSuppressionProbeCache[normalizedReading] = probes
-            }
-        }
+        let probes = cachedDeinflectionSuppressionProbes(for: normalizedReading)
 
         return candidates.filter { candidate in
             if directSuppressed.contains(candidate) {
@@ -2199,6 +2223,23 @@ public final class KanaKanjiConverter {
 
             return !isDeinflectedSuppressed(candidate: candidate, probes: probes)
         }
+    }
+
+    // 抑制した語の活用の形を見分ける探針を、読みごとに覚えて返す(単文節の候補と、格子の活用派生のノードで共用。4248)
+    func cachedDeinflectionSuppressionProbes(for normalizedReading: String) -> [DeinflectionSuppressionProbe] {
+        if let cached = withStateLock({ deinflectionSuppressionProbeCache[normalizedReading] }) {
+            return cached
+        }
+        let probes = deinflectionSuppressionProbes(
+            reading: normalizedReading, suppressedByReading: store.suppressedCandidatesByReadingForDeinflection()
+        )
+        withStateLock {
+            if deinflectionSuppressionProbeCache.count >= 512 {
+                deinflectionSuppressionProbeCache.removeAll(keepingCapacity: true)
+            }
+            deinflectionSuppressionProbeCache[normalizedReading] = probes
+        }
+        return probes
     }
 
     func combinedUserCandidates(

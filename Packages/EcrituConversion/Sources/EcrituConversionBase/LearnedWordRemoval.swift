@@ -25,7 +25,40 @@ public enum LearnedWordRemoval {
             SeededVocabularyMigration.saveEntries(learned, defaults: defaults, key: learnedKey)
             changed = true
         }
+        ChosenSurfacesRecord.prune(defaults: defaults, learned: learned)
         return changed
+    }
+}
+
+// 使う人が、先頭でない候補を自分で選んだ記録(読み→表記。新しい順。4259)。並びを決める表や設定より先に置くために使う。
+// 学習(句読点などで自動で確定した先頭の候補も入る)とは分ける。分けないと、設定を変えても前に確定した読みの並びが変わらず、
+// 表で直した誤変換も、直す前の自動の確定で戻ってしまう。学習に無い組は効かず、学習を消すと一緒に消す
+public enum ChosenSurfacesRecord {
+    public static let storageKey = "kanaKanjiChosenSurfaces"
+
+    public static func pruned(_ chosen: [String: [String]], learned: [String: [String]]) -> [String: [String]] {
+        var result: [String: [String]] = [:]
+        for (reading, surfaces) in chosen {
+            let kept = surfaces.filter { learned[reading]?.contains($0) == true }
+            if !kept.isEmpty {
+                result[reading] = kept
+            }
+        }
+        return result
+    }
+
+    /// 学習に無い組を記録から消す。アプリで学習を消したときに呼ぶ(消した語を端末に残さない)
+    public static func prune(defaults: UserDefaults, learned: [String: [String]]) {
+        guard defaults.object(forKey: storageKey) != nil else {
+            return
+        }
+        let chosen = SeededVocabularyMigration.loadEntries(defaults: defaults, key: storageKey)
+        let kept = pruned(chosen, learned: learned)
+        if kept.isEmpty {
+            defaults.removeObject(forKey: storageKey)
+        } else if kept != chosen {
+            SeededVocabularyMigration.saveEntries(kept, defaults: defaults, key: storageKey)
+        }
     }
 }
 

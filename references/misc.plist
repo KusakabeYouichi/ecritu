@@ -1052,6 +1052,9 @@
 	<!-- □ 食事(ごちそうさまでした は候補が空だった。かなが先、漢字は 2 番め) -->
 	<dict><key>phrase</key><string>ごちそうさまでした</string><key>shortcut</key><string>ごちそうさまでした</string></dict>
 	<dict><key>phrase</key><string>ご馳走様でした</string><key>shortcut</key><string>ごちそうさまでした</string></dict>
+	<!-- ごちそうさま だけのときも同じ順に(御馳走さま、ご馳走さま、ごちそうさま の順だった。4247、ユーザ指定) -->
+	<dict><key>phrase</key><string>ごちそうさま</string><key>shortcut</key><string>ごちそうさま</string></dict>
+	<dict><key>phrase</key><string>ご馳走様</string><key>shortcut</key><string>ごちそうさま</string></dict>
 	<!-- □ 〜放題(くいほうだい が 杭放題、とりほうだい が 取り法第 だった。食べ放題/飲み放題/使い放題 は辞書にある。4246、ユーザ報告) -->
 	<dict><key>phrase</key><string>食い放題</string><key>shortcut</key><string>くいほうだい</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>取り放題</string><key>shortcut</key><string>とりほうだい</string><key>pos</key><string>名詞</string></dict>
@@ -1059,6 +1062,18 @@
 	<!-- □ 〜者(もの)。辞書に 1 語で無かった 正直者/卑怯者(しょうじきもの の先頭が 正直もの だった。4246) -->
 	<dict><key>phrase</key><string>正直者</string><key>shortcut</key><string>しょうじきもの</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>卑怯者</string><key>shortcut</key><string>ひきょうもの</string><key>pos</key><string>名詞</string></dict>
+	<!-- 辞書に 1 語で無かった、または 御調子者 の後ろだった語(かほうもの が 下方もの、しんざんもの が 信山もの、りちぎもの が 律儀もの、
+	     ふとどきもの が 不届きもの、おちょうしもの が 雄蝶しもの だった。4247) -->
+	<dict><key>phrase</key><string>果報者</string><key>shortcut</key><string>かほうもの</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>新参者</string><key>shortcut</key><string>しんざんもの</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>律儀者</string><key>shortcut</key><string>りちぎもの</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>不届き者</string><key>shortcut</key><string>ふとどきもの</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>お調子者</string><key>shortcut</key><string>おちょうしもの</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>粗忽者</string><key>shortcut</key><string>そこつもの</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>うっかり者</string><key>shortcut</key><string>うっかりもの</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>ひょうきん者</string><key>shortcut</key><string>ひょうきんもの</string><key>pos</key><string>名詞</string></dict>
+	<!-- □ 期間(はんとしかん が 半年感、半年官 で 半年間 が無かった。4249 の確認で見つけた) -->
+	<dict><key>phrase</key><string>半年間</string><key>shortcut</key><string>はんとしかん</string><key>pos</key><string>名詞</string></dict>
 
 	<!-- ■ 分割・断片に負ける語の救済(連文節の区切りを勝たせる固定句) -->
 	<dict><key>phrase</key><string>身に覚え</string><key>shortcut</key><string>みにおぼえ</string></dict>	<!-- 慣用句 身に覚え(がない/がある)。LM に 身に覚え が無く、文頭の 身 6730 と ミニ 6155 の差を に→覚え の bigram で埋めきれず(111 差)みにおぼえがない→ミニ覚えがない だった(ユーザ報告 3556) -->
@@ -1101,6 +1116,7 @@
 
 	<!-- ■ 同音・同読みの優先順の是正(コーパスのコスト/バイアスを頻度実感に寄せる) -->
 	<dict><key>phrase</key><string>吉野家</string><key>shortcut</key><string>よしのや</string></dict>	<!-- 吉野家: Sudachi に有るが wc10000(収穫底値)で 吉野屋/吉ノ谷 と同列に後ろへ回され、吉野+や の合成が先頭だった(ユーザ報告 3380)。牛丼チェーンの社名 -->	<!-- Sudachiにもある -->
+	<dict><key>phrase</key><string>山岡家</string><key>shortcut</key><string>やまおかや</string></dict>	<!-- 山岡家: ラーメンの店。吉野家 と同じく 山岡+や の合成の後ろだった(4253) -->
 	<dict><key>phrase</key><string>禿げる</string><key>shortcut</key><string>はげる</string></dict>	<!-- 禿げる: Sudachi に有り dict rank0 だが LM uni 未収録(=連文節ノード8700)で、は+ゲル(uni6785)の断片連結に負ける(おおいとはげるよ→多いとはゲルよ)。curated で連文節を担保(供給欠落ではないので本節。2742) -->
 	<dict><key>phrase</key><string>これ安い</string><key>shortcut</key><string>これやすい</string></dict>	<!-- これ安い: 口語の 指示詞+形容詞(これ、安い)。活用合成(来れやすい 等)しか出ず、ユーザ第一希望の これ安い が組めないため curated 供給 -->
 	<dict><key>phrase</key><string>夜行性</string><key>shortcut</key><string>やこうせい</string></dict>	<!-- 夜行性: Sudachi実在だが wc10555 のジャンク級+LM unigram 7792 で、や(2998)+後世(bigram4885)+の(413) の接着剤ジャンクに1979差で負ける(やこうせいのどうぶつ→や後世の動物) -->	<!-- Sudachiにもある -->
@@ -1437,6 +1453,8 @@
 	<dict><key>phrase</key><string>吐き気</string><key>shortcut</key><string>はきけ</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>毛糸</string><key>shortcut</key><string>けいと</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>雨滴</string><key>shortcut</key><string>うてき</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>太もも</string><key>shortcut</key><string>ふともも</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>大ざっぱ</string><key>shortcut</key><string>おおざっぱ</string><key>pos</key><string>形容動詞</string></dict>
 	<dict><key>phrase</key><string>太腿</string><key>shortcut</key><string>ふともも</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>血相</string><key>shortcut</key><string>けっそう</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>股間</string><key>shortcut</key><string>こかん</string><key>pos</key><string>名詞</string></dict>
@@ -1493,6 +1511,12 @@
 	<dict><key>phrase</key><string>板の間</string><key>shortcut</key><string>いたのま</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>人垣</string><key>shortcut</key><string>ひとがき</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>酔いつぶれる</string><key>shortcut</key><string>よいつぶれる</string><key>pos</key><string>一段</string></dict>
+	<dict><key>phrase</key><string>行きうせる</string><key>shortcut</key><string>いきうせる</string><key>pos</key><string>一段</string></dict>	<!-- 行きうせる: 辞書に無く とおくへいきうせても が 遠く平気失せても だった(消えうせる/逃げうせる はある)。ユーザ報告 4258 -->
+	<dict><key>phrase</key><string>行き失せる</string><key>shortcut</key><string>いきうせる</string><key>pos</key><string>一段</string></dict>
+	<dict><key>phrase</key><string>行きそびれる</string><key>shortcut</key><string>いきそびれる</string><key>pos</key><string>一段</string></dict>	<!-- 行きそびれる/行き損ねる/行き慣れる: 同じく辞書に無く まちへいきそびれた が 町平気そびれた、町へ行き損ねた が 町平気損ねた だった(4258) -->
+	<dict><key>phrase</key><string>行き損ねる</string><key>shortcut</key><string>いきそこねる</string><key>pos</key><string>一段</string></dict>
+	<dict><key>phrase</key><string>行き慣れる</string><key>shortcut</key><string>いきなれる</string><key>pos</key><string>一段</string></dict>
+	<dict><key>phrase</key><string>行き続ける</string><key>shortcut</key><string>いきつづける</string><key>pos</key><string>一段</string></dict>
 	<!-- 言語モデルに無い料理名(ひれかつていしょく が ひれ+かつて+移植 だった。4134、ユーザ報告) -->
 	<dict><key>phrase</key><string>ヒレカツ</string><key>shortcut</key><string>ひれかつ</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>ロースカツ</string><key>shortcut</key><string>ろーすかつ</string><key>pos</key><string>名詞</string></dict>
@@ -1755,8 +1779,8 @@
 	<dict><key>phrase</key><string>U.S.</string><key>shortcut</key><string>ゆーえす</string><key>pos</key><string>名詞</string></dict>	<!-- ピリオド付きの形(4246、ユーザ指定) -->
 	<dict><key>phrase</key><string>ET</string><key>shortcut</key><string>いーてぃー</string><key>pos</key><string>名詞</string></dict>
 	<!-- USA(US を足したら ゆーえすえー が USエー になったので 1 語で登録する。4245) -->
+	<dict><key>phrase</key><string>U.S.A.</string><key>shortcut</key><string>ゆーえすえー</string><key>pos</key><string>名詞</string></dict>	<!-- ピリオド付きの形を先に(ゆーえすえい と同じ順。4247、ユーザ指定) -->
 	<dict><key>phrase</key><string>USA</string><key>shortcut</key><string>ゆーえすえー</string><key>pos</key><string>名詞</string></dict>
-	<dict><key>phrase</key><string>U.S.A.</string><key>shortcut</key><string>ゆーえすえー</string><key>pos</key><string>名詞</string></dict>	<!-- ピリオド付きの形(4246、ユーザ指定) -->
 	<!-- ゆーえすえい の読みでも出す(U.S.A.、USA の順。4246、ユーザ指定) -->
 	<dict><key>phrase</key><string>U.S.A.</string><key>shortcut</key><string>ゆーえすえい</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>USA</string><key>shortcut</key><string>ゆーえすえい</string><key>pos</key><string>名詞</string></dict>

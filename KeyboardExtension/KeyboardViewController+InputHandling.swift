@@ -56,13 +56,11 @@ extension KeyboardViewController {
             }
 
             if !composingRawText.isEmpty {
-                markTextProxyEdit()
-                textDocumentProxy.unmarkText()
+                commitMarkedComposingTextAsIs()
                 clearComposingState()
             }
 
-            markTextProxyEdit()
-            textDocumentProxy.insertText(text)
+            insertTextAfterPendingCommit(text)
             clearComposingState()
         }
 
@@ -79,6 +77,7 @@ extension KeyboardViewController {
         guard offset != 0 else {
             return
         }
+        flushPendingCommitInsertion()
         markTextProxyEdit()
         textDocumentProxy.adjustTextPosition(byCharacterOffset: offset)
     }
@@ -214,8 +213,7 @@ extension KeyboardViewController {
 
         guard !composingRawText.isEmpty,
                 !composingReading.isEmpty else {
-            markTextProxyEdit()
-            textDocumentProxy.unmarkText()
+            commitMarkedComposingTextAsIs()
             clearComposingState()
             return
         }
@@ -286,7 +284,10 @@ extension KeyboardViewController {
         let preferredIndex = currentDelimiterAutoCommitCandidateIndexFromSharedDefaults()
         let preferredCandidate: String
 
-        if autoCommitCandidates.indices.contains(preferredIndex) {
+        if conversion.selectedIndex > 0 {
+            // 変換キーで先頭以外へ送ってあるときは、選んだ候補で確定する(以前は先頭の候補に戻って確定した。4259)
+            preferredCandidate = conversion.committedText
+        } else if autoCommitCandidates.indices.contains(preferredIndex) {
             preferredCandidate = autoCommitCandidates[preferredIndex]
         } else if let fallbackCandidate = autoCommitCandidates.first {
             preferredCandidate = fallbackCandidate
@@ -311,11 +312,19 @@ extension KeyboardViewController {
 
         clearRecentKanaPlainCommitUpgradeContext()
 
-        if activeConversion != nil {
-            commitActiveConversion(learn: false)
-            clearComposingState()
-            markTextProxyEdit()
-            textDocumentProxy.deleteBackward()
+        if let conversion = activeConversion {
+            if usesReinsertCommit {
+                // 確定と削除を同じ番に送ると、削除が落ちることがある。最後の 1 字を除いて確定する(4255)
+                let committedText = wrappedCommittedTextIfNeeded(conversion.committedText)
+                hasParenthesesWrapper = false
+                commitActiveConversion(conversion, committedText: String(committedText.dropLast()), learn: false)
+                clearComposingState()
+            } else {
+                commitActiveConversion(learn: false)
+                clearComposingState()
+                markTextProxyEdit()
+                textDocumentProxy.deleteBackward()
+            }
             refreshKeyboardStateAsync()
             return
         }
@@ -394,13 +403,11 @@ extension KeyboardViewController {
             commitActiveConversion(learn: true)
 
             if !composingRawText.isEmpty {
-                markTextProxyEdit()
-                textDocumentProxy.unmarkText()
+                commitMarkedComposingTextAsIs()
             }
 
             clearComposingState()
-            markTextProxyEdit()
-            textDocumentProxy.insertText(" ")
+            insertTextAfterPendingCommit(" ")
             refreshKeyboardStateAsync()
             return
         }
@@ -423,10 +430,8 @@ extension KeyboardViewController {
         }
 
         guard beginConversionFromComposingText() else {
-            markTextProxyEdit()
-            textDocumentProxy.unmarkText()
-            markTextProxyEdit()
-            textDocumentProxy.insertText(" ")
+            commitMarkedComposingTextAsIs()
+            insertTextAfterPendingCommit(" ")
             clearComposingState()
             refreshKeyboardStateAsync()
             return
@@ -559,7 +564,8 @@ extension KeyboardViewController {
             sourceReading: effectiveComposingReading,
             committedText: presentation.candidates[index],
             learn: true,
-            learnKanaIdentity: true  // 候補の列からかなを選んだときも学習する(上の activeConversion の分岐と同じ。4139)
+            learnKanaIdentity: true,  // 候補の列からかなを選んだときも学習する(上の activeConversion の分岐と同じ。4139)
+            chosen: index > 0
         )
         refreshKeyboardStateAsync()
     }
@@ -573,10 +579,10 @@ extension KeyboardViewController {
         commitActiveConversion(learn: true)
 
         if !composingRawText.isEmpty {
-            markTextProxyEdit()
-            textDocumentProxy.unmarkText()
+            commitMarkedComposingTextAsIs()
             clearComposingState()
         }
+        flushPendingCommitInsertion()
 
         let contextBeforeInput = currentTextContextBeforeInput()
 
@@ -654,12 +660,16 @@ extension KeyboardViewController {
             return
         }
 
+        let topCandidate = currentCandidatePresentationForRender(
+            systemCandidateMode: currentKanaKanjiCandidateSourceModeFromSharedDefaults()
+        ).candidates.first
         commitComposingText(
             sourceText: composingRawText,
             sourceReading: composingReading,
             committedText: composingRawText,
             learn: true,
-            learnKanaIdentity: true  // かな候補チップの明示タップ=かなが正書という意思表示
+            learnKanaIdentity: true,  // かな候補チップの明示タップ=かなが正書という意思表示
+            chosen: topCandidate != composingRawText
         )
         refreshKeyboardStateForUserInitiatedAction(.commit)
     }
@@ -798,7 +808,20 @@ extension KeyboardViewController {
     // viewWillDisappear の時点ではプロキシ編集がまだ届くので、ここで実テキストに確定する。
     // 学習はしない(ユーザが候補を選んだわけではない)。
     func commitPendingComposingTextForKeyboardDismiss() {
+        // 閉じた後の番では届かないので、待たせているものはここで入れる(4254)
+        flushPendingCommitInsertion()
+        isCommittingForDismiss = true
+        defer { isCommittingForDismiss = false }
         guard currentInputMode == .kana else {
+            return
+        }
+        // まだホストへ渡していない未確定は、下線を外すだけでは入らない
+        if let held = heldMarkedText, activeConversion != nil || !composingRawText.isEmpty {
+            heldMarkedText = nil
+            markTextProxyEdit()
+            textDocumentProxy.insertText(held)
+            activeConversion = nil
+            clearComposingState()
             return
         }
         if let activeConversion {
@@ -1090,6 +1113,8 @@ extension KeyboardViewController {
         composingRawText = recent.sourceText
         composingReading = recent.sourceReading
         rememberComposingContextPrefixTail()
+        // 消した直後なので、未確定は少し待ってから送る(4254)
+        holdMarkedTextBriefly()
         setMarkedComposingText(recent.sourceText)
 
         appendKeyboardDiagnosticsLogFromInputHandling(
@@ -1104,6 +1129,7 @@ extension KeyboardViewController {
             return
         }
 
+        flushPendingCommitInsertion()
         markTextProxyEdit()
         for _ in 0..<count {
             textDocumentProxy.deleteBackward()
@@ -1200,9 +1226,11 @@ extension KeyboardViewController {
         committedText: String,
         learn: Bool,
         learnKanaIdentity: Bool = false,
+        chosen: Bool = false,
         trailingText: String = ""
     ) {
         MemoryForensics.noteCommitted(characters: committedText.count + trailingText.count)
+        let isChosen = chosen && !isCompositionAfterDigit(composingRawText: sourceText)
         let committedTextForInsertion = wrappedCommittedTextIfNeeded(committedText) + trailingText
         // mountain view: 確定は左区間だけ。右側に残りがあれば次の未確定として引き継ぐ(3210)
         let plainRemainderRaw: String = usesPlainTextComposition
@@ -1224,7 +1252,8 @@ extension KeyboardViewController {
             learnedUndo = kanaKanjiConverter.learn(
                 reading: sourceReading,
                 candidate: committedText,
-                allowKanaIdentity: learnKanaIdentity
+                allowKanaIdentity: learnKanaIdentity,
+                chosen: isChosen
             )
         }
 
@@ -1259,6 +1288,7 @@ extension KeyboardViewController {
     ) {
         let committedTextForInsertion = wrappedCommittedTextIfNeeded(committedText) + trailingText
         MemoryForensics.noteCommitted(characters: committedTextForInsertion.count)
+        let isAfterDigit = isCompositionAfterDigit(composingRawText: conversion.committedText)
 
         commitMarkedTextByReplacingCurrentMarkedText(
             currentMarkedText: conversion.committedText,
@@ -1266,19 +1296,30 @@ extension KeyboardViewController {
             sourceTextForFallbackReplacement: conversion.sourceText
         )
 
+        // 先頭でない候補を自分で選んだ確定(候補のタップ、変換キーで送って確定)。4259
+        let isExplicitSelection = learnKanaIdentity
+            || (conversion.selectedIndex > 0 && committedText == conversion.committedText)
+        let isChosen = isExplicitSelection && committedText != conversion.candidates.first && !isAfterDigit
         var learnedUndo: KanaKanjiStore.LearningUndoSnapshot? = nil
         if learn, allowsLearningInCurrentField,
             !RelativeDateCandidates.isGeneratedCandidate(committedText, reading: conversion.reading) {
             learnedUndo = kanaKanjiConverter.learn(
                 reading: conversion.reading,
                 candidate: committedText,
-                allowKanaIdentity: learnKanaIdentity
+                allowKanaIdentity: learnKanaIdentity,
+                chosen: isChosen
             )
         }
 
         self.activeConversion = nil
         clearComposingState()
         rememberLearnedCommit(learnedUndo, committedText: committedText, insertedText: committedTextForInsertion)
+    }
+
+    // 未確定の直前が数字か。数字の後ろで選んだ助数詞(3+階)は、数字なしの読み(かい)で選んだことにしない(4259)。確定の前に呼ぶ
+    func isCompositionAfterDigit(composingRawText: String) -> Bool {
+        precedingCharacterBeforeComposition(composingRawText: composingRawText)
+            .map(KanaKanjiConverter.isCounterBoostDigit) ?? false
     }
 
     // 学習した確定を覚えておく(直後の削除で取り消すため。3741、ユーザ指定)。確定した語の後ろに一緒に入れた文字

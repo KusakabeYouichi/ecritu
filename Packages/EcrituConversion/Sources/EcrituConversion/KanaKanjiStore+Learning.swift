@@ -59,7 +59,7 @@ extension KanaKanjiStore {
     // dirty な学習データのスナップショットを1回だけ取り、JSON 化して defaults に書く。
     // 呼び出し元: デバウンスの発火、キャッシュ破棄前(clearSharedDataCaches)、テストの待機。
     func persistDirtyLearningNow() {
-        let (learned, scores): ([String: [String]]?, [String: Int]?) = withCacheLock {
+        let (learned, scores, chosen): ([String: [String]]?, [String: Int]?, [String: [String]]?) = withCacheLock {
             learningPersistWorkItem?.cancel()
             learningPersistWorkItem = nil
             if learningPersistDirtyLearned {
@@ -70,9 +70,14 @@ extension KanaKanjiStore {
             }
             let l = learningPersistDirtyLearned ? cachedLearnedDictionary : nil
             let s = learningPersistDirtyScores ? cachedLearningScores : nil
+            if learningPersistDirtyChosen, let learned = cachedLearnedDictionary, let chosen = cachedChosenSurfaces {
+                cachedChosenSurfaces = ChosenSurfacesRecord.pruned(chosen, learned: learned)
+            }
+            let c = learningPersistDirtyChosen ? cachedChosenSurfaces : nil
             learningPersistDirtyLearned = false
             learningPersistDirtyScores = false
-            return (l, s)
+            learningPersistDirtyChosen = false
+            return (l, s, c)
         }
         if let learned {
             saveLearnedDictionary(learned)
@@ -81,6 +86,48 @@ extension KanaKanjiStore {
             let encoded = try? JSONEncoder().encode(scores) {
             defaults.set(encoded, forKey: KanaKanjiStorageKeys.learningScores)
         }
+        if let chosen, let defaults,
+            let encoded = try? JSONEncoder().encode(chosen) {
+            defaults.set(encoded, forKey: ChosenSurfacesRecord.storageKey)
+        }
+    }
+
+    // 先頭でない候補を使う人が選んだ記録(ChosenSurfacesRecord。4259)
+    static let chosenSurfacesPerReadingLimit = 8
+
+    func chosenSurfacesByReading() -> [String: [String]] {
+        if let cached = withCacheLock({ cachedChosenSurfaces }) {
+            return cached
+        }
+        let read = readSharedStringArrayDictionary(forKey: ChosenSurfacesRecord.storageKey, label: "選んだ候補")
+        guard let decoded = read.value else {
+            // 失敗は空をキャッシュしない(空のまま書き戻すと、それまでの記録が消える。学習語彙と同じ)
+            if read.cacheable {
+                withCacheLock { cachedChosenSurfaces = [:] }
+            }
+            return [:]
+        }
+        let normalized = normalizeDictionary(decoded)
+        withCacheLock { cachedChosenSurfaces = normalized }
+        return normalized
+    }
+
+    /// 先頭でない候補を選んだことを記録する。学習(addLearnedEntry)の後に呼ぶ
+    func recordChosenSurface(reading: String, candidate: String) {
+        let learned = learnedDictionary()[reading] ?? []
+        guard learned.contains(candidate) else {
+            return
+        }
+        _ = chosenSurfacesByReading()   // キャッシュを確実にロード(ロックの外で)
+        withCacheLock {
+            guard cachedChosenSurfaces != nil else {
+                return
+            }
+            let others = (cachedChosenSurfaces?[reading] ?? []).filter { $0 != candidate }
+            cachedChosenSurfaces?[reading] = Array(([candidate] + others).prefix(Self.chosenSurfacesPerReadingLimit))
+            learningPersistDirtyChosen = true
+        }
+        scheduleLearningPersist()
     }
 
     func flushPendingLearningPersists() {
@@ -245,18 +292,21 @@ extension KanaKanjiStore {
         let candidate: String
         let learnedCandidates: [String]?
         let score: Int?
+        var chosenSurfaces: [String]?
     }
 
     func learningUndoSnapshot(reading: String, candidate: String) -> LearningUndoSnapshot {
         _ = learnedDictionary()   // キャッシュを確実にロード(ロックの外で)
         _ = learningScores()
+        _ = chosenSurfacesByReading()
         let key = learningKey(reading: reading, candidate: candidate)
         return withCacheLock {
             LearningUndoSnapshot(
                 reading: reading,
                 candidate: candidate,
                 learnedCandidates: cachedLearnedDictionary?[reading],
-                score: cachedLearningScores?[key]
+                score: cachedLearningScores?[key],
+                chosenSurfaces: cachedChosenSurfaces?[reading]
             )
         }
     }
@@ -264,8 +314,10 @@ extension KanaKanjiStore {
     /// この組だけを学習から消す。同じ読みのほかの語の学習は残す
     func forgetLearning(reading: String, candidate: String) {
         let learned = learnedDictionary()[reading]?.filter { $0 != candidate } ?? []
+        let chosen = chosenSurfacesByReading()[reading]?.filter { $0 != candidate } ?? []
         restoreLearning(LearningUndoSnapshot(
-            reading: reading, candidate: candidate, learnedCandidates: learned.isEmpty ? nil : learned, score: nil))
+            reading: reading, candidate: candidate, learnedCandidates: learned.isEmpty ? nil : learned, score: nil,
+            chosenSurfaces: chosen.isEmpty ? nil : chosen))
     }
 
     func restoreLearning(_ snapshot: LearningUndoSnapshot) {
@@ -276,6 +328,10 @@ extension KanaKanjiStore {
         withCacheLock {
             cachedLearnedDictionary?[snapshot.reading] = snapshot.learnedCandidates
             learningPersistDirtyLearned = true
+            if cachedChosenSurfaces?[snapshot.reading] != snapshot.chosenSurfaces {
+                cachedChosenSurfaces?[snapshot.reading] = snapshot.chosenSurfaces
+                learningPersistDirtyChosen = true
+            }
             if let score = snapshot.score {
                 cachedLearningScores?[key] = score
                 cachedLearningScoresByReading?[snapshot.reading, default: [:]][snapshot.candidate] = score

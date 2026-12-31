@@ -65,6 +65,18 @@ extension KanaKanjiConverter {
 
     // 期間を表す数量名詞か(数分/3時間/2週間/数か月/五年間 等。2772)。数詞(算用/漢数字/数/何)+期間の助数詞。
     // 日/月/年 単独は時点(3日=三日目)と両義なので入れない(日間/年間 は入れる)
+    // 数+年/日/週/世紀(5年/3日/2週)。年 と 日 は時点(2005年/5日)にも使うので isDurationNounSurface には入れていないが、
+    // 後ろに たつ が続くときは期間に決まる(ごねんがたった が 5年が立った、みっかがたった が 3日が立った、とおかたった が
+    // 十日立った だった。4247、ユーザ指定)。経つ の加点の判定にだけ使う
+    static func isElapsedCountSurface(_ surface: String) -> Bool {
+        guard let counter = ["世紀", "年", "日", "週", "晩"].first(where: { surface.hasSuffix($0) }) else {
+            return false
+        }
+        let numeral = surface.dropLast(counter.count)
+        guard !numeral.isEmpty else { return false }
+        return numeral.allSatisfy { multiClauseNumeralCharacters.contains($0) }
+    }
+
     static func isDurationNounSurface(_ surface: String) -> Bool {
         guard let counter = multiClauseDurationCounterSuffixes.first(where: { surface.hasSuffix($0) }) else {
             return false

@@ -17,7 +17,7 @@
   前回やっていない組        decisions.py undone <new_items.json> references/colloc_sweep/*/decisions.json
 
 適用(3775〜):
-7. .venv/bin/python -I tools/colloc_sweep/gen_table.py references/colloc_sweep/<id> Packages/EcrituConversion/Sources/EcrituConversion/KanaKanjiConverter+ObjectVerbCollocations.swift
+7. .venv/bin/python -I tools/colloc_sweep/gen_table.py references/colloc_sweep/<id> Packages/EcrituConversion/Rules
    (mark=fix の組を 名詞の読み→助詞→動詞の読みの接頭→優先表記の頭 の表にする。備考による上書きは gen_table.py の OVERRIDES_<id>)
    変換器は連文節でこの表を引き、動詞位置の優先表記を選好・供給し、同じ読みの範囲の対抗を減点する(KanaKanjiConverter+MultiClause.swift)
 8. 3 を再実行し、直った件数と、以前は正しかった組の崩れを比べる
@@ -28,4 +28,4 @@
   nouns(名詞の表記)、particles(助詞。"" は助詞なし=時間計って/靴下履いて。3779)、verbs([表記, 読み])
 - readings: 名詞の読みが Sudachi の 1 つで足りないもの(数=かず/すう 等)
 - 判定(decisions.json)に同じ 名詞の読み・助詞・動詞の読み の組があれば判定が優先(名詞の表記と加点だけ合わせる)
-- 助詞ありの組は multiClauseObjectVerbCollocations、助詞なしの組は multiClauseObjectVerbAdjacentBonuses に出る
+- 助詞ありの組は object_verb_collocations.tsv(動詞の活用形の並びは object_verb_forms.tsv)、助詞なしの組は object_verb_adjacent_bonuses.tsv に出る

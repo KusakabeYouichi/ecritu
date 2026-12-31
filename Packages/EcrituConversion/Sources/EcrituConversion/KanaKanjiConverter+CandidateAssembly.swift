@@ -86,6 +86,27 @@ extension KanaKanjiConverter {
     // たった: 表示の並びで先頭に置いた かな を残す(4246、ユーザ指定)
     public static let kanaKeptAtEnginePositionReadings: Set<String> = ["なんでしたっけ", "なんでしたっけね", "なんでしたか", "いっしょに", "たった"]
 
+    /// 使う人が自分で選んだ表記(先頭でない候補を選んだ記録、自分で登録した語)を先頭に置く。優先順位は 抑制 > 選んだ表記 > 設定 > 表
+    /// (RULES.md。4259、ユーザ指定)。以前は、学習を先頭にした後で文の頭の並び・書き換え・表示の並びの表が掛かり、選び直しても
+    /// 先頭にならなかった(はしのほうがいいね→橋の方がいいね、らん→蘭)。
+    /// 列にある表記だけを動かす(抑制や、出さない設定で外れた表記は足し戻さない)。最後に選んだのがかなで、列にかなが無いときは
+    /// 動かさない(前に選んだ漢字が先頭に戻らないように)
+    /// keepsChosenTop: 選んだ表記どうしの順を変えない(単文節は、選んだ回数も見る点数の順のまま)。連文節と表示の表の読みは新しい順
+    func chosenSurfacesLeading(reading: String, candidates: [String], keepsChosenTop: Bool = false) -> [String] {
+        let chosen = store.chosenSurfaces(for: reading)
+        guard let latest = chosen.first, let top = candidates.first, top != latest, !(keepsChosenTop && chosen.contains(top)) else {
+            return candidates
+        }
+        if latest == reading, !candidates.contains(latest) {
+            return candidates
+        }
+        let lead = chosen.filter { candidates.contains($0) }
+        guard !lead.isEmpty else {
+            return candidates
+        }
+        return lead + candidates.filter { !lead.contains($0) }
+    }
+
     /// 候補の列を表示用に整える。composingText は かな識別(候補==入力かな)を見分ける文字列。
     /// multiClauseLeadingKana は連文節エンジンが全かなを最良に選んだか(かな識別の退避を免除する根拠。
     /// エンジン側は全かな結果を素通りエコーから守る妥当性フィルタ(curated/終助詞/全ノード辞書語/keepKana)を
@@ -110,6 +131,10 @@ extension KanaKanjiConverter {
         candidates = SupplementaryCandidateMerger.demotingPresentationTailSeed(candidates, reading: reading)
         // 読みが完全一致するときだけ、指定表層をこの順で先頭に並べる(そう→添う,沿う。seed だと連文節が崩れる。3772)
         candidates = SupplementaryCandidateMerger.promotingPresentationOrderSeed(candidates, reading: reading)
+        // 使う人が選んだ表記は、上の 2 つの表より先(らん→蘭、ほんと→本当 を学習したら先頭に。4259、ユーザ指定)
+        if KanaKanjiSeedDictionary.presentationTailSeed[reading] != nil || KanaKanjiSeedDictionary.presentationOrderSeed[reading] != nil {
+            candidates = chosenSurfacesLeading(reading: reading, candidates: candidates)
+        }
 
         // 未確定がかなだけでなければ、かな識別は無い
         guard Self.isKanaOnlyText(composingText) else {

@@ -468,6 +468,10 @@ extension ContentView {
     }
 
     func saveLearnedDictionary(_ entriesByReading: [String: [String]]) {
+        // 消した語を、選んだ候補の記録にも残さない(4259)。保存がキーボードに知らせを送るので、その前に消す
+        if let defaults = Self.sharedDefaults {
+            ChosenSurfacesRecord.prune(defaults: defaults, learned: entriesByReading)
+        }
         saveDictionaryEntries(entriesByReading, forKey: SettingsKeys.kanaKanjiLearnedVocabulary)
     }
 
@@ -582,6 +586,7 @@ extension ContentView {
     func resetKanaKanjiLearning() {
         Self.sharedDefaults?.removeObject(forKey: SettingsKeys.kanaKanjiLearningScores)
         Self.sharedDefaults?.removeObject(forKey: SettingsKeys.kanaKanjiLearnedVocabulary)
+        Self.sharedDefaults?.removeObject(forKey: ChosenSurfacesRecord.storageKey)
         // 学習リセット専用の世代を上げる(定数コメント参照。2968)。これを見たキーボードは
         // プロセス内の学習キャッシュを「書き出さずに」捨てる。上げないと、拡張が持っている
         // リセット前の学習が clearSharedDataCaches の書き出しで共有領域へ戻り、リセットが

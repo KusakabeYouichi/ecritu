@@ -111,6 +111,10 @@ extension KanaKanjiConverter {
         "だい": ["台"],
         "にん": ["人"],
         "ねん": ["年"],
+        // 年間/日間(にねんかん が に年間、ごねんかん が ご年間、にねんかんすんだ が 2年冠すんだ、ににちかん が に日間 だった。数字文脈限定の
+        // 表にしか無く、かなの数詞からは作れなかった。4249 の確認で見つけた)
+        "ねんかん": ["年間"],
+        "にちかん": ["日間"],
         "ほん": ["本"],
         "びょう": ["秒"],
         "ふん": ["分"],
@@ -174,7 +178,9 @@ extension KanaKanjiConverter {
         "に": ["ほん", "ひき", "へん", "はく", "ねんせい", "かいせい", "ほ", "わ", "しゅるい"],
         "なな": ["ほん", "ひき", "へん", "はく", "ねんせい", "かいせい", "ほ", "ぱ", "わ", "しゅるい"],
         "はち": ["ねんせい", "しゅるい"],
-        "よ": ["ねんせい", "にん"],  // よにん(四人)。無いと よにん の先頭が 余人(普通は よじん)だった(4211、ユーザ指摘)
+        // よにん(四人)。無いと よにん の先頭が 余人(普通は よじん)だった(4211、ユーザ指摘)。
+        // よねん(4年/四年)。よねん が 余念、予燃 だけ、よねんたった が 四年経った で 4年 が無かった(4249、ユーザ指定)
+        "よ": ["ねんせい", "にん", "ねん", "ねんかん"],
         "ろく": ["ねんせい", "しゅるい"],
         // 数詞に付く助数詞は大抵「何」にも付く(ユーザ指摘 2597)。もん を足して 何問 を生成する
         // (辞書に 何N があるのは 何階/何月/何度 だけで、それ以外は生成しないと出ない)
@@ -383,17 +389,19 @@ extension KanaKanjiConverter {
         return total
     }
 
-    // よ で終わる数詞(4)は 年生 と 人 の前だけ(よねんせい→4年生 3967、よにん→4人/じゅうよにん→14人 4211)。
-    // 一般の数詞の読みに足すと よかん→4巻 のように崩れる。2 桁以上(じゅうよ/にじゅうよ)は 人 の前だけ
+    // よ で終わる数詞(4)は 年生・人・年・年間 の前だけ(よねんせい→4年生 3967、よにん→4人/じゅうよにん→14人 4211、よねん→4年 4249、
+    // にじゅうよじかん→24時間 4253: にじゅうよじかんえいぎょう が 二重よ時間営業 だった)。
+    // 一般の数詞の読みに足すと よかん→4巻 のように崩れる。2 桁以上(じゅうよ/にじゅうよ)は 人・年・年間・時間 の前だけ
+    static let yoEndingNumberCounterReadings: Set<String> = ["ねんせい", "にん", "ねん", "ねんかん", "じかん"]
     static func yoEndingNumberValue(numberReading: String, counterReading: String) -> Int? {
-        guard numberReading.hasSuffix("よ"), counterReading == "ねんせい" || counterReading == "にん" else {
+        guard numberReading.hasSuffix("よ"), yoEndingNumberCounterReadings.contains(counterReading) else {
             return nil
         }
         let head = String(numberReading.dropLast())
         if head.isEmpty {
             return 4
         }
-        guard counterReading == "にん", head.hasSuffix("じゅう"), let tens = japaneseNumberReadingValue(head) else {
+        guard counterReading != "ねんせい", head.hasSuffix("じゅう"), let tens = japaneseNumberReadingValue(head) else {
             return nil
         }
         return tens + 4
@@ -769,7 +777,7 @@ extension KanaKanjiConverter {
 
     // 直前確定が数字(半角0-9/全角０-９)のとき、現在の読みが助数詞そのものなら、その助数詞表層を
     // 候補の先頭へ前置する(90確定→びょう→秒 を先頭)。数量詞マップ(全助数詞)を対象にする。
-    static func isCounterBoostDigit(_ character: Character) -> Bool {
+    public static func isCounterBoostDigit(_ character: Character) -> Bool {
         let scalars = Array(character.unicodeScalars)
         guard scalars.count == 1, let value = scalars.first?.value else {
             return false
@@ -1583,6 +1591,7 @@ extension KanaKanjiConverter {
         if let precedingCharacter, isCounterBoostDigit(precedingCharacter) {
             boosted = digitContextToCounterOrdered(boosted, reading: reading, suppressedCandidates: suppressedCandidates)
             boosted = digitContextHourOrdered(boosted, reading: reading, suppressedCandidates: suppressedCandidates)
+            boosted = digitContextElapsedTatsuOrdered(boosted, suppressedCandidates: suppressedCandidates)
         }
         // X.13 が『ひらがなが先』のとき、数字の直後の 助数詞+目+かな(4+かいめに の 回目に)も め の形を先に(3982、ユーザ報告)。
         // 読みが め で終わる形(回目/回め)は単文節の段で並んでいるので、め を含みそれで終わらない読みだけ
@@ -1591,6 +1600,28 @@ extension KanaKanjiConverter {
             return boosted
         }
         return applyOrdinalMeKanaFirst(to: boosted, digitPrefixed: true)
+    }
+
+    // 数字の直後の 期間の助数詞+が/も/は/か+たつ は 経つ(5+ねんがたった が 年が立った だった。4248、ユーザ指定)。この段は
+    // 助数詞+末尾の変換(がたった→が立った)を先頭に足すので、連文節が 年が経った を先頭にしていても 立った が前に出ていた。
+    // 助詞なしの 5+ねんたった は連文節の 年経った がそのまま先頭。先頭が 期間の助数詞+(助詞)+立… のときだけ 経 の形を前に置く
+    static func digitContextElapsedTatsuOrdered(_ candidates: [String], suppressedCandidates: Set<String>) -> [String] {
+        guard let top = candidates.first,
+            let counter = multiClauseDurationCounterBareSurfaces.filter({ top.hasPrefix($0) }).max(by: { $0.count < $1.count }) else {
+            return candidates
+        }
+        var rest = top.dropFirst(counter.count)
+        var particle = ""
+        if let first = rest.first, "がもはか".contains(first) {
+            particle = String(first)
+            rest = rest.dropFirst()
+        }
+        guard rest.first == "立", let next = rest.dropFirst().first, "っつちてた".contains(next) else {
+            return candidates
+        }
+        let elapsed = counter + particle + "経" + rest.dropFirst()
+        guard !suppressedCandidates.contains(elapsed) else { return candidates }
+        return [elapsed] + candidates.filter { $0 != elapsed }
     }
 
     // 数字の直後の と(4069、ユーザ指定)。2と3と4を が 2斗3斗4を になっていたので、と だけなら かな の と を先頭、斗 を 2 番めに。

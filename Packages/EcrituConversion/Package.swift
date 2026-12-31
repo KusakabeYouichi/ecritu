@@ -25,7 +25,12 @@ let package = Package(
     ],
     targets: [
         .target(name: "EcrituConversionBase", swiftSettings: crossModuleOptimization),
-        .target(name: "EcrituConversion", dependencies: ["EcrituConversionBase"], swiftSettings: crossModuleOptimization),
+        .target(
+            name: "EcrituConversion", dependencies: ["EcrituConversionBase"], swiftSettings: crossModuleOptimization,
+            plugins: ["BuildConversionRules"]
+        ),
+        // 変換の規則の表(Rules/*.tsv)を検査して ConversionRules.bin にする(4256)。Bundle.module に入る
+        .plugin(name: "BuildConversionRules", capability: .buildTool()),
     ],
     swiftLanguageVersions: [.v5]
 )

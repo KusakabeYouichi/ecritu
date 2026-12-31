@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""KanaKanjiSeedDictionary.swift の (読み, 表層) を Sudachi の読み(tmp/sudachi_readings_by_surface.json)と
+"""seed と仲間の表(Packages/EcrituConversion/Rules)の (読み, 表層) を Sudachi の読み(tmp/sudachi_readings_by_surface.json)と
 sqlite 辞書(tmp/kana_kanji_dictionary.sqlite)に照合し、辞書に無い読みを seed が供給している組を洗い出す。
 
 2026-09-03(2771): 最初期の手書き seed(2026-04-22、Sudachi 索引導入前の暫定表)に 事象@じしょ のような
@@ -12,16 +12,13 @@ sqlite 辞書(tmp/kana_kanji_dictionary.sqlite)に照合し、辞書に無い読
 usage: python3 tools/audit_seed_readings.py
 """
 import re, json, sqlite3, unicodedata, collections
-src = open("Packages/EcrituConversion/Sources/EcrituConversion/KanaKanjiSeedDictionary.swift", encoding="utf-8").read()
-# エントリ抽出: "読み": [ "a", "b", ... ]  (複数行可、コメント除去)
-body = re.sub(r"//[^\n]*", "", src)
+# 表は Packages/EcrituConversion/Rules の TSV(読み、表記、表記…。4256 で Swift のリテラルから移した)
 entries = []
-for m in re.finditer(r'"((?:[^"\\]|\\.)*)"\s*:\s*\[((?:[^\]])*)\]', body, re.S):
-    reading = m.group(1)
-    if not re.fullmatch(r"[ぁ-ゖゝゞー]+", reading):
-        continue
-    surfaces = re.findall(r'"((?:[^"\\]|\\.)*)"', m.group(2))
-    entries.append((reading, surfaces))
+for name in ["seed", "standalone_orders", "presentation_orders", "presentation_tail", "exact_reading_surfaces"]:
+    for line in open(f"Packages/EcrituConversion/Rules/{name}.tsv", encoding="utf-8").read().split("\n"):
+        if line and not line.startswith("#"):
+            reading, *surfaces = line.split("\t")
+            entries.append((reading, surfaces))
 print("seed readings:", len(entries), "pairs:", sum(len(s) for _, s in entries))
 sud = json.load(open("tmp/sudachi_readings_by_surface.json"))
 db = sqlite3.connect("tmp/kana_kanji_dictionary.sqlite")
