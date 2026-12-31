@@ -5818,6 +5818,8 @@ extension KanaKanjiConverter {
     static let kanaFirstCollocationSecondForms: [(nouns: [String], particles: [String], kanaHead: String, kanjiHead: String)] = [
         (["音楽", "曲", "CD", "レコード"], ["を", ""], "かけ", "掛け"),
         (["何分", "何時間", "何日", "時間", "手間", "お金", "費用"], ["が", ""], "かか", "掛か"),
+        // お餅をつく、お餅を搗く の順(4255、ユーザ指定)。つけ(醤油を付ける)は入れない
+        (["餅"], ["を"], "つく", "搗く"), (["餅"], ["を"], "つい", "搗い"), (["餅"], ["を"], "つき", "搗き"),
     ]
     static func kanaFirstCollocationSecondFormPlaced(_ candidates: [String]) -> [String] {
         guard let top = candidates.first else {
@@ -5829,6 +5831,8 @@ extension KanaKanjiConverter {
                 for particle in entry.particles {
                     let kanaPhrase = noun + particle + entry.kanaHead
                     guard placed == candidates, let range = top.range(of: kanaPhrase) else { continue }
+                    // 尻餅をつく は 搗く と書かない(4255)
+                    if noun == "餅", top[..<range.lowerBound].last == "尻" { continue }
                     let second = top.replacingCharacters(in: range, with: noun + particle + entry.kanjiHead)
                     placed = [top, second] + candidates.dropFirst().filter { $0 != second }
                 }
