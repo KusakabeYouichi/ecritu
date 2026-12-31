@@ -42602,6 +42602,32 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 4261: 複合語の中でだけ使う読み(Rules/compound_only_readings.tsv)。文頭・助詞の後ろでは下げ、名詞の後ろ(ブナ林/ラーメン店)は下げない。
+    // 4260 は 林(りん)を文のどこでも下げたので、マングローブ林 が 2 番めに落ち、ブナ林/雑木林 が候補から消えた
+    func testCompoundOnlyReadings4261() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("まんぐろーぶりん", ["マングローブ林"]), ("ぶなりん", ["ブナリン", "ブナ林"]), ("ざつぼくりん", ["雑木リン", "雑木林"]), ("からまつりんのなか", ["カラマツリンの中", "カラマツ林の中"]),
+            ("そのてんが", ["その点が"]), ("ちかくのてんに", ["近くの点に"]), ("てんがない", ["点がない"]),
+            ("らーめんてん", ["ラーメン店"]), ("かふぇてん", ["カフェ店"]), ("せんもんてん", ["専門店"]), ("こんびにてん", ["コンビニ店"]), ("こんびにてんいん", ["コンビニ店員"]),
+            ("わんがない", ["湾がない"]), ("とうきょうわん", ["東京湾"]), ("うでがない", ["腕がない"]),
+            ("おわん", ["お椀"]), ("おわんをあらう", ["お椀を洗う"]), ("おわんにもる", ["お椀に盛る"]),
+            ("とうげつのげんかを", ["当月の原価を"]), ("ふうふげんか", ["夫婦喧嘩"])
+        ] {
+            let shown = displayed4259(reading)
+            XCTAssertEqual(Array(shown.prefix(expected.count)), expected, "\(reading): \(shown.prefix(6))")
+        }
+        for (reading, absent) in [("りんがない", "林がない"), ("そのてんが", "その店が"), ("ちかくのてんに", "近くの店に"), ("わんがない", "腕がない"), ("わんをあらう", "腕を洗う")] {
+            let shown = displayed4259(reading)
+            // 語+助詞 の単文節の並び(後ろのほう)には残る
+            XCTAssertFalse(shown.prefix(4).contains(absent), "\(reading): \(shown)")
+        }
+        // 語だけを打ったときは今までどおり選べる
+        XCTAssertTrue(displayed4259("てん").prefix(8).contains("店"), "\(displayed4259("てん").prefix(10))")
+        XCTAssertTrue(displayed4259("わん").contains("腕"), "\(displayed4259("わん"))")
+    }
+
     // 使う人が選んだ表記(学習・登録)は、並びを決めるどの表よりも先に置く(4259、ユーザ指定。優先順位は RULES.md)
     func testChosenSurfacesLeadTables4259() throws {
         try prepareRealLMDictionary()
