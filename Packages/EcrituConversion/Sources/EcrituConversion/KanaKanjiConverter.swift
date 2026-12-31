@@ -754,6 +754,10 @@ public final class KanaKanjiConverter {
         if !hasDigitPrefix {
             finalCandidates = countedUnitNumeralOrdered(reading: normalizedReading, candidates: finalCandidates, limit: limit)
         }
+        // 名字+家(山岡家/田中家。連文節の側と揃える。4253)
+        if !hasDigitPrefix {
+            finalCandidates = familyHouseOrdered(reading: normalizedReading, candidates: finalCandidates)
+        }
         // 〜もの の読みは、辞書に 1 語である 〜者 を 語+かなの もの より先に(人気者。連文節の側と揃える。4247)
         finalCandidates = personNounOverKanaMonoTop(reading: normalizedReading, candidates: finalCandidates)
         // て形の後ろの ほしい はかなが先(してほしい。連文節の側と揃える。3859)

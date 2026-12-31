@@ -708,6 +708,7 @@ extension KanaKanjiConverter {
                 reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates, precedingCharacter: precedingCharacter
             )
         }
+        candidates = familyHouseSecondOrdered(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates)
         // 名詞以外の熟字訓やそれに類するもの(X.7)の、効いている語の漢字を かな に置き換える(4073。KanaKanjiConverter+CompoundReading.swift)
         if !candidates.isEmpty {
             candidates = compoundReadingSuppressedSentenceCandidates(
@@ -2807,6 +2808,14 @@ extension KanaKanjiConverter {
                         || (after.hasPrefix("に") && !Self.multiClauseKanaHourCollidingReadings.contains(segmentReading))
                     if afterCue {
                         add(hour, isDictWord: true, isCurated: false)
+                    }
+                }
+                // 名字+家(やまおかけ→山岡家)。定義は KanaKanjiConverter+FamilyHouse.swift(4253)
+                if len >= 3, chars[end - 1] == "け", !Self.familyHouseYieldsFirst(segmentReading),
+                    start == 0 || Self.familyHouseLeadingCharacters.contains(chars[start - 1]),
+                    Self.familyHouseCanEnd(before: Self.spanString(chars, end..<min(n, end + 2))) {
+                    for house in familyHouseSurfaces(for: segmentReading) where !surfaces.contains(where: { $0.surface == house }) {
+                        add(house, isDictWord: true, isCurated: false)
                     }
                 }
                 // 擬態語+する の形(ぱっとしない/からっとした)は、活用で作った語が カタカナ+する(パットしない)だけになる。擬態語+する が
@@ -4929,6 +4938,11 @@ extension KanaKanjiConverter {
             // かなで打った時刻のノード(定数コメント参照。4118)。手がかりのあるときだけ立てるので、値段を常用語の水準に
             if !isKanaIdentity, surface.hasSuffix("時"), Self.multiClauseKanaHourSurfacesByReading[reading] == surface {
                 base = min(base, Self.multiClauseKanaHourCost)
+            }
+            // 名字+家 のノード(4253)
+            if !isKanaIdentity, surface.count >= 2, surface.hasSuffix("家"), reading.count >= 3, reading.hasSuffix("け"),
+                let rank = familyHouseSurfaces(for: reading).firstIndex(of: surface) {
+                base = min(base, Self.familyHouseCost + rank * 200)
             }
             // 時刻の直後の はん は 半(7時半/4時半ごろ。7時藩 だった。4118)
             // 過ぎ(11時過ぎ。11時杉 だった)も同じ
