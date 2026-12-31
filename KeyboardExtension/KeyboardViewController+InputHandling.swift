@@ -284,7 +284,10 @@ extension KeyboardViewController {
         let preferredIndex = currentDelimiterAutoCommitCandidateIndexFromSharedDefaults()
         let preferredCandidate: String
 
-        if autoCommitCandidates.indices.contains(preferredIndex) {
+        if conversion.selectedIndex > 0 {
+            // 変換キーで先頭以外へ送ってあるときは、選んだ候補で確定する(以前は先頭の候補に戻って確定した。4259)
+            preferredCandidate = conversion.committedText
+        } else if autoCommitCandidates.indices.contains(preferredIndex) {
             preferredCandidate = autoCommitCandidates[preferredIndex]
         } else if let fallbackCandidate = autoCommitCandidates.first {
             preferredCandidate = fallbackCandidate
