@@ -7487,6 +7487,15 @@ extension KanaKanjiConverter {
                             Self.multiClauseRelativeDayWords.contains(headSurface) {
                             cost -= Self.multiClauseRelativeDayAlternativeBonus
                         }
+                        // 二(ふた)で終わる形、名詞の直後の ビン(どちらも定数コメント参照。4258)
+                        if node.end - node.start == 2, !node.isKanaIdentity {
+                            if node.end == n, node.surfaceID == SID.二, node.reading == "ふた" {
+                                cost += Self.multiClauseFutaNumeralAtEndPenalty
+                            } else if node.surface == "ビン", let last = prevNode.surface.last,
+                                containsKanjiOrKatakana(String(last)) || (prevNode.isKanaIdentity && prevNode.end - prevNode.start >= 3 && !"いなたの".contains(last)) {
+                                cost += Self.multiClauseContainerBinAfterNounPenalty
+                            }
+                        }
                         // 文の途中の から の直後の 手(袖口から手を入れる。定数コメント参照。3875、ユーザ指定)
                         if node.end - node.start == 1, prevNode.end - prevNode.start == 2, prevNode.start > 0,
                             prevNode.isKanaIdentity, node.surface == "手", prevNode.surface == "から" {

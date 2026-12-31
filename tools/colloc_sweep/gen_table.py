@@ -57,7 +57,13 @@ SURU_FORMS = ["した", "して", "しな", "しま", "しよ", "しろ", "し�
 tok = Dictionary().create()
 
 
+# 文語の連体形(生ける屍)などに読まれて活用型が取れない動詞
+CONJ_TYPES = {"生ける": "下一段-カ行"}
+
+
 def conj_type(dform):
+    if dform in CONJ_TYPES:
+        return CONJ_TYPES[dform]
     ms = tok.tokenize(dform, SplitMode.C)
     if len(ms) == 1:
         return ms[0].part_of_speech()[4]
@@ -188,7 +194,8 @@ def main():
                         if (noun, heads[0]) not in adjacent:
                             adjacent[(noun, heads[0])] = (bonus, key + "(手)")
                         continue
-                    for nr in manual["readings"].get(noun) or [noun_reading(noun)]:
+                    # 組に readings があれば、その組だけの読み(体を成す の 体=てい。体を洗う などの からだ は変えない。4258)
+                    for nr in g.get("readings", {}).get(noun) or manual["readings"].get(noun) or [noun_reading(noun)]:
                         row = decided.get((nr, p, vr))
                         if row:
                             # 同じ読みの組が既にあれば、表記の頭は先の行のまま、名詞の表記と加点だけ合わせる(くぎ/釘、めがね/眼鏡)
