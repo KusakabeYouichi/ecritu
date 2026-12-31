@@ -2635,6 +2635,11 @@ top.contains("一言") || top.contains("ひとこと") || top.contains("ひと�
                         // ばんめ 単独(番め が先)と食い違っていた(4017、ユーザ報告)
                         guard ordinalMeCounterSurfaces.contains(counter) || counter == "番" else { continue }
                         let before = index - length
+                        // 一番目立つ/一番目につく/一番目が大きい は 一番+目(一番め立つ だった。4252)。一番目の人/一番目に(文の終わり)は序数
+                        if counter == "番", before > 0, "一1".contains(chars[before - 1]), before == 1 || !chars[before - 2].isNumber, index + 1 < chars.count {
+                            let rest = String(chars[(index + 1)...])
+                            guard rest.hasPrefix("の") || ["に", "は", "で", "も", "だ"].contains(rest) else { continue }
+                        }
                         let afterNumber = before == 0 ? digitPrefixed
                             : (chars[before - 1].isNumber || "一二三四五六七八九十百千何".contains(chars[before - 1]))
                         if afterNumber { matched = true; break }

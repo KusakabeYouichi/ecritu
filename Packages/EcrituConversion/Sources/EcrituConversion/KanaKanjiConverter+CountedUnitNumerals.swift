@@ -23,7 +23,14 @@ extension KanaKanjiConverter {
         CountedUnit(reading: "ぷん", surfaces: ["分"], allowsAnyTail: false),
         CountedUnit(reading: "びょう", surfaces: ["秒"], allowsAnyTail: false),
         CountedUnit(reading: "にち", surfaces: ["日"], allowsAnyTail: false),
+        // 番 は 〜目(3番め)だけ。三度目 は漢数字のまま(三度目の正直/二度目の手紙)なので入れない
+        CountedUnit(reading: "ばん", surfaces: ["番"], allowsAnyTail: false),
     ]
+    // かなの数詞から作る表に無い助数詞は、同じ数の読みの別の助数詞で数を読む(さんばん→さんまい=3枚、さんしゅう→3週間)
+    static let countedUnitProxies: [String: (reading: String, surface: String)] = [
+        "ばん": ("まい", "枚"), "ど": ("まい", "枚"), "しゅう": ("しゅうかん", "週間"),
+    ]
+    static let countedUnitOrdinalOnlyReadings: Set<String> = ["ばん"]
     // 数+単位 の後ろの語。一日中/三日坊主/三年寝太郎 のような語は含めない
     static let countedUnitTails: [(reading: String, surface: String)] = [
         ("まえ", "前"), ("ご", "後"), ("いない", "以内"), ("いじょう", "以上"), ("ぶり", "ぶり"), ("ごと", "ごと"), ("おき", "おき"),
@@ -52,10 +59,12 @@ extension KanaKanjiConverter {
                 let end = position + unitCharacters.count
                 // ねん は ねんせい を除く(三年生 は 年生 の側で見る)
                 if unit.reading == "ねん", end + 1 < characters.count, characters[end] == "せ", characters[end + 1] == "い" { continue }
+                if Self.countedUnitOrdinalOnlyReadings.contains(unit.reading), end >= characters.count || characters[end] != "め" { continue }
+                let proxy = Self.countedUnitProxies[unit.reading]
                 for start in max(0, position - 9)..<position {
-                    let compounds = arabicNumericCompoundCandidates(for: String(characters[start..<end]))
+                    let compounds = arabicNumericCompoundCandidates(for: String(characters[start..<position]) + (proxy?.reading ?? unit.reading))
                     for compound in compounds {
-                        guard let surface = unit.surfaces.first(where: { compound.hasSuffix($0) }),
+                        guard let surface = (proxy.map { [$0.surface] } ?? unit.surfaces).first(where: { compound.hasSuffix($0) }),
                             let value = Int(compound.dropLast(surface.count)), (1...9999).contains(value) else { continue }
                         found.append(CountedUnitReading(unit: unit, value: value, start: start, end: end))
                         break
@@ -88,6 +97,7 @@ extension KanaKanjiConverter {
         if rest.hasPrefix("め") {
             return rest.dropFirst().first.map { "にのはがもをでとだか、。".contains($0) } ?? true
         }
+        if countedUnitOrdinalOnlyReadings.contains(unit.reading) { return false }
         // 数+年 の 前/後/ぶり などは yearNumeralVariant(漢数字のまま残す言い回しの例外もそこにある)
         if unit.reading == "ねん" { return false }
         return countedUnitTails.contains(where: { rest.hasPrefix($0.surface) }) || countedUnitTailVariants.contains(where: { rest.hasPrefix($0) })
@@ -113,6 +123,11 @@ extension KanaKanjiConverter {
                         searchStart = range.upperBound
                         var rest = String(text[range.upperBound...])
                         guard Self.isCountedUnitTail(rest, unit: item.unit) else { continue }
+                        // 一番目につく/一番目が大きい は 一番+目
+                        if item.value == 1, Self.countedUnitOrdinalOnlyReadings.contains(item.unit.reading) {
+                            let following = rest.dropFirst()
+                            guard following.isEmpty || following.hasPrefix("の") || ["に", "は", "で", "も", "だ"].contains(String(following)) else { continue }
+                        }
                         let head = text[..<range.lowerBound]
                         let run = String(head.reversed().prefix(while: { Self.multiClauseNumeralCharacters.contains($0) }).reversed())
                         let before = head.dropLast(run.count)
@@ -169,15 +184,18 @@ extension KanaKanjiConverter {
                 if counted.hasSuffix("しゅう"), tail.reading == "め" { units = ["週", "周"] }
                 if counted.hasSuffix("かい"), tail.reading == "ぶり" { units = ["回"] }
                 if counted.hasSuffix("ど"), tail.reading == "ぶり" { units = ["度"] }
-                if let unit = Self.countedUnits.first(where: { counted.hasSuffix($0.reading) && $0.reading != "ねん" && $0.reading != "ねんせい" }) {
+                if counted.hasSuffix("ばん"), tail.reading == "め" { units = ["番"] }
+                if let unit = Self.countedUnits.first(where: {
+                    counted.hasSuffix($0.reading) && !["ねん", "ねんせい", "ばん"].contains($0.reading)
+                }) {
                     units = [unit.surfaces[0]]
                 }
                 guard !units.isEmpty else { continue }
-                // しゅう/ど はかなの数詞から作る表に無いので、同じ数の読みの 週間/枚 で数を読む(さんしゅう→3週間、さんど→3枚)
-                let (source, sourceUnit) = units[0] == "週" ? (counted + "かん", "週間") : units[0] == "度" ? (counted.dropLast() + "まい", "枚") : (counted, nil)
-                let compounds = arabicNumericCompoundCandidates(for: source)
+                let proxied = ["週": "しゅう", "度": "ど", "番": "ばん"][units[0]]
+                let proxy = proxied.flatMap { Self.countedUnitProxies[$0] }
+                let compounds = arabicNumericCompoundCandidates(for: String(counted.dropLast(proxied?.count ?? 0)) + (proxy?.reading ?? ""))
                 let forms = units.compactMap { unit -> (arabic: String, kanji: String)? in
-                    let suffix = sourceUnit ?? unit
+                    let suffix = proxy?.surface ?? unit
                     guard let compound = compounds.first(where: { $0.hasSuffix(suffix) }), let value = Int(compound.dropLast(suffix.count)), value > 0 else { return nil }
                     return ("\(value)\(unit)\(tail.surface)\(particle)", "\(Self.kanjiNumeralString(value))\(unit)\(tail.surface)\(particle)")
                 }
@@ -190,7 +208,7 @@ extension KanaKanjiConverter {
     func countedUnitNumeralOrdered(reading: String, candidates: [String], precedingCharacter: Character? = nil, limit: Int? = nil) -> [String] {
         guard !candidates.isEmpty, !(precedingCharacter.map(Self.isCounterBoostDigit) ?? false),
             Self.countedUnits.contains(where: { reading.contains($0.reading) })
-                || ["しゅうめ", "かいぶり", "どぶり"].contains(where: { reading.contains($0) })
+                || ["しゅうめ", "かいぶり", "どぶり", "ばんめ"].contains(where: { reading.contains($0) })
                 || Self.arabicNativeWordDayReadings.contains(where: { reading.contains($0.reading) }) else {
             return candidates
         }
@@ -209,7 +227,7 @@ extension KanaKanjiConverter {
         // め/目 の形も合わせて並べる(1年め、1年目、一年め、一年目)。『目が先』では め の形は元の候補にあるときだけ
         func expanded(_ forms: (arabic: String, kanji: String)) -> [String] {
             func meForms(_ text: String) -> [String] {
-                for unit in ["年", "か月", "週間", "週", "周", "時間", "分", "秒", "日"] {
+                for unit in ["年", "か月", "週間", "週", "周", "時間", "分", "秒", "日", "番"] {
                     for mark in ["目", "め"] {
                         guard let range = text.range(of: unit + mark),
                             text[..<range.lowerBound].last.map({ Self.multiClauseNumeralCharacters.contains($0) }) ?? false,
