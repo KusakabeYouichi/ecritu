@@ -81,6 +81,11 @@ check_app_contents() {
     fi
   fi
 
+  # 変換の規則の表(Packages/EcrituConversion/Rules/*.tsv から作るバイナリ。4256)。無いと変換の最初で落ちる
+  local rules
+  rules="$(find "$res" -name ConversionRules.bin -type f -size +100k | head -1)"
+  if [[ -n "$rules" ]]; then pass_check "変換の規則の表 $(stat -f%z "$rules") バイト"; else fail_check "変換の規則の表(ConversionRules.bin)が入っていない"; fi
+
   # 補助語彙(圧縮形式)に目印の語のバイト列が無い
   local eccs="$res/ÉcrituSecondVocab.eccs"
   if [[ ! -f "$eccs" ]]; then
