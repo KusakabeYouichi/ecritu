@@ -403,7 +403,7 @@ extension KanaKanjiConverter {
         precedingText: String? = nil,
         composingText: String? = nil
     ) -> [String] {
-        let candidates = multiClauseCandidatesBeforeLiteralKatakanaFilter(
+        var candidates = multiClauseCandidatesBeforeLiteralKatakanaFilter(
             for: reading,
             systemCandidateMode: systemCandidateMode,
             minReadingCountOverride: minReadingCountOverride,
@@ -411,6 +411,11 @@ extension KanaKanjiConverter {
             precedingText: precedingText,
             composingText: composingText
         )
+        // 使う人が選んだ表記は、どの表・設定の並びよりも先(4259、ユーザ指定)。数字の直後(3+かい)は、数字なしで選んだ表記なので掛けない
+        if !candidates.isEmpty, !(precedingCharacter.map(Self.isCounterBoostDigit) ?? false),
+            !reading.contains(where: { $0.isASCII && $0.isNumber }) {
+            candidates = chosenSurfacesLeading(reading: KanaTextNormalizer.normalizedReading(reading), candidates: candidates)
+        }
         // カタカナで打った部分が残っていない候補(後段の アイス→Ice の差し替え)は出さない(4056)。後段の並べ替えの後で外す
         guard let composingText else {
             return candidates
@@ -473,8 +478,9 @@ extension KanaKanjiConverter {
         if !candidates.isEmpty {
             let normalized = KanaTextNormalizer.normalizedReading(reading)
             let learnedDictionary = store.learnedDictionary()
-            let wholeLearned = (learnedDictionary[normalized] ?? []).filter { $0 != normalized && !candidates.prefix(1).contains($0) }
-            if !wholeLearned.isEmpty {
+            // 新しく学習したものがもう先頭なら動かさない(前に学習した別の表記が、選び直した表記の前に出ていた。4259)
+            let wholeLearned = (learnedDictionary[normalized] ?? []).filter { $0 != normalized }
+            if let latest = wholeLearned.first, latest != candidates[0] {
                 candidates = wholeLearned + candidates.filter { !wholeLearned.contains($0) }
             } else if let top = candidates.first,
                 learnedDictionary.contains(where: { key, surfaces in

@@ -777,7 +777,7 @@ extension KanaKanjiConverter {
 
     // 直前確定が数字(半角0-9/全角０-９)のとき、現在の読みが助数詞そのものなら、その助数詞表層を
     // 候補の先頭へ前置する(90確定→びょう→秒 を先頭)。数量詞マップ(全助数詞)を対象にする。
-    static func isCounterBoostDigit(_ character: Character) -> Bool {
+    public static func isCounterBoostDigit(_ character: Character) -> Bool {
         let scalars = Array(character.unicodeScalars)
         guard scalars.count == 1, let value = scalars.first?.value else {
             return false

@@ -774,6 +774,10 @@ public final class KanaKanjiConverter {
         finalCandidates = TrailingCandidateTable.promoted(reading: normalizedReading, candidates: finalCandidates)
         // ナカグロでつなぐカタカナ言葉(X.15。連文節の側と揃える。4229)
         finalCandidates = katakanaMiddleDotOrdered(reading: normalizedReading, candidates: finalCandidates)
+        // 使う人が選んだ表記は、どの表・設定の並びよりも先(4259、ユーザ指定。連文節の側と揃える)
+        if !hasDigitPrefix {
+            finalCandidates = chosenSurfacesLeading(reading: normalizedReading, candidates: finalCandidates, keepsChosenTop: true)
+        }
         #if DEBUG
         markStage("末尾")
         #endif
@@ -2033,7 +2037,9 @@ public final class KanaKanjiConverter {
 
     // 学習した場合は学習する前の状態を返す(確定の直後に削除キーで消したときの取り消しに使う。3741)
     @discardableResult
-    public func learn(reading: String, candidate: String, allowKanaIdentity: Bool = false) -> KanaKanjiStore.LearningUndoSnapshot? {
+    public func learn(
+        reading: String, candidate: String, allowKanaIdentity: Bool = false, chosen: Bool = false
+    ) -> KanaKanjiStore.LearningUndoSnapshot? {
         let normalizedReading = KanaTextNormalizer.normalizedReading(reading)
         let trimmedCandidate = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -2062,6 +2068,11 @@ public final class KanaKanjiConverter {
             allowKanaIdentity: allowKanaIdentity
         )
         store.incrementLearning(reading: normalizedReading, candidate: trimmedCandidate)
+        // chosen: 先頭でない候補を使う人が自分で選んだ(タップ、変換キーで送って確定)。どの表・設定の並びよりも先にする(4259)。
+        // 先頭の候補の確定(句読点での自動の確定を含む)は false。今までどおり学習だけ
+        if chosen, Self.isWordForChosenRecord(trimmedCandidate) {
+            store.recordChosenSurface(reading: normalizedReading, candidate: trimmedCandidate)
+        }
 
         withStateLock {
             // 学習は派生基底(かう→かった 等)経由で任意の読みに波及するため、読みで絞る
@@ -2071,6 +2082,16 @@ public final class KanaKanjiConverter {
             invalidateCandidateCache()
         }
         return undoSnapshot
+    }
+
+    // 選んだ記録に入れる表記か。文字と、語の中で使う記号だけの表記に限る。絵文字・顔文字・記号は入れない
+    // (かめら で 📷 を 1 度選んだだけで、次から カメラ より先になるのを防ぐ。4259)
+    static func isWordForChosenRecord(_ surface: String) -> Bool {
+        guard !containsEmoji(surface), surface.unicodeScalars.contains(where: { CharacterSet.letters.contains($0) }) else {
+            return false
+        }
+        let marks = CharacterSet(charactersIn: "・ー々ゝゞヽヾ〆、 .,'’-&%")
+        return surface.unicodeScalars.allSatisfy { CharacterSet.alphanumerics.contains($0) || marks.contains($0) }
     }
 
     // 学習を学習する前の状態に戻す(確定の直後に削除キーで消したとき。3741、ユーザ指定)

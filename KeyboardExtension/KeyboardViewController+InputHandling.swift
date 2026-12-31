@@ -561,7 +561,8 @@ extension KeyboardViewController {
             sourceReading: effectiveComposingReading,
             committedText: presentation.candidates[index],
             learn: true,
-            learnKanaIdentity: true  // 候補の列からかなを選んだときも学習する(上の activeConversion の分岐と同じ。4139)
+            learnKanaIdentity: true,  // 候補の列からかなを選んだときも学習する(上の activeConversion の分岐と同じ。4139)
+            chosen: index > 0
         )
         refreshKeyboardStateAsync()
     }
@@ -656,12 +657,16 @@ extension KeyboardViewController {
             return
         }
 
+        let topCandidate = currentCandidatePresentationForRender(
+            systemCandidateMode: currentKanaKanjiCandidateSourceModeFromSharedDefaults()
+        ).candidates.first
         commitComposingText(
             sourceText: composingRawText,
             sourceReading: composingReading,
             committedText: composingRawText,
             learn: true,
-            learnKanaIdentity: true  // かな候補チップの明示タップ=かなが正書という意思表示
+            learnKanaIdentity: true,  // かな候補チップの明示タップ=かなが正書という意思表示
+            chosen: topCandidate != composingRawText
         )
         refreshKeyboardStateForUserInitiatedAction(.commit)
     }
@@ -1218,9 +1223,11 @@ extension KeyboardViewController {
         committedText: String,
         learn: Bool,
         learnKanaIdentity: Bool = false,
+        chosen: Bool = false,
         trailingText: String = ""
     ) {
         MemoryForensics.noteCommitted(characters: committedText.count + trailingText.count)
+        let isChosen = chosen && !isCompositionAfterDigit(composingRawText: sourceText)
         let committedTextForInsertion = wrappedCommittedTextIfNeeded(committedText) + trailingText
         // mountain view: 確定は左区間だけ。右側に残りがあれば次の未確定として引き継ぐ(3210)
         let plainRemainderRaw: String = usesPlainTextComposition
@@ -1242,7 +1249,8 @@ extension KeyboardViewController {
             learnedUndo = kanaKanjiConverter.learn(
                 reading: sourceReading,
                 candidate: committedText,
-                allowKanaIdentity: learnKanaIdentity
+                allowKanaIdentity: learnKanaIdentity,
+                chosen: isChosen
             )
         }
 
@@ -1277,6 +1285,7 @@ extension KeyboardViewController {
     ) {
         let committedTextForInsertion = wrappedCommittedTextIfNeeded(committedText) + trailingText
         MemoryForensics.noteCommitted(characters: committedTextForInsertion.count)
+        let isAfterDigit = isCompositionAfterDigit(composingRawText: conversion.committedText)
 
         commitMarkedTextByReplacingCurrentMarkedText(
             currentMarkedText: conversion.committedText,
@@ -1284,19 +1293,30 @@ extension KeyboardViewController {
             sourceTextForFallbackReplacement: conversion.sourceText
         )
 
+        // 先頭でない候補を自分で選んだ確定(候補のタップ、変換キーで送って確定)。4259
+        let isExplicitSelection = learnKanaIdentity
+            || (conversion.selectedIndex > 0 && committedText == conversion.committedText)
+        let isChosen = isExplicitSelection && committedText != conversion.candidates.first && !isAfterDigit
         var learnedUndo: KanaKanjiStore.LearningUndoSnapshot? = nil
         if learn, allowsLearningInCurrentField,
             !RelativeDateCandidates.isGeneratedCandidate(committedText, reading: conversion.reading) {
             learnedUndo = kanaKanjiConverter.learn(
                 reading: conversion.reading,
                 candidate: committedText,
-                allowKanaIdentity: learnKanaIdentity
+                allowKanaIdentity: learnKanaIdentity,
+                chosen: isChosen
             )
         }
 
         self.activeConversion = nil
         clearComposingState()
         rememberLearnedCommit(learnedUndo, committedText: committedText, insertedText: committedTextForInsertion)
+    }
+
+    // 未確定の直前が数字か。数字の後ろで選んだ助数詞(3+階)は、数字なしの読み(かい)で選んだことにしない(4259)。確定の前に呼ぶ
+    func isCompositionAfterDigit(composingRawText: String) -> Bool {
+        precedingCharacterBeforeComposition(composingRawText: composingRawText)
+            .map(KanaKanjiConverter.isCounterBoostDigit) ?? false
     }
 
     // 学習した確定を覚えておく(直後の削除で取り消すため。3741、ユーザ指定)。確定した語の後ろに一緒に入れた文字

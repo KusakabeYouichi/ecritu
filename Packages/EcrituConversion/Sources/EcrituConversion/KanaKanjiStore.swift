@@ -186,10 +186,18 @@ public final class KanaKanjiStore {
     private var removedShippedWordsInCache: [String: [String]] = [:]
     private var cachedInitialShortcutVocabulary: [String]?
     var cachedAjoutVocabulary: [String: [String]]? {
-        didSet { cachedCuratedLongReadingLengths = nil }
+        didSet {
+            cachedCuratedLongReadingLengths = nil
+            if cachedAjoutVocabulary == nil {
+                cachedUserRegisteredAjoutVocabulary = nil
+            }
+        }
     }
+    // 追加語彙のうち、使う人が自分で登録した語(読み→表記。4259)
+    private var cachedUserRegisteredAjoutVocabulary: [String: [String]]?
     private var cachedCuratedLongReadingLengths: Set<Int>?
     var cachedLearnedDictionary: [String: [String]]?
+    var cachedChosenSurfaces: [String: [String]]?
     private var cachedSuppressedCandidatesByReading: [String: Set<String>]?
     private var cachedShortcutVocabulary: [String]?
     private var cachedBundledHiddenSuppression: [String: [String]]?
@@ -208,6 +216,7 @@ public final class KanaKanjiStore {
     // 学習の永続化デバウンス(2715): 確定ごとの全量コピー+全量 JSON 化をやめ、数秒まとめて1回書く
     var learningPersistDirtyLearned = false
     var learningPersistDirtyScores = false
+    var learningPersistDirtyChosen = false
     var learningPersistWorkItem: DispatchWorkItem?
 
     public init(appGroupID: String) {
@@ -1226,12 +1235,15 @@ public final class KanaKanjiStore {
             learningPersistWorkItem = nil
             learningPersistDirtyLearned = false
             learningPersistDirtyScores = false
+            learningPersistDirtyChosen = false
             cachedLearnedDictionary = nil
+            cachedChosenSurfaces = nil
             cachedLearningScores = nil
             cachedLearningScoresByReading = nil
             // リセットで消えた学習を、前回読めた値として復活させない(4037)
             lastGoodSharedData[KanaKanjiStorageKeys.learnedDictionary] = nil
             lastGoodSharedData[KanaKanjiStorageKeys.learningScores] = nil
+            lastGoodSharedData[ChosenSurfacesRecord.storageKey] = nil
         }
     }
 
@@ -1249,6 +1261,7 @@ public final class KanaKanjiStore {
             }
             cachedAjoutVocabulary = nil
             cachedLearnedDictionary = nil
+            cachedChosenSurfaces = nil
             cachedSuppressedCandidatesByReading = nil
             cachedSuppressedCandidatesByReadingForDeinflection = nil
             cachedLearningScores = nil
@@ -1276,6 +1289,35 @@ public final class KanaKanjiStore {
         let normalized = normalizeDictionary(decoded)
         withCacheLock { cachedAjoutVocabulary = normalized }
         return normalized
+    }
+
+    /// 読み全体に対して、使う人が自分で選んだ表記(先頭でない候補を選んだ記録を新しい順に、その後ろに自分で登録した語)。4259
+    /// 並びを決める表(文の頭の並び、書き換え、表示の並びなど)や設定より先に置くために使う。優先順位は RULES.md
+    func chosenSurfaces(for reading: String) -> [String] {
+        let learned = learnedDictionary()[reading] ?? []
+        let chosen = learned.isEmpty ? [] : (chosenSurfacesByReading()[reading] ?? []).filter { learned.contains($0) }
+        let registered = userRegisteredAjoutVocabulary()[reading] ?? []
+        return chosen + registered.filter { !chosen.contains($0) }
+    }
+
+    private func userRegisteredAjoutVocabulary() -> [String: [String]] {
+        if let cached = withCacheLock({ cachedUserRegisteredAjoutVocabulary }) {
+            return cached
+        }
+        // 登録の記録にあっても、追加語彙から消した語は使わない(userRegisteredAjoutEntries と同じ)
+        let vocabulary = ajoutVocabulary()
+        let read = readSharedStringArrayDictionary(forKey: KanaKanjiStorageKeys.userRegisteredAjoutVocabulary, label: "登録の記録")
+        var registered: [String: [String]] = [:]
+        for (reading, surfaces) in normalizeDictionary(read.value ?? [:]) {
+            let kept = surfaces.filter { vocabulary[reading]?.contains($0) == true }
+            if !kept.isEmpty {
+                registered[reading] = kept
+            }
+        }
+        if read.value != nil || read.cacheable {
+            withCacheLock { cachedUserRegisteredAjoutVocabulary = registered }
+        }
+        return registered
     }
 
     // 連文節の 1 区間の上限(12 字)を超える追加語彙(初期+手動)の読みの長さ(3505)。ラティスは上限内の長さしか
