@@ -1453,6 +1453,8 @@
 	<dict><key>phrase</key><string>吐き気</string><key>shortcut</key><string>はきけ</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>毛糸</string><key>shortcut</key><string>けいと</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>雨滴</string><key>shortcut</key><string>うてき</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>太もも</string><key>shortcut</key><string>ふともも</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>大ざっぱ</string><key>shortcut</key><string>おおざっぱ</string><key>pos</key><string>形容動詞</string></dict>
 	<dict><key>phrase</key><string>太腿</string><key>shortcut</key><string>ふともも</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>血相</string><key>shortcut</key><string>けっそう</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>股間</string><key>shortcut</key><string>こかん</string><key>pos</key><string>名詞</string></dict>
