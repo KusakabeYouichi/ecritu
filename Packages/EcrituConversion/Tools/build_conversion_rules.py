@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""変換の規則の表(Rules/*.tsv)を調べて、1 つのバイナリ ConversionRules.bin と、表の一覧 ConversionRuleTables.swift を作る。
+
+使い方: build_conversion_rules.py <Rules のフォルダー> <出力フォルダー>
+Swift Package の plugin(Plugins/BuildConversionRules)がビルドのたびに呼ぶ。書き間違いは
+「ファイル:行: error: 説明」の形で出して終了コード 1 で終わる(Xcode がその行に赤く出して、ビルドが止まる)。
+
+TSV の書き方: 1 行 1 項目、区切りはタブ、# で始まる行は説明、空行は読み飛ばす。
+
+バイナリの形(数はすべてリトルエンディアン):
+  全体: 表ごとの [区画 × 区画の数][文字の並び] を 4 バイト境界で並べたもの。位置と区画の数は ConversionRuleTables.swift に書く
+  区画(16 バイト): キーの位置 u32、キーの長さ u16、値の数 u16、値の位置 u32、行の順 u32。キーの長さが 0 なら空き
+  区画の番号は キー(UTF-8)の FNV-1a(64 ビット)の下位で決め、ふさがっていれば次を使う
+  値: 長さ u16 + UTF-8 の並び
+"""
+import pathlib
+import re
+import struct
+import sys
+
+READING = re.compile(r"[ぁ-ゖー]+")
+FORBIDDEN = re.compile("[\uff00-\uffef\u3000]")
+
+
+class Rules:
+    def __init__(self):
+        self.errors = []
+
+    def error(self, path, line, message):
+        self.errors.append(f"{path}:{line}: error: {message}")
+
+    def read(self, path):
+        """[(行番号, [列…])] を返す。どの表にも共通の検査はここで行なう"""
+        rows = []
+        first_line = {}
+        for number, line in enumerate(path.read_text(encoding="utf-8").split("\n"), 1):
+            if not line or line.startswith("#"):
+                continue
+            fields = line.split("\t")
+            if any(field == "" or field != field.strip() for field in fields):
+                self.error(path, number, "空の列か、前後に空白のある列があります(区切りはタブ 1 つ)")
+                continue
+            if FORBIDDEN.search(line):
+                self.error(path, number, "U+FF00〜U+FFEF か U+3000 の文字があります")
+            if fields[0] in first_line:
+                self.error(path, number, f"[{fields[0]}] は {first_line[fields[0]]} 行めにもあります")
+                continue
+            first_line[fields[0]] = number
+            rows.append((number, fields))
+        if not rows:
+            self.error(path, 1, "項目が 1 つもありません")
+        return rows
+
+
+def check_reading_lists(rules, path, rows, minimum_values):
+    for number, (reading, *values) in rows:
+        if not READING.fullmatch(reading):
+            rules.error(path, number, f"読み [{reading}] にひらがな以外の文字があります")
+        if len(values) < minimum_values:
+            rules.error(path, number, f"[{reading}] の値が {minimum_values} つより少ないです")
+        if len(set(values)) != len(values):
+            rules.error(path, number, f"[{reading}] に同じ値が 2 回あります")
+
+
+def leading_surface_orders(rules, path):
+    rows = rules.read(path)
+    check_reading_lists(rules, path, rows, 1)
+    # 上の行が読みの頭で先に当たる行は、いつまでも使われない
+    for index, (number, fields) in enumerate(rows):
+        for earlier_number, earlier in rows[:index]:
+            if fields[0].startswith(earlier[0]):
+                rules.error(path, number, f"[{fields[0]}] は {earlier_number} 行めの [{earlier[0]}] が先に当たるので使われません(上へ移す)")
+    return rows
+
+
+def leading_surface_order_exclusions(rules, path):
+    rows = rules.read(path)
+    check_reading_lists(rules, path, rows, 1)
+    known = {fields[0] for _, fields in rules.read(path.with_name("leading_surface_orders.tsv"))}
+    for number, fields in rows:
+        if fields[0] not in known:
+            rules.error(path, number, f"[{fields[0]}] は leading_surface_orders.tsv にありません")
+    return rows
+
+
+# 表のファイル名(拡張子なし) → 読み込みと検査。Swift での名前はこれを lowerCamelCase にしたもの
+TABLES = {
+    "leading_surface_orders": leading_surface_orders,
+    "leading_surface_order_exclusions": leading_surface_order_exclusions,
+}
+
+
+def key_hash(key):
+    value = 0xCBF29CE484222325
+    for byte in key:
+        value = ((value ^ byte) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+    return value
+
+
+def pack(rows):
+    slot_count = 1
+    while slot_count < len(rows) * 2:
+        slot_count *= 2
+    slots = [None] * slot_count
+    text = bytearray()
+    for order, (_, (key, *values)) in enumerate(rows):
+        key = key.encode("utf-8")
+        key_offset = len(text)
+        text += key
+        value_offset = len(text)
+        for value in values:
+            value = value.encode("utf-8")
+            text += struct.pack("<H", len(value)) + value
+        index = key_hash(key) & (slot_count - 1)
+        while slots[index]:
+            index = (index + 1) & (slot_count - 1)
+        slots[index] = struct.pack("<IHHII", key_offset, len(key), len(values), value_offset, order)
+    body = b"".join(slot or bytes(16) for slot in slots) + bytes(text)
+    return slot_count, body + bytes(-len(body) % 4)
+
+
+def camel_case(name):
+    head, *rest = name.split("_")
+    return head + "".join(word.capitalize() for word in rest)
+
+
+def main():
+    source, output = (pathlib.Path(argument) for argument in sys.argv[1:3])
+    rules = Rules()
+    for path in sorted(source.iterdir()):
+        if path.suffix != ".tsv" or path.stem not in TABLES:
+            rules.error(path, 1, "表の一覧(Tools/build_conversion_rules.py の TABLES)に無いファイルです")
+    blob = bytearray()
+    lines = []
+    for name, load in TABLES.items():
+        path = source / f"{name}.tsv"
+        if not path.exists():
+            rules.error(path, 1, "表のファイルがありません")
+            continue
+        rows = load(rules, path)
+        slot_count, body = pack(rows)
+        longest = max((len(fields[0]) for _, fields in rows), default=0)
+        lines.append(
+            f"    static let {camel_case(name)} = ConversionRuleTable("
+            f"offset: {len(blob)}, slotCount: {slot_count}, rowCount: {len(rows)}, longestKeyLength: {longest})"
+        )
+        blob += body
+    if rules.errors:
+        print("\n".join(dict.fromkeys(rules.errors)))
+        return 1
+    output.mkdir(parents=True, exist_ok=True)
+    (output / "ConversionRules.bin").write_bytes(blob)
+    (output / "ConversionRuleTables.swift").write_text(
+        "// Tools/build_conversion_rules.py がビルドのたびに Rules/*.tsv から作る。手で直さない\n"
+        "enum ConversionRuleTables {\n"
+        f"    static let byteCount = {len(blob)}\n" + "\n".join(lines) + "\n}\n",
+        encoding="utf-8",
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

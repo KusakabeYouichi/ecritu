@@ -1,0 +1,86 @@
+import Foundation
+
+// 変換の規則の表を、バイナリ(ConversionRules.bin)を mmap したまま引く(表のデータ化。4256)。
+// 表の元は Rules/*.tsv で、ビルドのたびに Tools/build_conversion_rules.py が検査してバイナリと ConversionRuleTables(表の位置)を作る。
+// 形の説明はそのスクリプトの頭。Dictionary と違ってヒープを使わず、無い読みを引くのも速い
+// (4,481 項目で 39ns。Dictionary は 288ns。Mac のシミュレーター)
+struct ConversionRuleTable {
+    let offset: Int
+    let slotCount: Int
+    let rowCount: Int
+    /// いちばん長いキーの字数
+    let longestKeyLength: Int
+
+    struct Row {
+        /// 元の表での行の順(0 から)
+        let order: Int
+        fileprivate let values: UnsafeRawPointer
+        fileprivate let valueCount: Int
+
+        var strings: [String] {
+            var result: [String] = []
+            result.reserveCapacity(valueCount)
+            var cursor = values
+            for _ in 0..<valueCount {
+                let length = Int(cursor.loadUnaligned(as: UInt16.self))
+                result.append(String(decoding: UnsafeRawBufferPointer(start: cursor + 2, count: length), as: UTF8.self))
+                cursor += 2 + length
+            }
+            return result
+        }
+    }
+
+    private static let slotSize = 16
+    // mmap したファイル。プロセスが終わるまで離さない
+    private static let file: NSData = {
+        guard let url = Bundle.module.url(forResource: "ConversionRules", withExtension: "bin"),
+            let data = try? NSData(contentsOf: url, options: .alwaysMapped), data.length == ConversionRuleTables.byteCount else {
+            // ビルドが必ず作って入れるので、ここへ来るのは組み込みが壊れたときだけ
+            fatalError("ConversionRules.bin がありません")
+        }
+        return data
+    }()
+
+    func row(_ key: some StringProtocol) -> Row? {
+        var key = String(key)
+        let slots = Self.file.bytes + offset
+        let text = slots + slotCount * Self.slotSize
+        return key.withUTF8 { bytes in
+            guard let start = bytes.baseAddress else { return nil }
+            var hash: UInt64 = 0xCBF2_9CE4_8422_2325
+            for byte in bytes {
+                hash = (hash ^ UInt64(byte)) &* 0x100_0000_01B3
+            }
+            var index = Int(truncatingIfNeeded: hash) & (slotCount - 1)
+            while true {
+                let slot = slots + index * Self.slotSize
+                let length = Int(slot.load(fromByteOffset: 4, as: UInt16.self))
+                guard length > 0 else { return nil }
+                if length == bytes.count, memcmp(text + Int(slot.load(as: UInt32.self)), start, length) == 0 {
+                    return Row(
+                        order: Int(slot.load(fromByteOffset: 12, as: UInt32.self)),
+                        values: text + Int(slot.load(fromByteOffset: 8, as: UInt32.self)),
+                        valueCount: Int(slot.load(fromByteOffset: 6, as: UInt16.self))
+                    )
+                }
+                index = (index + 1) & (slotCount - 1)
+            }
+        }
+    }
+
+    subscript(key: some StringProtocol) -> [String]? {
+        row(key)?.strings
+    }
+
+    /// キーが読みの頭に当たる行のうち、元の表でいちばん上のもの
+    func firstRow(prefixing reading: String) -> (key: Substring, row: Row)? {
+        var best: (key: Substring, row: Row)?
+        for length in stride(from: 1, through: min(longestKeyLength, reading.count), by: 1) {
+            let key = reading.prefix(length)
+            if let row = row(key), row.order < best?.row.order ?? .max {
+                best = (key, row)
+            }
+        }
+        return best
+    }
+}

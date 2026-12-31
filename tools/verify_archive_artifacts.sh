@@ -122,6 +122,10 @@ if [[ -d "$APPEX" ]]; then
   if (( SZ < 130 )); then ok "appexサイズ ${SZ}MB (<130MB)"; else warn "appexサイズ ${SZ}MB — 想定(約103MB)より大きい"; fi
 fi
 
+# 変換の規則の表(Packages/EcrituConversion/Rules/*.tsv から作るバイナリ。4256)。無いと変換の最初で落ちる
+RULES=$(find "$APPEX" -name ConversionRules.bin -type f | head -1)
+[[ -s "$RULES" ]] && ok "変換の規則の表が入っている($(stat -f %z "$RULES") バイト)" || bad "変換の規則の表(ConversionRules.bin)が拡張に入っていない"
+
 # 6) 同梱辞書の行数と病名の混入は、tmp/ の有無に関係なく必ず見る。以前は tmp/ に辞書が無いと検査ごと
 #    飛ばしていて、tmp/ が無いときに同梱される 1 行だけの仮辞書でも「検証OK」になった(セキュリティー検査 2026-10-25)。
 #    tmp と同一かどうか(テスト済みの辞書か)は tmp/ があるときだけ比べる

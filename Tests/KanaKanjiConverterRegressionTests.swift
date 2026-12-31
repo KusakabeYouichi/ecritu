@@ -42667,6 +42667,24 @@ extension KanaKanjiConverterRegressionTests {
     }
 
     // 4255(ユーザ報告): 何年か前/餅をつく/何と書く/擬態語+してます/ならば・まま・ちらつく の かな
+    // 変換の規則の表(Rules/*.tsv → ConversionRules.bin)が読めること。中身の検査はビルドの途中の道具が行なう(4256)
+    func testConversionRuleTables4256() {
+        let table = ConversionRuleTables.leadingSurfaceOrders
+        XCTAssertEqual(table["ちらつ"], ["ちらつ", "散らつ"])
+        XCTAssertNil(table["ちら"])
+        XCTAssertNil(table[""])
+        XCTAssertEqual(table.firstRow(prefixing: "ちらつくようです").map { String($0.key) }, "ちらつ")
+        XCTAssertNil(table.firstRow(prefixing: "ちら"))
+        // 元の表の行と 1 対 1(行の順も同じ)
+        let source = try? String(contentsOfFile: "\(ecrituRepositoryRoot)/Packages/EcrituConversion/Rules/leading_surface_orders.tsv", encoding: .utf8)
+        let rows = (source ?? "").split(separator: "\n").filter { !$0.hasPrefix("#") }.map { $0.split(separator: "\t").map(String.init) }
+        XCTAssertEqual(rows.count, table.rowCount)
+        for (order, row) in rows.enumerated() {
+            XCTAssertEqual(table[row[0]], Array(row.dropFirst()))
+            XCTAssertEqual(table.row(row[0])?.order, order)
+        }
+    }
+
     func testUserReports4255() throws {
         try prepareRealLMDictionary()
         try loadDeviceAddedVocabulary(includeSuppression: true)
