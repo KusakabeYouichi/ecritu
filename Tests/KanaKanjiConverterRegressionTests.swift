@@ -42792,6 +42792,56 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // ユーザ報告(4258): 恋は終値、遠く平気失せても、忘れずに居たいよ、来年の出金まで、数万件会った、くろずみ に 黒ずみ が無い。
+    // 黒ずみ は 黒炭 の交ぜ書きと取り違えて消していた(花びら/道のり/役どころ も)。隙間/迷子/指図 は送り仮名の許容形と見て消していた
+    func testUserReports4258() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("こいはおわりね", "恋は終わりね"), ("これでおわりね", "これで終わりね"), ("もうおわりね", "もう終わりね"), ("おわりね", "終わりね"), ("なつのおわりね", "夏の終わりね"),
+            ("きょうのおわりね", "今日の終値"), ("かぶのおわりね", "株の終値"), ("とおくへいきうせても", "遠くへ行きうせても"), ("いきうせろ", "行きうせろ"), ("まちへいきそびれた", "町へ行きそびれた"),
+            ("まちへいきそこねた", "町へ行き損ねた"), ("うみへいきつづけて", "海へ行き続けて"), ("うみへいきなれた", "海へ行き慣れた"), ("へいきなかおで", "平気な顔で"), ("わすれずにいたいよ", "忘れずにいたいよ"),
+            ("わすれずにいたかった", "忘れずにいたかった"), ("わすれないでいたい", "忘れないでいたい"), ("なかずにいたいね", "なかずにいたいね"), ("ここにいたい", "ここに居たい"), ("くろずみ", "黒ずみ"),
+            ("くろずみが", "黒ずみが"), ("くろずみをとる", "黒ずみをとる"), ("くろずみさん", "黒住さん"), ("らいねんのしゅっきんまで", "来年の出勤まで"), ("あしたのしゅっきんまで", "明日の出勤まで"),
+            ("しゅっきんがく", "出金額"), ("おかねのしゅっきん", "お金の出金"), ("げんきんのしゅっきん", "現金の出金"), ("こうざからしゅっきん", "口座から出金"), ("さんけんあって", "3件あって"),
+            ("さんけんありました", "3件ありました"), ("にまいあった", "2枚あった"), ("ごにんあった", "5人会った"), ("さんかいあった", "3回会った"), ("さんかいあう", "3回会う"), ("ぼうおんのへやがひとつあった", "防音の部屋がひとつあった"), ("ひとつありました", "ひとつありました"), ("おくをまがったところのつめしょ", "奥を曲がったところの詰所"), ("つくえのおくをみる", "机の奥を見る"), ("へやがふたつあった", "部屋が2つあった"), ("ごねんぶりにあう", "5年ぶりに会う"),
+            ("すきま", "隙間"), ("どあのすきま", "ドアの隙間"), ("すきまかぜ", "隙間風"), ("まいご", "迷子"), ("まいごになった", "迷子になった"),
+            ("さしず", "指図"), ("さしずして", "指図して"), ("あいことば", "合言葉"), ("きっすい", "生粋"), ("うぶごえを", "産声を"),
+            ("さかいめ", "境目"), ("うきよ", "浮世"), ("ありあけ", "有明"), ("ながれやま", "流山"), ("つづきがら", "続柄"),
+            ("さしえ", "挿絵"), ("つけもの", "漬物"), ("ひきすう", "引数"), ("おちば", "落ち葉"), ("いりえ", "入り江"),
+            ("うけつけ", "受付"), ("みちのり", "道のり"), ("はなびら", "花びら"), ("はなびらが", "花びらが"),
+            ("やくどころ", "役どころ"), ("みみたぶ", "耳たぶ"), ("ねっこ", "根っこ"), ("たんぼ", "田んぼ"), ("くちずさみ", "口ずさみ"),
+        ] {
+            XCTAssertEqual(presented4251(reading).first, expected, "\(reading): \(presented4251(reading).prefix(6))")
+        }
+        for (reading, dropped) in [("りょうがわからとりかこんでいる", "取囲"), ("おくをまがったところのつめしょ", "曲った"), ("いりぐちからとりかこむ", "取囲")] {
+            XCTAssertFalse(presented4251(reading).contains { $0.contains(dropped) }, "\(reading): \(presented4251(reading).prefix(6))")
+        }
+        for (reading, expected) in [("すうまんけんあった", ["数万件あった", "数万軒あった"]), ("さんけんあった", ["3件あった", "3軒あった"]), ("いきうせる", ["行きうせる", "行き失せる"])] {
+            XCTAssertEqual(Array(presented4251(reading).prefix(2)), expected, "\(reading): \(presented4251(reading).prefix(6))")
+        }
+    }
+
+    // 送り仮名を付けないのが普通の名詞は、許容形とみなさない(助詞が続いても)
+    func testFixedNounFormsAreNotOmittedInflectionalKana4258() {
+        for (long, short) in [("隙き間", "隙間"), ("迷い子に", "迷子に"), ("指し図", "指図"), ("終わり値が", "終値が"), ("産ぶ声を", "産声を"), ("流れ山", "流山")] {
+            XCTAssertNil(KanaKanjiConverter.inflectionalKanaVariantRelation(long, short), "\(long)/\(short)")
+        }
+        XCTAssertNotNil(KanaKanjiConverter.inflectionalKanaVariantRelation("取り扱う", "取扱う"))
+        XCTAssertNotNil(KanaKanjiConverter.inflectionalKanaVariantRelation("落ち葉", "落葉"))
+        // 固定の名詞が文にあっても、ほかの語の送り仮名は判定する(両側から取囲んで が残っていた)
+        for (long, short) in [("両側から取り囲む", "両側から取囲む"), ("入口から取り囲む", "入口から取囲む"), ("曲がった所の詰所", "曲った所の詰所")] {
+            XCTAssertNotNil(KanaKanjiConverter.inflectionalKanaVariantRelation(long, short), "\(long)/\(short)")
+        }
+        for (long, short) in [("入り口から取り囲む", "入口から取り囲む"), ("有り明けの月", "有明の月"), ("その払い戻し金を", "その払戻金を")] {
+            XCTAssertNil(KanaKanjiConverter.inflectionalKanaVariantRelation(long, short), "\(long)/\(short)")
+        }
+        // 交ぜ書きの判定: 別の語を元の漢字と取り違えない。まん延(蔓延)は対象のまま
+        XCTAssertNil(KanaKanjiConverter.mixedScriptKanjiPart("黒ずみ", reading: "くろずみ"))
+        XCTAssertNil(KanaKanjiConverter.mixedScriptKanjiPart("花びら", reading: "はなびら"))
+        XCTAssertNotNil(KanaKanjiConverter.mixedScriptKanjiPart("まん延", reading: "まんえん"))
+    }
+
     // X.13 が『め(ひらがな)が先』のとき(現代的初期設定)、いちねんめ が 一年め、一年目、1年め、1年目 だった
     func testOrdinalMeKanaFirstWithArabicNumerals4251() throws {
         try prepareRealLMDictionary()
