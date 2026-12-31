@@ -335,6 +335,11 @@ extension KanaKanjiConverter {
                 }
             }
         }
+        // 助数詞の無い 二、三の(にさんのしつもん)も X.14 の順に 2、3の と並べる(Sudachi の 2・3 は抑制した。4255)
+        if reading.hasPrefix("にさん"), let top = candidates.first, top.hasPrefix("二、三") {
+            let rest = top.dropFirst(3)
+            if let next = rest.first, ("ぁ"..."ん").contains(next) { return ordered(lead: "", value: 2, tail: String(rest)) }
+        }
         return candidates
     }
 
