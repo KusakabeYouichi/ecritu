@@ -161,8 +161,9 @@ extension KanaKanjiConverter {
     // 名詞の直後に付く 1 字の加点(表記 → 読み、加点、前の語の条件)。中身は Rules/noun_suffix_bonuses.tsv(4265)。
     // わいんさい が ワイン際、にいがたまい が 新潟マイ、やまだてい が 山田帝 だった。前の語が名詞(isNounTailForSuffix か isKanaNoun)で、
     // 後ろが文の終わりか助詞のときだけ(数、活用形の後ろは対象外。見た際/その際/三枚 はそのまま)
-    // 前の語の条件は、どの名詞でも(anyNoun)、姓、かな の名詞、名詞でない かな の語、カタカナだけの語(4267)、名詞の組(4267)
-    enum NounSuffixCondition { case anyNoun, surname, kanaNoun, kanaWord, katakanaWord, nounClass(Set<String>) }
+    // 前の語の条件は、どの名詞でも(anyNoun)、姓、かな の名詞、名詞でない かな の語、カタカナだけの語(4267)、名詞の組(4267)、
+    // 数+助数詞 の 1 語(4268)
+    enum NounSuffixCondition { case anyNoun, surname, kanaNoun, kanaWord, katakanaWord, numeralCompound, nounClass(Set<String>) }
     static let multiClauseNounSuffixBonusesBySurface: [String: [(reading: String, bonus: Int, condition: NounSuffixCondition)]] = {
         var entriesBySurface: [String: [(reading: String, bonus: Int, condition: NounSuffixCondition)]] = [:]
         for (key, bonuses) in ConversionRuleTables.nounSuffixBonuses.rows {
@@ -175,6 +176,7 @@ extension KanaKanjiConverter {
                 case "かな": condition = .kanaNoun
                 case "かな語": condition = .kanaWord
                 case "カタカナ": condition = .katakanaWord
+                case "数": condition = .numeralCompound
                 case let name: condition = .nounClass(multiClauseNounClasses[name] ?? [])
                 }
             }

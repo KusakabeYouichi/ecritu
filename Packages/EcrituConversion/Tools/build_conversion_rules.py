@@ -125,11 +125,11 @@ def homophone_demotions(rules, path):
 
 
 # noun_suffix_bonuses.tsv のキーの頭に付ける、前の語の条件(これ以外は noun_classes.tsv の組の名前)
-NOUN_SUFFIX_CONDITIONS = {"姓", "かな", "かな語", "カタカナ"}
+NOUN_SUFFIX_CONDITIONS = {"姓", "かな", "かな語", "カタカナ", "数"}
 
 
 def noun_suffix_bonuses(rules, path):
-    """キーは読み。前の語を限る行は 条件:読み と書く(条件は 姓、かな、かな語、カタカナ か、noun_classes.tsv の組の名前)"""
+    """キーは読み。前の語を限る行は 条件:読み と書く(条件は 姓、かな、かな語、カタカナ、数 か、noun_classes.tsv の組の名前)"""
     rows = weights(rules, path)
     classes = {fields[0] for _, fields in rules.read(path.with_name("noun_classes.tsv"))}
     for number, (key, *_) in rows:
@@ -137,7 +137,7 @@ def noun_suffix_bonuses(rules, path):
         if not READING.fullmatch(reading):
             rules.error(path, number, f"読み [{key}] は ひらがな(条件:ひらがな も可)で書きます")
         if condition and condition not in NOUN_SUFFIX_CONDITIONS | classes:
-            rules.error(path, number, f"条件 [{condition}] は 姓、かな、かな語、カタカナ でも、noun_classes.tsv の組の名前でもありません")
+            rules.error(path, number, f"条件 [{condition}] は 姓、かな、かな語、カタカナ、数 でも、noun_classes.tsv の組の名前でもありません")
     return rows
 
 
@@ -147,7 +147,7 @@ def noun_classes(rules, path):
     used = {fields[0].rpartition(":")[0] for _, fields in rules.read(path.with_name("noun_suffix_bonuses.tsv"), key_columns=2)}
     for number, (name, *members) in rows:
         if ":" in name or name in NOUN_SUFFIX_CONDITIONS:
-            rules.error(path, number, f"組の名前 [{name}] は使えません(: を含む名前と、姓、かな、かな語、カタカナ は不可)")
+            rules.error(path, number, f"組の名前 [{name}] は使えません(: を含む名前と、姓、かな、かな語、カタカナ、数 は不可)")
         if not members or len(set(members)) != len(members):
             rules.error(path, number, f"組 [{name}] に名詞が無いか、同じ名詞が 2 回あります")
         if name not in used:

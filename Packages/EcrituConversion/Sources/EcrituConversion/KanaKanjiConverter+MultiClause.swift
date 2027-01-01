@@ -5611,13 +5611,22 @@ extension KanaKanjiConverter {
             let prevIsNumeralUnitCompound = prevIsInflectionDerived
                 && (prev.first.map { $0.isNumber || Self.multiClauseCounterNumeralCharacters.contains($0) } ?? false)
                 && Self.multiClauseKatakanaUnitSurfaces.contains(where: { prev.hasSuffix($0) })
-            if !isKanaIdentity, !prevIsBOS, !prevIsInflectionDerived || prevIsNumeralUnitCompound, !prevIsDictionaryFormPredicate,
+            // 数+助数詞 の 1 語(2か国/3社)の直後は、数: の行だけを当てる(2か国間。4268)
+            let prevIsNumeralCompound = prevIsInflectionDerived && Self.isNumericCompoundSurface(prev)
+            if !isKanaIdentity, !prevIsBOS, !prevIsInflectionDerived || prevIsNumeralCompound, !prevIsDictionaryFormPredicate,
                 let suffixBonuses = Self.multiClauseNounSuffixBonusesBySurface[surface],
                 followingKnown, followingCharacter.map(Self.multiClauseNounSuffixFollowerCharacters.contains) ?? true {
                 let prevIsNoun = prevIsKanaIdentity ? isKanaNoun(prev) : Self.isNounTailForSuffix(prev)
                 for entry in suffixBonuses where entry.reading == reading {
-                    if prevIsNumeralUnitCompound {
-                        if case .katakanaWord = entry.condition { penalty -= entry.bonus }
+                    if prevIsNumeralCompound {
+                        switch entry.condition {
+                        case .katakanaWord:
+                            if prevIsNumeralUnitCompound { penalty -= entry.bonus }
+                        case .numeralCompound:
+                            penalty -= entry.bonus
+                        default:
+                            break
+                        }
                         continue
                     }
                     switch entry.condition {
@@ -5639,6 +5648,8 @@ extension KanaKanjiConverter {
                             !Self.multiClauseKatakanaUnitSurfaces.contains(prev) {
                             penalty -= entry.bonus
                         }
+                    case .numeralCompound:
+                        break
                     case .nounClass(let members):
                         // 名詞の組(部門間/親子間、唐揚げ定食。4267)
                         if members.contains(prev) { penalty -= entry.bonus }
