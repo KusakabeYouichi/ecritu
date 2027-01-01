@@ -176,6 +176,9 @@ extension KanaKanjiConverter {
     // 付く字で割った形(歴史+館)は、同じ区間に辞書の 1 語(歴史観)があるときは先頭にしない(4265)。歴史→館 2411 の記録で
     // れきしかん が 歴史館 になった(歴史観 は語コスト 12515 の 1 語)。1 語の側が先、割った形は 2 番め以降
     static let multiClauseAffixSplitOverWholeWordPenalty = 3000
+    // 超+形容動詞の語幹 の判定に使う その語→な の上限(4265)。共通の 2000 では 心配 2261 が外れて ちょうしんぱい が 長心配 だった。
+    // 名詞は 子供 3050、問題 3121、普通 3256、人気 3470
+    static let multiClauseChouNaAdjectiveBigramThreshold = 2600
     // 名詞の終わりの字か(漢字かカタカナ。数の字は除く)
     static func isNounTailCharacter(_ surface: String) -> Bool {
         guard let last = surface.unicodeScalars.last else { return false }

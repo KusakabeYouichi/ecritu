@@ -8125,13 +8125,25 @@ extension KanaKanjiConverter {
                         }
                         // 形容動詞の語幹は その語→な の実績で見る。な はラティスの隣の組の先読みに載らないので、store の点の問い合わせで引く
                         let isNaAdjectiveStem = !node.isKanaIdentity && node.isDictWord && !node.isInflectionDerived
-                            && (store.wordLMBigramCost(prev: node.surface, cur: "な") ?? Int.max) <= Self.multiClauseNaAdjectiveBigramThreshold
-                        // 動詞は、ちょう から始まってもっと長い語(調整/調査/調和)が無いときだけ(ちょうせいしなければ が 超+制しなければ になった)
-                        let isVerbForm = (node.isInflectionDerived || node.isDictionaryFormPredicate)
+                            && (store.wordLMBigramCost(prev: node.surface, cur: "な") ?? Int.max) <= Self.multiClauseChouNaAdjectiveBigramThreshold
+                        // かな の動詞(わかる/できる)は、同じ区間に漢字の述語(分かる)があるかで見る(ちょうわかる が 長わかる だった。4265)
+                        let isKanaVerb = node.isKanaIdentity && nodesStartingAt[node.start].contains { index in
+                            let sibling = nodes[index]
+                            return sibling.end == node.end && !sibling.isKanaIdentity
+                                && (sibling.isInflectionDerived || sibling.isDictionaryFormPredicate)
+                        }
+                        // 動詞は、ちょう から始まってもっと長い語(調整/調査)が、その後ろへ続くときは除く(ちょうせいしなければ が
+                        // 超+制しなければ になった)。続くかどうかは、長い語が動詞の終わりまで届くか、長い語→その後ろの語 の記録があるかで見る
+                        // (調整→し はある。ちょうわかる の 調和→かる/刈る は無い。4265)
+                        let isVerbForm = (node.isInflectionDerived || node.isDictionaryFormPredicate || isKanaVerb)
                             && !nodesStartingAt[prevNode.start].contains { index in
                                 let word = nodes[index]
-                                return word.end > node.start && word.isDictWord && !word.isInflectionDerived && !word.isKanaIdentity
-                                    && unigramCosts[word.surface] != nil
+                                guard word.end > node.start, word.isDictWord, !word.isInflectionDerived, !word.isKanaIdentity,
+                                    unigramCosts[word.surface] != nil else { return false }
+                                if word.end >= node.end { return true }
+                                return nodesStartingAt[word.end].contains {
+                                    bigramCostByIDPair[MultiClauseSymbols.pairKey(word.surfaceID, nodes[$0].surfaceID)] != nil
+                                }
                             }
                         if isNaAdjectiveStem || isVerbForm || isIAdjectiveForm() {
                             cost -= Self.multiClauseChouPrefixBeforePredicateBonus
