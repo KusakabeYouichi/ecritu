@@ -1665,7 +1665,26 @@ extension KanaKanjiConverter {
                     let skippedAdverb = adjacentHit ? nil : Self.multiClauseObjectVerbSkippableAdverbs.first(where: {
                         afterParticle.count > $0.count && afterParticle.hasPrefix($0)
                     })
-                    let verbStart = end + 1 + (skippedAdverb?.count ?? 0)
+                    // 助詞と動詞の間の 数+助数詞(牛を 二頭 飼う、本を 三冊 読む)も読み飛ばす(うしをにとうかう が 牛を二頭買う だった。4266)
+                    var skippedCount = skippedAdverb?.count ?? 0
+                    if !adjacentHit, skippedAdverb == nil {
+                        for length in 2...6 where afterParticle.count > length {
+                            let tail = afterParticle.dropFirst(length)
+                            let numeralReading = String(afterParticle.prefix(length))
+                            guard objectEntries.contains(where: { entry in entry.prefixes.contains(where: { tail.hasPrefix($0) }) }),
+                                !numeralCompoundCandidatesForLattice(for: numeralReading).isEmpty
+                                    || !numericCounterCompoundCandidates(
+                                        for: numeralReading,
+                                        ajoutVocabulary: manualAjoutVocabulary,
+                                        initialAjoutVocabulary: initialAjoutVocabulary,
+                                        systemCandidateMode: systemCandidateMode,
+                                        limit: Self.multiClauseInflectionTopK
+                                    ).isEmpty else { continue }
+                            skippedCount = length
+                            break
+                        }
+                    }
+                    let verbStart = end + 1 + skippedCount
                     if collocationPreferredVerbSurfacePrefixesByStart[verbStart] == nil {
                         let rest = Self.spanString(chars, verbStart..<n)
                         var objectHit: (heads: [String], matchedPrefix: String, nouns: [String])?
@@ -5058,9 +5077,12 @@ extension KanaKanjiConverter {
             // 連語の動詞側表層選好(見に行きたい の 行きたい、虫が鳴く の 鳴いてる 等)。
             // 直前がひらがなノード(助詞/かな名詞)の時だけ安価化する — 無条件だと同じ開始
             // 位置の別分割(ミニ+行きたい)まで恩恵を受け、連語側が149差で負けていた(2535)。
+            // 数+助数詞の 1 語(二頭/3冊)の直後も同じ(牛を 二頭 飼う。4266)
             if isCollocationPreferredVerb,
                 !prevIsBOS,
-                prev.allSatisfy({ ("ぁ"..."ゖ").contains($0) || $0 == "ー" }) {
+                prev.allSatisfy({ ("ぁ"..."ゖ").contains($0) || $0 == "ー" })
+                    || (prevIsInflectionDerived
+                        && (prev.first.map { $0.isNumber || Self.multiClauseCounterNumeralCharacters.contains($0) } ?? false)) {
                 base = min(base, Self.multiClauseKanaAdverbCost)
             }
             // 述語の直後の引用の って はかな単位で安く(定数コメント参照。3086)
@@ -5147,7 +5169,8 @@ extension KanaKanjiConverter {
                 penalty += Self.multiClauseSingleKanjiNounBeforeVerbPenalty
             }
             // 辞書形動詞(終止形。描く/走る 等)+ して/する/した は非文法(正しくは て形)。誤合成を減点。
-            if prevIsDictionaryFormPredicate,
+            // 〜たい(飼いたい/行きたい)+ して/する/した も同じ(うしをかいたいする の 牛を解体する が 牛を飼いたいする になった。4266)
+            if prevIsDictionaryFormPredicate || (prevIsInflectionDerived && prev.hasSuffix("たい")),
                 readingID == SID.して || readingID == SID.する || readingID == SID.した || readingID == SID.します {
                 penalty += Self.multiClauseDictionaryFormPlusSuruPenalty
             }
