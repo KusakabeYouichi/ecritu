@@ -126,6 +126,9 @@ extension KanaKanjiConverter {
             return
         }
         func isHiraganaChar(_ c: Character) -> Bool { ("ぁ"..."ゖ").contains(c) }
+        // 読み全体が辞書の 1 語の表記(おこさん の お子さん)は合成ではないので、後ろへ回さない(4267)。おこ が地名(小神/尾古)の読みなので、
+        // お子+さん が『語幹が地名でない漢字+ひらがなの合成』の扱いになり、お子さん が候補の終わりへ回って お古参 が先頭だった
+        let wholeReadingWords = store.wordCosts(for: reading)
         var junk: [String] = []
         for candidate in Array(scores.keys) where !learned.contains(candidate) {
             if candidate.hasSuffix("サン"), containsKanji(String(candidate.dropLast(2))) {
@@ -145,7 +148,7 @@ extension KanaKanjiConverter {
             } else {
                 continue
             }
-            if !places.contains(stem), containsKanji(stem), stem.contains(where: isHiraganaChar) {
+            if !places.contains(stem), containsKanji(stem), stem.contains(where: isHiraganaChar), wholeReadingWords[candidate] == nil {
                 junk.append(candidate)
             }
         }
@@ -156,8 +159,8 @@ extension KanaKanjiConverter {
                 }
             }
         }
-        // 先頭の語幹が地名でなく(丘山さん)、地名+さん(岡山さん)があればそれを先頭へ
-        if let top = scores.max(by: { $0.value < $1.value }), !learned.contains(top.key),
+        // 先頭の語幹が地名でなく(丘山さん)、地名+さん(岡山さん)があればそれを先頭へ。先頭が辞書の 1 語(お子さん)ならそのまま(4267)
+        if let top = scores.max(by: { $0.value < $1.value }), !learned.contains(top.key), wholeReadingWords[top.key] == nil,
             top.key.hasSuffix("さん"), containsKanji(String(top.key.dropLast(2))), !places.contains(String(top.key.dropLast(2))),
             let placeSan = scores.filter({ $0.key.hasSuffix("さん") && places.contains(String($0.key.dropLast(2))) && containsKanji($0.key) })
                 .max(by: { $0.value < $1.value }) {
