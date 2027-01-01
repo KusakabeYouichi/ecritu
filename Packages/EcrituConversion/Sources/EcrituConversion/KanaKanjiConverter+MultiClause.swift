@@ -3868,6 +3868,15 @@ extension KanaKanjiConverter {
             return value
         }
         var derivedHomophoneDemotionMemo: [Int64: Int] = [:]
+        // かな の名詞か(3 字以上で、その語→を か その語→が の記録がある。ひまわり/こども/ふるさと。という/こんな/とても は当たらない。4265)
+        var kanaNounMemo: [String: Bool] = [:]
+        func isKanaNoun(_ surface: String) -> Bool {
+            if let known = kanaNounMemo[surface] { return known }
+            let result = surface.count >= 3
+                && (store.wordLMBigramCost(prev: surface, cur: "を") != nil || store.wordLMBigramCost(prev: surface, cur: "が") != nil)
+            kanaNounMemo[surface] = result
+            return result
+        }
         // 活用派生の語の同音語の降格(読みの頭に当たる行を全部足す)。読みと表記だけで決まる
         func derivedHomophoneDemotion(readingID: Int32, surfaceID: Int32, reading: String, surface: String) -> Int {
             let memoKey = (Int64(readingID) << 32) | Int64(surfaceID)
@@ -3918,7 +3927,9 @@ extension KanaKanjiConverter {
             isSupplementalKatakanaExempt: Bool = false,
             prevStartsSentence: Bool = false,
             isKanaOrthodoxDemoted: Bool? = nil,
-            nodeEndsInput: Bool = false
+            nodeEndsInput: Bool = false,
+            followingKnown: Bool = false,
+            followingCharacter: Character? = nil
         ) -> Int {
             var base: Int
             var penaltyForNounHoshii = 0
@@ -5556,11 +5567,32 @@ extension KanaKanjiConverter {
             }
             // 複合語の中でだけ使う読みの語(喧嘩=げんか、林=りん)は、前が文頭か かな のときは減点(定数コメント参照。3736、4261)。
             // 述語の連体形の直後(合格しちゃった+湖、行った+店)も 1 語の名詞の位置なので同じ(4264)。連用形の名詞(持ち帰り+店)は対象外
+            // かな の名詞(ひまわり+亭、こども+館)の直後は、名詞の直後なので減点しない(4265)
             if !isKanaIdentity,
                 prevIsBOS || prevIsKanaIdentity || prevIsDictionaryFormPredicate
                     || (prevIsInflectionDerived && (prev.last.map { "ただるい".contains($0) } ?? false)),
-                Self.multiClauseCompoundOnlyReadingsBySurface[surface]?.contains(reading) == true {
+                Self.multiClauseCompoundOnlyReadingsBySurface[surface]?.contains(reading) == true,
+                prevIsBOS || !prevIsKanaIdentity || !isKanaNoun(prev) {
                 penalty += Self.multiClauseCompoundOnlyReadingAfterNonNounPenalty
+            }
+            // 名詞の直後に付く 1 字(ワイン祭/新潟米/山田邸)の加点(定数コメント参照。4265)
+            // 後ろが文の終わりか助詞のときだけ(じろんどがわさいかりゅう の 最下流 が 川+祭+下流 になった。後ろの字は DP と変種の評価だけが渡す)
+            if !isKanaIdentity, !prevIsBOS, !prevIsInflectionDerived, !prevIsDictionaryFormPredicate,
+                let suffixBonuses = Self.multiClauseNounSuffixBonusesBySurface[surface],
+                followingKnown, followingCharacter.map(Self.multiClauseNounSuffixFollowerCharacters.contains) ?? true,
+                prevIsKanaIdentity ? isKanaNoun(prev) : Self.isNounTailForSuffix(prev) {
+                for entry in suffixBonuses where entry.reading == reading {
+                    switch entry.condition {
+                    case .anyNoun:
+                        penalty -= entry.bonus
+                    case .surname:
+                        if !prevIsKanaIdentity, let prevReading, store.personNameKinds(for: prevReading)[prev] == "姓" {
+                            penalty -= entry.bonus
+                        }
+                    case .kanaNoun:
+                        if prevIsKanaIdentity { penalty -= entry.bonus }
+                    }
+                }
             }
             // だろう/でしょう を途中で漢字・カタカナの語へ区切らない(だ+労使/だろ+牛/でしょ+宇)。いるだろうし が 居るだ労使 だった
             // (ユーザ報告 3710)。かなのまま続く形(読んだ+ろう の口語)は対象外。ID の比較で絞ってから読みを見る
@@ -6210,7 +6242,9 @@ extension KanaKanjiConverter {
                             isSupplementalKatakanaExempt: nodeIsSupplementalKatakanaExempt,
                             prevStartsSentence: prevNode.start == 0,
                             isKanaOrthodoxDemoted: kanaOrthodoxDemotedByNode[idx],
-                            nodeEndsInput: node.end == n
+                            nodeEndsInput: node.end == n,
+                            followingKnown: true,
+                            followingCharacter: node.end < n ? chars[node.end] : nil
                         ) - preferredInflectionBonus + nodeTanContractionPenalty
 
                         // 丁寧接頭辞の合成ノード(ご不明/お返事)から出る組は、語幹(不明/返事)から出る組でも引いて安い方を採る
@@ -9566,7 +9600,9 @@ extension KanaKanjiConverter {
                     // 補助語彙(vin 等)のカタカナは DP と同じく何でもカタカナ化の減点から外す(3738。正解はClairetteです の次の
                     // 正解はクレレットです が 3000 の減点で変種に残らなかった)
                     isSupplementalKatakanaExempt: supplementalKatakanaExemptNodeKeys.contains(node.key),
-                    prevStartsSentence: pos > 0 && nodes[pathIndices[pos - 1]].start == 0
+                    prevStartsSentence: pos > 0 && nodes[pathIndices[pos - 1]].start == 0,
+                    followingKnown: true,
+                    followingCharacter: node.end < n ? chars[node.end] : nil
                 )
                 // DP で足していたノード単位のボーナス(seed 順/単文節先頭/の を挟む連語)を変種の差分にも反映する(2738)。
                 // 無いと 郡が溶けて(seed 順ボーナス 800 を持つ 氷 との差)や 公衆の果皮(連語 2500)が負の delta になり

@@ -158,9 +158,39 @@ extension KanaKanjiConverter {
         }
         return readingsBySurface
     }()
+    // 名詞の直後に付く 1 字の加点(表記 → 読み、加点、前の語の条件)。中身は Rules/noun_suffix_bonuses.tsv(4265)。
+    // わいんさい が ワイン際、にいがたまい が 新潟マイ、やまだてい が 山田帝 だった。前の語が名詞(isNounTailForSuffix か isKanaNoun)で、
+    // 後ろが文の終わりか助詞のときだけ(数、活用形の後ろは対象外。見た際/その際/三枚 はそのまま)
+    enum NounSuffixCondition { case anyNoun, surname, kanaNoun }
+    static let multiClauseNounSuffixBonusesBySurface: [String: [(reading: String, bonus: Int, condition: NounSuffixCondition)]] = {
+        var entriesBySurface: [String: [(reading: String, bonus: Int, condition: NounSuffixCondition)]] = [:]
+        for (key, bonuses) in ConversionRuleTables.nounSuffixBonuses.rows {
+            let condition: NounSuffixCondition = key.hasPrefix("姓:") ? .surname : key.hasPrefix("かな:") ? .kanaNoun : .anyNoun
+            let reading = condition == .anyNoun ? key : String(key[key.index(after: key.firstIndex(of: ":")!)...])
+            for bonus in bonuses {
+                entriesBySurface[bonus.surface, default: []].append((reading, bonus.weight, condition))
+            }
+        }
+        return entriesBySurface
+    }()
     // 付く字で割った形(歴史+館)は、同じ区間に辞書の 1 語(歴史観)があるときは先頭にしない(4265)。歴史→館 2411 の記録で
     // れきしかん が 歴史館 になった(歴史観 は語コスト 12515 の 1 語)。1 語の側が先、割った形は 2 番め以降
     static let multiClauseAffixSplitOverWholeWordPenalty = 3000
+    // 名詞の終わりの字か(漢字かカタカナ。数の字は除く)
+    static func isNounTailCharacter(_ surface: String) -> Bool {
+        guard let last = surface.unicodeScalars.last else { return false }
+        if ("ァ"..."ヺ").contains(last) || last == "ー" { return true }
+        guard (0x4E00...0x9FFF).contains(last.value) || last == "々" else { return false }
+        return !"一二三四五六七八九十百千万億兆〇".unicodeScalars.contains(last)
+    }
+    // 1 字の接尾を付ける名詞か。2 字以上で、数+1 字(7時/七時/五月)でない語(こきゅう が 小+級、しちじかん が 7時+感 になった。4265)
+    static func isNounTailForSuffix(_ surface: String) -> Bool {
+        guard surface.count >= 2,
+            !surface.dropLast().allSatisfy({ $0.isNumber || multiClauseCounterNumeralCharacters.contains($0) }) else { return false }
+        return isNounTailCharacter(surface)
+    }
+    // 名詞の直後の加点を掛けるときの、後ろの字(助詞の頭。文の終わりも可)
+    static let multiClauseNounSuffixFollowerCharacters: Set<Character> = ["の", "が", "を", "は", "に", "で", "と", "も", "へ", "や", "だ"]
     // 変種の並びだけを下げる隣接ペア(prev\t表層 → 加算)。DP の最良経路は別の規則で守られている
     // (三分の一 は直前が 分 のとき免除)が、変種順は各ノードの素のコスト差で決まるため DP 側の減点が
     // 届かない。島の一はいいね で 一 が 市 より前に並ぶのを直す(ユーザ指定 3 番目以降。2880)

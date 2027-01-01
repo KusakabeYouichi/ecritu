@@ -124,6 +124,16 @@ def homophone_demotions(rules, path):
     return rows
 
 
+def noun_suffix_bonuses(rules, path):
+    """キーは読み。姓の直後だけの行は 姓:読み、かな の名詞の直後だけの行は かな:読み と書く"""
+    rows = weights(rules, path)
+    for number, (key, *_) in rows:
+        reading = key.split(":", 1)[1] if key.startswith(("姓:", "かな:")) else key
+        if not READING.fullmatch(reading):
+            rules.error(path, number, f"読み [{key}] は ひらがな(姓:ひらがな、かな:ひらがな も可)で書きます")
+    return rows
+
+
 def homophone_rewrites(rules, path):
     """手がかりの読みごとに 1 行にまとめ、値は 行の順、差し替える語の読み、前の表記、後の表記 の繰り返し"""
     grouped = {}
@@ -174,7 +184,10 @@ def object_verb_collocations(rules, path):
 
 
 # 値が 表記と整数の組 の表(Swift では WeightedRuleTable)
-WEIGHTED_TABLES = {"next_word_prefix_bonuses", "next_word_bonuses", "across_particle_bonuses", "homophone_demotions", "object_verb_adjacent_bonuses"}
+WEIGHTED_TABLES = {
+    "next_word_prefix_bonuses", "next_word_bonuses", "across_particle_bonuses", "homophone_demotions", "object_verb_adjacent_bonuses",
+    "noun_suffix_bonuses",
+}
 
 # 表のファイル名(拡張子なし) → 読み込みと検査。Swift での名前はこれを lowerCamelCase にしたもの
 TABLES = {
@@ -185,6 +198,7 @@ TABLES = {
     "exact_reading_surfaces": reading_surfaces,
     "compound_only_readings": reading_surfaces,
     "productive_affix_readings": reading_surfaces,
+    "noun_suffix_bonuses": noun_suffix_bonuses,
     "leading_surface_orders": leading_surface_orders,
     "leading_surface_order_exclusions": leading_surface_order_exclusions,
     "next_word_bonuses": weights,
