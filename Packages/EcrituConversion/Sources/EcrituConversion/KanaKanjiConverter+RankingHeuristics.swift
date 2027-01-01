@@ -620,12 +620,19 @@ extension KanaKanjiConverter {
         let stemIsCountry = scores.keys.contains { candidate in
             candidate.hasSuffix("さん") && Self.isFlagEmojiSurface(String(candidate.dropLast(2)))
         }
+        // 手で補った地名(references/place_names_add.json。ピュイ)+さん も同じ(ピュイ産。4265、ユーザ報告)。姓・名でもある語(根路銘)は除く
+        let stemReading = String(reading.dropLast(2))
+        let stemPlaceNames = store.placeNameKinds(for: stemReading)
+        let stemPersonNames = stemPlaceNames.isEmpty ? [:] : store.personNameKinds(for: stemReading)
         for candidate in scores.keys
         where candidate.count >= 3 && candidate.hasSuffix("産") {
             let beforeSan = candidate[candidate.index(candidate.endIndex, offsetBy: -2)]
+            let stem = String(candidate.dropLast())
             if Self.regionalSuffixCharactersBeforeSan.contains(beforeSan) {
                 scores[candidate, default: 0] += Self.regionalProduceBoost
-            } else if stemIsCountry, Self.isKatakanaString(String(candidate.dropLast())) {
+            } else if stemIsCountry, Self.isKatakanaString(stem) {
+                scores[candidate, default: 0] += Self.countryProduceBoost
+            } else if stemPlaceNames[stem] == Self.registeredPlaceNameKind, stemPersonNames[stem] != "姓", stemPersonNames[stem] != "名" {
                 scores[candidate, default: 0] += Self.countryProduceBoost
             }
         }

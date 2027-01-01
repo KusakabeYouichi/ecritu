@@ -192,6 +192,10 @@ extension KanaKanjiConverter {
         for character in reading where Self.multiClauseLoanwordMarkers.contains(character) {
             return true
         }
+        // 外来語にしか無い拗音(ぴゅ/みゅ/ふゅ/てゅ/でゅ。4265)
+        if reading.contains("ゅ") {
+            return Self.multiClauseLoanwordDigraphs.contains { reading.contains($0) }
+        }
         return false
     }
 }

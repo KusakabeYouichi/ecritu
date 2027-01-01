@@ -183,6 +183,9 @@ extension KanaKanjiConverter {
     // 超+形容動詞の語幹 の判定に使う その語→な の上限(4265)。共通の 2000 では 心配 2261 が外れて ちょうしんぱい が 長心配 だった。
     // 名詞は 子供 3050、問題 3121、普通 3256、人気 3470
     static let multiClauseChouNaAdjectiveBigramThreshold = 2600
+    // 外来語にしか無い拗音(ピュア/ミュスカ/フュメ/デュポン。4265)。長音も小書きの母音も無いので外来語と見なされず、
+    // 辞書のカタカナの語(ピュイ)に『何でもカタカナ化』の減点 3000 が掛かって、ぴゅいさん が ぴゅ+遺産 だった(ユーザ報告)
+    static let multiClauseLoanwordDigraphs: [String] = ["ぴゅ", "みゅ", "ふゅ", "てゅ", "でゅ"]
     // 名詞の終わりの字か(漢字かカタカナ。数の字は除く)
     static func isNounTailCharacter(_ surface: String) -> Bool {
         guard let last = surface.unicodeScalars.last else { return false }
@@ -5358,7 +5361,7 @@ extension KanaKanjiConverter {
     // ローンワード的な読みの指標(長音・小書き母音)。これらを含む読みはカタカナ表記が
     // 妥当なので、カタカナ素通りを減点しない(例: らんてぃーゆ→ランティーユ は許容)。
     static let multiClauseLoanwordMarkers: Set<Character> = [
-        "ー", "ぁ", "ぃ", "ぅ", "ぇ", "ぉ", "ゎ"
+        "ー", "ぁ", "ぃ", "ぅ", "ぇ", "ぉ", "ゎ", "ゔ"
     ]
 
     // ラティスのノード(1 つの文節候補)。同じ span でも表層ごとに別ノードを立て、bigram の

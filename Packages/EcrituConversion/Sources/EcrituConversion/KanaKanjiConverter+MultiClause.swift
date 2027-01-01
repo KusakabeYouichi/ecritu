@@ -7830,15 +7830,21 @@ extension KanaKanjiConverter {
                         if Self.multiClauseHonorificSuffixReadingsID.contains(node.readingID),
                             containsKanji(node.surface),
                             !Self.isNumericContextForHonorific(prevSurface: prevNode.surface, prevReading: prevNode.reading) {
+                            // 手で補った地名(references/place_names_add.json。ピュイ)+さん も人名ではない(ぴゅいさん が ピュイさん だった。
+                            // 4265、ユーザ報告)。地名の表の語すべてに広げると、表にふつうの語(北側/地蔵/昭和/鍛冶屋)も入っていて
+                            // きたがわさん が 北側産、しょうわさんねん が 昭和産年 になった(全網で 11 件の退行)
+                            // 姓・名でもある語(根路銘)は さん のまま
+                            let prevIsPlaceNotPerson = placeNameKindByNodeKey[prevNode.key] == Self.registeredPlaceNameKind
+                                && personNameKindByNodeKey[prevNode.key] != "姓" && personNameKindByNodeKey[prevNode.key] != "名"
                             if node.surfaceID == SID.産,
-                                Self.isRegionalProduceContext(
+                                prevIsPlaceNotPerson || Self.isRegionalProduceContext(
                                     prevSurface: prevNode.surface,
                                     prevPersonNameKind: personNameKindByNodeKey[prevNode.key]
                                 ) {
                                 cost -= Self.multiClauseRegionalProduceBonus
                                 // 国名(国旗が立つ区間)+さん は人名ではない。スペイン→さん 3551 が 産(backoff)に 3000 の加点でも
                                 // 勝っていた(フランス産 は bigram 実績で勝つ。ユーザ報告 3537)
-                                if countryNameSpanKeys.contains(prevNode.spanKey) {
+                                if countryNameSpanKeys.contains(prevNode.spanKey) || prevIsPlaceNotPerson {
                                     cost -= Self.multiClauseCountryProduceExtraBonus
                                 }
                             } else if node.surfaceID == SID.様,
@@ -9829,7 +9835,12 @@ extension KanaKanjiConverter {
                 if Self.multiClauseHonorificSuffixReadings.contains(alt.reading),
                     containsKanji(alt.surface),
                     !(alt.surface == "産"
-                        && prevSurface.last.map(KanaKanjiConverter.regionalSuffixCharactersBeforeSan.contains) == true),
+                        && (prevSurface.last.map(KanaKanjiConverter.regionalSuffixCharactersBeforeSan.contains) == true
+                            // 手で補った地名(ピュイ)の直後も 産 を残す(4265)
+                            || (pos > 0
+                                && placeNameKindByNodeKey[nodes[pathIndices[pos - 1]].key] == Self.registeredPlaceNameKind
+                                && personNameKindByNodeKey[nodes[pathIndices[pos - 1]].key] != "姓"
+                                && personNameKindByNodeKey[nodes[pathIndices[pos - 1]].key] != "名"))),
                     !Self.isNumericContextForHonorific(
                         prevSurface: prevSurface,
                         prevReading: pos > 0 ? nodes[pathIndices[pos - 1]].reading : ""
