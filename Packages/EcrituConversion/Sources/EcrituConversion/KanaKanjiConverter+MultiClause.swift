@@ -8104,6 +8104,16 @@ extension KanaKanjiConverter {
                         }) {
                         cost += Self.multiClauseAffixSplitOverWholeWordPenalty
                     }
+                    // 終助詞 な/ね/よ+引用の と(定数コメント参照。4265)
+                    if node.surfaceID == SID.と, node.isKanaIdentity, prevNode.isKanaIdentity,
+                        Self.multiClauseFinalParticleAfterConditionalToReadingsID.contains(prevNode.readingID),
+                        backPointer[prevIdx] >= 0 {
+                        let head = nodes[backPointer[prevIdx]]
+                        if (head.isKanaIdentity && (head.surfaceID == SID.だ || head.surface == "です"))
+                            || Self.isPredicateLikePrevForConditional(head) {
+                            cost = min(cost, prevCost + Self.multiClauseQuotativeToAfterFinalParticleCost)
+                        }
+                    }
                     // 超(ちょう)+形容詞/形容動詞の語幹/動詞(定数コメント参照。4263)
                     if prevNode.surfaceID == SID.超, prevNode.reading == "ちょう" {
                         // い形容詞は、活用形の語尾を い に戻して辞書の活用の区分で見る。かな の形(おいしい)は読みで見る
