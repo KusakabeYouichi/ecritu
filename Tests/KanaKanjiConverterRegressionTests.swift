@@ -3217,8 +3217,9 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         try loadDeviceAddedVocabulary()
 
         // seed の 一頭 も X.14 の組(1頭/一頭)として設定の順(初期の アラビア数字が先。2026-11-27)。棟/等 は組の後ろ
-        XCTAssertEqual(Array(converter.candidates(for: "いっとう", limit: 6, systemCandidateMode: .surface).prefix(4)),
-                       ["1頭", "一頭", "一棟", "一等"])
+        // 棟 も かな の数から組むようにした(4267)ので、棟 も 1棟/一棟 の組で並ぶ
+        XCTAssertEqual(Array(converter.candidates(for: "いっとう", limit: 6, systemCandidateMode: .surface).prefix(5)),
+                       ["1頭", "一頭", "1棟", "一棟", "一等"])
         let boosted = KanaKanjiConverter.digitContextCounterBoostedCandidates([], reading: "とう", precedingCharacter: "3")
         // 灯 を追加(ユーザ指定 3810)、島 を 棟 の次に(ユーザ指定 3816)。等 は最後のまま
         XCTAssertEqual(Array(boosted.prefix(5)), ["頭", "棟", "島", "灯", "等"], "\(boosted)")
@@ -14784,8 +14785,10 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         // 補助語彙(SecondVocab)も実機同等に配備する(テストバンドルには載らないため、
         // 生成物 tmp/ÉcrituSecondVocab.json を共有コンテナへ。ジャングリア の
         // 補助語彙カタカナ免除などの検証に必要)
+        // AUDIT_NO_SUPPLEMENTAL=1 は補助語彙を置かない(同梱の補助語彙を読めていない実機と同じ並びを見る。4267)
+        let installsSupplemental = ProcessInfo.processInfo.environment["AUDIT_NO_SUPPLEMENTAL"] == nil
         let secondVocabSource = URL(fileURLWithPath: "\(ecrituRepositoryRoot)/tmp/ÉcrituSecondVocab.json")
-        if fileManager.fileExists(atPath: secondVocabSource.path) {
+        if installsSupplemental, fileManager.fileExists(atPath: secondVocabSource.path) {
             let secondVocabDestination = container.appendingPathComponent("ÉcrituSecondVocab.json")
             if !fileManager.fileExists(atPath: secondVocabDestination.path) {
                 try fileManager.copyItem(at: secondVocabSource, to: secondVocabDestination)
@@ -14793,7 +14796,7 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         }
         // 畳んだ補助語彙(ビルドが tmp に書き出す。3030)。あれば実機同様にこちらが優先される
         let secondVocabCompactSource = URL(fileURLWithPath: "\(ecrituRepositoryRoot)/tmp/ÉcrituSecondVocab.eccs")
-        if fileManager.fileExists(atPath: secondVocabCompactSource.path) {
+        if installsSupplemental, fileManager.fileExists(atPath: secondVocabCompactSource.path) {
             let destination = container.appendingPathComponent("ÉcrituSecondVocab.eccs")
             if !fileManager.fileExists(atPath: destination.path) {
                 try fileManager.copyItem(at: secondVocabCompactSource, to: destination)
@@ -42830,7 +42833,7 @@ extension KanaKanjiConverterRegressionTests {
             // 級 は記録のある組だけ(加点はしない)。カタカナの地名+さん は 産
             ("ぷろきゅう", ["プロ級"]), ("こきゅう", ["呼吸"]), ("さんぜんめーとるきゅう", ["3000メートル級"]),
             ("ぼるどーさん", ["ボルドー産", "ボルドーさん"]), ("ぶるごーにゅさん", ["ブルゴーニュ産"]), ("ながのさん", ["長野さん", "長野産"]),
-            ("にいがたさん", ["新潟さん"]), ("まいくさん", ["マイクさん"]), ("であるまい", ["であるまい"])
+            ("にいがたさん", ["新潟産", "新潟さん"]), ("まいくさん", ["マイクさん"]), ("であるまい", ["であるまい"])
         ] {
             let shown = displayed4259(reading)
             XCTAssertEqual(Array(shown.prefix(expected.count)), expected, "\(reading): \(shown.prefix(6))")
@@ -42838,6 +42841,94 @@ extension KanaKanjiConverterRegressionTests {
         for (reading, absent) in [("かんがない", "間がない"), ("かんにいく", "間に行く"), ("びーるのかん", "ビールの間")] {
             let shown = displayed4259(reading)
             XCTAssertFalse(shown.prefix(4).contains { $0.contains(absent) }, "\(reading): \(shown.prefix(6))")
+        }
+    }
+
+    /// 4267: 産地の地名+産、かな の数+棟、カタカナ語+級、名詞の組+間(ユーザ報告)。名詞+定食 を 1 行にまとめた分、
+    /// 長音で続くカタカナ語(スター/カッター)と 姓+敬称(後藤さん)は、調べている途中で見つけた崩れ
+    func testReadingsReportedFor4267() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            // 産地として言う地名+さん は 産 を先に。名字と同じ読みの地名、ふつうの語は さん のまま
+            ("にいがたさん", ["新潟産", "新潟さん"]), ("あおもりさん", ["青森産", "青森さん"]), ("とうきょうさん", ["東京産", "東京さん"]),
+            ("おきなわさん", ["沖縄産", "沖縄さん"]), ("にいがたさんのこめ", ["新潟産の米"]), ("にいがたさんこしひかり", ["新潟産コシヒカリ"]),
+            ("ちばさん", ["千葉さん", "千葉産"]), ("ながのさん", ["長野さん", "長野産"]), ("きたがわさん", ["北川さん"]), ("じぞうさん", ["地蔵さん"]),
+            ("しょうわさんねん", ["昭和3年"]),
+            // かな の数+棟。じっと/先頭 は崩さない
+            ("にとうのたてもの", ["2棟の建物", "二棟の建物"]), ("さんとうのびる", ["3棟のビル", "三棟のビル"]),
+            ("じっとうごかずに", ["じっと動かずに"]), ("はせんとう", ["は先頭"]), ("がせんとうで", ["が先頭で"]),
+            // カタカナ語+級。数+単位+級 は 1 語の形のまま、記録のある 球 はそのまま
+            ("とっぷきゅう", ["トップ級"]), ("えーすきゅう", ["エース級"]), ("ぼすきゅう", ["ボス級"]), ("すたーきゅう", ["スター級"]),
+            ("ろくじゅっきろきゅう", ["60キロ級"]), ("さんぜんめーとるきゅう", ["3000メートル級"]), ("がらすきゅう", ["ガラス球"]),
+            ("こきゅう", ["呼吸"]), ("ぷろきゅう", ["プロ級"]),
+            // 名詞の組(間柄)+間。後ろに語が続く形は今までどおり
+            ("ぶもんかん", ["部門間", "部門感"]), ("おやこかん", ["親子間", "親子感"]), ("がっこうかん", ["学校間"]), ("あぷりかん", ["アプリ間"]),
+            ("ぶもんかんのれんけい", ["部門間の連携"]), ("おやこかんで", ["親子間で"]), ("おやこかんけい", ["親子関係"]), ("ぶもんかんり", ["部門管理"]),
+            ("がっこうかんけいしゃ", ["学校関係者"]), ("にこくかんきょうぎ", ["二国間協議"]), ("たこくかんきょうぎ", ["多国間協議"]),
+            // 名詞+定食(料理名ごとの 30 行を 1 行に)。抵触/定職 は今までどおり
+            ("かれーていしょく", ["カレー定食"]), ("うなぎていしょく", ["ウナギ定食"]), ("さんまていしょく", ["さんま定食"]),
+            ("からあげていしょく", ["唐揚げ定食"]), ("てんぷらていしょく", ["天ぷら定食"]), ("しょうがやきていしょく", ["生姜焼き定食"]),
+            ("ひがわりていしょく", ["日替わり定食"]), ("とんかつていしょく", ["とんかつ定食"]), ("はんばーぐていしょく", ["ハンバーグ定食"]),
+            ("さばていしょく", ["サバ定食"]), ("やきにくていしょく", ["焼肉定食"]), ("ほうにていしょくする", ["法に抵触する"]), ("ていしょくにつく", ["定職に就く"]),
+            // 長音で続くカタカナ語は、抑制した スタ/カッタ に巻き込まない
+            ("すたー", ["スター"]), ("すたーです", ["スターです"]), ("すたーを", ["スターを"]), ("えいがすたー", ["映画スター"]),
+            ("かったー", ["カッター"]), ("かったーないふ", ["カッターナイフ"]),
+            // 姓+敬称 の読みでは、お/ご の丁寧の合成を作らない
+            ("ごとうさん", ["後藤さん", "五島産"]), ("ごとうさんは", ["後藤さんは"]), ("ごとうさま", ["後藤様"]),
+            ("おきゃくさん", ["お客さん"]), ("ごきんじょさん", ["ご近所さん"]), ("おうさま", ["王様"]), ("おくさん", ["奥さん"]),
+            // お子さん/お子様(辞書の語コストが高く、お+古参 の合成に負けていた)と 野菜炒め は語として足した
+            ("おこさん", ["お子さん"]), ("おこさんは", ["お子さんは"]), ("おこさま", ["お子様"]),
+            ("やさいいためていしょく", ["野菜炒め定食"]), ("やさいいためて", ["野菜炒めて"]), ("やさいをいためる", ["野菜を炒める"])
+        ] {
+            let shown = displayed4259(reading)
+            XCTAssertEqual(Array(shown.prefix(expected.count)), expected, "\(reading): \(shown.prefix(6))")
+        }
+        XCTAssertFalse(displayed4259("ごとうさん").prefix(6).contains("ご東讃"))
+        // まれな姓(五字)の読み+さん では丁寧の合成を残す(ご持参)
+        XCTAssertTrue(converter.candidates(for: "ごじさん", limit: 8, systemCandidateMode: .surface).contains("ご持参"))
+        // でたー は 出たー(デター は Sudachi の収穫。デタ の抑制を長音の続く形へ広げるのをやめたので、名指しで抑制した)
+        XCTAssertEqual(leadingCandidates3879("でたー").first, "出たー")
+        XCTAssertFalse(leadingCandidates3879("でたー").contains("デター"))
+    }
+
+    /// 同梱の資源は、名前に合成形の É(U+00C9)があっても見つかる(4267)。Bundle の検索は、名前が合成形で保存されたファイルを見つけない
+    /// (分解形 E+U+0301 で保存されていれば見つける。macOS と iOS 26.5 のシミュレーターで確認)。ビルドが束に入れる
+    /// ÉcrituSecondVocab.eccs は合成形なので、Mac とシミュレーターでは束から読めなかった(実機の 4266 では読めていた)。
+    /// ほかのテストは補助語彙を共有コンテナーに置くので、これを見逃す
+    func testBundledResourceWithPrecomposedAccentIsFound4267() throws {
+        let fileManager = FileManager.default
+        let root = fileManager.temporaryDirectory.appendingPathComponent("accent-bundle-\(UUID().uuidString)", isDirectory: true)
+        let bundleURL = root.appendingPathComponent("Resources.bundle", isDirectory: true)
+        let emptyContainer = root.appendingPathComponent("container", isDirectory: true)
+        try fileManager.createDirectory(at: bundleURL, withIntermediateDirectories: true)
+        try fileManager.createDirectory(at: emptyContainer, withIntermediateDirectories: true)
+        defer { try? fileManager.removeItem(at: root) }
+        let filename = KanaKanjiStorageKeys.supplementalSystemDictionaryCompactFilename
+        XCTAssertEqual(filename.unicodeScalars.first?.value, 0xC9, "名前の頭は合成形の É")
+        // Foundation でファイルを作ると名前が分解形で保存され、検索で見つかってしまう。ビルドの束と同じ合成形で作る
+        let file = try XCTUnwrap((bundleURL.path + "/" + filename).withCString { fopen($0, "w") })
+        fputs("x", file)
+        fclose(file)
+        XCTAssertEqual(try fileManager.contentsOfDirectory(atPath: bundleURL.path).first?.unicodeScalars.first?.value, 0xC9, "保存された名前も合成形")
+        let previousContainer = KanaKanjiStore.sharedContainerURLOverride
+        KanaKanjiStore.sharedContainerURLOverride = emptyContainer
+        KanaKanjiStore.resourceBundleOverride = try XCTUnwrap(Bundle(url: bundleURL))
+        defer {
+            KanaKanjiStore.sharedContainerURLOverride = previousContainer
+            KanaKanjiStore.resourceBundleOverride = nil
+        }
+        let store = KanaKanjiStore(appGroupID: defaultsSuiteName)
+        XCTAssertEqual(store.sharedOrBundledDictionaryURL(filename: filename)?.lastPathComponent, filename)
+        // Bundle の検索だけでは見つからないこと(見つかるようになったら、この回り道は要らない)を記録しておく
+        print("ACCENT4267 Bundle の検索=\(KanaKanjiStore.resourceBundleOverride?.url(forResource: filename, withExtension: nil) != nil)")
+        // 実際のキーボードの束(テストの親アプリの PlugIns)でも見る
+        // AUDIT_APPEX_PATH にビルドしたキーボードの束(KeyboardExtension.appex)を渡すと、その束でも同じ検索を試す
+        if let path = ProcessInfo.processInfo.environment["AUDIT_APPEX_PATH"], let appex = Bundle(path: path) {
+            let byPath = appex.resourceURL.map { fileManager.fileExists(atPath: $0.appendingPathComponent(filename).path) } ?? false
+            let nsFilename = filename as NSString
+            print("ACCENT4267 appex 検索=\(appex.url(forResource: filename, withExtension: nil) != nil)"
+                + " 検索(名前+拡張子)=\(appex.url(forResource: nsFilename.deletingPathExtension, withExtension: nsFilename.pathExtension) != nil) 置き場=\(byPath)")
         }
     }
 
