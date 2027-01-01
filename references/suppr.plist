@@ -153,6 +153,7 @@
 	<dict><key>phrase</key><string>二タ</string><key>shortcut</key><string>ふた</string><key>pos</key><string>名詞</string></dict>	<!-- 二タ(二+カタカナの タ): Sudachi core_lex.csv 114814 行の地名(二タ又/二タ子/二タ見 等の ふた の書き方)。単独で ふた と打って選ぶ語ではなく、ふた の先頭に出ていた(ユーザ報告 3739) -->
 
 	<!-- ■ 収穫ノイズ: レア人名・レア姓(1ノードで安く、合成や連文節を汚す) -->
+	<dict><key>phrase</key><string>春日樋</string><key>shortcut</key><string>はるひとい</string></dict>	<!-- 春日樋(はるひとい): レア姓。はるひといそうだ が 春日樋そうだ だった(4265、ユーザ報告の読みで見つけた) -->
 	<dict><key>phrase</key><string>近並</string><key>shortcut</key><string>こんなみ</string></dict>	<!-- 近並(こんなみ): レア姓。こんなみためです が 近並ためです だった(4192、ユーザ報告) -->
 	<dict><key>phrase</key><string>動音</string><key>shortcut</key><string>どっと</string></dict>	<!-- 動音(どっと): Sudachi の姓(読みが ドット)。どっと の 5 番めに出ていた(4117、ユーザ指摘) -->
 	<dict><key>phrase</key><string>ケン目</string><key>shortcut</key><string>けんめ</string></dict>	<!-- ケン目/ケンめ: seed の けん のカタカナ(人名 ケン)+め の合成。けんめ の先頭 2 つを占め、10+けんめ の 件目 を押し下げていた(4117、ユーザ指摘) -->
@@ -233,8 +234,8 @@
 	<dict><key>phrase</key><string>見谷</string><key>shortcut</key><string>みたに</string></dict>
 
 	<!-- ■ 収穫ノイズ: レア語・レア読み(実在するが日常入力では雑音) -->
-	<dict><key>phrase</key><string>芽立つ</string><key>shortcut</key><string>めだつ</string></dict>	<!-- 芽立つ/芽だつ(めだつ): 草木の芽が出はじめる意味の語で、ふだん使うことがない。めだつ/めだって/めだたない の 2、3 番めに出ていた(連用形と同じ形の名詞 芽立ち も めだち から出なくなる。4263、ユーザ指定) -->
-	<dict><key>phrase</key><string>芽だつ</string><key>shortcut</key><string>めだつ</string></dict>
+	<dict><key>phrase</key><string>カンじる</string><key>shortcut</key><string>かんじる</string></dict>	<!-- カンじる(かんじる): 辞書に 感じる と同じ語コストで入っている崩れた表記。かんじられる/おおきくかんじられ の 2 番めに カンじられる が出ていた(4265) -->
+	<dict><key>phrase</key><string>芽だつ</string><key>shortcut</key><string>めだつ</string></dict>	<!-- 芽だつ(めだつ): 芽立つ(草木の芽が出はじめる)の送りがなを崩した形。めだつ/めだって/めだたない の 3 番めに出ていた(4263、ユーザ指定)。芽立つ は辞書の語なので 4265 で戻した(ユーザ指定。名詞の 芽立ち も めだち から出る) -->
 	<dict><key>phrase</key><string>同じる</string><key>shortcut</key><string>どうじる</string></dict>	<!-- 同じる/同ずる(どうじる/どうずる。賛成する の意のまれな動詞)。連用形が 同じ になり、どうじにきた が 同じに来た だった(同時に のはず。小説の検査、ユーザ指摘 4213)。連用形の 同じ(どうじ)も止める -->
 	<dict><key>phrase</key><string>同ずる</string><key>shortcut</key><string>どうずる</string></dict>
 	<dict><key>phrase</key><string>同じ</string><key>shortcut</key><string>どうじ</string></dict>
@@ -1020,8 +1021,7 @@
 	<dict><key>phrase</key><string>サンガ</string><key>shortcut</key><string>さんが</string></dict>
 	<dict><key>phrase</key><string>冠者</string><key>shortcut</key><string>かじゃ</string></dict>	<!-- 冠者(かじゃ、狂言用語wc5886)が と+冠者 分割で とかじゃ〜 を乗っ取る。カジャ(wc2148)も冠者suppr後は同穴で浮上。冠者 は完全一致時のみ再供給(かんじゃ 読みは無傷) -->
 	<dict><key>phrase</key><string>カジャ</string><key>shortcut</key><string>かじゃ</string></dict>
-	<dict><key>phrase</key><string>御</string><key>shortcut</key><string>おん</string></dict>	<!-- 御(接頭辞)/音(単独名詞でない読み)。を→御(5399)等のbigramで えあこんをおん の変種枠を占有し ON/On/on を圏外に押し出す。完全一致時のみ末尾再供給(おんしゃ→御社 等の複合読みは無傷) -->
-	<dict><key>phrase</key><string>音</string><key>shortcut</key><string>おん</string></dict>
+	<dict><key>phrase</key><string>御</string><key>shortcut</key><string>おん</string></dict>	<!-- 御(接頭辞)。を→御(5399)等のbigramで えあこんをおん の変種枠を占有し ON/On/on を圏外に押し出す。完全一致時のみ末尾再供給(おんしゃ→御社 等の複合読みは無傷)。音(おん)は 4265 で抑制をやめた(けいこくおん に 警告音 が出なかった。ユーザ報告。名詞の後ろ以外では Rules/compound_only_readings.tsv で下げる) -->
 	<dict><key>phrase</key><string>坐す</string><key>shortcut</key><string>います</string></dict>	<!-- 坐す/在す(います): 古語の敬語動詞(御座います の語源)で読みは正当だが、現代入力では 居ます/います の前に出る雑音。exactReadingOnlySeed で完全一致時のみ末尾供給に移す -->
 	<dict><key>phrase</key><string>在す</string><key>shortcut</key><string>います</string></dict>
 	<dict><key>phrase</key><string>入ル</string><key>shortcut</key><string>いる</string></dict>	<!-- イル/入ル(いる): カタカナ表記(イル=SudachiDict のカタカナ源 wc5000/入ル=京都の地名 表記「東入ル」等 wc9679)。読みは正当だが いるので→イルので/入ルので と活用派生で 先頭化する雑音。exactReadingOnlySeed で いる 完全一致時のみ末尾供給し、合成・連文節から排除 -->
