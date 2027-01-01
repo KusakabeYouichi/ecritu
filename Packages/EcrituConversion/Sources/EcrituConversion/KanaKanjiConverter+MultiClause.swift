@@ -5548,8 +5548,11 @@ extension KanaKanjiConverter {
                 let first = reading.first, first == "し" || first == "さ" || first == "す" || first == "せ" {
                 penalty += Self.multiClauseVolitionalBeforeSuruPenalty
             }
-            // 複合語の中でだけ使う読みの語(喧嘩=げんか、林=りん)は、前が文頭か かな のときは減点(定数コメント参照。3736、4261)
-            if !isKanaIdentity, prevIsBOS || prevIsKanaIdentity,
+            // 複合語の中でだけ使う読みの語(喧嘩=げんか、林=りん)は、前が文頭か かな のときは減点(定数コメント参照。3736、4261)。
+            // 述語の連体形の直後(合格しちゃった+湖、行った+店)も 1 語の名詞の位置なので同じ(4264)。連用形の名詞(持ち帰り+店)は対象外
+            if !isKanaIdentity,
+                prevIsBOS || prevIsKanaIdentity || prevIsDictionaryFormPredicate
+                    || (prevIsInflectionDerived && (prev.last.map { "ただるい".contains($0) } ?? false)),
                 Self.multiClauseCompoundOnlyReadingsBySurface[surface]?.contains(reading) == true {
                 penalty += Self.multiClauseCompoundOnlyReadingAfterNonNounPenalty
             }
