@@ -3869,11 +3869,13 @@ extension KanaKanjiConverter {
         }
         var derivedHomophoneDemotionMemo: [Int64: Int] = [:]
         // かな の名詞か(3 字以上で、その語→を か その語→が の記録がある。ひまわり/こども/ふるさと。という/こんな/とても は当たらない。4265)
+        // 5 字以上で言語モデルにある語も名詞とみなす(あきたこまち は記録が無い。4266。4 字までは ちょっと/たくさん/について がある)
         var kanaNounMemo: [String: Bool] = [:]
         func isKanaNoun(_ surface: String) -> Bool {
             if let known = kanaNounMemo[surface] { return known }
             let result = surface.count >= 3
-                && (store.wordLMBigramCost(prev: surface, cur: "を") != nil || store.wordLMBigramCost(prev: surface, cur: "が") != nil)
+                && (store.wordLMBigramCost(prev: surface, cur: "を") != nil || store.wordLMBigramCost(prev: surface, cur: "が") != nil
+                    || (surface.count >= 5 && unigramCosts[surface] != nil))
             kanaNounMemo[surface] = result
             return result
         }
