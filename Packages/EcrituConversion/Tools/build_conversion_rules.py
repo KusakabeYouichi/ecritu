@@ -125,12 +125,12 @@ def homophone_demotions(rules, path):
 
 
 def noun_suffix_bonuses(rules, path):
-    """キーは読み。姓の直後だけの行は 姓:読み、かな の名詞の直後だけの行は かな:読み と書く"""
+    """キーは読み。姓の直後だけの行は 姓:読み、かな の名詞の直後だけの行は かな:読み、名詞でない かな の語の直後だけの行は かな語:読み と書く"""
     rows = weights(rules, path)
     for number, (key, *_) in rows:
-        reading = key.split(":", 1)[1] if key.startswith(("姓:", "かな:")) else key
+        reading = key.split(":", 1)[1] if key.startswith(("姓:", "かな:", "かな語:")) else key
         if not READING.fullmatch(reading):
-            rules.error(path, number, f"読み [{key}] は ひらがな(姓:ひらがな、かな:ひらがな も可)で書きます")
+            rules.error(path, number, f"読み [{key}] は ひらがな(姓:ひらがな、かな:ひらがな、かな語:ひらがな も可)で書きます")
     return rows
 
 

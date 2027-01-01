@@ -5584,18 +5584,21 @@ extension KanaKanjiConverter {
             // 後ろが文の終わりか助詞のときだけ(じろんどがわさいかりゅう の 最下流 が 川+祭+下流 になった。後ろの字は DP と変種の評価だけが渡す)
             if !isKanaIdentity, !prevIsBOS, !prevIsInflectionDerived, !prevIsDictionaryFormPredicate,
                 let suffixBonuses = Self.multiClauseNounSuffixBonusesBySurface[surface],
-                followingKnown, followingCharacter.map(Self.multiClauseNounSuffixFollowerCharacters.contains) ?? true,
-                prevIsKanaIdentity ? isKanaNoun(prev) : Self.isNounTailForSuffix(prev) {
+                followingKnown, followingCharacter.map(Self.multiClauseNounSuffixFollowerCharacters.contains) ?? true {
+                let prevIsNoun = prevIsKanaIdentity ? isKanaNoun(prev) : Self.isNounTailForSuffix(prev)
                 for entry in suffixBonuses where entry.reading == reading {
                     switch entry.condition {
                     case .anyNoun:
-                        penalty -= entry.bonus
+                        if prevIsNoun { penalty -= entry.bonus }
                     case .surname:
-                        if !prevIsKanaIdentity, let prevReading, store.personNameKinds(for: prevReading)[prev] == "姓" {
+                        if prevIsNoun, !prevIsKanaIdentity, let prevReading, store.personNameKinds(for: prevReading)[prev] == "姓" {
                             penalty -= entry.bonus
                         }
                     case .kanaNoun:
-                        if prevIsKanaIdentity { penalty -= entry.bonus }
+                        if prevIsNoun, prevIsKanaIdentity { penalty -= entry.bonus }
+                    case .kanaWord:
+                        // 名詞でない かな の語(わくわく/すっきり。4266)
+                        if !prevIsNoun, prevIsKanaIdentity, prev.count >= 3 { penalty -= entry.bonus }
                     }
                 }
             }
