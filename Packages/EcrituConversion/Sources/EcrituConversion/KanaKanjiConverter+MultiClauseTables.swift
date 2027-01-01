@@ -1119,7 +1119,7 @@ extension KanaKanjiConverter {
     // prevPrev 表層でまとめた形(3038)。遷移ごとに表を全走査+split していたのを O(1) の引きに
     static let multiClauseAcrossNoCollocationBonusesByPrevPrev: [String: [(prefix: String, bonus: Int)]] = {
         var byPrevPrev: [String: [(prefix: String, bonus: Int)]] = [:]
-        for (prevPrev, bonuses) in ConversionRuleTables.acrossParticleBonuses.rows where !prevPrev.hasPrefix("*") {
+        for (prevPrev, bonuses) in ConversionRuleTables.acrossParticleBonuses.rows where !prevPrev.hasPrefix("*") && !prevPrev.hasPrefix("数:") {
             byPrevPrev[prevPrev] = bonuses.map { ($0.surface, $0.weight) }
         }
         // 目的語+同音動詞の連語表の 名詞の表記→動詞の頭 も同じ引きに合流する(名詞側の取り違えを防ぐ。3777)
@@ -1146,10 +1146,29 @@ extension KanaKanjiConverter {
         return rules.sorted { $0.suffix < $1.suffix }
     }()
 
+    // 表の前の語が 数: で始まる行は、数+助数詞の 1 語(数:頭 → 三頭/3頭/十二頭/何頭/数頭)で引く(4265)。
+    // さんとうのうま が 三等の馬、さんせきのふね が 3席の船 だった。助数詞は数えるものが決まっている。
+    // 数と分かれた 頭 だけの語には当てない(当てると 三+頭 の 2 語の形が勝って 3頭の馬 が並ばず、いちだいいちだいのくるま が 一第一台の車 になった)
+    static let multiClauseAcrossParticleCounterBonuses: [(last: Unicode.Scalar, counter: String, entries: [(prefix: String, bonus: Int)])] = {
+        var rules: [(last: Unicode.Scalar, counter: String, entries: [(prefix: String, bonus: Int)])] = []
+        for (key, bonuses) in ConversionRuleTables.acrossParticleBonuses.rows where key.hasPrefix("数:") {
+            let counter = String(key.dropFirst(2))
+            guard let last = counter.unicodeScalars.last else { continue }
+            rules.append((last, counter, bonuses.map { ($0.surface, $0.weight) }))
+        }
+        return rules.sorted { $0.counter < $1.counter }
+    }()
+    static let multiClauseCounterNumeralCharacters: Set<Character> = Set("0123456789一二三四五六七八九十百千万何数幾〇")
+
     static func acrossParticleSuffixEntries(prevPrev: String) -> [(prefix: String, bonus: Int)]? {
         guard let last = prevPrev.unicodeScalars.last else { return nil }
         for rule in multiClauseAcrossParticleSuffixBonuses
         where rule.last == last && prevPrev.count >= rule.suffix.count + 2 && prevPrev.hasSuffix(rule.suffix) {
+            return rule.entries
+        }
+        for rule in multiClauseAcrossParticleCounterBonuses
+        where rule.last == last && prevPrev.count > rule.counter.count && prevPrev.hasSuffix(rule.counter)
+            && prevPrev.dropLast(rule.counter.count).allSatisfy({ multiClauseCounterNumeralCharacters.contains($0) }) {
             return rule.entries
         }
         return nil
