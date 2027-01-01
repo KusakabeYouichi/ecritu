@@ -8048,6 +8048,15 @@ extension KanaKanjiConverter {
                         supplementalLoanwordFlags[backPointer[prevIdx]], node.surface.hasPrefix("擁") {
                         cost -= Self.multiClauseLoanwordObjectYouBonus
                     }
+                    // 名詞+で+冴えない は 助詞の でさえ+ない(定数コメント参照。4263)
+                    if prevNode.surfaceID == SID.で, prevNode.isKanaIdentity, node.surface.hasPrefix("冴え"), node.reading.hasPrefix("さえ"),
+                        backPointer[prevIdx] >= 0 {
+                        let head = nodes[backPointer[prevIdx]]
+                        if !head.isKanaIdentity, !head.isInflectionDerived, !head.isDictionaryFormPredicate,
+                            (store.wordLMBigramCost(prev: head.surface, cur: "な") ?? Int.max) > Self.multiClauseNaAdjectiveBigramThreshold {
+                            cost += Self.multiClauseSaeAfterNounDePenalty
+                        }
+                    }
                     // 文頭の と+名詞・数(定数コメント参照。3806)
                     if prevNode.start == 0, prevNode.surfaceID == SID.と, prevNode.isKanaIdentity, !node.isKanaIdentity,
                         (node.surface.first?.isNumber ?? false)

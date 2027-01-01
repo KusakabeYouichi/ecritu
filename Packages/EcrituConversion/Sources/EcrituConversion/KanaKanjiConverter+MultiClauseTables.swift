@@ -4911,6 +4911,10 @@ extension KanaKanjiConverter {
         return readingsBySurface
     }()
     static let multiClauseCompoundOnlyReadingAfterNonNounPenalty = 3000
+    // 名詞+で+冴えない(4263、ユーザ報告)。りょうりでさえない が 料理で冴えない で、助詞の でさえ+ない(料理でさえない)が
+    // 候補に無かった(で→冴えない 11955、で→さえ→ない 13262 の 1307 差)。で の前が名詞のときは 冴え で始まる語を下げる。
+    // 形容動詞の語幹の後ろ(地味で冴えない)と、述語の後ろ(読んで冴えない)は下げない
+    static let multiClauseSaeAfterNounDePenalty = 2500
     // 指示語(その/この/あの/どの)の直後の 間(ま)の減点(3739)。その間 は そのあいだ/そのかん と読み、そのま とは読まない
     // (ユーザ判定: その間 は vin の ソノマ と競合しない)。その+間(ま) が ソノマ(7995)より安く、そのまのかくかうんてぃと が
     // その間の各カウンティと、なぱでもそのまでも が その間でも だった(learningBOX 確認表 3697 の [直す])
