@@ -8,5 +8,6 @@
 	     LM を信用しない(別の読みの統計を借りない安全策)。連文節では LM の unigram/bigram が効き、地名+港 のような組で選ばれる(3397) -->
 	<dict><key>phrase</key><string>港</string><key>shortcut</key><string>こう</string><key>cost</key><integer>5500</integer></dict>	<!-- 横浜港/七類港 が 横浜こう/七類功 になっていた(ユーザ報告 3397)。名古屋港 は 1 語で辞書にあるので出ていた -->
 	<dict><key>phrase</key><string>橋</string><key>shortcut</key><string>ばし</string><key>cost</key><integer>5500</integer></dict>	<!-- 永代橋/汐浜橋 が 永代ばし/塩浜ばし になっていた(小説の検査 4215)。日本橋/神田橋 は 1 語で辞書にあるので出ていた -->
+	<dict><key>phrase</key><string>間</string><key>shortcut</key><string>かん</string><key>cost</key><integer>9500</integer></dict>	<!-- 男女間/世代間/ユーザー間 が 男女感/世代感/ユーザー感 になっていた(4266、ユーザ指定)。かん は候補が多く、間 は辞書の主な表から漏れていた。語コストは 間 のいちばん安い読み(6896)+2500 より上にして、の→間(あいだ の記録)を かん に借りない。語の直後だけ Rules/productive_affix_readings.tsv で 2 語の記録を使う -->
 </array>
 </plist>
