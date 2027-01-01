@@ -180,6 +180,10 @@ extension KanaKanjiConverter {
     // へいぼんだな は 平凡だな なのに、へいぼんだなと が 平凡ダナと だった(ダナ→と 2599)。だ・です・述語の直後の な/ね/よ に
     // 続く と は引用なので、名詞→と 並みの値にする
     static let multiClauseQuotativeToAfterFinalParticleCost = 1500
+    // 指示語(その/この/あの)+間(かん)の加点(4266、ユーザ指定)。そのかん が その官、このかん が この官 だった。間(かん)は語コスト 9500 で、
+    // 2 字の かな の直後では 2 語の記録を使わない(の→間 は あいだ の記録)。後ろが文の終わりか助詞のときだけ
+    // (語として登録すると このかんじをよむ が この間時を読む、そのかんばんと が その間バント になった)
+    static let multiClauseDemonstrativeKanBonus = 4500
     // 超+形容動詞の語幹 の判定に使う その語→な の上限(4265)。共通の 2000 では 心配 2261 が外れて ちょうしんぱい が 長心配 だった。
     // 名詞は 子供 3050、問題 3121、普通 3256、人気 3470
     static let multiClauseChouNaAdjectiveBigramThreshold = 2600

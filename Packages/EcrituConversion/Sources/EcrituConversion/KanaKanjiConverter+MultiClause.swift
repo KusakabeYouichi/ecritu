@@ -3974,8 +3974,9 @@ extension KanaKanjiConverter {
                     return false
                 }
                 // 付く字の読みの表の字(館=かん、艦=かん)は、語の直後なら付くときの読みの記録なので借用ではない(物産→館、護衛→艦。
-                // 4265)。文頭と 2 字以下の かな(助詞)の直後は除く(の→館 は やかた の記録)
-                if !prevIsBOS, !prevIsKanaIdentity || prev.count >= 3,
+                // 4265)。文頭と 2 字以下の かな(助詞)の直後は除く(の→館 は やかた の記録)。1 字の語の直後も除く
+                // (国→間 2671 は 二国間/多国間 の記録で、たんくにかん が 丹+国+間 になった。4266)
+                if !prevIsBOS, prev.count >= (prevIsKanaIdentity ? 3 : 2),
                     Self.multiClauseProductiveAffixReadingsBySurface[surface]?.contains(reading) == true {
                     return false
                 }
@@ -5552,6 +5553,10 @@ extension KanaKanjiConverter {
             if prevID == SID.その || prevID == SID.この || prevID == SID.あの || prevID == SID.どの {
                 if reading == "ま", surface == "間" {
                     penalty += Self.multiClauseDemonstrativeMaPenalty
+                } else if reading == "かん", surface == "間", prevID != SID.どの,
+                    followingKnown, followingCharacter.map(Self.multiClauseNounSuffixFollowerCharacters.contains) ?? true {
+                    // 指示語+間(かん)(その間/この間。定数コメント参照。4266)
+                    penalty -= Self.multiClauseDemonstrativeKanBonus
                 } else if isKanaIdentity, Self.multiClauseDemonstrativeFollowingParticles.contains(reading) {
                     penalty += Self.multiClauseDemonstrativeMaPenalty
                 }
