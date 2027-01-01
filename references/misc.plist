@@ -1455,6 +1455,10 @@
 	<dict><key>phrase</key><string>雨滴</string><key>shortcut</key><string>うてき</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>太もも</string><key>shortcut</key><string>ふともも</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>大ざっぱ</string><key>shortcut</key><string>おおざっぱ</string><key>pos</key><string>形容動詞</string></dict>
+	<dict><key>phrase</key><string>村役場</string><key>shortcut</key><string>そんやくば</string><key>pos</key><string>名詞</string></dict>	<!-- 沖縄などでは 村 を そん と読む(読谷村)。辞書には むらやくば だけ(4260、ユーザ指定) -->
+	<dict><key>phrase</key><string>お椀</string><key>shortcut</key><string>おわん</string><key>pos</key><string>名詞</string></dict>	<!-- 辞書の おわん は 尾湾 だけだった(おわんをあらう が 尾湾を洗う。4261) -->
+	<dict><key>phrase</key><string>お鈴</string><key>shortcut</key><string>おりん</string><key>pos</key><string>名詞</string></dict>	<!-- 仏具。お燐/お林 が先頭だった(4260) -->
+	<dict><key>phrase</key><string>たこ焼</string><key>shortcut</key><string>たこやき</string><key>pos</key><string>名詞</string></dict>	<!-- 文の中でも たこ焼 を先頭に(言語モデルに無い。4260、ユーザ指定) -->
 	<dict><key>phrase</key><string>太腿</string><key>shortcut</key><string>ふともも</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>血相</string><key>shortcut</key><string>けっそう</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>股間</string><key>shortcut</key><string>こかん</string><key>pos</key><string>名詞</string></dict>

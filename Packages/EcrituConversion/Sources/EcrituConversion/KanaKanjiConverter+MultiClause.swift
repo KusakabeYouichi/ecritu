@@ -5547,10 +5547,10 @@ extension KanaKanjiConverter {
                 let first = reading.first, first == "し" || first == "さ" || first == "す" || first == "せ" {
                 penalty += Self.multiClauseVolitionalBeforeSuruPenalty
             }
-            // 連濁した読みでだけ立つ語(喧嘩=げんか)は、前が文頭か かな のときは減点(定数コメント参照。3736)
+            // 複合語の中でだけ使う読みの語(喧嘩=げんか、林=りん)は、前が文頭か かな のときは減点(定数コメント参照。3736、4261)
             if !isKanaIdentity, prevIsBOS || prevIsKanaIdentity,
-                Self.multiClauseSequentialVoicingOnlyReadingsBySurface[surface] == reading {
-                penalty += Self.multiClauseSequentialVoicingOnlyAfterNonNounPenalty
+                Self.multiClauseCompoundOnlyReadingsBySurface[surface]?.contains(reading) == true {
+                penalty += Self.multiClauseCompoundOnlyReadingAfterNonNounPenalty
             }
             // だろう/でしょう を途中で漢字・カタカナの語へ区切らない(だ+労使/だろ+牛/でしょ+宇)。いるだろうし が 居るだ労使 だった
             // (ユーザ報告 3710)。かなのまま続く形(読んだ+ろう の口語)は対象外。ID の比較で絞ってから読みを見る
@@ -7319,11 +7319,17 @@ extension KanaKanjiConverter {
                         }
                         // 国名+籍(日本籍/米国籍/フランス籍)。LM に 国名→籍 が無いと 関野(せきの、姓)が 籍+の を飲み込み
                         // 日本関野/米国関野 になっていた(中国籍/韓国籍 は LM にあって正しい。ユーザ指定 3485)
-                        if node.surface == "籍", node.reading == "せき", !prevNode.isKanaIdentity,
-                            prevNode.surface.hasSuffix("国")
-                                || Self.isKatakanaString(prevNode.surface)
-                                || Self.multiClauseNationalityPrefixSurfaces.contains(prevNode.surface) {
-                            cost -= Self.multiClauseNationalitySuffixBonus
+                        // カタカナの語は国名のときだけ(国旗の読みがある区間)。ほかのカタカナの語の後ろは 席(定数コメント参照。4260)
+                        if node.reading == "せき", node.surface == "籍" || node.surface == "席", !prevNode.isKanaIdentity {
+                            let isAfterKatakana = Self.isKatakanaString(prevNode.surface)
+                            let isAfterCountryName = prevNode.surface.hasSuffix("国")
+                                || (isAfterKatakana && countryNameSpanKeys.contains(prevNode.spanKey))
+                                || Self.multiClauseNationalityPrefixSurfaces.contains(prevNode.surface)
+                            if node.surface == "籍", isAfterCountryName {
+                                cost -= Self.multiClauseNationalitySuffixBonus
+                            } else if node.surface == "席", isAfterKatakana, !isAfterCountryName, prevNode.reading.count >= 2 {
+                                cost -= Self.multiClauseSeatAfterKatakanaBonus
+                            }
                         }
                         // て形の直後の 這う(冷やして這います)。〜ては+います/いません(強調・限定の は)が 146 差で負けていた
                         // (ユーザ報告 3840)。這う のほうを下げる。床を這います/赤ちゃんが這います は て形の後ろではないのでそのまま
