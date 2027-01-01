@@ -3058,7 +3058,8 @@ extension KanaKanjiConverter {
                     && nodesStartingAt[particle.end].contains { isSupplementalLoanwordNode[$0] }
                 for headIndex in nodesEndingAt[particle.start] {
                     let head = nodes[headIndex].surface
-                    let bindsCollocation = isBridge && collocationHeads.contains(head)
+                    let bindsCollocation = isBridge
+                        && (collocationHeads.contains(head) || Self.acrossParticleSuffixEntries(prevPrev: head) != nil)
                         && particle.end < n && nodesStartingAt[particle.end].contains { tailIndex in
                             Self.acrossParticleCollocationBonus(prevPrev: head, surface: nodes[tailIndex].surface) != nil
                         }

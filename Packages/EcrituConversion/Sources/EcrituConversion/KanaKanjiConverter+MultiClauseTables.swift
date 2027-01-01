@@ -1111,7 +1111,7 @@ extension KanaKanjiConverter {
     // prevPrev 表層でまとめた形(3038)。遷移ごとに表を全走査+split していたのを O(1) の引きに
     static let multiClauseAcrossNoCollocationBonusesByPrevPrev: [String: [(prefix: String, bonus: Int)]] = {
         var byPrevPrev: [String: [(prefix: String, bonus: Int)]] = [:]
-        for (prevPrev, bonuses) in ConversionRuleTables.acrossParticleBonuses.rows {
+        for (prevPrev, bonuses) in ConversionRuleTables.acrossParticleBonuses.rows where !prevPrev.hasPrefix("*") {
             byPrevPrev[prevPrev] = bonuses.map { ($0.surface, $0.weight) }
         }
         // 目的語+同音動詞の連語表の 名詞の表記→動詞の頭 も同じ引きに合流する(名詞側の取り違えを防ぐ。3777)
@@ -1125,10 +1125,41 @@ extension KanaKanjiConverter {
         return byPrevPrev
     }()
 
+    // 表の前の語が * で始まる行は、表記の後ろ一致で引く(*焼 → 有田焼/九谷焼 の 碗、*塗 → 輪島塗/津軽塗 の 椀。4262)。
+    // 焼き物と漆器の名前は 200 近くあり、名前ごとの行では足りない。2 字の語(夕焼/朝焼)は巻き込まないよう、後ろ一致は
+    // 3 字以上の語だけ(京焼/萩焼 などの 2 字の名前は表に 1 行ずつ書く)。遷移のたびに呼ばれるので、最後の 1 字で先に振り分ける
+    static let multiClauseAcrossParticleSuffixBonuses: [(last: Unicode.Scalar, suffix: String, entries: [(prefix: String, bonus: Int)])] = {
+        var rules: [(last: Unicode.Scalar, suffix: String, entries: [(prefix: String, bonus: Int)])] = []
+        for (key, bonuses) in ConversionRuleTables.acrossParticleBonuses.rows where key.hasPrefix("*") {
+            let suffix = String(key.dropFirst())
+            guard let last = suffix.unicodeScalars.last else { continue }
+            rules.append((last, suffix, bonuses.map { ($0.surface, $0.weight) }))
+        }
+        return rules.sorted { $0.suffix < $1.suffix }
+    }()
+
+    static func acrossParticleSuffixEntries(prevPrev: String) -> [(prefix: String, bonus: Int)]? {
+        guard let last = prevPrev.unicodeScalars.last else { return nil }
+        for rule in multiClauseAcrossParticleSuffixBonuses
+        where rule.last == last && prevPrev.count >= rule.suffix.count + 2 && prevPrev.hasSuffix(rule.suffix) {
+            return rule.entries
+        }
+        return nil
+    }
+
     static func acrossParticleCollocationBonus(prevPrev: String, surface: String) -> Int? {
-        guard let entries = multiClauseAcrossNoCollocationBonusesByPrevPrev[prevPrev] else {
+        // 表記そのものの行が当たれば、そちらを使う(春慶塗+箸 の 2500 は *塗+箸 の 5000 より優先)
+        if let exactEntries = multiClauseAcrossNoCollocationBonusesByPrevPrev[prevPrev],
+            let bonus = acrossParticleCollocationBonus(entries: exactEntries, surface: surface) {
+            return bonus
+        }
+        guard let suffixEntries = acrossParticleSuffixEntries(prevPrev: prevPrev) else {
             return nil
         }
+        return acrossParticleCollocationBonus(entries: suffixEntries, surface: surface)
+    }
+
+    private static func acrossParticleCollocationBonus(entries: [(prefix: String, bonus: Int)], surface: String) -> Int? {
         var best: Int? = nil
         var bestLength = 0
         let stripped: Substring? = (surface.hasPrefix("お") || surface.hasPrefix("ご")) && surface.count >= 2
