@@ -7868,9 +7868,11 @@ extension KanaKanjiConverter {
                             // きたがわさん が 北側産、しょうわさんねん が 昭和産年 になった(全網で 11 件の退行)
                             // 姓・名でもある語(根路銘)は さん のまま。カタカナの地名(ボルドー/ブルゴーニュ)も同じ扱いにする(4266)
                             let prevPlaceKind = placeNameKindByNodeKey[prevNode.key]
-                            let prevIsPlaceNotPerson = (prevPlaceKind == Self.registeredPlaceNameKind
+                            // 産地として言う地名(新潟/青森。Rules/produce_origin_places.tsv)は、姓・名でもある語でも 産 を先にする(4267)
+                            let prevIsPlaceNotPerson = ((prevPlaceKind == Self.registeredPlaceNameKind
                                 || (prevPlaceKind != nil && prevNode.surface.count >= 2 && Self.isKatakanaString(prevNode.surface)))
-                                && personNameKindByNodeKey[prevNode.key] != "姓" && personNameKindByNodeKey[prevNode.key] != "名"
+                                && personNameKindByNodeKey[prevNode.key] != "姓" && personNameKindByNodeKey[prevNode.key] != "名")
+                                || Self.isProduceOriginPlace(reading: prevNode.reading, surface: prevNode.surface)
                             if node.surfaceID == SID.産,
                                 prevIsPlaceNotPerson || Self.isRegionalProduceContext(
                                     prevSurface: prevNode.surface,
@@ -9877,7 +9879,9 @@ extension KanaKanjiConverter {
                                     || (placeNameKindByNodeKey[nodes[pathIndices[pos - 1]].key] != nil && prevSurface.count >= 2
                                         && Self.isKatakanaString(prevSurface)))
                                 && personNameKindByNodeKey[nodes[pathIndices[pos - 1]].key] != "姓"
-                                && personNameKindByNodeKey[nodes[pathIndices[pos - 1]].key] != "名"))),
+                                && personNameKindByNodeKey[nodes[pathIndices[pos - 1]].key] != "名")
+                            // 産地として言う地名(新潟/青森)の直後も 産 を残す(4267)
+                            || (pos > 0 && Self.isProduceOriginPlace(reading: nodes[pathIndices[pos - 1]].reading, surface: prevSurface)))),
                     !Self.isNumericContextForHonorific(
                         prevSurface: prevSurface,
                         prevReading: pos > 0 ? nodes[pathIndices[pos - 1]].reading : ""

@@ -637,6 +637,9 @@ extension KanaKanjiConverter {
                 scores[candidate, default: 0] += Self.countryProduceBoost
             } else if stemPlaceNames[stem] == Self.registeredPlaceNameKind, stemPersonNames[stem] != "姓", stemPersonNames[stem] != "名" {
                 scores[candidate, default: 0] += Self.countryProduceBoost
+            } else if Self.isProduceOriginPlace(reading: stemReading, surface: stem) {
+                // 産地として言う地名(新潟産/青森産。4267)
+                scores[candidate, default: 0] += Self.countryProduceBoost
             }
         }
     }

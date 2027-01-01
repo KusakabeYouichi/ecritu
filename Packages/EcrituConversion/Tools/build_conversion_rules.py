@@ -199,6 +199,7 @@ TABLES = {
     "compound_only_readings": reading_surfaces,
     "productive_affix_readings": reading_surfaces,
     "noun_suffix_bonuses": noun_suffix_bonuses,
+    "produce_origin_places": reading_surfaces,
     "leading_surface_orders": leading_surface_orders,
     "leading_surface_order_exclusions": leading_surface_order_exclusions,
     "next_word_bonuses": weights,

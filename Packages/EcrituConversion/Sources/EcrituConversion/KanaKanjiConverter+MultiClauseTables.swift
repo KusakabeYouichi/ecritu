@@ -174,6 +174,19 @@ extension KanaKanjiConverter {
         }
         return entriesBySurface
     }()
+    // 産地として言う地名(読み → 表記)。中身は Rules/produce_origin_places.tsv(4267、ユーザ報告)。にいがたさん が 新潟さん、
+    // あおもりさん が 青森さん だった。この語の直後の さん は 産 を先にする(姓・名でもある語でも。表に書くかどうかで決める)。
+    // 地名の表の語すべてに広げると きたがわさん が 北側産、しょうわさんねん が 昭和産年 になる(4265)
+    static let multiClauseProduceOriginPlaceSurfacesByReading: [String: Set<String>] = {
+        var surfacesByReading: [String: Set<String>] = [:]
+        for (reading, surfaces) in ReadingSurfaces(ConversionRuleTables.produceOriginPlaces) {
+            surfacesByReading[reading, default: []].formUnion(surfaces)
+        }
+        return surfacesByReading
+    }()
+    static func isProduceOriginPlace(reading: String, surface: String) -> Bool {
+        multiClauseProduceOriginPlaceSurfacesByReading[reading]?.contains(surface) == true
+    }
     // 付く字で割った形(歴史+館)は、同じ区間に辞書の 1 語(歴史観)があるときは先頭にしない(4265)。歴史→館 2411 の記録で
     // れきしかん が 歴史館 になった(歴史観 は語コスト 12515 の 1 語)。1 語の側が先、割った形は 2 番め以降
     static let multiClauseAffixSplitOverWholeWordPenalty = 3000
