@@ -7866,8 +7866,10 @@ extension KanaKanjiConverter {
                             // 手で補った地名(references/place_names_add.json。ピュイ)+さん も人名ではない(ぴゅいさん が ピュイさん だった。
                             // 4265、ユーザ報告)。地名の表の語すべてに広げると、表にふつうの語(北側/地蔵/昭和/鍛冶屋)も入っていて
                             // きたがわさん が 北側産、しょうわさんねん が 昭和産年 になった(全網で 11 件の退行)
-                            // 姓・名でもある語(根路銘)は さん のまま
-                            let prevIsPlaceNotPerson = placeNameKindByNodeKey[prevNode.key] == Self.registeredPlaceNameKind
+                            // 姓・名でもある語(根路銘)は さん のまま。カタカナの地名(ボルドー/ブルゴーニュ)も同じ扱いにする(4266)
+                            let prevPlaceKind = placeNameKindByNodeKey[prevNode.key]
+                            let prevIsPlaceNotPerson = (prevPlaceKind == Self.registeredPlaceNameKind
+                                || (prevPlaceKind != nil && prevNode.surface.count >= 2 && Self.isKatakanaString(prevNode.surface)))
                                 && personNameKindByNodeKey[prevNode.key] != "姓" && personNameKindByNodeKey[prevNode.key] != "名"
                             if node.surfaceID == SID.産,
                                 prevIsPlaceNotPerson || Self.isRegionalProduceContext(
@@ -9871,7 +9873,9 @@ extension KanaKanjiConverter {
                         && (prevSurface.last.map(KanaKanjiConverter.regionalSuffixCharactersBeforeSan.contains) == true
                             // 手で補った地名(ピュイ)の直後も 産 を残す(4265)
                             || (pos > 0
-                                && placeNameKindByNodeKey[nodes[pathIndices[pos - 1]].key] == Self.registeredPlaceNameKind
+                                && (placeNameKindByNodeKey[nodes[pathIndices[pos - 1]].key] == Self.registeredPlaceNameKind
+                                    || (placeNameKindByNodeKey[nodes[pathIndices[pos - 1]].key] != nil && prevSurface.count >= 2
+                                        && Self.isKatakanaString(prevSurface)))
                                 && personNameKindByNodeKey[nodes[pathIndices[pos - 1]].key] != "姓"
                                 && personNameKindByNodeKey[nodes[pathIndices[pos - 1]].key] != "名"))),
                     !Self.isNumericContextForHonorific(
