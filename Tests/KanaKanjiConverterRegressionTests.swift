@@ -39808,7 +39808,8 @@ extension KanaKanjiConverterRegressionTests {
         converter.setScriptVariantSuppressionCategories(ScriptVariantSuppressionCategory.defaultEnabled)
         let suppressedTail = converter.overflowCandidates(for: "かん", systemCandidateMode: .surface)
         XCTAssertFalse(suppressedTail.contains("卷"), "\(suppressedTail)")
-        for surface in ["間", "巻"] {
+        // 間(かん)は 4266 で辞書の主な表へ足した(references/suffixes.plist)ので、続きには出ない
+        for surface in ["簡", "巻"] {
             XCTAssertTrue(suppressedTail.contains(surface), "\(surface): \(suppressedTail)")
         }
         // 文の変換には続きの字が入らない(語幹の合成・連文節の部品にしない)
@@ -39844,7 +39845,8 @@ extension KanaKanjiConverterRegressionTests {
         } else {
             XCTFail("こう の続きに 興/光/構 が無い: \(kou)")
         }
-        XCTAssertEqual(tail("かん").first, "間")
+        // 間(かん)は 4266 で辞書の主な表へ足したので、続きの先頭は 簡
+        XCTAssertEqual(tail("かん").first, "簡")
         for surface in ["岡", "尻", "虹", "桁", "岬"] {
             XCTAssertFalse(tail("こう").contains(surface), surface)
         }
@@ -42800,6 +42802,40 @@ extension KanaKanjiConverterRegressionTests {
             ("おおきくかんじられ", "カンじられ"), ("かんじられる", "カンじられる"), ("めだつ", "芽だつ"), ("かんがない", "館がない"), ("かんにいく", "館に行く"),
             ("おんがない", "音がない"), ("らいとをおんにする", "音にする"), ("ていがない", "邸がない")
         ] {
+            let shown = displayed4259(reading)
+            XCTAssertFalse(shown.prefix(4).contains { $0.contains(absent) }, "\(reading): \(shown.prefix(6))")
+        }
+    }
+
+    // 4266(ユーザ指定): 4265 で見つけて残した崩れ。間(かん)を辞書に足す、様子を表す かな の語+感、かな の長い名前+米、
+    // 数+助数詞を挟む連語(牛を二頭飼う)、カタカナの地名+産、級(記録のある組だけ)
+    func testReadingsReportedFor4266() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("ごがつさい", ["五月祭"]), ("あきたこまちまい", ["あきたこまち米"]), ("わくわくかん", ["わくわく感"]), ("もちもちかん", ["もちもち感"]),
+            ("すっきりかん", ["すっきり感"]), ("しみんかん", ["市民館"]), ("たいけんかん", ["体験館"]),
+            // 間(かん): 語の直後で、その語→間 の記録がある組
+            ("だんじょかん", ["男女間", "男女感"]), ("せだいかん", ["世代間"]), ("ゆーざーかん", ["ユーザー間"]), ("とうきょうおおさかかん", ["東京大阪間"]),
+            ("そのかん", ["その間"]), ("このかん", ["この間"]), ("そのかんに", ["その間に"]), ("にこくかん", ["二国間"]), ("たこくかん", ["多国間"]),
+            // 指示語+間(かん)は、後ろが文の終わりか助詞のときだけ
+            ("このかんじをよむ", ["この漢字を読む"]), ("そのかんばんと", ["その看板と"]), ("そのかんこうちから", ["その観光地から"]), ("そのかんがえ", ["その考え"]),
+            // 1 字の語の直後と、の の直後では 間(かん)の記録を使わない
+            ("たんくにかん", ["タンクに缶"]), ("びーるのかん", ["ビールの缶"]), ("そのまま", ["そのまま"]), ("このあいだ", ["この間"]),
+            ("さんねんかん", ["3年間"]), ("いちじかん", ["1時間"]), ("じかんがない", ["時間がない"]), ("こんなかんじ", ["こんな感じ"]), ("というかんじ", ["という感じ"]),
+            // 助詞と動詞の間の 数+助数詞 を読み飛ばして連語を当てる
+            ("うしをにとうかう", ["牛を二頭飼う"]), ("うしをかう", ["牛を飼う"]), ("うまをさんとうかっている", ["馬を三頭飼っている"]),
+            ("うしをかいたいする", ["牛を解体する"]), ("うしをかいたい", ["牛を飼いたい"]),
+            ("いぬをにひきかっている", ["犬を2匹飼っている"]), ("ほんをさんさつかった", ["本を3冊買った"]), ("くるまをにだいかった", ["車を2台買った"]),
+            // 級 は記録のある組だけ(加点はしない)。カタカナの地名+さん は 産
+            ("ぷろきゅう", ["プロ級"]), ("こきゅう", ["呼吸"]), ("さんぜんめーとるきゅう", ["3000メートル級"]),
+            ("ぼるどーさん", ["ボルドー産", "ボルドーさん"]), ("ぶるごーにゅさん", ["ブルゴーニュ産"]), ("ながのさん", ["長野さん", "長野産"]),
+            ("にいがたさん", ["新潟さん"]), ("まいくさん", ["マイクさん"]), ("であるまい", ["であるまい"])
+        ] {
+            let shown = displayed4259(reading)
+            XCTAssertEqual(Array(shown.prefix(expected.count)), expected, "\(reading): \(shown.prefix(6))")
+        }
+        for (reading, absent) in [("かんがない", "間がない"), ("かんにいく", "間に行く"), ("びーるのかん", "ビールの間")] {
             let shown = displayed4259(reading)
             XCTAssertFalse(shown.prefix(4).contains { $0.contains(absent) }, "\(reading): \(shown.prefix(6))")
         }
