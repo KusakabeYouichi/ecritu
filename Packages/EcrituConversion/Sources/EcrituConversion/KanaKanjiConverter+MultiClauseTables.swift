@@ -4911,6 +4911,14 @@ extension KanaKanjiConverter {
         return readingsBySurface
     }()
     static let multiClauseCompoundOnlyReadingAfterNonNounPenalty = 3000
+    // 超(ちょう)+述語/形容動詞の語幹(4263、ユーザ報告)。文頭の ちょう は 長 5023、町 5077、超 5227 とほぼ同じ値で、
+    // ちょうかんたん が 長簡単/町簡単、ちょうたのしい が 長楽しい/町楽しい だった(超簡単 は 204 差の 3 番め)。後ろが述語
+    // (楽しい/疲れた)か形容動詞の語幹(簡単/便利)なら 超 に加点する。名詞が続く形(長時間/町役場/超特急)は辞書の語のまま。
+    // 形容動詞の語幹は、その語→な の言語モデルの値で見る(multiClauseNaAdjectiveBigramThreshold。地味 255、簡単 568、元気 1129。
+    // 名詞も 〜なので で な が続くが値は高い: 子供 3050、問題 3121、人間 3327)
+    // 動詞(超疲れた)は、ちょう から始まってもっと長い語(調整/調査)が無いときだけ。あると、その語のサ変の活用を割る
+    // (ちょうせいしなければ が 超+制しなければ。小説の検査 4263)。形容詞と形容動詞は長い語があっても加点する(ちょうかんたん の 長官)
+    static let multiClauseChouPrefixBeforePredicateBonus = 1500
     // 名詞+で+冴えない(4263、ユーザ報告)。りょうりでさえない が 料理で冴えない で、助詞の でさえ+ない(料理でさえない)が
     // 候補に無かった(で→冴えない 11955、で→さえ→ない 13262 の 1307 差)。で の前が名詞のときは 冴え で始まる語を下げる。
     // 形容動詞の語幹の後ろ(地味で冴えない)と、述語の後ろ(読んで冴えない)は下げない
@@ -5561,6 +5569,8 @@ extension KanaKanjiConverter {
             for s in ["しよう", "にしよう"] { add(s) }
             // 二(ふた)+助詞 の減点(3740)
             add("二")
+            // 超(ちょう)+述語/形容動詞の語幹 の加点(4263)
+            add("超")
             for s in KanaKanjiConverter.multiClauseSugiSuffixSurfaces.sorted() { add(s) }
             for s in KanaKanjiConverter.multiClauseTeOruAuxiliaryReadings.sorted() { add(s) }
             for s in KanaKanjiConverter.multiClauseKanaPassiveHeadReadings.sorted() { add(s) }
@@ -5714,6 +5724,7 @@ extension KanaKanjiConverter {
         static let でも = MultiClauseSymbols.id("でも")
         static let と = MultiClauseSymbols.id("と")
         static let で = MultiClauseSymbols.id("で")
+        static let 超 = MultiClauseSymbols.id("超")
         static let な = MultiClauseSymbols.id("な")
         static let ない = MultiClauseSymbols.id("ない")
         static let ないで = MultiClauseSymbols.id("ないで")

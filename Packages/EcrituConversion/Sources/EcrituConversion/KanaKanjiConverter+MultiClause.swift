@@ -8048,6 +8048,39 @@ extension KanaKanjiConverter {
                         supplementalLoanwordFlags[backPointer[prevIdx]], node.surface.hasPrefix("擁") {
                         cost -= Self.multiClauseLoanwordObjectYouBonus
                     }
+                    // 超(ちょう)+形容詞/形容動詞の語幹/動詞(定数コメント参照。4263)
+                    if prevNode.surfaceID == SID.超, prevNode.reading == "ちょう" {
+                        // い形容詞は、活用形の語尾を い に戻して辞書の活用の区分で見る。かな の形(おいしい)は読みで見る
+                        func isIAdjectiveForm() -> Bool {
+                            func isAdjective(_ reading: String, _ surface: String) -> Bool {
+                                let classMap = store.systemInflectionMetadata(for: reading).classMap
+                                return node.isKanaIdentity
+                                    ? classMap.values.contains(InflectionClass.adjectiveI)
+                                    : classMap[surface] == InflectionClass.adjectiveI
+                            }
+                            if node.reading.hasSuffix("い"), isAdjective(node.reading, node.surface) { return true }
+                            for tail in ["かった", "くて", "くない", "ければ", "そう", "すぎる", "すぎ", "く"]
+                            where node.reading.hasSuffix(tail) && node.surface.hasSuffix(tail) {
+                                if isAdjective(String(node.reading.dropLast(tail.count)) + "い", String(node.surface.dropLast(tail.count)) + "い") {
+                                    return true
+                                }
+                            }
+                            return false
+                        }
+                        // 形容動詞の語幹は その語→な の実績で見る。な はラティスの隣の組の先読みに載らないので、store の点の問い合わせで引く
+                        let isNaAdjectiveStem = !node.isKanaIdentity && node.isDictWord && !node.isInflectionDerived
+                            && (store.wordLMBigramCost(prev: node.surface, cur: "な") ?? Int.max) <= Self.multiClauseNaAdjectiveBigramThreshold
+                        // 動詞は、ちょう から始まってもっと長い語(調整/調査/調和)が無いときだけ(ちょうせいしなければ が 超+制しなければ になった)
+                        let isVerbForm = (node.isInflectionDerived || node.isDictionaryFormPredicate)
+                            && !nodesStartingAt[prevNode.start].contains { index in
+                                let word = nodes[index]
+                                return word.end > node.start && word.isDictWord && !word.isInflectionDerived && !word.isKanaIdentity
+                                    && unigramCosts[word.surface] != nil
+                            }
+                        if isNaAdjectiveStem || isVerbForm || isIAdjectiveForm() {
+                            cost -= Self.multiClauseChouPrefixBeforePredicateBonus
+                        }
+                    }
                     // 名詞+で+冴えない は 助詞の でさえ+ない(定数コメント参照。4263)
                     if prevNode.surfaceID == SID.で, prevNode.isKanaIdentity, node.surface.hasPrefix("冴え"), node.reading.hasPrefix("さえ"),
                         backPointer[prevIdx] >= 0 {
