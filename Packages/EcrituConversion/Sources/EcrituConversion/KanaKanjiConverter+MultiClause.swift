@@ -6638,7 +6638,10 @@ extension KanaKanjiConverter {
                         // 辞書形+禁止の な(+よ)(定数コメント参照。4118)
                         if node.surfaceID == SID.な, node.isKanaIdentity, node.end - node.start == 1,
                             node.end == n || chars[node.end] == "よ" || chars[node.end] == "ー" || chars[node.end] == "あ",
-                            prevNode.isDictionaryFormPredicate, !prevNode.isKanaIdentity, containsKanji(prevNode.surface) {
+                            prevNode.isDictionaryFormPredicate, !prevNode.isKanaIdentity, containsKanji(prevNode.surface),
+                            // 禁止の な は動詞にだけ付く。い で終わる辞書形は形容詞(羨ましいな/凄いな に加点が付き、かな の
+                            // うらやましいな/すごいな が 2 番めだった。4263)
+                            !prevNode.surface.hasSuffix("い") {
                             cost -= Self.multiClauseProhibitiveNaAfterDictionaryFormBonus
                         }
                         // 文の終わりの 終助詞 さ が 差 になる(定数コメント参照。4112)。位置と長さの判定を先に
