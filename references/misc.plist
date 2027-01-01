@@ -1483,6 +1483,9 @@
 	<dict><key>phrase</key><string>五月祭</string><key>shortcut</key><string>ごがつさい</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>二国間</string><key>shortcut</key><string>にこくかん</string><key>pos</key><string>名詞</string></dict>	<!-- にこくかん が ニコ区間 だった(4266) -->
 	<dict><key>phrase</key><string>多国間</string><key>shortcut</key><string>たこくかん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>お子さん</string><key>shortcut</key><string>おこさん</string><key>pos</key><string>名詞</string></dict>	<!-- おこさん が お古参、おこさんは が お古参は だった(お子さん は辞書の語コストが 11611 と高く、お+古参 の合成に負けていた。4267 で見つけた) -->
+	<dict><key>phrase</key><string>お子様</string><key>shortcut</key><string>おこさま</string><key>pos</key><string>名詞</string></dict>	<!-- おこさま が 烏滸さま で、お子様 が 7 番めだった(同上) -->
+	<dict><key>phrase</key><string>野菜炒め</string><key>shortcut</key><string>やさいいため</string><key>pos</key><string>名詞</string></dict>	<!-- 辞書に 1 語で無く、やさいいためていしょく が 野菜炒めて移植 だった(4267 で見つけた) -->
 	<dict><key>phrase</key><string>六速</string><key>shortcut</key><string>ろくそく</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>イカ焼き</string><key>shortcut</key><string>いかやき</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>診療船</string><key>shortcut</key><string>しんりょうせん</string><key>pos</key><string>名詞</string></dict>
