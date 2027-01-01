@@ -9,6 +9,8 @@ extension KanaKanjiConverter {
     // お/ご+語幹 の合成で、語幹の LM unigram がこれより高い(=珍しい)か無いときは作らない(3395)。
     // 料理 4934 / 酒 5387 / 稽古 6455 は残り、良吏 8139・綾里(LM なし)・料り(LM なし)は落ちる。LM の無い辞書(テストの小辞書)では判定しない
     static let politePrefixStemMaxUnigramCost = 7500
+    // 姓+敬称 の読みと見なす姓の、言語モデルの語の値の上限(4267。後藤 5472、五島 6109、五味 6753。尾山 7120、小神 7792 は数えない)
+    static let politePrefixCommonSurnameMaxUnigramCost = 6800
     // お ではなく ご が付く漢語(ご持参/ご連絡)と、どちらも付かない漢語(自賛)。お+ を作らない。
     // サ変名詞は お も許している(お勉強/お掃除。3379)ため、おじさん から お持参・お自賛 が立っていた(ユーザ報告 3606)。
     // お返事/お食事/お電話 のように お も付く語は入れない
@@ -496,7 +498,22 @@ extension KanaKanjiConverter {
         let fullReadingHasStandaloneNonPersonWord = hasStandaloneWord(ignoringPersonNames: true)
         let fullReadingHasStandaloneWord = hasStandaloneWord(ignoringPersonNames: false)
 
-        for prefix in Self.politePrefixPassthroughPrefixes where reading.hasPrefix(prefix) {
+        // 姓+敬称 の読み(ごとうさん=後藤さん、おのさん=小野さん)では、お/ご で始まる丁寧の合成を作らない(4267)。ごとうさん の先頭が
+        // ご+東讃(地名)の ご東讃 で 後藤さん が 3 番め、ごとうさんは が ご倒産は だった。よくある姓(言語モデルの語の値が 6800 以下:
+        // 後藤 5472、五島 6109、小野 5541)だけ数える。辞書の語コストでは決められない(後藤 9489、まれな 五字 が 8000 で、
+        // ごじさん の ご持参 が出なくなった)
+        let isSurnameWithHonorific: Bool = {
+            for suffix in ["さん", "さま", "くん", "ちゃん"] where reading.count > suffix.count + 1 && reading.hasSuffix(suffix) {
+                let surnames = store.personNameKinds(for: String(reading.dropLast(suffix.count))).filter { $0.value == "姓" }.map(\.key)
+                guard !surnames.isEmpty else { continue }
+                if store.wordLMUnigramCosts(for: surnames).values.contains(where: { $0 <= Self.politePrefixCommonSurnameMaxUnigramCost }) {
+                    return true
+                }
+            }
+            return false
+        }()
+
+        for prefix in Self.politePrefixPassthroughPrefixes where reading.hasPrefix(prefix) && !isSurnameWithHonorific {
             let stem = String(reading.dropFirst(prefix.count))
 
             guard !stem.isEmpty else {
