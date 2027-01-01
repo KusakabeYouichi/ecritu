@@ -5607,11 +5607,19 @@ extension KanaKanjiConverter {
             }
             // 名詞の直後に付く 1 字(ワイン祭/新潟米/山田邸)の加点(定数コメント参照。4265)
             // 後ろが文の終わりか助詞のときだけ(じろんどがわさいかりゅう の 最下流 が 川+祭+下流 になった。後ろの字は DP と変種の評価だけが渡す)
-            if !isKanaIdentity, !prevIsBOS, !prevIsInflectionDerived, !prevIsDictionaryFormPredicate,
+            // 数+カタカナの単位 の 1 語(60キロ/3000メートル)は合成の節点だが、カタカナ語の行(60キロ級)だけは当てる(4267)
+            let prevIsNumeralUnitCompound = prevIsInflectionDerived
+                && (prev.first.map { $0.isNumber || Self.multiClauseCounterNumeralCharacters.contains($0) } ?? false)
+                && Self.multiClauseKatakanaUnitSurfaces.contains(where: { prev.hasSuffix($0) })
+            if !isKanaIdentity, !prevIsBOS, !prevIsInflectionDerived || prevIsNumeralUnitCompound, !prevIsDictionaryFormPredicate,
                 let suffixBonuses = Self.multiClauseNounSuffixBonusesBySurface[surface],
                 followingKnown, followingCharacter.map(Self.multiClauseNounSuffixFollowerCharacters.contains) ?? true {
                 let prevIsNoun = prevIsKanaIdentity ? isKanaNoun(prev) : Self.isNounTailForSuffix(prev)
                 for entry in suffixBonuses where entry.reading == reading {
+                    if prevIsNumeralUnitCompound {
+                        if case .katakanaWord = entry.condition { penalty -= entry.bonus }
+                        continue
+                    }
                     switch entry.condition {
                     case .anyNoun:
                         if prevIsNoun { penalty -= entry.bonus }
@@ -5624,6 +5632,16 @@ extension KanaKanjiConverter {
                     case .kanaWord:
                         // 名詞でない かな の語(わくわく/すっきり。4266)
                         if !prevIsNoun, prevIsKanaIdentity, prev.count >= 3 { penalty -= entry.bonus }
+                    case .katakanaWord:
+                        // カタカナだけの語(トップ級/エース級。4267)。単位(メートル/キロ)は除く: 数+単位+級 は 1 語の形(3000メートル級)が
+                        // あり、加点すると さんぜんめーとるきゅう が 3千+メートル+級 になる
+                        if prevIsNoun, !prevIsKanaIdentity, Self.isKatakanaString(prev),
+                            !Self.multiClauseKatakanaUnitSurfaces.contains(prev) {
+                            penalty -= entry.bonus
+                        }
+                    case .nounClass(let members):
+                        // 名詞の組(部門間/親子間、唐揚げ定食。4267)
+                        if members.contains(prev) { penalty -= entry.bonus }
                     }
                 }
             }

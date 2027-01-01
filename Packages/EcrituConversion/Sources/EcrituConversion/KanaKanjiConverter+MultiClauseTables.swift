@@ -161,18 +161,37 @@ extension KanaKanjiConverter {
     // 名詞の直後に付く 1 字の加点(表記 → 読み、加点、前の語の条件)。中身は Rules/noun_suffix_bonuses.tsv(4265)。
     // わいんさい が ワイン際、にいがたまい が 新潟マイ、やまだてい が 山田帝 だった。前の語が名詞(isNounTailForSuffix か isKanaNoun)で、
     // 後ろが文の終わりか助詞のときだけ(数、活用形の後ろは対象外。見た際/その際/三枚 はそのまま)
-    enum NounSuffixCondition { case anyNoun, surname, kanaNoun, kanaWord }
+    // 前の語の条件は、どの名詞でも(anyNoun)、姓、かな の名詞、名詞でない かな の語、カタカナだけの語(4267)、名詞の組(4267)
+    enum NounSuffixCondition { case anyNoun, surname, kanaNoun, kanaWord, katakanaWord, nounClass(Set<String>) }
     static let multiClauseNounSuffixBonusesBySurface: [String: [(reading: String, bonus: Int, condition: NounSuffixCondition)]] = {
         var entriesBySurface: [String: [(reading: String, bonus: Int, condition: NounSuffixCondition)]] = [:]
         for (key, bonuses) in ConversionRuleTables.nounSuffixBonuses.rows {
-            let condition: NounSuffixCondition = key.hasPrefix("姓:") ? .surname : key.hasPrefix("かな:") ? .kanaNoun
-                : key.hasPrefix("かな語:") ? .kanaWord : .anyNoun
-            let reading = condition == .anyNoun ? key : String(key[key.index(after: key.firstIndex(of: ":")!)...])
+            var condition = NounSuffixCondition.anyNoun
+            var reading = key
+            if let colon = key.lastIndex(of: ":") {
+                reading = String(key[key.index(after: colon)...])
+                switch String(key[..<colon]) {
+                case "姓": condition = .surname
+                case "かな": condition = .kanaNoun
+                case "かな語": condition = .kanaWord
+                case "カタカナ": condition = .katakanaWord
+                case let name: condition = .nounClass(multiClauseNounClasses[name] ?? [])
+                }
+            }
             for bonus in bonuses {
                 entriesBySurface[bonus.surface, default: []].append((reading, bonus.weight, condition))
             }
         }
         return entriesBySurface
+    }()
+    // 名詞の組(組の名前 → 名詞)。中身は Rules/noun_classes.tsv(4267)。言語モデルに 2 語の記録が無く、前の名詞の意味で
+    // 後ろの字が決まる組(部門間/親子間)のために、名詞を 1 か所に並べて noun_suffix_bonuses.tsv の 組の名前:読み の行から引く
+    static let multiClauseNounClasses: [String: Set<String>] = {
+        var membersByName: [String: Set<String>] = [:]
+        for (name, members) in ReadingSurfaces(ConversionRuleTables.nounClasses) {
+            membersByName[name] = Set(members)
+        }
+        return membersByName
     }()
     // 産地として言う地名(読み → 表記)。中身は Rules/produce_origin_places.tsv(4267、ユーザ報告)。にいがたさん が 新潟さん、
     // あおもりさん が 青森さん だった。この語の直後の さん は 産 を先にする(姓・名でもある語でも。表に書くかどうかで決める)。
@@ -184,6 +203,8 @@ extension KanaKanjiConverter {
         }
         return surfacesByReading
     }()
+    // カタカナの単位(数の後ろで 1 語に組む。メートル/キロ/グラム)。カタカナ語の直後の加点(トップ級)から除く(4267)
+    static let multiClauseKatakanaUnitSurfaces: Set<String> = Set(kanaNumeralUnitSurfacesByReading.flatMap(\.surfaces)).union(["トン"])
     static func isProduceOriginPlace(reading: String, surface: String) -> Bool {
         multiClauseProduceOriginPlaceSurfacesByReading[reading]?.contains(surface) == true
     }
