@@ -60,7 +60,9 @@ extension KanaKanjiConverter {
         let singleBestIsBareKanaEcho = single.first == reading && !shouldKeepKanaIdentityLeading(for: reading)
         if let first = single.first, !multiSet.contains(first), !singleBestIsBareKanaEcho {
             let insertionIndex: Int
-            if shouldPromoteSingleBestAboveMultiClause(reading: reading, singleBest: first) {
+            // 連文節の最良が 名詞+付く字(護衛+艦。productive_affix_readings.tsv)の形なら、お/ご の派生(ご栄冠)を前に出さない(4265)
+            if shouldPromoteSingleBestAboveMultiClause(reading: reading, singleBest: first),
+                !Self.endsWithProductiveAffix(merged[0], reading: reading) {
                 // 例外: 〜しゃ/〜車 の全読み接辞複合(フランス車)は連文節の LM合成(フランス社)より先頭に置く(2522)
                 insertionIndex = 0
             } else if merged.count >= 2, Self.keepsSecondAgainstSingleBest(merged[0], merged[1]) {
@@ -74,6 +76,14 @@ extension KanaKanjiConverter {
             merged.append(candidate)
         }
         return merged
+    }
+
+    // 表記の最後の字が、付く字の読みの表の字で、読みの終わりがその読みか(護衛艦 と ごえいかん)
+    static func endsWithProductiveAffix(_ surface: String, reading: String) -> Bool {
+        guard let last = surface.last, let readings = multiClauseProductiveAffixReadingsBySurface[String(last)] else {
+            return false
+        }
+        return readings.contains { reading.hasSuffix($0) }
     }
 
     // MARK: - 提示の整え

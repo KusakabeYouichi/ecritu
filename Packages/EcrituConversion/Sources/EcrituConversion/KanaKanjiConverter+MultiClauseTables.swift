@@ -139,20 +139,28 @@ extension KanaKanjiConverter {
     static let multiClauseJuntaiNFollowerCharacters: Set<Character> = ["だ", "で", "じ", "か", "の", "な", "よ", "ね", "け"]
     // かな識別の 〜たん 縮約ノード(みたん)への加算。漢字述語+ん の分割(見た+ん、ん は上のクランプで 666)を上回る幅(2834)
     static let multiClauseKanaTanContractionPenalty = 1000
-    // 生産的な接頭辞で、Sudachi の読み別 wc が高く連文節の辞書ノード TopK(14)から漏れるもの(読み→表層)。
-    // 両(りょう)=wc 8073 で 15 位(りょうじんえい→量陣営、ユーザ報告 2836)。足すときは word_costs で順位を確かめる
-    static let multiClauseAlwaysSuppliedPrefixSurfacesByReading: [String: Set<String>] = [
-        "りょう": ["両"],
-        // 最(さい)=wc 8884 で 18 位(くろあちあさいとうぶ→クロアチア際東部、ユーザ報告 2880)。
-        // 最+方位 の隣接ボーナス(next_word_bonuses.tsv)はノードが立たないと効かない
-        "さい": ["最"],
-        // 接尾辞も同じ扱い(名前は接頭辞のままだが、TopK から漏れる生産的な語を立てる表)。港(こう)は Sudachi core に読みが無く
-        // references/suffixes.plist で辞書の後ろに足したため wc が弱く TopK に入らない。ノードが立てば LM(港 5079、
-        // 横浜→港 1978)が効く(よこはまこう→横浜こう、ユーザ報告 3397)
-        "こう": ["港"],
-        // 橋(ばし)も同じ(えいたいばし が 永代ばし、しおはまばし が 塩浜ばし だった。日本橋/神田橋 のように 1 語で辞書にある橋だけ出ていた。4215)
-        "ばし": ["橋"]
-    ]
+    // 語の前や後ろに付いて語を作る 1 字(両/最/港/橋/館/艦/庁/邸)の、付くときの読み(読み → 表記)。中身は
+    // Rules/productive_affix_readings.tsv。Sudachi の読みごとの語コストが高く、連文節の辞書の語の TopK(14)から漏れるので、
+    // 漏れても格子に入れる(両 は 2836、港 は 3397、橋 は 4215。TopK の選別を LM 順に変える案は 見/機/男 などの頻出の 1 字が
+    // 入り込んで全網 20 件退行したので、opt-in の表にした)。4265 で表にして 館/艦/庁/邸 を足し、語の直後では
+    // 読み跨ぎの bigram の遮断(crossReadingBigramDenied)も外す(物産→館 1176 があるのに、館 が格子に無く 物産感 だった)
+    static let multiClauseAlwaysSuppliedPrefixSurfacesByReading: [String: Set<String>] = {
+        var surfacesByReading: [String: Set<String>] = [:]
+        for (reading, surfaces) in ReadingSurfaces(ConversionRuleTables.productiveAffixReadings) {
+            surfacesByReading[reading, default: []].formUnion(surfaces)
+        }
+        return surfacesByReading
+    }()
+    static let multiClauseProductiveAffixReadingsBySurface: [String: Set<String>] = {
+        var readingsBySurface: [String: Set<String>] = [:]
+        for (reading, surfaces) in multiClauseAlwaysSuppliedPrefixSurfacesByReading {
+            for surface in surfaces { readingsBySurface[surface, default: []].insert(reading) }
+        }
+        return readingsBySurface
+    }()
+    // 付く字で割った形(歴史+館)は、同じ区間に辞書の 1 語(歴史観)があるときは先頭にしない(4265)。歴史→館 2411 の記録で
+    // れきしかん が 歴史館 になった(歴史観 は語コスト 12515 の 1 語)。1 語の側が先、割った形は 2 番め以降
+    static let multiClauseAffixSplitOverWholeWordPenalty = 3000
     // 変種の並びだけを下げる隣接ペア(prev\t表層 → 加算)。DP の最良経路は別の規則で守られている
     // (三分の一 は直前が 分 のとき免除)が、変種順は各ノードの素のコスト差で決まるため DP 側の減点が
     // 届かない。島の一はいいね で 一 が 市 より前に並ぶのを直す(ユーザ指定 3 番目以降。2880)

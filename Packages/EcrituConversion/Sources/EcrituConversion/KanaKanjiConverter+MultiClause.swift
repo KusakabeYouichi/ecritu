@@ -3962,6 +3962,12 @@ extension KanaKanjiConverter {
                     !isSeedListedValue() else {
                     return false
                 }
+                // 付く字の読みの表の字(館=かん、艦=かん)は、語の直後なら付くときの読みの記録なので借用ではない(物産→館、護衛→艦。
+                // 4265)。文頭と 2 字以下の かな(助詞)の直後は除く(の→館 は やかた の記録)
+                if !prevIsBOS, !prevIsKanaIdentity || prev.count >= 3,
+                    Self.multiClauseProductiveAffixReadingsBySurface[surface]?.contains(reading) == true {
+                    return false
+                }
                 if wordCost >= KanaKanjiConverter.CandidateScore.harvestTierWordCostFloor {
                     // 漢字 2 字以上の表層で、この読みがその表層の最小コストの読み(=辞書で読みがこれだけ)なら、
                     // LM の表層統計はこの語自身のもので借用ではない。拒むと 次亜→塩素酸 の bigram 91 が捨てられ、
@@ -8053,6 +8059,16 @@ extension KanaKanjiConverter {
                     if prevNode.surfaceID == SID.を, node.isInflectionDerived, backPointer[prevIdx] >= 0,
                         supplementalLoanwordFlags[backPointer[prevIdx]], node.surface.hasPrefix("擁") {
                         cost -= Self.multiClauseLoanwordObjectYouBonus
+                    }
+                    // 付く字(館/艦/庁/邸)で割った形は、同じ区間に辞書の 1 語(歴史観)があるときは先頭にしない(定数コメント参照。4265)。
+                    // 1 語の側は言語モデルにある語だけ(ごえいかん の ご栄冠 は 御+栄冠 の合成で、護衛+艦 を下げない)
+                    if !node.isKanaIdentity, Self.multiClauseProductiveAffixReadingsBySurface[node.surface]?.contains(node.reading) == true,
+                        nodesStartingAt[prevNode.start].contains(where: { index in
+                            let word = nodes[index]
+                            return word.end == node.end && word.isDictWord && !word.isInflectionDerived && !word.isKanaIdentity
+                                && unigramCosts[word.surface] != nil
+                        }) {
+                        cost += Self.multiClauseAffixSplitOverWholeWordPenalty
                     }
                     // 超(ちょう)+形容詞/形容動詞の語幹/動詞(定数コメント参照。4263)
                     if prevNode.surfaceID == SID.超, prevNode.reading == "ちょう" {
