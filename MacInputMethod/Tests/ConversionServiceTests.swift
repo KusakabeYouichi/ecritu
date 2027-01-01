@@ -547,6 +547,16 @@ final class ConversionServiceTests: XCTestCase {
         }
     }
 
+    // 同梱の補助語彙(ÉcrituSecondVocab.eccs)が読めている。macOS の Bundle は É で始まる名前を見つけられず、読めていなかった。
+    // 読めていないと、補助語彙の リン が安くならず、ブナ凛 が先頭で ブナ林 は出ない
+    func testBundledSupplementalVocabularyIsLoaded() {
+        for (reading, expected) in [("ぶなりん", ["ブナリン", "ブナ林"]), ("ざつぼくりん", ["雑木リン", "雑木林"])] {
+            let list = candidates(reading)
+            print("[並び] \(reading) → \(list)")
+            XCTAssertEqual(Array(list.prefix(2)), expected, "\(reading) \(list)")
+        }
+    }
+
     // C14
     func testHontoDoesNotLeadWithHontouButKeepsIt() {
         let list = candidates("ほんと")

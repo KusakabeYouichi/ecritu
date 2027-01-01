@@ -259,7 +259,9 @@ public final class KanaKanjiStore {
             bundle.url(forResource: filename, withExtension: nil),
             resourceExtension.isEmpty
                 ? nil
-                : bundle.url(forResource: resourceName, withExtension: resourceExtension)
+                : bundle.url(forResource: resourceName, withExtension: resourceExtension),
+            // macOS の Bundle は É で始まる名前(ÉcrituSecondVocab.eccs)を見つけられず、Mac 版で補助語彙が読めていなかった(4261)。置き場を直接見る
+            bundle.resourceURL?.appendingPathComponent(filename)
         ]
 
         for resourceURL in resourceURLs.compactMap({ $0 }) where isUsableFile(resourceURL) {
