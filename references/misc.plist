@@ -1476,6 +1476,8 @@
 	<dict><key>phrase</key><string>急制動</string><key>shortcut</key><string>きゅうせいどう</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>内定書</string><key>shortcut</key><string>ないていしょ</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>子供服</string><key>shortcut</key><string>こどもふく</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>こども館</string><key>shortcut</key><string>こどもかん</string><key>pos</key><string>名詞</string></dict>	<!-- こどもかん が 子供感 だった(子供→館 の記録が無い。児童館 と同じ種類の施設の呼び名。ユーザ報告 4265) -->
+	<dict><key>phrase</key><string>子ども館</string><key>shortcut</key><string>こどもかん</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>六速</string><key>shortcut</key><string>ろくそく</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>イカ焼き</string><key>shortcut</key><string>いかやき</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>診療船</string><key>shortcut</key><string>しんりょうせん</string><key>pos</key><string>名詞</string></dict>
