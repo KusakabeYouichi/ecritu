@@ -590,6 +590,7 @@
 	<dict><key>phrase</key><string>追加語彙</string><key>shortcut</key><string>ついかごい</string></dict>
 	<dict><key>phrase</key><string>学習語彙</string><key>shortcut</key><string>がくしゅうごい</string></dict>
 	<dict><key>phrase</key><string>抑制語彙</string><key>shortcut</key><string>よくせいごい</string></dict>
+	<dict><key>phrase</key><string>補助語彙</string><key>shortcut</key><string>ほじょごい</string></dict>	<!-- 4262、ユーザ指定 -->
 	<dict><key>phrase</key><string>ショートカット語彙</string><key>shortcut</key><string>しょーとかっとごい</string></dict>
 	<dict><key>phrase</key><string>合い盛り</string><key>shortcut</key><string>あいもり</string><key>pos</key><string>名詞</string></dict>	<!-- 合い盛り(そばの盛り合わせ 等): 辞書は 東盛/相守/相森/藍森 の人名だけだった(ユーザ報告 3570) -->
 	<dict><key>phrase</key><string>若採り</string><key>shortcut</key><string>わかどり</string><key>pos</key><string>サ変名詞</string></dict>	<!-- 若採り(野菜を若いうちに採る。若採りする): 辞書に無かった(ユーザ指定 3573) -->
