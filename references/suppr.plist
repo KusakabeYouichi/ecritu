@@ -233,6 +233,8 @@
 	<dict><key>phrase</key><string>見谷</string><key>shortcut</key><string>みたに</string></dict>
 
 	<!-- ■ 収穫ノイズ: レア語・レア読み(実在するが日常入力では雑音) -->
+	<dict><key>phrase</key><string>芽立つ</string><key>shortcut</key><string>めだつ</string></dict>	<!-- 芽立つ/芽だつ(めだつ): 草木の芽が出はじめる意味の語で、ふだん使うことがない。めだつ/めだって/めだたない の 2、3 番めに出ていた(連用形と同じ形の名詞 芽立ち も めだち から出なくなる。4263、ユーザ指定) -->
+	<dict><key>phrase</key><string>芽だつ</string><key>shortcut</key><string>めだつ</string></dict>
 	<dict><key>phrase</key><string>同じる</string><key>shortcut</key><string>どうじる</string></dict>	<!-- 同じる/同ずる(どうじる/どうずる。賛成する の意のまれな動詞)。連用形が 同じ になり、どうじにきた が 同じに来た だった(同時に のはず。小説の検査、ユーザ指摘 4213)。連用形の 同じ(どうじ)も止める -->
 	<dict><key>phrase</key><string>同ずる</string><key>shortcut</key><string>どうずる</string></dict>
 	<dict><key>phrase</key><string>同じ</string><key>shortcut</key><string>どうじ</string></dict>
