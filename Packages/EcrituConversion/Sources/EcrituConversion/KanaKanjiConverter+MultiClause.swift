@@ -456,7 +456,7 @@ extension KanaKanjiConverter {
         func traceStage(_ name: String) {
             #if DEBUG
             if Self.multiClauseTraceEnabled {
-                print("MULTITRACE stage[\(reading)] \(name) first=\(candidates.first ?? "-")")
+                print("MULTITRACE stage[\(reading)] \(name) first=\(candidates.first ?? "-") 次=\(candidates.dropFirst().prefix(2).joined(separator: "、"))")
             }
             #endif
         }
