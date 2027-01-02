@@ -7873,6 +7873,12 @@ extension KanaKanjiConverter {
                             placeNameKindByNodeKey[node.key] != nil, placeNameKindByNodeKey[nodes[previousOfPrev].key] != nil {
                             cost -= Self.multiClausePlaceNameAfterListingYaBonus
                         }
+                        // 1 字のまれな姓+姓(尹+古谷。定数コメント参照。4270)
+                        if nodePersonNameKind == "姓", !node.isCurated, !node.isKanaIdentity, prevNode.end - prevNode.start <= 2,
+                            prevNode.surface.count == 1, !prevNode.isCurated, personNameKindByNodeKey[prevNode.key] == "姓",
+                            (prevNode.wordCost ?? 0) >= Self.multiClauseRareSingleKanjiSurnameWordCostFloor {
+                            cost += Self.multiClauseSurnameAfterRareSingleKanjiSurnamePenalty
+                        }
                         // の で始まる 3 かなの断片で、頭の の の後ろが 1 かなの語(の+祖+と、の+は+な。定数コメント参照。4270)
                         if particleLedFragment, prevNode.start == 0, prevNode.end == 1, prevNode.surfaceID == particleLedFragmentLeadID,
                             prevNode.isKanaIdentity,

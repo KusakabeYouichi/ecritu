@@ -4592,6 +4592,10 @@ extension KanaKanjiConverter {
     static let multiClauseListingYaAfterNounCostCeiling = 4000
     // 地名+や+地名(本州や九州/東京や大阪)の後ろの地名への加点(4270)
     static let multiClausePlaceNameAfterListingYaBonus = 2000
+    // 1 字のまれな姓(尹 7231)の直後の姓(古谷)への減点(4270、ユーザ報告: いんふるや の 尹古谷/尹古屋 は意味のない合成)。
+    // 姓の後ろに続くのは名・敬称・助詞で、姓は続かない。語のコストが低い 1 字の語(森/林/原/東)は名詞でもあるので対象外
+    static let multiClauseRareSingleKanjiSurnameWordCostFloor = 7000
+    static let multiClauseSurnameAfterRareSingleKanjiSurnamePenalty = 3000
     // 確定済みの名詞らしい語(漢字・カタカナ・ラテン文字で終わる)の直後に読みの頭で立つ格助詞(staging+に+出して)。LM の bigram は
     // 直前の語が分からないので、名詞→格助詞 の代わりに持ち上げる。1 語の活用語(煮出して 7200)に対し 助詞+活用語 の 2 語が負けていた(4138)。
     // の は staging+のだとわかるように が 野田と分かるように だった(4139、ユーザ報告)
