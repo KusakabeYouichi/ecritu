@@ -7945,6 +7945,12 @@ extension KanaKanjiConverter {
                             isNaAdjectiveStemSurface(prevNode.surfaceID, prevNode.surface) {
                             cost -= Self.multiClauseCopulaAfterNaAdjectiveStemBonus
                         }
+                        // 連体修飾の直後の 安打/編んだ/あんだ/アンデス は 案+だ/です(どんな案だ。定数コメント参照。4271)
+                        if prevNode.start >= 0, node.reading == "あんだ" || node.reading == "あんです",
+                            Self.multiClauseAdnominalBeforeProposalSurfaces.contains(prevNode.surface)
+                                || (prevNode.surface.last == "い" && (prevNode.isDictionaryFormPredicate || prevNode.surface == "いい")) {
+                            cost += Self.multiClauseProposalHomophoneAfterAdnominalPenalty
+                        }
                         // 手前から す まで届く辞書形の動詞があるときの、登録語の すべき…(手鼻+すべきだ。定数コメント参照。4271)
                         if !suVerbEarliestStartByEnd.isEmpty, node.isKanaIdentity, node.reading.hasPrefix("すべき"),
                             let verbStart = suVerbEarliestStartByEnd[node.start + 1], verbStart <= prevNode.start {

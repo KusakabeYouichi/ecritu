@@ -4636,6 +4636,13 @@ extension KanaKanjiConverter {
     // だ 1136 に勝つ(ため+すべきだ と 試す+べき+だ の差は 4849)。動詞は言語モデルにある語だけ。勉強すべき/注意すべき/がすべき は、
     // 手前から す まで届く動詞が無いので変わらない
     static let multiClauseSubekiAfterSuVerbStemPenalty = 6000
+    // 連体修飾(どんな/どのような/この/〜の/いい)の直後の あんだ/あんです は 案だ/案です(4271、ユーザ報告)。どんなあんだ が どんな安打、
+    // どのようなあんですか が どのようなアンデスか だった。数の後ろ(三安打/2安打)と 内野安打 は対象外
+    static let multiClauseAdnominalBeforeProposalSurfaces: Set<String> = [
+        "こんな", "そんな", "あんな", "どんな", "こういう", "そういう", "ああいう", "どういう", "この", "その", "あの", "どの",
+        "な", "ような", "のような", "どのような", "このような", "そのような", "の", "同じ", "大きな", "小さな", "いろんな"
+    ]
+    static let multiClauseProposalHomophoneAfterAdnominalPenalty = 6000
     static let multiClauseKanaNounsAfterAdnominalReadings: Set<String> = ["ふう", "ところ", "ほう", "うち", "ふうに"]   // こんなふうに(連体詞の加点から除く)
     // 登録語の て形(打って/売って/やって。1500)が、よく使う名詞+って の名詞に食い込むときは下げる(4271)。しりょうって が 思慮打って、
     // じょうほうって が 譲歩打って、こうこうって が 考古打って、ふつうって が 仏打って、ぶんやって が 分やって だった(よく使う名詞
