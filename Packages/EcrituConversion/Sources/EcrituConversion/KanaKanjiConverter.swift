@@ -2010,14 +2010,15 @@ public final class KanaKanjiConverter {
         #if DEBUG
         // 時限トレース(2660): SINGLE_TRACE=1 のときだけ単文節の最終スコア上位を吐く
         // (MULTI_TRACE の単文節版。チャネル基準値 1200/1120/1040/980 からの増減で経路が読める)
-        if Self.singleTraceEnabled {
-            for (index, candidate) in sortedCandidates.prefix(14).enumerated() {
-                print("SINGLETRACE[\(context.reading)] #\(index) \(candidate) score=\(scores[candidate, default: 0])")
-            }
-        }
         // 実機の変換トレース(keyboardConversionLastTrace)向けに上位の点数内訳を残す(2732)。
         // 実機では環境変数が使えず、Mac と実機で単文節の並びが違う(ひょうか: 表化/評価)ときの切り分け用
         let ledger = withStateLock { scoreLedgerForDiagnostics }
+        if Self.singleTraceEnabled {
+            for (index, candidate) in sortedCandidates.prefix(14).enumerated() {
+                let paths = (ledger[candidate] ?? []).map(String.init).joined(separator: "+")
+                print("SINGLETRACE[\(context.reading)] #\(index) \(candidate) score=\(scores[candidate, default: 0]) [\(paths)]")
+            }
+        }
         let scoreTrace = sortedCandidates.prefix(8).map { candidate in
             let paths = (ledger[candidate] ?? []).map(String.init).joined(separator: "+")
             return "\(candidate)=\(scores[candidate, default: 0])[\(paths)]"
