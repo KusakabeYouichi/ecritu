@@ -2058,6 +2058,13 @@ extension KanaKanjiConverter {
     // 4800〜6900 安い。同じ位置に 数の いつつ が立つときだけ当てる。を/が の後ろ(りんごをいつつかった=5つ買った)は数のまま。
     // 文の頭の いつつかった は いつ使った が先、5つ買った が次になる
     static let multiClauseInterrogativeItsuBeforeTsuVerbBonus = 7500
+    // 時の名詞の直後の動詞・形容詞への加点(4269、ユーザ報告)。あさのむから が 朝の無から、よるのむから が 夜の無から だった
+    // (朝→の 637+の→無 4826 が、記録の無い 朝→飲む の 6995 より安い)。時の名詞は助詞なしで述語にかかる(朝飲む/夜走る/毎日食べる)
+    // 晩(ばん)は入れない(ばんくさせ が 晩+腐せ になった。小説の検査)。1 かなの読み(夜=や/よ)にも当てない(あおぞらやあかるくて が 青空+夜+明るくて)
+    static let multiClauseTimeNounSurfacesBeforeVerb: Set<String> = [
+        "朝", "昼", "夜", "夕方", "今朝", "今夜", "今晩", "毎朝", "毎晩", "毎日", "朝晩", "夜中", "深夜", "早朝", "昼間", "日中",
+    ]
+    static let multiClauseVerbAfterTimeNounBonus = 2500
     static let multiClauseListingYaWithoutFollowingNounPenalty = 5000
     static let multiClauseNaAdjectiveCopulaHomophoneFollowers: Set<String> = [
         "よ", "ね", "よね", "よな", "な", "わ", "なあ", "ねえ", "よー", "ねー", "なー", "わー", "よお", "わあ", "よねー", "よねえ",
@@ -5577,6 +5584,7 @@ extension KanaKanjiConverter {
             add("八日")
             // 文の頭の いつ+つ で始まる動詞(4269)、時の名詞+動詞(4269)
             add("いつ")
+            for s in KanaKanjiConverter.multiClauseTimeNounSurfacesBeforeVerb.sorted() { add(s) }
             // 名詞+並み の接尾(3725)
             for s in ["なみ", "並み", "並"] { add(s) }
             // その分+形容動詞・形容詞(3726)
@@ -5953,6 +5961,7 @@ extension KanaKanjiConverter {
     static let multiClauseBOSPenalizedFinalParticlesID = MultiClauseIDSet(multiClauseBOSPenalizedFinalParticles)
     static let multiClauseQuotativeToSurfacesID = MultiClauseIDSet(multiClauseQuotativeToSurfaces)
     static let multiClauseBekiReadingsID = MultiClauseIDSet(multiClauseBekiReadings)
+    static let multiClauseTimeNounSurfacesBeforeVerbID = MultiClauseIDSet(multiClauseTimeNounSurfacesBeforeVerb)
     static let multiClauseBindingParticleSwallowedAfterCaseParticlesID = MultiClauseIDSet(multiClauseBindingParticleSwallowedAfterCaseParticles)
     static let multiClauseCaseParticleEndingPhrasesID = MultiClauseIDSet(multiClauseCaseParticleEndingPhrases)
     static let multiClauseCaseParticleSurfacesID = MultiClauseIDSet(multiClauseCaseParticleSurfaces)

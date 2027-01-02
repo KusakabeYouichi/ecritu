@@ -7801,6 +7801,12 @@ extension KanaKanjiConverter {
                                 && (nodes[previousOfPrev].surfaceID == SID.は || nodes[previousOfPrev].surfaceID == SID.って)) {
                             cost -= Self.multiClauseInterrogativeItsuBeforeTsuVerbBonus
                         }
+                        // 時の名詞の直後の動詞・形容詞(朝飲む。定数コメント参照。4269)
+                        if node.isDictionaryFormPredicate || node.isInflectionDerived, !node.isKanaIdentity,
+                            prevNode.end - prevNode.start >= 2,
+                            Self.multiClauseTimeNounSurfacesBeforeVerbID.contains(prevNode.surfaceID) {
+                            cost -= Self.multiClauseVerbAfterTimeNounBonus
+                        }
                         // 名詞+並べる や の後ろに助詞は続かない。同じ区間に 名詞+屋 の語が立つならそちら(定数コメント参照。4269)
                         if !shopWordHeadNodeKeys.isEmpty, prevNode.surfaceID == SID.や, prevNode.isKanaIdentity, node.isKanaIdentity,
                             previousOfPrev >= 0, nodes[previousOfPrev].end == prevNode.start,
