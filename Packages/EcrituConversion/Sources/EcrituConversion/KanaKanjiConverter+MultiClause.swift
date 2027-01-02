@@ -7970,7 +7970,9 @@ extension KanaKanjiConverter {
                             }
                         }
                         // のだ縮約の準体助詞 ん(定数コメント参照)。述語(活用派生)の直後に限る。
-                        if node.readingID == SID.ん, node.surfaceID == SID.ん, prevNode.isInflectionDerived {
+                        // 数詞+助数詞の語(2歩/3本)は活用の印を借りているだけで述語ではない(つぎはにほんだ が 次は2歩んだ。4271)
+                        if node.readingID == SID.ん, node.surfaceID == SID.ん, prevNode.isInflectionDerived,
+                            !Self.isNumericCompoundSurface(prevNode.surface) {
                             cost -= Self.multiClauseNominalizerNContractionBonus
                         }
                         // のだ縮約の継続(ん の直後の だ 始まりかな: だ/だが/だけど。定数コメント参照)。
@@ -8309,7 +8311,10 @@ extension KanaKanjiConverter {
                         // (ある/する/かかる)は例外
                         if node.surfaceID == SID.ん, node.readingID == SID.ん, node.end < n,
                             Self.multiClauseJuntaiNFollowerCharacters.contains(chars[node.end]),
-                            prevNode.isDictionaryFormPredicate || prevNode.isInflectionDerived,
+                            prevNode.isDictionaryFormPredicate
+                                // 数詞+助数詞の語(2歩/3本)は活用の印を借りているだけで述語ではない(4271、ユーザ報告)。つぎはにほんだ が
+                                // 次+は+2歩+ん+だ(次は2歩んだ、先頭は 次は2本だ)だった。日本+だ 12496 より 2歩+ん+だ 11484 が安かった
+                                || (prevNode.isInflectionDerived && !Self.isNumericCompoundSurface(prevNode.surface)),
                             !prevNode.isKanaIdentity || Self.multiClauseKanaPredicateIdentitiesID.contains(prevNode.readingID) {
                             cost = min(cost, prevCost + Self.multiClauseNominalizerAfterPredicateCost)
                         }
