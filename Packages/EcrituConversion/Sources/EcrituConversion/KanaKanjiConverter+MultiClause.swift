@@ -9608,6 +9608,12 @@ extension KanaKanjiConverter {
                     let before = prefixReadingByStart[node.start].last, before == "て" || before == "で" {
                     continue
                 }
+                // 存在の ある の過去(あった)を格子がかなで選んだなら、かなが正書(4269、ユーザ指定: 会った/合った/逢った を文脈で決められない
+                // ときは あった を先頭に)。seed の あった は 会った が先頭だが、格子は前の語で選び分けている(友達に会った/サイズが合った)。
+                // たくさんあったらしい/たくさんあったんだ が全かなとして捨てられ、たくさん会ったらしい が先頭だった
+                if node.isInflectionDerived, node.reading == "あった" {
+                    continue
+                }
                 // seed 宣言のある読みは人手の並びが正。かなが先頭でなければ非正書(ちかく=近く が先頭)。
                 // ちかく は 近い の連用形でもあるため活用派生ノードとして立つ ─ 派生を一律に見逃すと素通りする
                 if let seeded = KanaKanjiSeedDictionary.seed[node.reading] {
