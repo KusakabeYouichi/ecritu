@@ -2077,6 +2077,15 @@ extension KanaKanjiConverter {
     // 1 字の語は来ない
     static let multiClauseSingleKanaWordAfterBekiToPenalty = 2000
     static let multiClauseListingYaWithoutFollowingNounPenalty = 5000
+    // 語尾を伸ばす ー(4270、ユーザ報告)。まったくー が 待ったクー、ありがとー が ありガトー、おつかれー が 乙カレー、たのしみー が
+    // 他のシミー、やっぱりー が やっぱリー、おやすみー が おやすミー、おめでとー が お目でトー だった。文末の ー は述語と一部の助詞の
+    // 後ろだけ安く(1200)、副詞・挨拶・名詞の後ろでは 1 字 20000 なので、ー を含むカタカナの切れ端(クー/ガトー/カレー/シミー)に負けていた。
+    // 読みの終わりの ー の直前で終わる、3 かな以上の辞書の語(漢字・ひらがなの表記)の後ろも同じ値段にする。
+    // 同じ始まりで ー まで続くカタカナの辞書の語があるとき(さっかー=サッカー、ほっけー=ホッケー、はっぴー=ハッピー)は当てない。
+    // 2 かなの語(かれー=カレー、すきー=スキー)にも当てない
+    static let multiClauseTrailingProlongationWordMinimumReadingLength = 3
+    // ー を重ねた形(まったくーー/ありがとーー)の 2 つめからの ー
+    static let multiClauseTrailingProlongationRepeatCost = 300
     static let multiClauseNaAdjectiveCopulaHomophoneFollowers: Set<String> = [
         "よ", "ね", "よね", "よな", "な", "わ", "なあ", "ねえ", "よー", "ねー", "なー", "わー", "よお", "わあ", "よねー", "よねえ",
         "けど", "けどー", "し", "ぞ", "ぜ"

@@ -3709,6 +3709,30 @@ extension KanaKanjiConverter {
                 shopWordHeadIndicesByNodeIndex[shopIndex, default: []].insert(index)
             }
         }
+        // 読みの終わりの ー の連なり(まったくー/ありがとーー)が始まる位置と、その直前で終わる語のうち ー で伸ばして言える語
+        // (定数コメント参照。4270)
+        var trailingLongVowelRunStart = n
+        while trailingLongVowelRunStart > 0, chars[trailingLongVowelRunStart - 1] == "ー" {
+            trailingLongVowelRunStart -= 1
+        }
+        var trailingProlongationWordNodeKeys = Set<String>()
+        if trailingLongVowelRunStart < n, trailingLongVowelRunStart >= Self.multiClauseTrailingProlongationWordMinimumReadingLength {
+            for index in nodesEndingAt[trailingLongVowelRunStart] {
+                let node = nodes[index]
+                // 収穫帯(語のコスト 10000 以上)で LM にも無い語は除く(たのしー が まれな名前の 憑子+ー になった)
+                guard node.isDictWord, node.end - node.start >= Self.multiClauseTrailingProlongationWordMinimumReadingLength,
+                    !Self.isKatakanaString(node.surface),
+                    (node.wordCost ?? 0) < KanaKanjiConverter.CandidateScore.harvestTierWordCostFloor
+                        || unigramCostByID[node.surfaceID] != nil else { continue }
+                // 同じ始まりで ー まで続くカタカナの辞書の語(さっかー=サッカー、ほっけー=ホッケー、はっぴー=ハッピー)があれば、そちらが本来の語
+                let loanwordCoversSpan = nodesEndingAt[trailingLongVowelRunStart + 1].contains {
+                    nodes[$0].start == node.start && nodes[$0].isDictWord && Self.isKatakanaString(nodes[$0].surface)
+                }
+                if !loanwordCoversSpan {
+                    trailingProlongationWordNodeKeys.insert(node.key)
+                }
+            }
+        }
         // 形容動詞+だ と同じ読みの名詞(らくだ: ラクダ/駱駝/かな らくだ と 楽+だ)。終助詞の前と文末では 楽だ の方を採るので、
         // 名詞の側を下げる(定数コメント参照。3727)。同じ区間に 形容動詞(prev→な の実績)+だ が組めるときだけ
         var naAdjectiveCopulaHomophoneNodeKeys = Set<String>()
@@ -7802,6 +7826,15 @@ extension KanaKanjiConverter {
                                 || (prevNode.surface.last.map { Self.multiClauseTrailingProlongationPredicateTails.contains($0) } ?? false)
                                 || (prevNode.isKanaIdentity && Self.multiClauseTrailingProlongationParticleSurfaces.contains(prevNode.surface)) {
                             cost = min(cost, prevCost + Self.multiClauseTrailingProlongationAfterPredicateCost)
+                        }
+                        // 語尾を伸ばす ー(まったくー/ありがとー/お疲れー/楽しみー。定数コメント参照。4270)。ー を重ねた形(まったくーー)は
+                        // 2 つめからを前の ー に続ける
+                        if node.surfaceID == SID.ー, node.readingID == SID.ー, node.start >= trailingLongVowelRunStart {
+                            if node.start == trailingLongVowelRunStart, trailingProlongationWordNodeKeys.contains(prevNode.key) {
+                                cost = min(cost, prevCost + Self.multiClauseTrailingProlongationAfterPredicateCost)
+                            } else if node.start > trailingLongVowelRunStart, prevNode.surfaceID == SID.ー, prevNode.readingID == SID.ー {
+                                cost = min(cost, prevCost + Self.multiClauseTrailingProlongationRepeatCost)
+                            }
                         }
                         // 文の頭(か、は/って の直後)の いつ+つ で始まる動詞(定数コメント参照。4269)
                         if !interrogativeItsuNumeralStarts.isEmpty, prevNode.surfaceID == SID.いつ, prevNode.isKanaIdentity,
