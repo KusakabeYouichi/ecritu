@@ -3751,6 +3751,15 @@ extension KanaKanjiConverter {
                 suVerbEarliestStartByEnd[node.end] = min(suVerbEarliestStartByEnd[node.end] ?? Int.max, node.start)
             }
         }
+        // 後ろに って が続く位置で終わる、よく使う名詞(資料/情報)→ いちばん手前の始まり(登録語の て形 を下げる判定。定数コメント参照。4271)
+        var topicTteNounEarliestStartByEnd: [Int: Int] = [:]
+        if normalized.contains("って") {
+            for node in nodes where node.end + 2 <= n && chars[node.end] == "っ" && chars[node.end + 1] == "て"
+                && node.end - node.start >= 3 && node.isDictWord && !node.isKanaIdentity && !node.isInflectionDerived {
+                guard let unigram = unigramCostByID[node.surfaceID], unigram <= Self.multiClauseTopicTteNounUnigramCeiling else { continue }
+                topicTteNounEarliestStartByEnd[node.end] = min(topicTteNounEarliestStartByEnd[node.end] ?? Int.max, node.start)
+            }
+        }
         // 形容動詞+だ と同じ読みの名詞(らくだ: ラクダ/駱駝/かな らくだ と 楽+だ)。終助詞の前と文末では 楽だ の方を採るので、
         // 名詞の側を下げる(定数コメント参照。3727)。同じ区間に 形容動詞(prev→な の実績)+だ が組めるときだけ
         var naAdjectiveCopulaHomophoneNodeKeys = Set<String>()
@@ -7936,6 +7945,14 @@ extension KanaKanjiConverter {
                         if !suVerbEarliestStartByEnd.isEmpty, node.isKanaIdentity, node.reading.hasPrefix("すべき"),
                             let verbStart = suVerbEarliestStartByEnd[node.start + 1], verbStart <= prevNode.start {
                             cost += Self.multiClauseSubekiAfterSuVerbStemPenalty
+                        }
+                        // よく使う名詞+って の名詞に食い込む、登録語の て形(思慮+打って=資料って。定数コメント参照。4271)
+                        if !topicTteNounEarliestStartByEnd.isEmpty, node.isCurated, node.end - node.start >= 3, node.reading.hasSuffix("って"),
+                            let nounStart = topicTteNounEarliestStartByEnd[node.end - 2], nounStart <= prevNode.start,
+                            (prevNode.isDictWord && !prevNode.isKanaIdentity && !prevNode.isInflectionDerived)
+                                || (prevNode.isKanaIdentity && nounStart < prevNode.start
+                                    && (prevNode.surfaceID == SID.の || prevNode.surfaceID == SID.と)) {
+                            cost += Self.multiClauseCuratedTeFormCuttingTopicNounPenalty
                         }
                         // の で始まる 3 かなの断片で、頭の の の後ろが 1 かなの語(の+祖+と、の+は+な。定数コメント参照。4270)
                         if particleLedFragment, prevNode.start == 0, prevNode.end == 1, prevNode.surfaceID == particleLedFragmentLeadID,
