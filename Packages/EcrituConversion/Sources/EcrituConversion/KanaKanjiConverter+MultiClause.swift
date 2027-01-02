@@ -3743,6 +3743,14 @@ extension KanaKanjiConverter {
                 }
             }
         }
+        // す で終わる辞書形の動詞(話す/手放す)が終わる位置 → その動詞のいちばん手前の始まり(登録語の すべき… を下げる判定。定数コメント参照。4271)
+        var suVerbEarliestStartByEnd: [Int: Int] = [:]
+        if normalized.contains("すべき") {
+            for node in nodes where node.isDictionaryFormPredicate && !node.isKanaIdentity && node.reading.last == "す"
+                && node.surface.last == "す" && unigramCostByID[node.surfaceID] != nil {
+                suVerbEarliestStartByEnd[node.end] = min(suVerbEarliestStartByEnd[node.end] ?? Int.max, node.start)
+            }
+        }
         // 形容動詞+だ と同じ読みの名詞(らくだ: ラクダ/駱駝/かな らくだ と 楽+だ)。終助詞の前と文末では 楽だ の方を採るので、
         // 名詞の側を下げる(定数コメント参照。3727)。同じ区間に 形容動詞(prev→な の実績)+だ が組めるときだけ
         var naAdjectiveCopulaHomophoneNodeKeys = Set<String>()
@@ -7907,6 +7915,11 @@ extension KanaKanjiConverter {
                             Self.multiClauseNanCopulaReadingsID.contains(node.readingID),
                             let prevLast = prevNode.reading.last, Self.multiClauseERowKana.contains(prevLast) {
                             cost += Self.multiClauseNanCopulaAfterERowVerbFormPenalty
+                        }
+                        // 手前から す まで届く辞書形の動詞があるときの、登録語の すべき…(手鼻+すべきだ。定数コメント参照。4271)
+                        if !suVerbEarliestStartByEnd.isEmpty, node.isKanaIdentity, node.reading.hasPrefix("すべき"),
+                            let verbStart = suVerbEarliestStartByEnd[node.start + 1], verbStart <= prevNode.start {
+                            cost += Self.multiClauseSubekiAfterSuVerbStemPenalty
                         }
                         // の で始まる 3 かなの断片で、頭の の の後ろが 1 かなの語(の+祖+と、の+は+な。定数コメント参照。4270)
                         if particleLedFragment, prevNode.start == 0, prevNode.end == 1, prevNode.surfaceID == particleLedFragmentLeadID,

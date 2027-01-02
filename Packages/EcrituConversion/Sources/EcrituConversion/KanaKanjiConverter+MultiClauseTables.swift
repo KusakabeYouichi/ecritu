@@ -4620,6 +4620,12 @@ extension KanaKanjiConverter {
     static let multiClauseNanCopulaReadings: Set<String> = ["なんだろう", "なんです", "なんでしょう", "なんだろうか", "なんでしょうか", "なんですか"]
     static let multiClauseERowKana: Set<Character> = ["え", "け", "げ", "せ", "ぜ", "て", "で", "ね", "へ", "べ", "ぺ", "め", "れ"]
     static let multiClauseNanCopulaAfterERowVerbFormPenalty = 2500
+    // 登録語の すべき/すべきだ/すべきで/すべきか は、手前から す まで届く辞書形の動詞(話す/手放す/渡す/直す)があるときは下げる
+    // (4271、ユーザ報告)。てばなすべきだ が 手鼻すべきだ、はなすべきだ が 花すべきだ、かえすべきだ が 買えすべきだ、わたすべきだ が
+    // 綿すべきだ、なおすべきだ が かなのまま だった。登録語は前の語を見ずに 1500 なので、花 5287+すべきだ 1500 が 話す 6233+べき 1500+
+    // だ 1136 に勝つ(ため+すべきだ と 試す+べき+だ の差は 4849)。動詞は言語モデルにある語だけ。勉強すべき/注意すべき/がすべき は、
+    // 手前から す まで届く動詞が無いので変わらない
+    static let multiClauseSubekiAfterSuVerbStemPenalty = 6000
     static let multiClauseKanaNounsAfterAdnominalReadings: Set<String> = ["ふう", "ところ", "ほう", "うち", "ふうに"]   // こんなふうに(連体詞の加点から除く)
     // 確定済みの名詞らしい語(漢字・カタカナ・ラテン文字で終わる)の直後に読みの頭で立つ格助詞(staging+に+出して)。LM の bigram は
     // 直前の語が分からないので、名詞→格助詞 の代わりに持ち上げる。1 語の活用語(煮出して 7200)に対し 助詞+活用語 の 2 語が負けていた(4138)。
