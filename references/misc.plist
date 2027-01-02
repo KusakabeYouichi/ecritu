@@ -1487,6 +1487,16 @@
 	<dict><key>phrase</key><string>お子さん</string><key>shortcut</key><string>おこさん</string><key>pos</key><string>名詞</string></dict>	<!-- おこさん が お古参、おこさんは が お古参は だった(お子さん は辞書の語コストが 11611 と高く、お+古参 の合成に負けていた。4267 で見つけた) -->
 	<dict><key>phrase</key><string>お子様</string><key>shortcut</key><string>おこさま</string><key>pos</key><string>名詞</string></dict>	<!-- おこさま が 烏滸さま で、お子様 が 7 番めだった(同上) -->
 	<dict><key>phrase</key><string>野菜炒め</string><key>shortcut</key><string>やさいいため</string><key>pos</key><string>名詞</string></dict>	<!-- 辞書に 1 語で無く、やさいいためていしょく が 野菜炒めて移植 だった(4267 で見つけた) -->
+	<dict><key>phrase</key><string>うなぎ屋</string><key>shortcut</key><string>うなぎや</string><key>pos</key><string>名詞</string></dict>	<!-- うなぎやで が 鰻屋で、ウナギ屋で だけで、うなぎやに は うなぎ脂 だった(うなぎ は かな が先。4269、ユーザ指定) -->
+	<dict><key>phrase</key><string>アジフライ</string><key>shortcut</key><string>あじふらい</string><key>pos</key><string>名詞</string></dict>	<!-- 辞書に無く、あじふらい が 味フライ だった(4269 で見つけた) -->
+	<dict><key>phrase</key><string>お月様</string><key>shortcut</key><string>おつきさま</string><key>pos</key><string>名詞</string></dict>	<!-- 辞書に無く、おつきさま が 小槻さま だった(4269 で見つけた) -->
+	<dict><key>phrase</key><string>お月さま</string><key>shortcut</key><string>おつきさま</string><key>pos</key><string>名詞</string></dict>	<!-- 同上 -->
+	<dict><key>phrase</key><string>お月さん</string><key>shortcut</key><string>おつきさん</string><key>pos</key><string>名詞</string></dict>	<!-- おつきさん が 小槻さん だった(同上) -->
+	<dict><key>phrase</key><string>お天道様</string><key>shortcut</key><string>おてんとさま</string><key>pos</key><string>名詞</string></dict>	<!-- おてんとさま が 汚点とさま だった(同上) -->
+	<dict><key>phrase</key><string>お地蔵さん</string><key>shortcut</key><string>おじぞうさん</string><key>pos</key><string>名詞</string></dict>	<!-- おじぞうさん が 叔父増産 だった(同上) -->
+	<dict><key>phrase</key><string>お馬さん</string><key>shortcut</key><string>おうまさん</string><key>pos</key><string>名詞</string></dict>	<!-- おうまさん が 牡馬さん だった(同上) -->
+	<dict><key>phrase</key><string>親御さん</string><key>shortcut</key><string>おやごさん</string><key>pos</key><string>名詞</string></dict>	<!-- おやごさん が 親五山 だった(同上) -->
+	<dict><key>phrase</key><string>お粥さん</string><key>shortcut</key><string>おかゆさん</string><key>pos</key><string>名詞</string></dict>	<!-- おかゆさん が 陸湯さん だった(同上) -->
 	<dict><key>phrase</key><string>注入肉</string><key>shortcut</key><string>ちゅうにゅうにく</string><key>pos</key><string>名詞</string></dict>	<!-- 食肉加工の語。辞書に無く、ちゅうにゅうにくも が 注入に雲 だった(4268、ユーザ指定) -->
 	<dict><key>phrase</key><string>結着肉</string><key>shortcut</key><string>けっちゃくにく</string><key>pos</key><string>名詞</string></dict>	<!-- 同上。けっちゃくにくも が 決着に雲 だった -->
 	<dict><key>phrase</key><string>六速</string><key>shortcut</key><string>ろくそく</string><key>pos</key><string>名詞</string></dict>
