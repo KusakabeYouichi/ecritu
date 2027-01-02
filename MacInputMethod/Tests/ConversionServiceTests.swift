@@ -618,6 +618,18 @@ final class ConversionServiceTests: XCTestCase {
         XCTAssertEqual(candidates("りょうって", after: "る").first, "量って")
     }
 
+    // の で始まる 3 かなの読みで、連文節の最良が の+語 でないときは単文節の並びを先にする(4269 から 乗り可、載せて、野見は、のLEO が先頭だった)
+    func testNoLedFragmentKeepsSingleClauseOrder() {
+        for (reading, expected) in [
+            ("のりか", "紀香"), ("のりお", "典夫"), ("のせて", "乗せて"), ("のびて", "伸びて"), ("のみは", "のみは"), ("のみも", "のみも"),
+            ("のくに", "の国"), ("のなか", "の中"), ("のうみ", "の海"), ("のると", "乗ると"), ("のむど", "飲む度"), ("のぞみ", "望み"),
+        ] {
+            let list = candidates(reading)
+            print("[並び] \(reading) → \(list)")
+            XCTAssertEqual(list.first, expected, "\(reading) \(list)")
+        }
+    }
+
     // 同梱の補助語彙(ÉcrituSecondVocab.eccs)が読めている。macOS の Bundle は É で始まる名前を見つけられず、読めていなかった。
     // 読めていないと、補助語彙の リン が安くならず、ブナ凛 が先頭で ブナ林 は出ない
     func testBundledSupplementalVocabularyIsLoaded() {

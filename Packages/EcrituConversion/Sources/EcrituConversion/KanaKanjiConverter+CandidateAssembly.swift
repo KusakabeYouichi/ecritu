@@ -66,11 +66,29 @@ extension KanaKanjiConverter {
             ).isEmpty
     }
 
+    /// の で始まる 3 かなの読みで、連文節の最良が の+語 でない(乗り+可、載せて、野見+は)か、の+ラテン文字の語(のLEO)か。
+    /// 4269 でこの長さも連文節に通すようにしたため、のりか(紀香)が 乗り可、のせて(乗せて)が 載せて、のびて(伸びて)が 延びて、
+    /// のみは が 野見は、のりお(典夫)が のLEO になっていた(Mac 版のテストで見つけた。の で始まる 3 かな 4,624 読みを比べて見つけた 80 読みが戻る)。
+    /// 単文節の先頭がカタカナだけの語(ノルト/ノムド)のときは、連文節(乗ると/飲む度)のほうがよいので対象外
+    private static func leadsWithSingleClauseForNoLedFragment(multiClauseBest: String, singleBest: String?, reading: String) -> Bool {
+        guard reading.count == 3, reading.first == "の", let singleBest, !isKatakanaString(singleBest) else {
+            return false
+        }
+        guard multiClauseBest.first == "の" else {
+            return true
+        }
+        return multiClauseBest.dropFirst().first?.isASCII == true
+    }
+
     /// 連文節の並び(最良+変種)を先頭にそのまま置き、単文節候補を後ろに続ける(重複は単文節側から除去)。
     /// 連文節が返せる読み(4文字以上)では大域最適の方が単文節合成より信頼できるため。連文節が空なら単文節のまま
     public func mergedCandidates(multiClause: [String], single: [String], reading: String) -> [String] {
         guard !multiClause.isEmpty else {
             return single
+        }
+        // の で始まる 3 かなの断片の連文節(4269)は の+語(の国/の中)を出すためのもの。最良がその形でないときは、単文節の並びを先にする
+        if Self.leadsWithSingleClauseForNoLedFragment(multiClauseBest: multiClause[0], singleBest: single.first, reading: reading) {
+            return single + multiClause.filter { !single.contains($0) }
         }
         let multiSet = Set(multiClause)
         var merged = multiClause
