@@ -100,6 +100,58 @@ extension KanaKanjiConverter {
         }
     }
 
+    // 読み全体が 名詞+屋 の辞書の語(花屋/床屋/定食屋/貸本屋)のとき、名詞+や(並べる や)の合成をその語より前に出さない(4269、ユーザ報告)。
+    // 並べる や の後ろには名詞が続くので、や で終わる読みを 名詞+や と読むことはまず無い。
+    // - 辞書に 花や/床や/魚や/東や の見出しがあり(店の名前の表記)、辞書の点(1198)と 花+や の合成の点(1040)が足されて 花屋(1200)を
+    //   超えていた(はなや が 花や、とこや が 床や、あずまや が 東や)
+    // - 語のコストが 10000 以上の語(定食屋/貸本屋/雑貨屋/写真屋)は収穫帯(1030)なので、合成(定食や 1040)の後ろだった
+    // 辞書で 屋 の語より安い や の見出し(坊や/姉や/婆や)と、学習した表記は動かさない
+    func applyShopWordOverListingYaPreference(
+        for reading: String,
+        learned: Set<String>,
+        to scores: inout [String: Int]
+    ) {
+        guard reading.count >= 3, reading.hasSuffix("や") else {
+            return
+        }
+        let wholeReadingWords = store.wordCosts(for: reading)
+        let shopCandidates = wholeReadingWords.keys.filter { $0.count >= 2 && $0.hasSuffix("屋") && scores[$0] != nil && !learned.contains($0) }
+        guard !shopCandidates.isEmpty else {
+            return
+        }
+        // LM に記録のある語だけ(薬屋/魚屋/写真屋/定食屋)。辞書にだけある まれな地名・屋号(今屋/池屋/内屋/浦屋)を上げると、
+        // いまや が 今屋、いけや が 池屋 になった(4270)
+        let knownShopWords = store.wordLMUnigramCosts(for: shopCandidates)
+        let shopWords = shopCandidates.filter { word in
+            guard knownShopWords[word] != nil else { return false }
+            let listing = String(word.dropLast()) + "や"
+            // 合成の 名詞+や が候補にある(頭が同じ読みの語)ことと、辞書で や の見出しの方が安くないこと
+            guard scores[listing] != nil else { return false }
+            if let listingCost = wholeReadingWords[listing], let shopCost = wholeReadingWords[word], listingCost <= shopCost { return false }
+            return true
+        }
+        guard !shopWords.isEmpty else {
+            return
+        }
+        let shopListings = Set(shopWords.map { String($0.dropLast()) + "や" })
+        // 超える相手: 屋 の語と対の 名詞+や と、辞書の語でない や 終わりの合成(養殖や が 洋食屋 の前に残らないように)
+        let ceiling = scores.filter { entry in
+            entry.key != reading && entry.key.hasSuffix("や") && !learned.contains(entry.key)
+                && (shopListings.contains(entry.key) || wholeReadingWords[entry.key] == nil)
+        }.values.max() ?? 0
+        // 屋 の語どうしの順は変えない
+        let ordered = shopWords.sorted { lhs, rhs in
+            let lhsScore = scores[lhs, default: 0], rhsScore = scores[rhs, default: 0]
+            return lhsScore != rhsScore ? lhsScore > rhsScore : lhs < rhs
+        }
+        for (index, word) in ordered.enumerated() {
+            let target = ceiling + ordered.count - index
+            if scores[word, default: 0] < target {
+                scores[word] = target
+            }
+        }
+    }
+
     // 地名の読み+さん(ながのさん/おかやまさん/おおさかさん)の並び(ユーザ指定 3661)。読みの語幹が地名(place_names)のとき:
     // - 地名+産(長野産)を 2 番目へ上げる(先頭が 産 ならそのまま。フランス産)。長野産 は 26 番目で、学習もできなかった。
     //   姓として さん が続く実績のある語幹(田中/宮崎)は 4 番目

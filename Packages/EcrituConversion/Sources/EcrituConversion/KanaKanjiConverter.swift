@@ -1243,8 +1243,21 @@ public final class KanaKanjiConverter {
             && inflectionDerivedCandidates.contains(reading)
             && !negativeFormBaseHasKanaLeadingSeed(KanaTextNormalizer.normalizedReading(reading))
         let skipsKanaEcho = context.systemCandidates.contains(reading) || isInflectedNegativeEcho
+        // 〜なきゃ/〜なくちゃ は、活用で出た表記に 名詞+さなきゃ の合成の点を重ねない(4269、ユーザ報告)。ころさなきゃ は かな(活用 979+
+        // ころ+さなきゃ 1040)が先頭で 殺さなきゃ(980)が 5 番め、ださなきゃ は 堕さなきゃ(堕す の活用+堕+さなきゃ)が 出さなきゃ の前だった。
+        // 基底の seed がかな先頭の用言(やらなきゃ/しなきゃ)は、この合算でかなが先頭になっているので変えない
+        // でなきゃ/でなくちゃ は 断定の で+なきゃ(そうでなきゃ)の形でもあるので、かな先頭のまま(4018、ユーザ指定)
+        let obligationTail = ["なきゃ", "なくちゃ"].first { reading.hasSuffix($0) }
+        let skipsInflectedObligationEcho = obligationTail.map { tail in
+            reading != "で" + tail
+                && !negativeFormBaseHasKanaLeadingSeed(KanaTextNormalizer.normalizedReading(String(reading.dropLast(tail.count)) + "ない"))
+        } ?? false
+        var postfixToAdd = skipsKanaEcho ? postfixCandidates.filter { $0 != reading } : postfixCandidates
+        if skipsInflectedObligationEcho {
+            postfixToAdd = postfixToAdd.filter { !inflectionDerivedCandidates.contains($0) }
+        }
         addCandidates(
-            skipsKanaEcho ? postfixCandidates.filter { $0 != reading } : postfixCandidates,
+            postfixToAdd,
             baseScore: postfixBaseScore,
             to: &scores
         )
@@ -1379,6 +1392,11 @@ public final class KanaKanjiConverter {
             scores[context.reading] = max(identity, maxOther + 1)
         }
         applyPlaceNameSanPreference(
+            for: context.reading,
+            learned: Set(context.learningScoresForReading.filter { $0.value > 0 }.keys),
+            to: &scores
+        )
+        applyShopWordOverListingYaPreference(
             for: context.reading,
             learned: Set(context.learningScoresForReading.filter { $0.value > 0 }.keys),
             to: &scores
@@ -1992,14 +2010,15 @@ public final class KanaKanjiConverter {
         #if DEBUG
         // 時限トレース(2660): SINGLE_TRACE=1 のときだけ単文節の最終スコア上位を吐く
         // (MULTI_TRACE の単文節版。チャネル基準値 1200/1120/1040/980 からの増減で経路が読める)
-        if Self.singleTraceEnabled {
-            for (index, candidate) in sortedCandidates.prefix(14).enumerated() {
-                print("SINGLETRACE[\(context.reading)] #\(index) \(candidate) score=\(scores[candidate, default: 0])")
-            }
-        }
         // 実機の変換トレース(keyboardConversionLastTrace)向けに上位の点数内訳を残す(2732)。
         // 実機では環境変数が使えず、Mac と実機で単文節の並びが違う(ひょうか: 表化/評価)ときの切り分け用
         let ledger = withStateLock { scoreLedgerForDiagnostics }
+        if Self.singleTraceEnabled {
+            for (index, candidate) in sortedCandidates.prefix(14).enumerated() {
+                let paths = (ledger[candidate] ?? []).map(String.init).joined(separator: "+")
+                print("SINGLETRACE[\(context.reading)] #\(index) \(candidate) score=\(scores[candidate, default: 0]) [\(paths)]")
+            }
+        }
         let scoreTrace = sortedCandidates.prefix(8).map { candidate in
             let paths = (ledger[candidate] ?? []).map(String.init).joined(separator: "+")
             return "\(candidate)=\(scores[candidate, default: 0])[\(paths)]"

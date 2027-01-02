@@ -369,6 +369,10 @@ extension KanaKanjiConverter {
         let candidateSuffix: String        // 候補側の末尾(outputCandidateSuffix or 可能動詞の readingSuffix)
         let suppressedSet: Set<String>     // 基底読みの抑制集合
         let baseCandidateSuffixes: [String] // 候補語幹に付けて抑制集合を引く接尾(可能動詞は baseReadingSuffix 1 本)
+        // 抑制を掛けない候補。読みそのものが語幹になる規則(語尾が空)で、その読みの seed に並べてある表記(4270)。
+        // 料る(りょうる)を抑制すると、語尾が空の規則(一段の連用形の形)が 料+る と見て、りょう の 料 まで消していた。
+        // 読みが い段・え段 で終わるとき(一段の連用形でありうる。すすめ の ススメ=ススメる の抑制 2741)は今までどおり抑制する
+        var exemptCandidates: Set<String> = []
     }
 
     func deinflectionSuppressionProbes(
@@ -396,7 +400,9 @@ extension KanaKanjiConverter {
             probes.append(DeinflectionSuppressionProbe(
                 candidateSuffix: rule.outputCandidateSuffix,
                 suppressedSet: suppressedSet,
-                baseCandidateSuffixes: suffixes
+                baseCandidateSuffixes: suffixes,
+                exemptCandidates: rule.readingSuffix.isEmpty && !Self.ichidanContinuativeEndingKana.contains(readingLastCharacter)
+                    ? Set(KanaKanjiSeedDictionary.seed[reading] ?? []) : []
             ))
         }
 
@@ -424,8 +430,14 @@ extension KanaKanjiConverter {
         return probes
     }
 
+    // 一段動詞の連用形の終わりになるかな(い段・え段)
+    static let ichidanContinuativeEndingKana: Set<Character> = [
+        "い", "き", "ぎ", "し", "じ", "ち", "ぢ", "に", "ひ", "び", "ぴ", "み", "り",
+        "え", "け", "げ", "せ", "ぜ", "て", "で", "ね", "へ", "べ", "ぺ", "め", "れ",
+    ]
+
     func isDeinflectedSuppressed(candidate: String, probes: [DeinflectionSuppressionProbe]) -> Bool {
-        for probe in probes where candidate.hasSuffix(probe.candidateSuffix) {
+        for probe in probes where candidate.hasSuffix(probe.candidateSuffix) && !probe.exemptCandidates.contains(candidate) {
             let candidateStem = String(candidate.dropLast(probe.candidateSuffix.count))
             for suffix in probe.baseCandidateSuffixes where probe.suppressedSet.contains(candidateStem + suffix) {
                 return true

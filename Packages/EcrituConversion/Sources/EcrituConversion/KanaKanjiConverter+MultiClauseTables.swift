@@ -1232,38 +1232,42 @@ extension KanaKanjiConverter {
     // 表の前の語が 数: で始まる行は、数+助数詞の 1 語(数:頭 → 三頭/3頭/十二頭/何頭/数頭)で引く(4265)。
     // さんとうのうま が 三等の馬、さんせきのふね が 3席の船 だった。助数詞は数えるものが決まっている。
     // 数と分かれた 頭 だけの語には当てない(当てると 三+頭 の 2 語の形が勝って 3頭の馬 が並ばず、いちだいいちだいのくるま が 一第一台の車 になった)
-    static let multiClauseAcrossParticleCounterBonuses: [(last: Unicode.Scalar, counter: String, entries: [(prefix: String, bonus: Int)])] = {
-        var rules: [(last: Unicode.Scalar, counter: String, entries: [(prefix: String, bonus: Int)])] = []
+    // 助数詞の後ろに +助詞 を書いた行(数:円+で)は、挟む助詞がその助詞のときだけ当てる(4269)。2+まんえんでかえた が 万円で変えた だった。
+    // 金額+で の後ろの かえ は 買え(1万円で買える)だが、に/を の後ろは 替え/変え(千円に替える)なので、助詞を決めて書く
+    static let multiClauseAcrossParticleCounterBonuses: [(last: Unicode.Scalar, counter: String, particle: String?, entries: [(prefix: String, bonus: Int)])] = {
+        var rules: [(last: Unicode.Scalar, counter: String, particle: String?, entries: [(prefix: String, bonus: Int)])] = []
         for (key, bonuses) in ConversionRuleTables.acrossParticleBonuses.rows where key.hasPrefix("数:") {
-            let counter = String(key.dropFirst(2))
-            guard let last = counter.unicodeScalars.last else { continue }
-            rules.append((last, counter, bonuses.map { ($0.surface, $0.weight) }))
+            let parts = key.dropFirst(2).split(separator: "+", maxSplits: 1).map(String.init)
+            guard let counter = parts.first, let last = counter.unicodeScalars.last else { continue }
+            rules.append((last, counter, parts.count == 2 ? parts[1] : nil, bonuses.map { ($0.surface, $0.weight) }))
         }
-        return rules.sorted { $0.counter < $1.counter }
+        return rules.sorted { ($0.counter, $0.particle ?? "") < ($1.counter, $1.particle ?? "") }
     }()
     static let multiClauseCounterNumeralCharacters: Set<Character> = Set("0123456789一二三四五六七八九十百千万何数幾〇")
 
-    static func acrossParticleSuffixEntries(prevPrev: String) -> [(prefix: String, bonus: Int)]? {
+    static func acrossParticleSuffixEntries(prevPrev: String, particle: String? = nil) -> [(prefix: String, bonus: Int)]? {
         guard let last = prevPrev.unicodeScalars.last else { return nil }
         for rule in multiClauseAcrossParticleSuffixBonuses
         where rule.last == last && prevPrev.count >= rule.suffix.count + 2 && prevPrev.hasSuffix(rule.suffix) {
             return rule.entries
         }
+        var counterEntries: [(prefix: String, bonus: Int)] = []
         for rule in multiClauseAcrossParticleCounterBonuses
-        where rule.last == last && prevPrev.count > rule.counter.count && prevPrev.hasSuffix(rule.counter)
+        where rule.last == last && (rule.particle == nil || rule.particle == particle)
+            && prevPrev.count > rule.counter.count && prevPrev.hasSuffix(rule.counter)
             && prevPrev.dropLast(rule.counter.count).allSatisfy({ multiClauseCounterNumeralCharacters.contains($0) }) {
-            return rule.entries
+            counterEntries.append(contentsOf: rule.entries)
         }
-        return nil
+        return counterEntries.isEmpty ? nil : counterEntries
     }
 
-    static func acrossParticleCollocationBonus(prevPrev: String, surface: String) -> Int? {
+    static func acrossParticleCollocationBonus(prevPrev: String, surface: String, particle: String? = nil) -> Int? {
         // 表記そのものの行が当たれば、そちらを使う(春慶塗+箸 の 2500 は *塗+箸 の 5000 より優先)
         if let exactEntries = multiClauseAcrossNoCollocationBonusesByPrevPrev[prevPrev],
             let bonus = acrossParticleCollocationBonus(entries: exactEntries, surface: surface) {
             return bonus
         }
-        guard let suffixEntries = acrossParticleSuffixEntries(prevPrev: prevPrev) else {
+        guard let suffixEntries = acrossParticleSuffixEntries(prevPrev: prevPrev, particle: particle) else {
             return nil
         }
         return acrossParticleCollocationBonus(entries: suffixEntries, surface: surface)
@@ -1457,6 +1461,12 @@ extension KanaKanjiConverter {
         // うなぎ も かな、鰻、カタカナ の順(うなぎていしょく が ウナギ定食、うなぎを が 鰻を だった。4268、ユーザ指定)。
         // 鰻→を 733、ウナギ→の 638 の記録があり、かな は記録が無い(うなぎ+を は 3407)ので、まぐろ より大きい値が要る
         "うなぎ": 4000,
+        // さば は文の中でも 鯖 を先に、ほっけ は かな を先に(seed と同じ順。さばていしょく が サバ定食、ほっけていしょく が 法華定食 だった。
+        // 4269、ユーザ指定)。さば を かな先頭にする形は いたんださば(傷んだ鯖。4186)が全部かなになったので取らない
+        "さば": 1500, "ほっけ": 3000,
+        // がせねた は文の中でも ガセネタ を先に(がせねたをつかまされた が がせネタを掴まされた だった。語だけは ガセネタ が先頭。
+        // 4270、ユーザ指定)。3 つとも LM に無く、カタカナは 11700、がせネタ は 8700 なので、3000 より大きい値が要る
+        "がせねた": 3500,
         // 青み/茶色み/苦み、泡持ち(seed 先頭。文の中では 青味/苦味/泡持 が先だった。3800、一括検査 3767)
         "あおみ": 3000, "ちゃいろみ": 3000, "にがみ": 3000, "あわもち": 1200, "しょくりょう": 2000, "ぜんさい": 2000,
         // 四月(seed で供給。3612)。し+月 の 2 ノードより先に(しがつようか→四月八日)。ひざしがつよい(日差しが強い)は崩さない幅
@@ -1787,6 +1797,13 @@ extension KanaKanjiConverter {
     // 疑問の連体詞 どの の直後の名詞を補う(3720、ユーザ報告: どのろご が 度のロゴ だけ)。LM は どの→名詞 の観測が少なく、
     // 度+の+名詞 の の→名詞 に負けた(どのロゴ 180 差、本 1131、地図 1142、ぶどう 883。ほかに 度の店)。
     // 度の強い/度の過ぎた は後ろが形容詞・動詞なので対象外
+    // 4271: 言語モデルの記録が少ないほかの連体詞の直後も同じ(ユーザ報告: どういういえ が どういう言え)。後ろに続く語の記録は
+    // どういう 8、どんな 25、そんな 19、こんな 17、あんな 4、いろんな 4、小さな 81(この 1853、その 2165 は多いので入れない)。
+    // 記録が無いと、短い読みの名詞は辞書の値(家 6087)まで上がり、活用形(言え 5789)に負ける。こんないえ/そんないえ/あんないえ も 言え、
+    // どういうすえ が どういう吸え だった。対象は multiClausePrenominalAdjectivalSurfaces(こういう…)と
+    // multiClauseDemonstrativeSurfaces(こんな…)の直後。大きな/小さな は後ろに形容詞が続くので入れない(大きな丸い石 が 大きな丸井医師 になった)。
+    // とき/もの などの形式名詞はかなで書くので除く(どういう時 になった)。
+    // こちらは言語モデルにある語か登録語だけ(まれな地名・人名を上げない)
     static let multiClauseDonoNounBonus = 1500
     // 名詞(漢字・カタカナの語)の直後の なみ は接尾の 並み(韓国並み/例年並み/世間並み)。単独の語の 波 が安く、
     // 韓国波/日本波/世間波/例年波/家族波 だった(韓国→波 12323 < 並み 13244 < 並 13426。3725、ユーザ報告)。
@@ -2042,6 +2059,53 @@ extension KanaKanjiConverter {
     // 名詞の後ろにも付く助詞(から/や/だけ/の/に)は対象外(ラクダから降りる/ラクダや馬/ラクダに乗る)。
     // 1500 では らくだけど(ラクダ+けど と 楽+だ+けど が 116 差)に届かなかった
     static let multiClauseNaAdjectiveCopulaHomophoneNounPenalty = 2000
+    // 名詞+並べる や(薬や/魚や/写真や)と 名詞+屋 の語(薬屋/魚屋/写真屋)の選び方(4269、ユーザ報告)。
+    // 並べる や の後ろには名詞が続く。うなぎや が ウナギや、くすりや が 薬や、さかなや が 魚や、しゃしんやで が 写真やで、
+    // くすりやへいく が 薬やへ行く だった(辞書の ○○屋 の読み 172 のうち 60 ほどで語だけの先頭が ○○や)。
+    // 同じ区間に 名詞+屋 の語(辞書の語)が立つときだけ、次の 2 つをする。屋 の語が無い名詞(嘘や/雨や の関西の言い方)は変えない。
+    // 1. 屋 の語の点を、名詞+や の経路の点+Margin より高くしない。屋 の語は語のコストが高いものが多く(写真屋 13011、情報屋 12398)、
+    //    や の側を下げるだけでは別の切り方(写真や出、上保谷)が先頭になった。名詞+や より安くはしないので、頭が別の語の 屋(足屋)が
+    //    ほかの語(芦屋)を抜くことは無い。Margin は、後ろに名詞が続く形(魚や肉/薬や食品)で や を先に残す幅
+    // 2. 名詞+や の後ろに助詞(で/に/へ/の/が/を/は/も/と/から/まで/より)が続く経路と、読み全体が 名詞+や の経路(語だけを打ったとき)を
+    //    Penalty だけ下げる。文の途中の 名詞+や で読みが終わる形は下げない(そなえられたかれたはなや が 枯れた花屋、
+    //    くろいいたかべや が 黒飯高部屋 になった。小説の検査)
+    static let multiClauseShopWordOverListingYaMargin = 300
+    // 文の頭(か、は/って の直後)の いつ+つ で始まる動詞への加点(4269、ユーザ報告)。いつつくったのか が 5つ食ったのか、いつつくる が
+    // 5つ来る、いつつく が 5つ句、いつつけた が 5つ桁 だった。数の いつつ(5つ/五つ)は登録語の床(1000〜1500)で、いつ(5897)+動詞(7200)より
+    // 4800〜6900 安い。同じ位置に 数の いつつ が立つときだけ当てる。を/が の後ろ(りんごをいつつかった=5つ買った)は数のまま。
+    // 文の頭の いつつかった は いつ使った が先、5つ買った が次になる
+    static let multiClauseInterrogativeItsuBeforeTsuVerbBonus = 7500
+    // 時の名詞の直後の動詞・形容詞への加点(4269、ユーザ報告)。あさのむから が 朝の無から、よるのむから が 夜の無から だった
+    // (朝→の 637+の→無 4826 が、記録の無い 朝→飲む の 6995 より安い)。時の名詞は助詞なしで述語にかかる(朝飲む/夜走る/毎日食べる)
+    // 晩(ばん)は入れない(ばんくさせ が 晩+腐せ になった。小説の検査)。1 かなの読み(夜=や/よ)にも当てない(あおぞらやあかるくて が 青空+夜+明るくて)
+    static let multiClauseTimeNounSurfacesBeforeVerb: Set<String> = [
+        "朝", "昼", "夜", "夕方", "今朝", "今夜", "今晩", "毎朝", "毎晩", "毎日", "朝晩", "夜中", "深夜", "早朝", "昼間", "日中",
+    ]
+    static let multiClauseVerbAfterTimeNounBonus = 2500
+    // べき+と の後ろの 1 字の語への減点(4269、ユーザ報告)。かえすべきとち が 返すべきと地、すむべきとち が 住むべきと地 だった
+    // (べき→と 1270 が強く、と で始まる名詞 土地 が と+地 に割れる。差は文末の点の 200 ほど)。べき+と の後ろは 思う/考える/判断 で、
+    // 1 字の語は来ない
+    static let multiClauseSingleKanaWordAfterBekiToPenalty = 2000
+    static let multiClauseListingYaWithoutFollowingNounPenalty = 5000
+    // 文の途中の 名詞+や で読みが終わる形のうち、前の語から店の話だと分かるもの(4270、ユーザ指定: 文脈を見て判断する)。
+    // きんじょのはなや が 近所の花や、しょうてんがいのさかなや が 商店街の魚や、あのさかなや が あの魚や だった。
+    // 名詞の前が 場所の名詞+の(近所の/駅前の/商店街の)か あの/この/その/どの のときは、読みの終わりでも 屋 の語の方にする。
+    // 庭の花や、海の魚や、枯れた花や は今までどおり(花や魚そのものの話で、後ろに名詞を続ける途中)
+    static let multiClauseShopContextPlaceNouns: Set<String> = [
+        "近所", "近く", "近場", "近隣", "最寄り", "駅前", "駅", "駅ビル", "駅ナカ", "駅裏", "駅近", "商店街", "隣", "隣り", "となり",
+        "向かい", "向こう", "角", "裏", "地元", "町", "街", "村", "町内", "市場", "通り", "表通り", "裏通り", "大通り", "横丁",
+        "行きつけ", "馴染み", "なじみ", "老舗",
+    ]
+    static let multiClauseShopContextDeterminers: Set<String> = ["あの", "この", "その", "どの"]
+    // 語尾を伸ばす ー(4270、ユーザ報告)。まったくー が 待ったクー、ありがとー が ありガトー、おつかれー が 乙カレー、たのしみー が
+    // 他のシミー、やっぱりー が やっぱリー、おやすみー が おやすミー、おめでとー が お目でトー だった。文末の ー は述語と一部の助詞の
+    // 後ろだけ安く(1200)、副詞・挨拶・名詞の後ろでは 1 字 20000 なので、ー を含むカタカナの切れ端(クー/ガトー/カレー/シミー)に負けていた。
+    // 読みの終わりの ー の直前で終わる、3 かな以上の辞書の語(漢字・ひらがなの表記)の後ろも同じ値段にする。
+    // 同じ始まりで ー まで続くカタカナの辞書の語があるとき(さっかー=サッカー、ほっけー=ホッケー、はっぴー=ハッピー)は当てない。
+    // 2 かなの語(かれー=カレー、すきー=スキー)にも当てない
+    static let multiClauseTrailingProlongationWordMinimumReadingLength = 3
+    // ー を重ねた形(まったくーー/ありがとーー)の 2 つめからの ー
+    static let multiClauseTrailingProlongationRepeatCost = 300
     static let multiClauseNaAdjectiveCopulaHomophoneFollowers: Set<String> = [
         "よ", "ね", "よね", "よな", "な", "わ", "なあ", "ねえ", "よー", "ねー", "なー", "わー", "よお", "わあ", "よねー", "よねえ",
         "けど", "けどー", "し", "ぞ", "ぜ"
@@ -2232,7 +2296,7 @@ extension KanaKanjiConverter {
     // LM unigram(係る 6467 < 掛かる 6803。法律文の 〜に係る)の順になっていた。seed {掛かる, 罹る, 係る, かかる} の順に
     // さとう(3744): 単文節の seed 順(佐藤→砂糖→サトウ→左党)を変種にも使う。サトウ は文中のカタカナ化の減点で差分が上限を越え、
     // さとうなんか が 佐藤なんか→砂糖なんか→左党なんか→左藤なんか と 左藤 が繰り上がっていた(ユーザ報告)。seed に無い かな/左藤 は seed の後ろ
-    static let multiClauseSeedOrderVariantKanaLeadReadings: Set<String> = ["かかる", "さとう", "いない", "いまだ", "さすが", "たいして", "いそう", "とか", "えー", "うーむ", "あとあと", "たとえて", "であっても", "すみません", "おしい", "みずみずしさ", "みずみずしい", "おすすめ", "かけないで", "こつ", "なくし", "にんにく", "やめとけ", "にんじん", "やめる", "こなす", "こなした", "こなして", "こなし", "できて", "できた", "できる", "いる", "うなぎ"]  // いる(3994、ユーザ指定: いるのは の 2 番め以降も seed の 居る→要る→煎る→炒る の順に。かな先頭にしたら 射る が 要る より前に出た)、こなす(3661)、やめとけ/にんじん(3638。にんじん は 任じん を 人参 の後ろに)、やめる(3639)
+    static let multiClauseSeedOrderVariantKanaLeadReadings: Set<String> = ["まぐろ", "ほっけ", "かかる", "さとう", "いない", "いまだ", "さすが", "たいして", "いそう", "とか", "えー", "うーむ", "あとあと", "たとえて", "であっても", "すみません", "おしい", "みずみずしさ", "みずみずしい", "おすすめ", "かけないで", "こつ", "なくし", "にんにく", "やめとけ", "にんじん", "やめる", "こなす", "こなした", "こなして", "こなし", "できて", "できた", "できる", "いる", "うなぎ"]  // いる(3994、ユーザ指定: いるのは の 2 番め以降も seed の 居る→要る→煎る→炒る の順に。かな先頭にしたら 射る が 要る より前に出た)、こなす(3661)、やめとけ/にんじん(3638。にんじん は 任じん を 人参 の後ろに)、やめる(3639)
     // できて/できた/できる(3710): かな(1500 にクランプ)と 出来て(派生の定額)の差 5700 が変種の上限 4000 を越え、もうできてるから に
     // 漢字の形が 1 つも無かった(ユーザ指定: もうできてるから を先頭、もう出来てるから を 2 番めに)。seed {できて, 出来て} の順で出す
     // seed 順を変種の差分にそのまま使う(min でなく置換)読みの opt-in(2804)。派生同士は OOV 定額で同点になり、
@@ -2245,7 +2309,7 @@ extension KanaKanjiConverter {
     // いっしゅう(3748): seed 順(1周/一周/1週/一週/一蹴)で、いっしゅうまわった の 2 番めに 一蹴 を出さない(ユーザ指定)
     // しめ(2026-11-30): seed 順(締め→〆→〆め→絞め→染め…)で、しめのらーめん の 2 番めに 〆のラーメン を出す。活用で作る 染め/沁め/浸め は
     // 差分 15 で seed 順の 100 刻みより前に入り、〆のラーメン が変種の枠から漏れていた
-    static let multiClauseSeedOrderVariantStrictReadings: Set<String> = ["いっしゅう", "いちょうのき", "いない", "たとえて", "おしい", "みずみずしさ", "みずみずしい", "へり", "おすすめ", "かけないで", "こつ", "とった", "しめ", "うなぎ"]
+    static let multiClauseSeedOrderVariantStrictReadings: Set<String> = ["まぐろ", "ほっけ", "いっしゅう", "いちょうのき", "いない", "たとえて", "おしい", "みずみずしさ", "みずみずしい", "へり", "おすすめ", "かけないで", "こつ", "とった", "しめ", "うなぎ"]
     // うなぎ(4268): seed 順(うなぎ、鰻、ウナギ)で、うなぎのかばやき/うなぎはたかい の 2 番めを 鰻 にする(ウナギ→の 638 の記録で ウナギ が前だった。ユーザ指定)
     // seed 先頭語のコスト救済(2677)を「LM 収録済みでも」適用する読みの opt-in。
     // せいかい: Sudachi は 正解6465<政界7140 なのに Wikipedia LM は 政界6236<正解6479 で
@@ -3144,6 +3208,13 @@ extension KanaKanjiConverter {
     // 文末を足して 全体 11631 の 日本メモ が勝つ。この先の幅は 2本目も に倒れうる)。なんかめ/なにかめ/いっしょめ は前の語の条件で、
     // め+が(にほんめがね の 眼鏡)は後ろの字の条件で外れる
     static let multiClauseOrdinalCounterBeforeMeBonus = 5000
+    // 序数の 目 の後ろに続いてよい語(4272、ユーザ報告)。ひとつめしかよめなかった が 人爪しか読めなかった、ひとつめがよめない が
+    // 人爪が読めない だった(に/を/で/は/も/の だけを見ていた)。眼鏡(めがね)、メダカ/メダル/メダイ、目立つ/目立て/目立ち は除く
+    static let multiClauseOrdinalMeFollowerPrefixes = [
+        "しか", "だけ", "まで", "から", "より", "が", "と", "へ", "だ", "です", "って", "なの", "なら", "くらい", "ぐらい", "ばかり", "さえ", "すら", "かな", "かも"
+    ]
+    static let multiClauseOrdinalTsuMeExtraBonus = 3000
+    static let multiClauseOrdinalMeBlockedFollowerPrefixes = ["がね", "だか", "だる", "だい", "だつ", "だて", "だち", "だま"]
     // 形容詞・連体詞+目+に の後ろの 遭う/遭った への加点(連語表の 〜に遭う と同じ 3000)
     static let multiClauseAdjectiveMeNiAuBonus = 3000
     // 序数(数+助数詞+目)+に の後ろの 会う/会った への加点(3792、ユーザ指定)。にかいめにあう が 2回目に合う、
@@ -4507,6 +4578,92 @@ extension KanaKanjiConverter {
     // 名詞直後の 帰って/帰る 系へのボーナス(適用箇所のコメント参照。2880)。派生同士の同点を割る幅
     static let multiClauseKaeruAfterNounBonus = 800
     static let multiClauseBOSParticlePenalty = 2000
+    // の で始まる 3 かなの断片(のまえ/のなか/のうえ)の、頭の助詞 の への加点(4269)。文の頭の の は 文頭→の の記録が弱く(7135)、
+    // 読み全体のまれな語(野前 9500、納衣、野多目)に負けて の前/の上/のため が出なかった。よく使う語(野原/農家/野村/望み)は抜かない幅
+    static let multiClauseParticleLedFragmentLeadingNoBonus = 2500
+    // の で始まる 3 かなの断片で、の+2 かなの語 でない切り方への減点(4270、ユーザ報告)。のなか が 野中、のあと が ノアと、のうみ が 能美、
+    // のおと が ノオト、のいえ が ノイエ、のした が 伸した、のそと が の祖と、のはな が のはな(の+は+な)だった。頭の の の加点だけでは、
+    // 姓(野中 6654 と の+中 7127)やカタカナの語(ノオト 8149 と の+音 8613)に数百点届かなかった。次の 3 つを下げる。
+    // 1. 頭が の でない切り方(ノア+と)
+    // 2. 読み全体が 1 語で、よく使う語でないもの(語のコストが Ceiling より高い 野中 8319/能見 9958/野上 9219、LM に無い 野風、
+    //    カタカナの ノオト/ノイエ/ノマド、活用形の 伸した/退かず)。野原 7900/野山 7891/農地 7346/農家/野村/野口/残り/望み と、
+    //    辞書形の動詞・形容詞(伸びる/残す/除く)は下げない
+    // 3. 頭の の の後ろが 1 かなの語(の+祖+と、の+は+な)。の の後ろに続く助詞(のだよ/のかな/のでは/のには)は下げない
+    static let multiClauseParticleLedFragmentOtherSplitPenalty = 2000
+    static let multiClauseParticleLedFragmentCommonWordCostCeiling = 8000
+    static let multiClauseParticleLedFragmentSecondParticles: Set<String> = ["で", "に", "だ", "か", "よ", "ね", "も", "が", "を", "と", "さ", "わ"]
+    // は で始まる 3 かなの断片(4270、ユーザ報告)。はだめ が 肌目、はすき が 芙伎、はない が 花井、はいい が 廃位 だった。
+    // は で始まる語は多い(話/速い/入る/袴/裸足)ので、の のように全部には当てず、は+よく続く語 の読みだけを挙げる。
+    // 挙げた読みは 1 語の形を全部下げる(はむり/はある/はどこ/はだれ は前から は+語 で出ている)
+    static let multiClauseListedParticleLedFragmentReadings: Set<String> = ["はだめ", "はすき", "はない", "はいい"]
+    // 名詞の直後の 並べる や の値段の上限(4270、ユーザ報告)。名詞→や の記録が無い名詞では、や が辞書の語のコスト(6320)になり、
+    // 別の切り方に負けていた。言語モデルの や の値(2998)+記録が無いときの上乗せ(1000)に近い 4000 までにする。
+    // - いんふるや が 尹古谷(インフル+や 17078、尹+古谷 15897)
+    // - ほんしゅうやきゅうしゅう が 本州野球集(本州+や+九州 19082、本州+野球+集 17375)。きゅうしゅうやほんしゅう は 九州→や の記録で出ていた
+    // LM に記録のある 2 かな以上の名詞(漢字・カタカナの表記)の直後だけ。活用形の後ろには当てない。
+    // 話題の って にも同じ上限(3500)を試したが、名詞+って が動詞の て形に勝つ読みが出たのでやめた(そういって が 相違って、
+    // よくしっている が 抑止っている、なまえをもじって が 名前を文字って、3+はいって が 杯って。小説の検査と既存のテスト)
+    static let multiClauseListingYaAfterNounCostCeiling = 4000
+    // お と読む 1 字の漢字の名詞(麻/尾/苧/緒)の直後の た形・て形への減点(4270)。おやって は 親+って
+    static let multiClauseVerbFormAfterSingleKanjiOReadingPenalty = 3000
+    // 変種の枠に、言語モデルに無い収穫帯(語のコスト 10000 以上)の人名を出さない(4270、ユーザ報告: おやって の候補が 親って、小弥って、
+    // 小矢って、尾屋って だった)。先頭の語が言語モデルにある語のときだけ。敬称が続くとき(〜さん/〜くん)は人名を残す。
+    // 人名の表の 一般(ユーエスエー/バイ などの固有名)は人名でないので対象外(ゆーえすえーの の ユーエスエーの が消えた)
+    // 地名+や+地名(本州や九州/東京や大阪)の後ろの地名への加点(4270)
+    static let multiClausePlaceNameAfterListingYaBonus = 2000
+    // 1 字のまれな姓(尹 7231)の直後の姓(古谷)への減点(4270、ユーザ報告: いんふるや の 尹古谷/尹古屋 は意味のない合成)。
+    // 姓の後ろに続くのは名・敬称・助詞で、姓は続かない。語のコストが低い 1 字の語(森/林/原/東)は名詞でもあるので対象外
+    static let multiClauseRareSingleKanjiSurnameWordCostFloor = 7000
+    static let multiClauseSurnameAfterRareSingleKanjiSurnamePenalty = 3000
+    // 形容動詞の語幹+すぎ への加点(4270、ユーザ報告)。ばかすぎ が バカ杉、あほすぎ が アホ杉 だった(杉 の語のコストが 2288 と安く、
+    // 過ぎ 7441/すぎ 7483 に 700 ほど勝つ)。語幹かどうかは その語→な の記録で見る(形容動詞+そう と同じ見方)
+    static let multiClauseSugiAfterNaAdjectiveStemBonus = 2000
+    // 地名でない語の直後の 杉 への減点(4270)。語+杉 と続くのは産地の名前(秋田杉/吉野杉/屋久杉。辞書の 1 語か、地名+杉)で、
+    // それ以外(バカ杉/アホ杉/きれい杉/静か杉)は 〜すぎ(過ぎ)の方。アホ は アホ→な の記録が無く、上の加点が付かない
+    static let multiClauseSugiTreeAfterNonPlaceWordPenalty = 3000
+    // 動詞の命令形・仮定形(言え/行け/読め)の直後の なんだろう/なんです/なんでしょう への減点(4270、ユーザ報告)。
+    // いえなんだろう が 言えなんだろう、どういういえなんだろう が どういう言えなんだろう、いえなんです が 言えなんです だった
+    // (活用形の 言え 5789 が 家 6087 より 298 安い)。なんだろう/なんです は名詞か形容動詞に付く(動詞には んだろう/んです)
+    static let multiClauseNanCopulaReadings: Set<String> = ["なんだろう", "なんです", "なんでしょう", "なんだろうか", "なんでしょうか", "なんですか"]
+    static let multiClauseERowKana: Set<Character> = ["え", "け", "げ", "せ", "ぜ", "て", "で", "ね", "へ", "べ", "ぺ", "め", "れ"]
+    static let multiClauseNanCopulaAfterERowVerbFormPenalty = 2500
+    // 形容動詞の語幹の直後の なの/なので/なのです/なんです… と です/でした への加点(4271、ユーザ報告)。だとうなのです が 打倒なのです、
+    // だとうです が 打倒です、だとうなので が 打倒なので だった(打倒 5967 が 妥当 6203 より 236 安く、登録語の なのです は前の語を見ない)。
+    // 語幹かどうかは その語→な の言語モデルの値で見る(multiClauseNaAdjectiveBigramThreshold。妥当→な 509、打倒→な は無い)。
+    // 読みが 3 かな以上の語だけ(2 かなは同じ読みの語が多い)。だとうする(打倒する)/せいけんだとう(政権打倒)は変わらない
+    static let multiClauseCopulaAfterNaAdjectiveStemReadings: Set<String> = [
+        "なの", "なので", "なのです", "なのですが", "なのですか", "なのだ", "なのだろう", "なのでしょう", "なのでしょうか", "なのか", "なのに",
+        "なのね", "なのよ", "なのよね", "なんです", "なんですか", "なんですが", "なんだ", "なんだろう", "なんでしょう", "なんだけど",
+        "です", "ですか", "ですが", "ですね", "ですよ", "でした", "でしょう"
+    ]
+    static let multiClauseCopulaAfterNaAdjectiveStemBonus = 1000
+    // 登録語の すべき/すべきだ/すべきで/すべきか は、手前から す まで届く辞書形の動詞(話す/手放す/渡す/直す)があるときは下げる
+    // (4271、ユーザ報告)。てばなすべきだ が 手鼻すべきだ、はなすべきだ が 花すべきだ、かえすべきだ が 買えすべきだ、わたすべきだ が
+    // 綿すべきだ、なおすべきだ が かなのまま だった。登録語は前の語を見ずに 1500 なので、花 5287+すべきだ 1500 が 話す 6233+べき 1500+
+    // だ 1136 に勝つ(ため+すべきだ と 試す+べき+だ の差は 4849)。動詞は言語モデルにある語だけ。勉強すべき/注意すべき/がすべき は、
+    // 手前から す まで届く動詞が無いので変わらない
+    static let multiClauseSubekiAfterSuVerbStemPenalty = 6000
+    // 連体修飾(どんな/どのような/この/〜の/いい)の直後の あんだ/あんです は 案だ/案です(4271、ユーザ報告)。どんなあんだ が どんな安打、
+    // どのようなあんですか が どのようなアンデスか だった。数の後ろ(三安打/2安打)と 内野安打 は対象外
+    static let multiClauseAdnominalBeforeProposalSurfaces: Set<String> = [
+        "こんな", "そんな", "あんな", "どんな", "こういう", "そういう", "ああいう", "どういう", "この", "その", "あの", "どの",
+        "な", "ような", "のような", "どのような", "このような", "そのような", "の", "同じ", "大きな", "小さな", "いろんな"
+    ]
+    static let multiClauseProposalHomophoneAfterAdnominalPenalty = 6000
+    // 文の中の あつい は、手がかりが無ければ 暑い にする(4271、ユーザ決定)。2885 の『あつい 全体は動かさず後ろの語で判断する』を改めた。
+    // 言語モデルは 厚い 6243 < 熱い 6467 < 暑い 6763 で、は/が→厚い の記録もあるため、表に無い語がどれも 厚い になっていた(台北は厚い、
+    // 教室が厚い、来週は厚い)。天気・場所・時の語は開いた集合なので、閉じている 厚い/熱い の側の名詞を across_particle_bonuses.tsv で持つ。
+    // 読みの頭の あつい(語だけ、あついきこう)は 熱い、厚い、暑い の順のまま。幅は消した 77 行と同じ。あつさ は の→暑さ の記録があるので入れない
+    static let multiClauseKanaNounsAfterAdnominalReadings: Set<String> = ["ふう", "ところ", "ほう", "うち", "ふうに"]   // こんなふうに(連体詞の加点から除く)
+    static let multiClauseHotWeatherReadingPrefixes: [String] = ["あつい", "あつく", "あつか", "あつす", "あつけ", "あつそ"]
+    static let multiClauseHotWeatherInSentenceBonus = 2500
+    // 登録語の て形(打って/売って/やって。1500)が、よく使う名詞+って の名詞に食い込むときは下げる(4271)。しりょうって が 思慮打って、
+    // じょうほうって が 譲歩打って、こうこうって が 考古打って、ふつうって が 仏打って、ぶんやって が 分やって だった(よく使う名詞
+    // 600 語+って のうち 約 90 語。名詞の直後の って は 5997、登録語は前の語を見ずに 1500)。下げるのは、同じ終わりの位置に って があり、
+    // その手前で終わる 3 かな以上の名詞(言語モデルの値が下の上限まで)が、前の語の始まりから(助詞の の/と はその手前から)続くときだけ。
+    // ほーむらんうって/ぼーるうって は、ほーむらんう という名詞が無いので変わらない。幅は 活用で作った語の定額(7200)の少し手前まで
+    static let multiClauseCuratedTeFormCuttingTopicNounPenalty = 5500
+    static let multiClauseTopicTteNounUnigramCeiling = 6500
     // 確定済みの名詞らしい語(漢字・カタカナ・ラテン文字で終わる)の直後に読みの頭で立つ格助詞(staging+に+出して)。LM の bigram は
     // 直前の語が分からないので、名詞→格助詞 の代わりに持ち上げる。1 語の活用語(煮出して 7200)に対し 助詞+活用語 の 2 語が負けていた(4138)。
     // の は staging+のだとわかるように が 野田と分かるように だった(4139、ユーザ報告)
@@ -5558,6 +5715,17 @@ extension KanaKanjiConverter {
             add("からー")
             add("って")
             add("八日")
+            // 文の頭の いつ+つ で始まる動詞(4269)、時の名詞+動詞(4269)
+            add("いつ")
+            for s in KanaKanjiConverter.multiClauseTimeNounSurfacesBeforeVerb.sorted() { add(s) }
+            // 店の話だと分かる前の語(4270)、の の断片で の の後ろに続く助詞(4270)
+            for s in KanaKanjiConverter.multiClauseShopContextPlaceNouns.sorted() { add(s) }
+            for s in KanaKanjiConverter.multiClauseShopContextDeterminers.sorted() { add(s) }
+            for s in KanaKanjiConverter.multiClauseParticleLedFragmentSecondParticles.sorted() { add(s) }
+            for s in KanaKanjiConverter.multiClauseNanCopulaReadings.sorted() { add(s) }
+            // 形容動詞の語幹の直後のコピュラ、連体詞(4271)
+            for s in KanaKanjiConverter.multiClauseCopulaAfterNaAdjectiveStemReadings.sorted() { add(s) }
+            for s in KanaKanjiConverter.multiClauseAdnominalWithoutParticleSurfaces.sorted() { add(s) }
             // 名詞+並み の接尾(3725)
             for s in ["なみ", "並み", "並"] { add(s) }
             // その分+形容動詞・形容詞(3726)
@@ -5884,6 +6052,7 @@ extension KanaKanjiConverter {
         static let からー = MultiClauseSymbols.id("からー")
         static let って = MultiClauseSymbols.id("って")
         static let 八日 = MultiClauseSymbols.id("八日")
+        static let いつ = MultiClauseSymbols.id("いつ")
         static let よう = MultiClauseSymbols.id("よう")
         static let よ = MultiClauseSymbols.id("よ")
         static let ね = MultiClauseSymbols.id("ね")
@@ -5933,6 +6102,13 @@ extension KanaKanjiConverter {
     static let multiClauseBOSPenalizedFinalParticlesID = MultiClauseIDSet(multiClauseBOSPenalizedFinalParticles)
     static let multiClauseQuotativeToSurfacesID = MultiClauseIDSet(multiClauseQuotativeToSurfaces)
     static let multiClauseBekiReadingsID = MultiClauseIDSet(multiClauseBekiReadings)
+    static let multiClauseTimeNounSurfacesBeforeVerbID = MultiClauseIDSet(multiClauseTimeNounSurfacesBeforeVerb)
+    static let multiClauseShopContextPlaceNounsID = MultiClauseIDSet(multiClauseShopContextPlaceNouns)
+    static let multiClauseShopContextDeterminersID = MultiClauseIDSet(multiClauseShopContextDeterminers)
+    static let multiClauseParticleLedFragmentSecondParticlesID = MultiClauseIDSet(multiClauseParticleLedFragmentSecondParticles)
+    static let multiClauseNanCopulaReadingsID = MultiClauseIDSet(multiClauseNanCopulaReadings)
+    static let multiClauseCopulaAfterNaAdjectiveStemReadingsID = MultiClauseIDSet(multiClauseCopulaAfterNaAdjectiveStemReadings)
+    static let multiClauseAdnominalWithoutParticleSurfacesID = MultiClauseIDSet(multiClauseAdnominalWithoutParticleSurfaces)
     static let multiClauseBindingParticleSwallowedAfterCaseParticlesID = MultiClauseIDSet(multiClauseBindingParticleSwallowedAfterCaseParticles)
     static let multiClauseCaseParticleEndingPhrasesID = MultiClauseIDSet(multiClauseCaseParticleEndingPhrases)
     static let multiClauseCaseParticleSurfacesID = MultiClauseIDSet(multiClauseCaseParticleSurfaces)

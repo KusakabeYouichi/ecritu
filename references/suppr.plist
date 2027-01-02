@@ -843,6 +843,8 @@
 	<dict><key>phrase</key><string>迅い</string><key>shortcut</key><string>はやい</string></dict>
 	<dict><key>phrase</key><string>用じる</string><key>shortcut</key><string>ようじる</string></dict>	<!-- 用じる(=用いる。文語のサ変 用ず を一段にした形。Sudachi): 今は使わない。否定形 用じない が ようじないの の先頭(用じないの)になっていた(ユーザ報告 3654) -->
 	<dict><key>phrase</key><string>疾い</string><key>shortcut</key><string>はやい</string></dict>
+<!--	<dict><key>phrase</key><string>料る</string><key>shortcut</key><string>りょうる</string></dict>	(4271 で外す。料る(りょうる)は 料理 を動詞にした古い言い方で、今はほとんど使わない。連用形の 料り が、りょうりさえできない を 料りさえできない にしていた(ユーザ報告 4269。そのときは 連用形+さえ の作り方だけを直した)。4270 では、料って(りょうって)などの活用形が邪魔になりそうで、終止形だけ残しても仕方がないので動詞ごと抑制した(ユーザ指定)。抑制すると りょうる が 両る/量る、りょうらない が 綾羅ない のような意味のない合成になったので、変な合成が出るぐらいなら 料る/料らない が出るほうがよい、として抑制をやめる(ユーザ指定 4271)。語だけの りょうって は 量って/寮って を先にして 料って を後ろへ回す(Rules の leading_surface_orders.tsv)) -->
+<!--	<dict><key>phrase</key><string>りょうる</string><key>shortcut</key><string>りょうる</string></dict>	(4271 で外す。料る の かな書き(辞書の別項目)。料る を止めると、かなの活用形(りょうって/りょうった/りょうらない)が先頭に回るので 4270 で一緒に止めていた) -->
 	<dict><key>phrase</key><string>歿る</string><key>shortcut</key><string>なくなる</string></dict>	<!-- 歿る/歿くなる/没くなる/亡なる: 亡くなる の古い表記(Sudachi)。もうなくなってる の変種に並んでいた(ユーザ報告 3716) -->
 	<dict><key>phrase</key><string>歿くなる</string><key>shortcut</key><string>なくなる</string></dict>
 	<dict><key>phrase</key><string>没くなる</string><key>shortcut</key><string>なくなる</string></dict>

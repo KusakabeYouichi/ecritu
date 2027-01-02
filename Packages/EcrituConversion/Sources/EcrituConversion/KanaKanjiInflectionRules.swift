@@ -232,6 +232,9 @@ extension KanaKanjiConverter {
         InflectionRule(readingSuffix: "そーな", baseReadingSuffix: "い", allowedClasses: .adjectiveI),
         InflectionRule(readingSuffix: "そーに", baseReadingSuffix: "い", allowedClasses: .adjectiveI),
         InflectionRule(readingSuffix: "そーで", baseReadingSuffix: "い", allowedClasses: .adjectiveI),
+        // 様態そう の言いさしの そ(うまそ/おいしそ/たかそ/たのしそ。話し言葉)。うまそ は候補が無く、候補ゼロの救済が 馬祖/午祖/宇摩祖/うま祖 を、
+        // おいしそ は おい紫蘇、たのしそ は 他の始祖 を出していた(ユーザ報告 4271)。そう を打つ途中の読みでもある
+        InflectionRule(readingSuffix: "そ", baseReadingSuffix: "い", allowedClasses: .adjectiveI),
         // 伝聞「〜そうだ」: 終止形にそのまま付く(様態=語幹+そう とは別物)。おおいそうな→多いそうな 等。
         // baseReadingSuffix "" は「のだ/のです」と同型で、読みからそう系接尾を外した全体を基本形として引く。
         InflectionRule(readingSuffix: "そう", baseReadingSuffix: "", allowedClasses: .adjectiveI),
@@ -2460,6 +2463,10 @@ extension KanaKanjiConverter {
         "だったら", "だった", "だ", "なら", "から",
         "んですけれど", "んですけど", "んだけれど", "んだけど", "けれど", "けど",
         "んです", "んだ",
+        // 〜なければ の話し言葉(殺さなきゃ/話さなきゃ/返さなきゃ。4269、ユーザ報告)。無いと 活用の形(980)が 名詞+さなきゃ の合成
+        // (頃さなきゃ/花さなきゃ 1040)の後ろになり、ころさなきゃ の 殺さなきゃ が 5 番め、はなさなきゃ の 話さなきゃ は候補の外だった。
+        // なくちゃ は ちゃ、なければ は れば の行で当たる
+        "なきゃ",
         "くない", "かったり", "かった", "ければ", "くれば", "くなり", "くする", "やすい", "やすく", "よう", "こよう", "こい", "たがらない", "たがります", "がらない", "たい", "れば", "ねば", "せずに", "ずに", "ず",
         "がり",
         "たがった", "たがって", "たがる", "がった", "がって", "がる",
