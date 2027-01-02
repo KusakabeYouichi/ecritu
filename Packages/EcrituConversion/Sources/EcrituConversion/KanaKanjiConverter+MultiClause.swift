@@ -805,7 +805,10 @@ extension KanaKanjiConverter {
         let contextWordKnown = contextWord.map { store.wordLMUnigramCosts(for: [$0])[$0] != nil } ?? false
         // の で始まる 3 かなの断片(のくに=の国、のまえ=の前、のなか=の中)も連文節に通す(4269、ユーザ報告)。単文節に候補がある読みは
         // 候補ゼロの救済(2642)が働かず、のくに は 退くに、のまえ は 野前 だけだった(のひと/のほん は単文節が空なので の人/の本 が出ていた)
-        let particleLedFragment = n == 3 && chars.first == "の"
+        // は で始まる断片は、は で始まる語が多いので、表に挙げた読みだけ(はだめ=はダメ。定数コメント参照。4270)
+        let listedParticleLedFragment = n == 3 && Self.multiClauseListedParticleLedFragmentReadings.contains(normalized)
+        let particleLedFragment = (n == 3 && chars.first == "の") || listedParticleLedFragment
+        let particleLedFragmentLeadID: Int32 = chars.first == "は" ? SID.は : SID.の
         let minReadingCount = minReadingCountOverride
             ?? (contextWordKnown || !literalKatakanaRuns.isEmpty || particleLedFragment
                 ? Self.multiClauseMinReadingCountAfterLatinContextWord : Self.multiClauseMinReadingCount)
@@ -6255,8 +6258,24 @@ extension KanaKanjiConverter {
                             cost += Self.multiClauseTsukiSuffixWithoutHostPenalty
                         }
                         // の で始まる 3 かなの断片の、頭の の(定数コメント参照。4269)
-                        if particleLedFragment, node.end == 1, node.surfaceID == SID.の, node.isKanaIdentity {
+                        if particleLedFragment, node.end == 1, node.surfaceID == particleLedFragmentLeadID, node.isKanaIdentity {
                             cost -= Self.multiClauseParticleLedFragmentLeadingNoBonus
+                            // は は文の頭の助詞の減点(2000)も受けているので、その分も戻す
+                            if listedParticleLedFragment {
+                                cost -= Self.multiClauseBOSParticlePenalty
+                            }
+                        } else if particleLedFragment {
+                            // 頭が の でない切り方(ノア+と)と、読み全体のまれな語(姓の 野中/能見、カタカナの ノオト/ノイエ、活用形の 伸した/退かず)
+                            // (定数コメント参照。4270)。よく使う語(野原/野山/農地/農家/野村/残り/望み/伸びる)と、2 かな以上のよく使う語から
+                            // 始まる切り方(海苔+や/糊+や)は下げない。表に挙げた読み(はだめ)は 1 語の形を全部下げる
+                            let isCommonWord = node.end - node.start >= 2 && node.isDictWord && !node.isInflectionDerived
+                                && !Self.isKatakanaString(node.surface)
+                                && (node.isCurated || node.isKanaIdentity || node.isDictionaryFormPredicate
+                                    || ((node.wordCost ?? Int.max) <= Self.multiClauseParticleLedFragmentCommonWordCostCeiling
+                                        && unigramCostByID[node.surfaceID] != nil))
+                            if !isCommonWord || (listedParticleLedFragment && node.end == n) {
+                                cost += Self.multiClauseParticleLedFragmentOtherSplitPenalty
+                            }
                         }
                         // 受け身・尊敬の される が付かない サ変名詞+される(3483)。文頭の 1 ノード
                         if Self.isNonPassivizableSuruForm(node.surface) {
@@ -7838,6 +7857,13 @@ extension KanaKanjiConverter {
                             } else if node.start > trailingLongVowelRunStart, prevNode.surfaceID == SID.ー, prevNode.readingID == SID.ー {
                                 cost = min(cost, prevCost + Self.multiClauseTrailingProlongationRepeatCost)
                             }
+                        }
+                        // の で始まる 3 かなの断片で、頭の の の後ろが 1 かなの語(の+祖+と、の+は+な。定数コメント参照。4270)
+                        if particleLedFragment, prevNode.start == 0, prevNode.end == 1, prevNode.surfaceID == particleLedFragmentLeadID,
+                            prevNode.isKanaIdentity,
+                            node.end < n,
+                            !(node.isKanaIdentity && Self.multiClauseParticleLedFragmentSecondParticlesID.contains(node.surfaceID)) {
+                            cost += Self.multiClauseParticleLedFragmentOtherSplitPenalty
                         }
                         // 文の頭(か、は/って の直後)の いつ+つ で始まる動詞(定数コメント参照。4269)
                         if !interrogativeItsuNumeralStarts.isEmpty, prevNode.surfaceID == SID.いつ, prevNode.isKanaIdentity,

@@ -4564,6 +4564,21 @@ extension KanaKanjiConverter {
     // の で始まる 3 かなの断片(のまえ/のなか/のうえ)の、頭の助詞 の への加点(4269)。文の頭の の は 文頭→の の記録が弱く(7135)、
     // 読み全体のまれな語(野前 9500、納衣、野多目)に負けて の前/の上/のため が出なかった。よく使う語(野原/農家/野村/望み)は抜かない幅
     static let multiClauseParticleLedFragmentLeadingNoBonus = 2500
+    // の で始まる 3 かなの断片で、の+2 かなの語 でない切り方への減点(4270、ユーザ報告)。のなか が 野中、のあと が ノアと、のうみ が 能美、
+    // のおと が ノオト、のいえ が ノイエ、のした が 伸した、のそと が の祖と、のはな が のはな(の+は+な)だった。頭の の の加点だけでは、
+    // 姓(野中 6654 と の+中 7127)やカタカナの語(ノオト 8149 と の+音 8613)に数百点届かなかった。次の 3 つを下げる。
+    // 1. 頭が の でない切り方(ノア+と)
+    // 2. 読み全体が 1 語で、よく使う語でないもの(語のコストが Ceiling より高い 野中 8319/能見 9958/野上 9219、LM に無い 野風、
+    //    カタカナの ノオト/ノイエ/ノマド、活用形の 伸した/退かず)。野原 7900/野山 7891/農地 7346/農家/野村/野口/残り/望み と、
+    //    辞書形の動詞・形容詞(伸びる/残す/除く)は下げない
+    // 3. 頭の の の後ろが 1 かなの語(の+祖+と、の+は+な)。の の後ろに続く助詞(のだよ/のかな/のでは/のには)は下げない
+    static let multiClauseParticleLedFragmentOtherSplitPenalty = 2000
+    static let multiClauseParticleLedFragmentCommonWordCostCeiling = 8000
+    static let multiClauseParticleLedFragmentSecondParticles: Set<String> = ["で", "に", "だ", "か", "よ", "ね", "も", "が", "を", "と", "さ", "わ"]
+    // は で始まる 3 かなの断片(4270、ユーザ報告)。はだめ が 肌目、はすき が 芙伎、はない が 花井、はいい が 廃位 だった。
+    // は で始まる語は多い(話/速い/入る/袴/裸足)ので、の のように全部には当てず、は+よく続く語 の読みだけを挙げる。
+    // 挙げた読みは 1 語の形を全部下げる(はむり/はある/はどこ/はだれ は前から は+語 で出ている)
+    static let multiClauseListedParticleLedFragmentReadings: Set<String> = ["はだめ", "はすき", "はない", "はいい"]
     // 確定済みの名詞らしい語(漢字・カタカナ・ラテン文字で終わる)の直後に読みの頭で立つ格助詞(staging+に+出して)。LM の bigram は
     // 直前の語が分からないので、名詞→格助詞 の代わりに持ち上げる。1 語の活用語(煮出して 7200)に対し 助詞+活用語 の 2 語が負けていた(4138)。
     // の は staging+のだとわかるように が 野田と分かるように だった(4139、ユーザ報告)
@@ -5621,6 +5636,7 @@ extension KanaKanjiConverter {
             // 店の話だと分かる前の語(4270)、の の断片で の の後ろに続く助詞(4270)
             for s in KanaKanjiConverter.multiClauseShopContextPlaceNouns.sorted() { add(s) }
             for s in KanaKanjiConverter.multiClauseShopContextDeterminers.sorted() { add(s) }
+            for s in KanaKanjiConverter.multiClauseParticleLedFragmentSecondParticles.sorted() { add(s) }
             // 名詞+並み の接尾(3725)
             for s in ["なみ", "並み", "並"] { add(s) }
             // その分+形容動詞・形容詞(3726)
@@ -6000,6 +6016,7 @@ extension KanaKanjiConverter {
     static let multiClauseTimeNounSurfacesBeforeVerbID = MultiClauseIDSet(multiClauseTimeNounSurfacesBeforeVerb)
     static let multiClauseShopContextPlaceNounsID = MultiClauseIDSet(multiClauseShopContextPlaceNouns)
     static let multiClauseShopContextDeterminersID = MultiClauseIDSet(multiClauseShopContextDeterminers)
+    static let multiClauseParticleLedFragmentSecondParticlesID = MultiClauseIDSet(multiClauseParticleLedFragmentSecondParticles)
     static let multiClauseBindingParticleSwallowedAfterCaseParticlesID = MultiClauseIDSet(multiClauseBindingParticleSwallowedAfterCaseParticles)
     static let multiClauseCaseParticleEndingPhrasesID = MultiClauseIDSet(multiClauseCaseParticleEndingPhrases)
     static let multiClauseCaseParticleSurfacesID = MultiClauseIDSet(multiClauseCaseParticleSurfaces)
