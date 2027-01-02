@@ -6423,6 +6423,9 @@ extension KanaKanjiConverter {
                             Self.multiClausePersonNameHonorificReadingsID.contains(node.readingID),
                             personNameKindByNodeKey[prevNode.key] != nil,
                             !prevNode.isKanaIdentity,
+                            // 産地として言う地名(瀬戸内。Rules/produce_origin_places.tsv)+さん は、姓でもある語でも人名として上げない
+                            // (せとうちさん が 瀬戸内さん 先頭だった。表に書いた地名は 産 を先にする。4269)
+                            !(node.readingID == SID.さん && Self.isProduceOriginPlace(reading: prevNode.reading, surface: prevNode.surface)),
                             // seed が「この人名の並び」を決めている(ゆずか: 柚花→柚香 = seed に漢字の人名が載る)ときはその読み全体を
                             // seed に委ねる(載っていない 柚佳 だけ持ち上げると seed の並びが崩れる)。かな のように seed が
                             // かな識別と 仮名/カナ を並べているだけの読みでは、人名(佳奈)は seed の外なので優先してよい(2893)
