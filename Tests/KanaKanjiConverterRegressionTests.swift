@@ -43047,9 +43047,9 @@ extension KanaKanjiConverterRegressionTests {
             let shown = displayed4259(reading)
             XCTAssertEqual(Array(shown.prefix(expected.count)), expected, "\(reading): \(shown.prefix(6))")
         }
-        // 料る とその活用形は出ない
-        for (reading, absent) in [("りょうる", "料る"), ("りょうって", "料って"), ("りょうった", "料った"), ("りょうらない", "料らない")] {
-            XCTAssertFalse(displayed4259(reading).contains(absent), "\(reading): \(displayed4259(reading).prefix(6))")
+        // 4271 で 料る の抑制をやめたので、ここは し料って が上位に出ないことだけを見る
+        for (reading, absent) in [("しりょうって", "し料って")] {
+            XCTAssertFalse(displayed4259(reading).prefix(4).contains(absent), "\(reading): \(displayed4259(reading).prefix(6))")
         }
         // 意味のない合成(1 字のまれな姓+姓、御+て形)は出ない
         XCTAssertFalse(displayed4259("いんふるや").contains { $0.hasPrefix("尹") }, "いんふるや: \(displayed4259("いんふるや").prefix(8))")
@@ -43061,6 +43061,66 @@ extension KanaKanjiConverterRegressionTests {
                 XCTAssertTrue((bakaSugi.firstIndex(of: form) ?? Int.max) < tree, "ばかすぎ: \(bakaSugi.prefix(8))")
             }
         }
+    }
+
+    // 4271(ユーザ報告): 連体詞+名詞、動詞+すべきだ、2歩んだ、形容動詞+なのです、名詞+って、形容詞の語幹+そ、料る、案だ、あつい(文の中は 暑い)
+    func testReadingsReportedFor4271() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            // 暑い の行を消すと名詞の字まで変わった語(子と紙が厚い/吸収が暑い/転機は暑い)
+            ("ことしがあつい", ["今年が暑い"]), ("きゅうしゅうがあつい", ["九州が暑い"]), ("しこくがあつい", ["四国が暑い"]), ("てんきはあつい", ["天気は暑い"]),
+            ("たいはあつい", ["タイは暑い"]), ("はのいがあつい", ["ハノイが暑い"]), ("きのうがあつい", ["昨日が暑い"]), ("さいきんがあつい", ["最近が暑い"]),
+            ("からだがあつい", ["体が熱い"]),
+            ("くるまのなかがあつい", ["車の中が暑い"]), ("いえのなかがあつい", ["家の中が暑い"]), ("そこはあつい", ["そこは暑い"]), ("むこうはあつい", ["向こうは暑い"]),
+            ("すそはそのまま", ["裾はそのまま"]), ("おまえこそ", ["お前こそ"]), ("こーひーしょっぷでこんなふうにぼうっとしているなんてもったいない", ["コーヒー・ショップでこんなふうにぼうっとしているなんてもったいない"]),
+            ("どういうとき", ["どういうとき"]),
+            ("ちいさなしかくいたてもの", ["小さな四角い建物"]), ("かおをほてらせていう", ["顔を火照らせて言う"]), ("かおがあつい", ["顔が熱い"]),
+            ("にはいのあついぶらっくこーひー", ["2杯の熱いブラックコーヒー"]), ("とてもあついものが", ["とても熱いものが"]),
+            ("どういういえ", ["どういう家"]), ("こんないえ", ["こんな家"]), ("そんないえ", ["そんな家"]), ("どういうすえ", ["どういう末"]), ("どういうこえ", ["どういう声"]), ("てばなすべき", ["手放すべき", "手離すべき"]),
+            ("てばなすべきだ", ["手放すべきだ", "手離すべきだ"]), ("はなすべきだ", ["話すべきだ"]), ("かえすべきだ", ["返すべきだ"]), ("わたすべきだ", ["渡すべきだ"]), ("なおすべきだ", ["直すべきだ"]), ("ためすべきだ", ["試すべきだ"]),
+            ("べんきょうすべきだ", ["勉強すべきだ"]), ("つぎはにほんだ", ["次は日本だ", "次は2本だ"]), ("ここはにほんだ", ["ここは日本だ"]), ("にほんだ", ["日本だ"]), ("だとうなのです", ["妥当なのです", "打倒なのです"]),
+            ("だとうです", ["妥当です"]), ("だとうなので", ["妥当なので"]), ("だとうする", ["打倒する"]), ("せいけんだとう", ["政権打倒"]), ("しりょうって", ["資料って"]), ("じょうほうって", ["情報って"]), ("ふつうって", ["普通って"]),
+            ("ほーむらんうって", ["ホームラン打って"]), ("うまそ", ["うまそ", "旨そ"]), ("おいしそ", ["おいしそ"]), ("たかそ", ["高そ"]), ("たのしそ", ["楽しそ"]), ("うまそう", ["うまそう", "旨そう"]), ("りょうる", ["料る"]), ("りょうらない", ["料らない"]),
+            ("りょうって", ["量って", "漁って"]), ("りょうりさえできない", ["料理さえできない"]), ("あんで", ["案で", "編んで"]), ("せーたーをあんで", ["セーターを編んで"]), ("どのようなあんだ", ["どのような案だ"]),
+            ("どんなあんだ", ["どんな案だ"]), ("いいあんだ", ["いい案だ"]), ("どのようなあんですか", ["どのような案ですか"]), ("さんあんだ", ["三安打"]), ("ないやあんだ", ["内野安打"]),
+            ("あつい", ["熱い", "厚い", "暑い"]), ("たいぺいはあつい", ["台北は暑い"]), ("おかやまはあつい", ["岡山は暑い"]), ("きょうしつがあつい", ["教室が暑い"]), ("らいしゅうはあつい", ["来週は暑い"]), ("さいきんあつい", ["最近暑い"]),
+            ("きょうはあつい", ["今日は暑い"]), ("へやがあつすぎる", ["部屋が暑すぎる"]), ("とうきょうはあつい", ["東京は暑い"]), ("なつのあつさ", ["夏の暑さ"]), ("とうきょうのあつさ", ["東京の暑さ"]), ("かべのあつさ", ["壁の厚さ"]),
+            ("ほんがあつい", ["本が厚い"]), ("かべがあつい", ["壁が厚い"]), ("しんらいがあつい", ["信頼が厚い"]), ("おちゃがあつい", ["お茶が熱い"]), ("ふらいぱんがあつい", ["フライパンが熱い"]), ("むねがあつくなる", ["胸が熱くなる"]),
+            ("めがしらがあつくなる", ["目頭が熱くなる"]), ("かいろはあつい", ["カイロは暑い"]), ("このあついおちゃ", ["この熱いお茶"]), ("このあついほん", ["この厚い本"]), ("そのあついかべ", ["その厚い壁"]), ("あつくかたる", ["熱く語る"]), ("かれはあつくかたった", ["彼は熱く語った"])
+        ] {
+            let shown = displayed4259(reading)
+            XCTAssertEqual(Array(shown.prefix(expected.count)), expected, "\(reading): \(shown.prefix(6))")
+        }
+    }
+
+    // 4271(ユーザ報告): 候補ゼロの救済で出た合成を 1 つ確定しても、残りの候補が消えない(うまそ で 馬祖 を確定すると残りが消えた。
+    // うまそ は 語幹+そ で候補ができたので、ほかの読みで確かめる)
+    func testZeroCandidateRescueSurvivesLearning4271() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        func shown(_ reading: String) -> (single: [String], all: [String]) {
+            let single = converter.candidates(for: reading, limit: 24, systemCandidateMode: .surface)
+            let multi = converter.multiClauseCandidatesWithShortReadingFallback(
+                for: reading, systemCandidateMode: .surface, precedingCharacter: nil, precedingText: nil,
+                composingText: reading, singleIsEmpty: single.isEmpty
+            )
+            return (single, converter.mergedCandidates(multiClause: multi, single: single, reading: reading))
+        }
+        var checked = 0
+        for reading in ["いたそ", "まずそ", "からそ", "えらそ", "ふるそ", "かるそ", "あまそ", "のいみ", "まそば", "ねこぬ"] {
+            let before = shown(reading)
+            guard before.single.isEmpty, before.all.count >= 3 else { continue }
+            checked += 1
+            converter.store.addLearnedEntry(reading: reading, candidate: before.all[1])
+            converter.invalidateCandidateCache()
+            let after = shown(reading)
+            XCTAssertFalse(after.single.isEmpty, "\(reading): 学習した語が単文節に出ない")
+            for candidate in before.all {
+                XCTAssertTrue(after.all.contains(candidate), "\(reading): \(candidate) が消えた \(after.all.prefix(8))")
+            }
+        }
+        XCTAssertGreaterThan(checked, 0, "候補ゼロの救済が働く読みが 1 つも無い")
     }
 
     /// 同梱の資源は、名前に合成形の É(U+00C9)があっても見つかる(4267)。Bundle の検索は、名前が合成形で保存されたファイルを見つけない
