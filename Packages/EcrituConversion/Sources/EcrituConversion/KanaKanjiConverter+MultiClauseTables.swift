@@ -4620,6 +4620,16 @@ extension KanaKanjiConverter {
     static let multiClauseNanCopulaReadings: Set<String> = ["なんだろう", "なんです", "なんでしょう", "なんだろうか", "なんでしょうか", "なんですか"]
     static let multiClauseERowKana: Set<Character> = ["え", "け", "げ", "せ", "ぜ", "て", "で", "ね", "へ", "べ", "ぺ", "め", "れ"]
     static let multiClauseNanCopulaAfterERowVerbFormPenalty = 2500
+    // 形容動詞の語幹の直後の なの/なので/なのです/なんです… と です/でした への加点(4271、ユーザ報告)。だとうなのです が 打倒なのです、
+    // だとうです が 打倒です、だとうなので が 打倒なので だった(打倒 5967 が 妥当 6203 より 236 安く、登録語の なのです は前の語を見ない)。
+    // 語幹かどうかは その語→な の言語モデルの値で見る(multiClauseNaAdjectiveBigramThreshold。妥当→な 509、打倒→な は無い)。
+    // 読みが 3 かな以上の語だけ(2 かなは同じ読みの語が多い)。だとうする(打倒する)/せいけんだとう(政権打倒)は変わらない
+    static let multiClauseCopulaAfterNaAdjectiveStemReadings: Set<String> = [
+        "なの", "なので", "なのです", "なのですが", "なのですか", "なのだ", "なのだろう", "なのでしょう", "なのでしょうか", "なのか", "なのに",
+        "なのね", "なのよ", "なのよね", "なんです", "なんですか", "なんですが", "なんだ", "なんだろう", "なんでしょう", "なんだけど",
+        "です", "ですか", "ですが", "ですね", "ですよ", "でした", "でしょう"
+    ]
+    static let multiClauseCopulaAfterNaAdjectiveStemBonus = 1000
     // 登録語の すべき/すべきだ/すべきで/すべきか は、手前から す まで届く辞書形の動詞(話す/手放す/渡す/直す)があるときは下げる
     // (4271、ユーザ報告)。てばなすべきだ が 手鼻すべきだ、はなすべきだ が 花すべきだ、かえすべきだ が 買えすべきだ、わたすべきだ が
     // 綿すべきだ、なおすべきだ が かなのまま だった。登録語は前の語を見ずに 1500 なので、花 5287+すべきだ 1500 が 話す 6233+べき 1500+
@@ -5686,6 +5696,9 @@ extension KanaKanjiConverter {
             for s in KanaKanjiConverter.multiClauseShopContextDeterminers.sorted() { add(s) }
             for s in KanaKanjiConverter.multiClauseParticleLedFragmentSecondParticles.sorted() { add(s) }
             for s in KanaKanjiConverter.multiClauseNanCopulaReadings.sorted() { add(s) }
+            // 形容動詞の語幹の直後のコピュラ、連体詞(4271)
+            for s in KanaKanjiConverter.multiClauseCopulaAfterNaAdjectiveStemReadings.sorted() { add(s) }
+            for s in KanaKanjiConverter.multiClauseAdnominalWithoutParticleSurfaces.sorted() { add(s) }
             // 名詞+並み の接尾(3725)
             for s in ["なみ", "並み", "並"] { add(s) }
             // その分+形容動詞・形容詞(3726)
@@ -6067,6 +6080,8 @@ extension KanaKanjiConverter {
     static let multiClauseShopContextDeterminersID = MultiClauseIDSet(multiClauseShopContextDeterminers)
     static let multiClauseParticleLedFragmentSecondParticlesID = MultiClauseIDSet(multiClauseParticleLedFragmentSecondParticles)
     static let multiClauseNanCopulaReadingsID = MultiClauseIDSet(multiClauseNanCopulaReadings)
+    static let multiClauseCopulaAfterNaAdjectiveStemReadingsID = MultiClauseIDSet(multiClauseCopulaAfterNaAdjectiveStemReadings)
+    static let multiClauseAdnominalWithoutParticleSurfacesID = MultiClauseIDSet(multiClauseAdnominalWithoutParticleSurfaces)
     static let multiClauseBindingParticleSwallowedAfterCaseParticlesID = MultiClauseIDSet(multiClauseBindingParticleSwallowedAfterCaseParticles)
     static let multiClauseCaseParticleEndingPhrasesID = MultiClauseIDSet(multiClauseCaseParticleEndingPhrases)
     static let multiClauseCaseParticleSurfacesID = MultiClauseIDSet(multiClauseCaseParticleSurfaces)

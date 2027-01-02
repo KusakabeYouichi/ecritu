@@ -3908,6 +3908,16 @@ extension KanaKanjiConverter {
 
         // 語の文字列だけで決まる判定の控え(3828)。遷移(語と語の組)のたびに同じ文字列を調べ直していたのを、語ごとに 1 回にする。
         // キーは語の ID(同じ文字列は同じ ID)。この関数の 1 回の呼び出しの中だけで使う。判定の中身は変えない
+        // 形容動詞の語幹か(その語→な の言語モデルの値で見る)。語ごとに 1 回だけ引く(4271)
+        var naAdjectiveStemMemo: [Int32: Bool] = [:]
+        func isNaAdjectiveStemSurface(_ id: Int32, _ text: String) -> Bool {
+            if let known = naAdjectiveStemMemo[id] {
+                return known
+            }
+            let value = (store.wordLMBigramCost(prev: text, cur: "な") ?? Int.max) <= Self.multiClauseNaAdjectiveBigramThreshold
+            naAdjectiveStemMemo[id] = value
+            return value
+        }
         var predicateTailMemo: [Int32: Bool] = [:]
         func hasPredicateTail(_ id: Int32, _ text: String) -> Bool {
             if let known = predicateTailMemo[id] {
@@ -7915,6 +7925,12 @@ extension KanaKanjiConverter {
                             Self.multiClauseNanCopulaReadingsID.contains(node.readingID),
                             let prevLast = prevNode.reading.last, Self.multiClauseERowKana.contains(prevLast) {
                             cost += Self.multiClauseNanCopulaAfterERowVerbFormPenalty
+                        }
+                        // 形容動詞の語幹の直後の なの…/なん…/です(妥当なのです。定数コメント参照。4271)
+                        if node.isKanaIdentity, Self.multiClauseCopulaAfterNaAdjectiveStemReadingsID.contains(node.readingID),
+                            prevNode.isDictWord, !prevNode.isKanaIdentity, !prevNode.isInflectionDerived, prevNode.end - prevNode.start >= 3,
+                            isNaAdjectiveStemSurface(prevNode.surfaceID, prevNode.surface) {
+                            cost -= Self.multiClauseCopulaAfterNaAdjectiveStemBonus
                         }
                         // 手前から す まで届く辞書形の動詞があるときの、登録語の すべき…(手鼻+すべきだ。定数コメント参照。4271)
                         if !suVerbEarliestStartByEnd.isEmpty, node.isKanaIdentity, node.reading.hasPrefix("すべき"),
