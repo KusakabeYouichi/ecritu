@@ -1383,6 +1383,11 @@ public final class KanaKanjiConverter {
             learned: Set(context.learningScoresForReading.filter { $0.value > 0 }.keys),
             to: &scores
         )
+        applyShopWordOverListingYaPreference(
+            for: context.reading,
+            learned: Set(context.learningScoresForReading.filter { $0.value > 0 }.keys),
+            to: &scores
+        )
     }
 
     // ステージ4: 抑制語彙(直接+脱活用)と装飾表記の除去。

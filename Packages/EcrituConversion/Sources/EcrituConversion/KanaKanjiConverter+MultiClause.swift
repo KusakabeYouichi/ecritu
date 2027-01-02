@@ -3684,6 +3684,18 @@ extension KanaKanjiConverter {
         for node in nodes where node.isDictWord && node.surface.hasSuffix("屋") && node.surface.count >= 2 {
             occupationalYaSpanKeys.insert(node.spanKey)
         }
+        // 名詞+屋 の語(薬屋/魚屋/写真屋)が立つ区間の、頭の名詞(薬/魚/写真)。この名詞+並べる や の後ろに文末や助詞が続く経路を
+        // 下げるのに使う(定数コメント参照。4269)
+        var shopWordHeadNodeKeys = Set<String>()
+        var shopWordHeadIndicesByNodeIndex: [Int: Set<Int>] = [:]
+        for (shopIndex, node) in nodes.enumerated() where node.isDictWord && !node.isInflectionDerived && node.surface.count >= 2
+            && node.surface.last == "屋" && node.reading.last == "や" && node.end - node.start >= 2 {
+            let headSurface = String(node.surface.dropLast())
+            for index in nodesEndingAt[node.end - 1] where nodes[index].start == node.start && nodes[index].surface == headSurface {
+                shopWordHeadNodeKeys.insert(nodes[index].key)
+                shopWordHeadIndicesByNodeIndex[shopIndex, default: []].insert(index)
+            }
+        }
         // 形容動詞+だ と同じ読みの名詞(らくだ: ラクダ/駱駝/かな らくだ と 楽+だ)。終助詞の前と文末では 楽だ の方を採るので、
         // 名詞の側を下げる(定数コメント参照。3727)。同じ区間に 形容動詞(prev→な の実績)+だ が組めるときだけ
         var naAdjectiveCopulaHomophoneNodeKeys = Set<String>()
@@ -7771,6 +7783,13 @@ extension KanaKanjiConverter {
                                 || (prevNode.isKanaIdentity && Self.multiClauseTrailingProlongationParticleSurfaces.contains(prevNode.surface)) {
                             cost = min(cost, prevCost + Self.multiClauseTrailingProlongationAfterPredicateCost)
                         }
+                        // 名詞+並べる や の後ろに助詞は続かない。同じ区間に 名詞+屋 の語が立つならそちら(定数コメント参照。4269)
+                        if !shopWordHeadNodeKeys.isEmpty, prevNode.surfaceID == SID.や, prevNode.isKanaIdentity, node.isKanaIdentity,
+                            previousOfPrev >= 0, nodes[previousOfPrev].end == prevNode.start,
+                            shopWordHeadNodeKeys.contains(nodes[previousOfPrev].key),
+                            Self.multiClauseCaseParticleSurfacesID.contains(node.surfaceID) || node.surfaceID == SID.の {
+                            cost += Self.multiClauseListingYaWithoutFollowingNounPenalty
+                        }
                         // 形容動詞+だ と同じ読みの名詞(ラクダ)+終助詞 は 楽だ+終助詞 の方(定数コメント参照。3727)
                         if !naAdjectiveCopulaHomophoneNodeKeys.isEmpty, node.isKanaIdentity,
                             naAdjectiveCopulaHomophoneNodeKeys.contains(prevNode.key),
@@ -8576,6 +8595,22 @@ extension KanaKanjiConverter {
                         }
                     }
                 }
+                // 名詞+屋 の語(薬屋/写真屋/情報屋)の点は、同じ名詞+並べる や の経路より高くしない(定数コメント参照。4269)。
+                // 前の語は 名詞 の前の語に合わせる(経路として 名詞+や を 屋 の語に置き換えた形)
+                if !shopWordHeadIndicesByNodeIndex.isEmpty, boundary >= 2 {
+                    for listingIdx in nodesEndingAt[boundary] where nodes[listingIdx].start == boundary - 1
+                        && nodes[listingIdx].surfaceID == SID.や && nodes[listingIdx].isKanaIdentity
+                        && best[listingIdx] < infinity && backPointer[listingIdx] >= 0 {
+                        let headIdx = backPointer[listingIdx]
+                        let capped = best[listingIdx] + Self.multiClauseShopWordOverListingYaMargin
+                        // 制約で外した語(点が無い語)は戻さない
+                        for idx in nodesEndingAt[boundary] where capped < best[idx] && best[idx] < infinity
+                            && (shopWordHeadIndicesByNodeIndex[idx]?.contains(headIdx) ?? false) {
+                            best[idx] = capped
+                            backPointer[idx] = backPointer[headIdx]
+                        }
+                    }
+                }
             }
 
             // --- 5. EOS 込みで最良の終端ノードを選ぶ ---
@@ -8622,6 +8657,13 @@ extension KanaKanjiConverter {
                     !(backPointer[idx] >= 0 && nodes[backPointer[idx]].isKanaIdentity
                         && Self.multiClauseCaseParticleSurfacesID.contains(nodes[backPointer[idx]].surfaceID)) {
                     eosCost += Self.multiClauseNaAdjectiveCopulaHomophoneNounPenalty
+                }
+                // 読み全体が 名詞+や のとき(語だけを打ったとき)は、同じ区間に立つ 名詞+屋 の語の方(定数コメント参照。4269)。
+                // 文の途中の 名詞+や で読みが終わる形(枯れた花や、黒い板壁や)は、後ろに名詞を続ける途中のことがあるので下げない
+                if !shopWordHeadNodeKeys.isEmpty, nodes[idx].surfaceID == SID.や, nodes[idx].isKanaIdentity,
+                    backPointer[idx] >= 0, nodes[backPointer[idx]].end == nodes[idx].start, nodes[backPointer[idx]].start == 0,
+                    shopWordHeadNodeKeys.contains(nodes[backPointer[idx]].key) {
+                    eosCost += Self.multiClauseListingYaWithoutFollowingNounPenalty
                 }
                 var total = best[idx] + eosCost
                 #if DEBUG
