@@ -7884,6 +7884,17 @@ extension KanaKanjiConverter {
                             (prevNode.wordCost ?? 0) >= Self.multiClauseRareSingleKanjiSurnameWordCostFloor {
                             cost += Self.multiClauseSurnameAfterRareSingleKanjiSurnamePenalty
                         }
+                        // 形容動詞の語幹+すぎ(バカ過ぎ/バカすぎ。定数コメント参照。4270)
+                        if node.readingID == SID.すぎ, node.isKanaIdentity || node.surface == "過ぎ",
+                            prevNode.isDictWord, !prevNode.isInflectionDerived, prevNode.end - prevNode.start >= 2,
+                            (store.wordLMBigramCost(prev: prevNode.surface, cur: "な") ?? Int.max) <= Self.multiClauseNaAdjectiveBigramThreshold {
+                            cost -= Self.multiClauseSugiAfterNaAdjectiveStemBonus
+                        }
+                        // 地名でない語の直後の 杉(バカ杉/アホ杉/きれい杉。定数コメント参照。4270)
+                        if node.surface == "杉", node.readingID == SID.すぎ, prevNode.isDictWord, prevNode.end - prevNode.start >= 2,
+                            placeNameKindByNodeKey[prevNode.key] == nil {
+                            cost += Self.multiClauseSugiTreeAfterNonPlaceWordPenalty
+                        }
                         // 動詞の命令形・仮定形の直後の なんだろう/なんです(言えなんだろう。定数コメント参照。4270)
                         if node.isCurated, prevNode.isInflectionDerived, node.end - node.start >= 4,
                             Self.multiClauseNanCopulaReadingsID.contains(node.readingID),
@@ -10360,6 +10371,10 @@ extension KanaKanjiConverter {
                     pos == 0 || !(nodes[pathIndices[pos - 1]].surface.last.map { $0.isNumber || "一二三四五六七八九十百千何数".contains($0) } ?? false) {
                     continue
                 }
+                // 地名でない語の直後の 杉 は変種でも下げる(バカ過ぎ の次が バカ杉 だった。DP の減点は変種の差に届かない。4270)
+                if alt.surface == "杉", alt.readingID == SID.すぎ, pos >= 1,
+                    placeNameKindByNodeKey[nodes[pathIndices[pos - 1]].key] == nil {
+                    delta += Self.multiClauseSugiTreeAfterNonPlaceWordPenalty
                 }
                 // 他人 を ひと と読ませる変種は 人 の後ろへ(上の DP の減点は変種の差に届かない。4039)
                 if alt.surface == "他人", alt.reading == "ひと" {

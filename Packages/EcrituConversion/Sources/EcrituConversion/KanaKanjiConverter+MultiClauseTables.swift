@@ -4601,6 +4601,12 @@ extension KanaKanjiConverter {
     // 姓の後ろに続くのは名・敬称・助詞で、姓は続かない。語のコストが低い 1 字の語(森/林/原/東)は名詞でもあるので対象外
     static let multiClauseRareSingleKanjiSurnameWordCostFloor = 7000
     static let multiClauseSurnameAfterRareSingleKanjiSurnamePenalty = 3000
+    // 形容動詞の語幹+すぎ への加点(4270、ユーザ報告)。ばかすぎ が バカ杉、あほすぎ が アホ杉 だった(杉 の語のコストが 2288 と安く、
+    // 過ぎ 7441/すぎ 7483 に 700 ほど勝つ)。語幹かどうかは その語→な の記録で見る(形容動詞+そう と同じ見方)
+    static let multiClauseSugiAfterNaAdjectiveStemBonus = 2000
+    // 地名でない語の直後の 杉 への減点(4270)。語+杉 と続くのは産地の名前(秋田杉/吉野杉/屋久杉。辞書の 1 語か、地名+杉)で、
+    // それ以外(バカ杉/アホ杉/きれい杉/静か杉)は 〜すぎ(過ぎ)の方。アホ は アホ→な の記録が無く、上の加点が付かない
+    static let multiClauseSugiTreeAfterNonPlaceWordPenalty = 3000
     // 動詞の命令形・仮定形(言え/行け/読め)の直後の なんだろう/なんです/なんでしょう への減点(4270、ユーザ報告)。
     // いえなんだろう が 言えなんだろう、どういういえなんだろう が どういう言えなんだろう、いえなんです が 言えなんです だった
     // (活用形の 言え 5789 が 家 6087 より 298 安い)。なんだろう/なんです は名詞か形容動詞に付く(動詞には んだろう/んです)
