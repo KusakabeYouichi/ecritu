@@ -4601,6 +4601,12 @@ extension KanaKanjiConverter {
     // 姓の後ろに続くのは名・敬称・助詞で、姓は続かない。語のコストが低い 1 字の語(森/林/原/東)は名詞でもあるので対象外
     static let multiClauseRareSingleKanjiSurnameWordCostFloor = 7000
     static let multiClauseSurnameAfterRareSingleKanjiSurnamePenalty = 3000
+    // 動詞の命令形・仮定形(言え/行け/読め)の直後の なんだろう/なんです/なんでしょう への減点(4270、ユーザ報告)。
+    // いえなんだろう が 言えなんだろう、どういういえなんだろう が どういう言えなんだろう、いえなんです が 言えなんです だった
+    // (活用形の 言え 5789 が 家 6087 より 298 安い)。なんだろう/なんです は名詞か形容動詞に付く(動詞には んだろう/んです)
+    static let multiClauseNanCopulaReadings: Set<String> = ["なんだろう", "なんです", "なんでしょう", "なんだろうか", "なんでしょうか", "なんですか"]
+    static let multiClauseERowKana: Set<Character> = ["え", "け", "げ", "せ", "ぜ", "て", "で", "ね", "へ", "べ", "ぺ", "め", "れ"]
+    static let multiClauseNanCopulaAfterERowVerbFormPenalty = 2500
     // 確定済みの名詞らしい語(漢字・カタカナ・ラテン文字で終わる)の直後に読みの頭で立つ格助詞(staging+に+出して)。LM の bigram は
     // 直前の語が分からないので、名詞→格助詞 の代わりに持ち上げる。1 語の活用語(煮出して 7200)に対し 助詞+活用語 の 2 語が負けていた(4138)。
     // の は staging+のだとわかるように が 野田と分かるように だった(4139、ユーザ報告)
@@ -5659,6 +5665,7 @@ extension KanaKanjiConverter {
             for s in KanaKanjiConverter.multiClauseShopContextPlaceNouns.sorted() { add(s) }
             for s in KanaKanjiConverter.multiClauseShopContextDeterminers.sorted() { add(s) }
             for s in KanaKanjiConverter.multiClauseParticleLedFragmentSecondParticles.sorted() { add(s) }
+            for s in KanaKanjiConverter.multiClauseNanCopulaReadings.sorted() { add(s) }
             // 名詞+並み の接尾(3725)
             for s in ["なみ", "並み", "並"] { add(s) }
             // その分+形容動詞・形容詞(3726)
@@ -6039,6 +6046,7 @@ extension KanaKanjiConverter {
     static let multiClauseShopContextPlaceNounsID = MultiClauseIDSet(multiClauseShopContextPlaceNouns)
     static let multiClauseShopContextDeterminersID = MultiClauseIDSet(multiClauseShopContextDeterminers)
     static let multiClauseParticleLedFragmentSecondParticlesID = MultiClauseIDSet(multiClauseParticleLedFragmentSecondParticles)
+    static let multiClauseNanCopulaReadingsID = MultiClauseIDSet(multiClauseNanCopulaReadings)
     static let multiClauseBindingParticleSwallowedAfterCaseParticlesID = MultiClauseIDSet(multiClauseBindingParticleSwallowedAfterCaseParticles)
     static let multiClauseCaseParticleEndingPhrasesID = MultiClauseIDSet(multiClauseCaseParticleEndingPhrases)
     static let multiClauseCaseParticleSurfacesID = MultiClauseIDSet(multiClauseCaseParticleSurfaces)

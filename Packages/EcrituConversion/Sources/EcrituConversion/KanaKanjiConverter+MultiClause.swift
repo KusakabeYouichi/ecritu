@@ -7884,6 +7884,12 @@ extension KanaKanjiConverter {
                             (prevNode.wordCost ?? 0) >= Self.multiClauseRareSingleKanjiSurnameWordCostFloor {
                             cost += Self.multiClauseSurnameAfterRareSingleKanjiSurnamePenalty
                         }
+                        // 動詞の命令形・仮定形の直後の なんだろう/なんです(言えなんだろう。定数コメント参照。4270)
+                        if node.isCurated, prevNode.isInflectionDerived, node.end - node.start >= 4,
+                            Self.multiClauseNanCopulaReadingsID.contains(node.readingID),
+                            let prevLast = prevNode.reading.last, Self.multiClauseERowKana.contains(prevLast) {
+                            cost += Self.multiClauseNanCopulaAfterERowVerbFormPenalty
+                        }
                         // の で始まる 3 かなの断片で、頭の の の後ろが 1 かなの語(の+祖+と、の+は+な。定数コメント参照。4270)
                         if particleLedFragment, prevNode.start == 0, prevNode.end == 1, prevNode.surfaceID == particleLedFragmentLeadID,
                             prevNode.isKanaIdentity,
