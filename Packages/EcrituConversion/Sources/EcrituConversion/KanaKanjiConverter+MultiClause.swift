@@ -5972,6 +5972,10 @@ extension KanaKanjiConverter {
                 prevID != SID.に && !prev.hasSuffix("く") || reading != entry.kanaStem + "て" {
                 penalty += Self.multiClauseTeFormKanaDemotion
             }
+            // 1 かなの語幹+そ(酸そ/濃そ/憂そ)は作らない(すそは が 酸そは、〜こそ が 濃そ。語幹+そ は 4271)
+            if isInflectionDerived, reading.count == 2, reading.last == "そ" {
+                penalty += Self.multiClauseForbiddenPenaltyCost
+            }
             if !isKanaIdentity {
                 // 活用派生でない語は読みの完全一致だけなので辞書引き(打鍵あたり全ノード×全キーの走査をやめる。3625)。
                 // 派生は読みの接頭一致が要る
