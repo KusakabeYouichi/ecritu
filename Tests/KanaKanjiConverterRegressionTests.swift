@@ -35540,8 +35540,8 @@ extension KanaKanjiConverterRegressionTests {
             ("ひとめでわかる", ["一目で分かる"]), ("いたいめにあった", ["痛い目に遭った"]),
             // 数で始まるだけの語(何か/何だか)には効かない(変更前と同じ先頭。何だかめの前が は前からの並びで、この加点とは別)
             ("なんかめのまえが", ["何か目の前が"]), ("なんだかめのまえが", ["何だかめの前が"]), ("なにかめに", ["何か目に"]),
-            // め+が は めがね と区別できないので加点しない(変更前と同じ。日本目が)。め+も は 日本メモ のまま
-            ("にほんめが", ["日本目が"]), ("にほんめも", ["日本メモ"]),
+            // め+が は、後ろが ね(めがね)でなければ加点する(4272。それまでは 日本目が だった)。め+も は 日本メモ のまま
+            ("にほんめが", ["2本目が", "二本目が"]), ("にほんめも", ["日本メモ"]),
         ] {
             converter.invalidateCandidateCache()
             let list = leadingCandidates3879(reading)
@@ -37589,12 +37589,12 @@ extension KanaKanjiConverterRegressionTests {
         }
         XCTAssertEqual(converter.multiClauseCandidates(for: "なにかくうかい", systemCandidateMode: .surface).first, "何か食うかい")
         XCTAssertEqual(converter.multiClauseCandidates(for: "めしでもくうかい", systemCandidateMode: .surface).first, "飯でも食うかい")
-        // 語だけの並び(表示の層): だし は 出し が 4 番め、くうかい は 空海 の次に 食うかい
+        // 語だけの並び(表示の層): だし は 出し が 4 番め、くうかい は 食うかい の次に 空海(4272)
         XCTAssertEqual(SupplementaryCandidateMerger.promotingPresentationOrderSeed(["だし", "出し", "山車", "出汁", "打し"], reading: "だし"),
                        ["だし", "山車", "出汁", "出し", "打し"])
         XCTAssertEqual(SupplementaryCandidateMerger.promotingPresentationOrderSeed(["だしは", "出しは", "山車は", "出汁は"], reading: "だしは"),
                        ["だしは", "山車は", "出汁は", "出しは"])
-        XCTAssertEqual(Array(SupplementaryCandidateMerger.promotingPresentationOrderSeed(["空海"], reading: "くうかい").prefix(2)), ["空海", "食うかい"])
+        XCTAssertEqual(Array(SupplementaryCandidateMerger.promotingPresentationOrderSeed(["空海"], reading: "くうかい").prefix(2)), ["食うかい", "空海"])
         // 時間+かかる は助詞が無くても かな(ユーザ指定)
         for (reading, expected) in [("じかんかかる", "時間かかる"), ("じかんかからない", "時間かからない"), ("じかんかかった", "時間かかった"),
                                     ("てまかからない", "手間かからない")] {
@@ -43091,6 +43091,40 @@ extension KanaKanjiConverterRegressionTests {
         ] {
             let shown = displayed4259(reading)
             XCTAssertEqual(Array(shown.prefix(expected.count)), expected, "\(reading): \(shown.prefix(6))")
+        }
+    }
+
+    // 4272(ユーザ報告): 打つ途中の つぎはにほんた だけ 次は2本た だった。前に文字がある所の りょうって は 両って だった(文頭だけで確かめていた)
+    func testReadingsReportedFor4272() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("つぎはにほん", "次は日本"), ("つぎはにほんた", "次は日本た"), ("つぎはにほんだ", "次は日本だ"), ("つぎはにほんて", "次は日本て"),
+            ("つぎはにほんで", "次は日本で"), ("ここはにほんた", "ここは日本た"), ("にほんてぬぐいをかう", "日本手拭いを買う"), ("えんぴつがさんぼんたりない", "鉛筆が3本足りない"),
+            ("かずをかぞえた", "数を数えた"), ("じだいがいっぺんした", "時代が一変した")
+        ] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, expected, reading)
+        }
+        // 序数の 目 の後ろの語を足した(ひとつめしか が 人爪しか だった)。め/目 のどちらを先にする設定でも 人爪 にならない
+        for (reading, kanji, kana) in [
+            ("ひとつめしかよめなかった", "1つ目しか読めなかった", "1つめしか読めなかった"), ("ひとつめだけよめた", "1つ目だけ読めた", "1つめだけ読めた"),
+            ("ひとつめからよむ", "1つ目から読む", "1つめから読む"), ("ひとつめがよめない", "1つ目が読めない", "1つめが読めない"),
+            ("くうかい", "食うかい", "食うかい"), ("くうか", "食うか", "食うか"), ("ごはんくうかい", "ご飯食うかい", "ご飯食うかい"), ("くうかいの", "空海の", "空海の"),
+            ("ひとつめへ", "1つ目へ", "1つめへ"), ("ひとつめって", "1つ目って", "1つめって"), ("いちばんめだった", "一番目立った", "一番目立った"),
+            ("ひとつめだった", "1つ目だった", "1つめだった")
+        ] {
+            for (kanjiFirst, expected) in [(true, kanji), (false, kana)] {
+                converter.setOrdinalMeKanjiPreferred(kanjiFirst)
+                XCTAssertEqual(displayed4259(reading).first, expected, "\(reading) 漢字が先=\(kanjiFirst)")
+            }
+        }
+        converter.setOrdinalMeKanjiPreferred(true)
+        XCTAssertEqual(converter.multiClauseCandidates(for: "にほんめがねをかう", systemCandidateMode: .surface).first, "日本眼鏡を買う")
+        for preceding in ["。", " ", "る"] {
+            let multi = converter.multiClauseCandidates(
+                for: "りょうって", systemCandidateMode: .surface, precedingCharacter: preceding.last, precedingText: preceding
+            )
+            XCTAssertEqual(multi.first ?? "量って", "量って", "\(preceding)|りょうって: \(multi)")
         }
     }
 
