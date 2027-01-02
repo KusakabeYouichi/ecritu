@@ -1034,6 +1034,9 @@
 	<dict><key>phrase</key><string>あけまして</string><key>shortcut</key><string>あけまして</string></dict>	<!-- かなが先(文の中の あけましておめでとうございます も かな が先頭になる)。明けまして は 2 番め -->
 	<dict><key>phrase</key><string>明けまして</string><key>shortcut</key><string>あけまして</string></dict>
 	<dict><key>phrase</key><string>旧年中</string><key>shortcut</key><string>きゅうねんちゅう</string><key>pos</key><string>名詞</string></dict>
+	<!-- □ 恒例(しんねんこうれい が 信念恒例、信念高齢、新年恒例、信念好例 だった。1 語にすると掛け合わせが出ない。4273、ユーザ指定) -->
+	<dict><key>phrase</key><string>新年恒例</string><key>shortcut</key><string>しんねんこうれい</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>年末恒例</string><key>shortcut</key><string>ねんまつこうれい</string><key>pos</key><string>名詞</string></dict>
 	<!-- □ お祝い(ごしゅうしょくおめでとう が 後修飾おめでとう、ごえいてん が ご栄典、ごしゅうぎ が ご衆議 だった) -->
 	<dict><key>phrase</key><string>ご就職</string><key>shortcut</key><string>ごしゅうしょく</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>ご栄転</string><key>shortcut</key><string>ごえいてん</string><key>pos</key><string>名詞</string></dict>
