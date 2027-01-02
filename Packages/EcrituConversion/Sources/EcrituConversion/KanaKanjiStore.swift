@@ -234,6 +234,8 @@ public final class KanaKanjiStore {
     // containerURL(forSecurityApplicationGroupIdentifier:) はプロセス初回に約40秒かかる
     // (containermanagerd の解決/作成)ため、テストはローカルディレクトリーで代替する(2515)。
     public static var sharedContainerURLOverride: URL?
+    /// 同梱の資源を探す束の差し替え(テスト用。4267)
+    static var resourceBundleOverride: Bundle?
 
     func sharedOrBundledDictionaryURL(filename: String) -> URL? {
         let sharedURL: URL? = (Self.sharedContainerURLOverride
@@ -250,7 +252,9 @@ public final class KanaKanjiStore {
             return true
         }
 
-        let bundle = Bundle(for: KanaKanjiStore.self)
+        // Bundle の検索は、名前が合成形の É(U+00C9)のファイルを見つけない(分解形 E+U+0301 なら見つける。macOS で確認、iOS 26.5 の
+        // シミュレーターでも同じ)。同梱の ÉcrituSecondVocab.eccs は合成形なので、下の 3 つめで置き場を直接見る(4267。Mac 版の d9f7cd4b と同じ)
+        let bundle = Self.resourceBundleOverride ?? Bundle(for: KanaKanjiStore.self)
         let nsFilename = filename as NSString
         let resourceName = nsFilename.deletingPathExtension
         let resourceExtension = nsFilename.pathExtension
@@ -973,6 +977,9 @@ public final class KanaKanjiStore {
             compactData.count <= Self.dictionaryDataMaxByteCount,
             let compact = SupplementalVocabCompactStore(serialized: compactData) {
             withCacheLock { cachedSupplementalSystemDictionary = compact }
+            #if DEBUG
+            recordSupplementalDictionaryDiagnostics(readingCount: compact.readingCount)
+            #endif
             return compact
         }
 
@@ -985,6 +992,9 @@ public final class KanaKanjiStore {
             // テストスイートを数十秒遅くしていた(実機でも無駄)。後からのデプロイは
             // 設定変更世代カウンタ→clearSharedDataCaches 経由でこのキャッシュも破棄して拾う(2515)
             withCacheLock { cachedSupplementalSystemDictionary = SupplementalVocabCompactStore.empty }
+            #if DEBUG
+            recordSupplementalDictionaryDiagnostics(readingCount: 0)
+            #endif
             return .empty
         }
 
@@ -993,8 +1003,28 @@ public final class KanaKanjiStore {
         // UTF8ブロブ+オフセット表へ詰め直して常駐を約1/7にする。decode結果は使い捨て。
         let packed = SupplementalVocabCompactStore(dictionary: normalizeDictionary(decoded))
         withCacheLock { cachedSupplementalSystemDictionary = packed }
+        #if DEBUG
+        recordSupplementalDictionaryDiagnostics(readingCount: packed.readingCount)
+        #endif
         return packed
     }
+
+    #if DEBUG
+    /// 同梱の補助語彙をどこから読めたかを共有の設定へ書く(実機での確認用。打った文字は入らない。4267)。
+    /// devicectl で共有の設定を取り出して keyboardDiagnosticsSupplementalVocabSource を読む
+    private func recordSupplementalDictionaryDiagnostics(readingCount: Int) {
+        let filename = KanaKanjiStorageKeys.supplementalSystemDictionaryCompactFilename
+        let bundle = Self.resourceBundleOverride ?? Bundle(for: KanaKanjiStore.self)
+        let foundByLookup = bundle.url(forResource: filename, withExtension: nil) != nil
+        let foundByPath = bundle.resourceURL.map { fileManager.fileExists(atPath: $0.appendingPathComponent(filename).path) } ?? false
+        let foundInShared = (Self.sharedContainerURLOverride ?? fileManager.containerURL(forSecurityApplicationGroupIdentifier: appGroupID))
+            .map { fileManager.fileExists(atPath: $0.appendingPathComponent(filename).path) } ?? false
+        defaults?.set(
+            "束の検索=\(foundByLookup) 束の置き場=\(foundByPath) 共有=\(foundInShared) 読みの数=\(readingCount) 束=\(bundle.bundleURL.lastPathComponent)",
+            forKey: "keyboardDiagnosticsSupplementalVocabSource"
+        )
+    }
+    #endif
 
     func loadSystemCandidateSources() -> [String: [String: Set<String>]] {
         if let cached = withCacheLock({ cachedSystemCandidateSources }) {

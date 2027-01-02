@@ -1261,15 +1261,30 @@ top.contains("一言") || top.contains("ひとこと") || top.contains("ひと�
     // 先頭と表記だけが違う候補(ひらがな↔カタカナ。正解はまるき葡萄酒です/正解はマルキ葡萄酒です)を 2 番目に上げる。
     // 別の語に替えた候補(政界は…/静海は…)より、同じ語の別の書き方の方が欲しいはず(ユーザ指定 3716)。
     // 違う所が先頭ではひらがな、候補では 3 字以上のカタカナのときだけ。2 番目がすでに表記違いや固定の組なら触らない
+    // seed でカタカナを 3 番め以降に決めてある読み(うなぎ: うなぎ、鰻、ウナギ。まぐろ: まぐろ、鮪、マグロ)では上げない(4268、ユーザ指定:
+    // うなぎていしょく は うなぎ定食、鰻定食 が ウナギ定食 より先)
     static func kanaScriptVariantSecond(_ candidates: [String]) -> [String] {
         guard candidates.count >= 3, let top = candidates.first,
             !keepsSecondAgainstSingleBest(top, candidates[1]),
-            let index = candidates.indices.dropFirst(2).prefix(8).first(where: { isKanaScriptVariantPair(top, candidates[$0]) })
+            let index = candidates.indices.dropFirst(2).prefix(8).first(where: { isKanaScriptVariantPair(top, candidates[$0]) }),
+            !seedPlacesKatakanaThirdOrLater(top: top, katakanaVariant: candidates[index])
         else { return candidates }
         var result = candidates
         let variant = result.remove(at: index)
         result.insert(variant, at: 1)
         return result
+    }
+
+    // 字種が違う所(うなぎ/ウナギ)の読みに seed があり、そのカタカナが seed の 3 番め以降か
+    static func seedPlacesKatakanaThirdOrLater(top: String, katakanaVariant: String) -> Bool {
+        let topCharacters = Array(top)
+        let characters = Array(katakanaVariant)
+        guard characters.count == topCharacters.count,
+            let first = characters.indices.first(where: { characters[$0] != topCharacters[$0] }),
+            let last = characters.indices.last(where: { characters[$0] != topCharacters[$0] }),
+            let seed = multiClauseSeed(String(topCharacters[first...last])),
+            let position = seed.firstIndex(of: String(characters[first...last])) else { return false }
+        return position >= 2
     }
 
     // top のひらがなの所を 3 字以上カタカナにしただけの候補か(まるき葡萄酒/マルキ葡萄酒)。2 字(柚花さん/柚花サン)は

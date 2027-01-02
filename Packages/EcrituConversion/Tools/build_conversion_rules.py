@@ -124,6 +124,37 @@ def homophone_demotions(rules, path):
     return rows
 
 
+# noun_suffix_bonuses.tsv のキーの頭に付ける、前の語の条件(これ以外は noun_classes.tsv の組の名前)
+NOUN_SUFFIX_CONDITIONS = {"姓", "かな", "かな語", "カタカナ", "数"}
+
+
+def noun_suffix_bonuses(rules, path):
+    """キーは読み。前の語を限る行は 条件:読み と書く(条件は 姓、かな、かな語、カタカナ、数 か、noun_classes.tsv の組の名前)"""
+    rows = weights(rules, path)
+    classes = {fields[0] for _, fields in rules.read(path.with_name("noun_classes.tsv"))}
+    for number, (key, *_) in rows:
+        condition, _, reading = key.rpartition(":")
+        if not READING.fullmatch(reading):
+            rules.error(path, number, f"読み [{key}] は ひらがな(条件:ひらがな も可)で書きます")
+        if condition and condition not in NOUN_SUFFIX_CONDITIONS | classes:
+            rules.error(path, number, f"条件 [{condition}] は 姓、かな、かな語、カタカナ、数 でも、noun_classes.tsv の組の名前でもありません")
+    return rows
+
+
+def noun_classes(rules, path):
+    """組の名前、その組の名詞…。noun_suffix_bonuses.tsv の 組の名前:読み の行から引く"""
+    rows = rules.read(path)
+    used = {fields[0].rpartition(":")[0] for _, fields in rules.read(path.with_name("noun_suffix_bonuses.tsv"), key_columns=2)}
+    for number, (name, *members) in rows:
+        if ":" in name or name in NOUN_SUFFIX_CONDITIONS:
+            rules.error(path, number, f"組の名前 [{name}] は使えません(: を含む名前と、姓、かな、かな語、カタカナ、数 は不可)")
+        if not members or len(set(members)) != len(members):
+            rules.error(path, number, f"組 [{name}] に名詞が無いか、同じ名詞が 2 回あります")
+        if name not in used:
+            rules.error(path, number, f"組 [{name}] は noun_suffix_bonuses.tsv で使われていません")
+    return rows
+
+
 def homophone_rewrites(rules, path):
     """手がかりの読みごとに 1 行にまとめ、値は 行の順、差し替える語の読み、前の表記、後の表記 の繰り返し"""
     grouped = {}
@@ -174,7 +205,10 @@ def object_verb_collocations(rules, path):
 
 
 # 値が 表記と整数の組 の表(Swift では WeightedRuleTable)
-WEIGHTED_TABLES = {"next_word_prefix_bonuses", "next_word_bonuses", "across_particle_bonuses", "homophone_demotions", "object_verb_adjacent_bonuses"}
+WEIGHTED_TABLES = {
+    "next_word_prefix_bonuses", "next_word_bonuses", "across_particle_bonuses", "homophone_demotions", "object_verb_adjacent_bonuses",
+    "noun_suffix_bonuses",
+}
 
 # 表のファイル名(拡張子なし) → 読み込みと検査。Swift での名前はこれを lowerCamelCase にしたもの
 TABLES = {
@@ -184,6 +218,10 @@ TABLES = {
     "presentation_tail": reading_surfaces,
     "exact_reading_surfaces": reading_surfaces,
     "compound_only_readings": reading_surfaces,
+    "productive_affix_readings": reading_surfaces,
+    "noun_suffix_bonuses": noun_suffix_bonuses,
+    "noun_classes": noun_classes,
+    "produce_origin_places": reading_surfaces,
     "leading_surface_orders": leading_surface_orders,
     "leading_surface_order_exclusions": leading_surface_order_exclusions,
     "next_word_bonuses": weights,

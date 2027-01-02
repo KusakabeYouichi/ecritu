@@ -139,20 +139,109 @@ extension KanaKanjiConverter {
     static let multiClauseJuntaiNFollowerCharacters: Set<Character> = ["だ", "で", "じ", "か", "の", "な", "よ", "ね", "け"]
     // かな識別の 〜たん 縮約ノード(みたん)への加算。漢字述語+ん の分割(見た+ん、ん は上のクランプで 666)を上回る幅(2834)
     static let multiClauseKanaTanContractionPenalty = 1000
-    // 生産的な接頭辞で、Sudachi の読み別 wc が高く連文節の辞書ノード TopK(14)から漏れるもの(読み→表層)。
-    // 両(りょう)=wc 8073 で 15 位(りょうじんえい→量陣営、ユーザ報告 2836)。足すときは word_costs で順位を確かめる
-    static let multiClauseAlwaysSuppliedPrefixSurfacesByReading: [String: Set<String>] = [
-        "りょう": ["両"],
-        // 最(さい)=wc 8884 で 18 位(くろあちあさいとうぶ→クロアチア際東部、ユーザ報告 2880)。
-        // 最+方位 の隣接ボーナス(next_word_bonuses.tsv)はノードが立たないと効かない
-        "さい": ["最"],
-        // 接尾辞も同じ扱い(名前は接頭辞のままだが、TopK から漏れる生産的な語を立てる表)。港(こう)は Sudachi core に読みが無く
-        // references/suffixes.plist で辞書の後ろに足したため wc が弱く TopK に入らない。ノードが立てば LM(港 5079、
-        // 横浜→港 1978)が効く(よこはまこう→横浜こう、ユーザ報告 3397)
-        "こう": ["港"],
-        // 橋(ばし)も同じ(えいたいばし が 永代ばし、しおはまばし が 塩浜ばし だった。日本橋/神田橋 のように 1 語で辞書にある橋だけ出ていた。4215)
-        "ばし": ["橋"]
-    ]
+    // 語の前や後ろに付いて語を作る 1 字(両/最/港/橋/館/艦/庁/邸)の、付くときの読み(読み → 表記)。中身は
+    // Rules/productive_affix_readings.tsv。Sudachi の読みごとの語コストが高く、連文節の辞書の語の TopK(14)から漏れるので、
+    // 漏れても格子に入れる(両 は 2836、港 は 3397、橋 は 4215。TopK の選別を LM 順に変える案は 見/機/男 などの頻出の 1 字が
+    // 入り込んで全網 20 件退行したので、opt-in の表にした)。4265 で表にして 館/艦/庁/邸 を足し、語の直後では
+    // 読み跨ぎの bigram の遮断(crossReadingBigramDenied)も外す(物産→館 1176 があるのに、館 が格子に無く 物産感 だった)
+    static let multiClauseAlwaysSuppliedPrefixSurfacesByReading: [String: Set<String>] = {
+        var surfacesByReading: [String: Set<String>] = [:]
+        for (reading, surfaces) in ReadingSurfaces(ConversionRuleTables.productiveAffixReadings) {
+            surfacesByReading[reading, default: []].formUnion(surfaces)
+        }
+        return surfacesByReading
+    }()
+    static let multiClauseProductiveAffixReadingsBySurface: [String: Set<String>] = {
+        var readingsBySurface: [String: Set<String>] = [:]
+        for (reading, surfaces) in multiClauseAlwaysSuppliedPrefixSurfacesByReading {
+            for surface in surfaces { readingsBySurface[surface, default: []].insert(reading) }
+        }
+        return readingsBySurface
+    }()
+    // 名詞の直後に付く 1 字の加点(表記 → 読み、加点、前の語の条件)。中身は Rules/noun_suffix_bonuses.tsv(4265)。
+    // わいんさい が ワイン際、にいがたまい が 新潟マイ、やまだてい が 山田帝 だった。前の語が名詞(isNounTailForSuffix か isKanaNoun)で、
+    // 後ろが文の終わりか助詞のときだけ(数、活用形の後ろは対象外。見た際/その際/三枚 はそのまま)
+    // 前の語の条件は、どの名詞でも(anyNoun)、姓、かな の名詞、名詞でない かな の語、カタカナだけの語(4267)、名詞の組(4267)、
+    // 数+助数詞 の 1 語(4268)
+    enum NounSuffixCondition { case anyNoun, surname, kanaNoun, kanaWord, katakanaWord, numeralCompound, nounClass(Set<String>) }
+    static let multiClauseNounSuffixBonusesBySurface: [String: [(reading: String, bonus: Int, condition: NounSuffixCondition)]] = {
+        var entriesBySurface: [String: [(reading: String, bonus: Int, condition: NounSuffixCondition)]] = [:]
+        for (key, bonuses) in ConversionRuleTables.nounSuffixBonuses.rows {
+            var condition = NounSuffixCondition.anyNoun
+            var reading = key
+            if let colon = key.lastIndex(of: ":") {
+                reading = String(key[key.index(after: colon)...])
+                switch String(key[..<colon]) {
+                case "姓": condition = .surname
+                case "かな": condition = .kanaNoun
+                case "かな語": condition = .kanaWord
+                case "カタカナ": condition = .katakanaWord
+                case "数": condition = .numeralCompound
+                case let name: condition = .nounClass(multiClauseNounClasses[name] ?? [])
+                }
+            }
+            for bonus in bonuses {
+                entriesBySurface[bonus.surface, default: []].append((reading, bonus.weight, condition))
+            }
+        }
+        return entriesBySurface
+    }()
+    // 名詞の組(組の名前 → 名詞)。中身は Rules/noun_classes.tsv(4267)。言語モデルに 2 語の記録が無く、前の名詞の意味で
+    // 後ろの字が決まる組(部門間/親子間)のために、名詞を 1 か所に並べて noun_suffix_bonuses.tsv の 組の名前:読み の行から引く
+    static let multiClauseNounClasses: [String: Set<String>] = {
+        var membersByName: [String: Set<String>] = [:]
+        for (name, members) in ReadingSurfaces(ConversionRuleTables.nounClasses) {
+            membersByName[name] = Set(members)
+        }
+        return membersByName
+    }()
+    // 産地として言う地名(読み → 表記)。中身は Rules/produce_origin_places.tsv(4267、ユーザ報告)。にいがたさん が 新潟さん、
+    // あおもりさん が 青森さん だった。この語の直後の さん は 産 を先にする(姓・名でもある語でも。表に書くかどうかで決める)。
+    // 地名の表の語すべてに広げると きたがわさん が 北側産、しょうわさんねん が 昭和産年 になる(4265)
+    static let multiClauseProduceOriginPlaceSurfacesByReading: [String: Set<String>] = {
+        var surfacesByReading: [String: Set<String>] = [:]
+        for (reading, surfaces) in ReadingSurfaces(ConversionRuleTables.produceOriginPlaces) {
+            surfacesByReading[reading, default: []].formUnion(surfaces)
+        }
+        return surfacesByReading
+    }()
+    // カタカナの単位(数の後ろで 1 語に組む。メートル/キロ/グラム)。カタカナ語の直後の加点(トップ級)から除く(4267)
+    static let multiClauseKatakanaUnitSurfaces: Set<String> = Set(kanaNumeralUnitSurfacesByReading.flatMap(\.surfaces)).union(["トン"])
+    static func isProduceOriginPlace(reading: String, surface: String) -> Bool {
+        multiClauseProduceOriginPlaceSurfacesByReading[reading]?.contains(surface) == true
+    }
+    // 付く字で割った形(歴史+館)は、同じ区間に辞書の 1 語(歴史観)があるときは先頭にしない(4265)。歴史→館 2411 の記録で
+    // れきしかん が 歴史館 になった(歴史観 は語コスト 12515 の 1 語)。1 語の側が先、割った形は 2 番め以降
+    static let multiClauseAffixSplitOverWholeWordPenalty = 3000
+    // 終助詞 な/ね/よ+引用の と(平凡だなと思う。4265、ユーザ報告)。な→と 3444 は連体形の な の記録が混ざって高く、
+    // へいぼんだな は 平凡だな なのに、へいぼんだなと が 平凡ダナと だった(ダナ→と 2599)。だ・です・述語の直後の な/ね/よ に
+    // 続く と は引用なので、名詞→と 並みの値にする
+    static let multiClauseQuotativeToAfterFinalParticleCost = 1500
+    // 指示語(その/この/あの)+間(かん)の加点(4266、ユーザ指定)。そのかん が その官、このかん が この官 だった。間(かん)は語コスト 9500 で、
+    // 2 字の かな の直後では 2 語の記録を使わない(の→間 は あいだ の記録)。後ろが文の終わりか助詞のときだけ
+    // (語として登録すると このかんじをよむ が この間時を読む、そのかんばんと が その間バント になった)
+    static let multiClauseDemonstrativeKanBonus = 4500
+    // 超+形容動詞の語幹 の判定に使う その語→な の上限(4265)。共通の 2000 では 心配 2261 が外れて ちょうしんぱい が 長心配 だった。
+    // 名詞は 子供 3050、問題 3121、普通 3256、人気 3470
+    static let multiClauseChouNaAdjectiveBigramThreshold = 2600
+    // 外来語にしか無い拗音(ピュア/ミュスカ/フュメ/デュポン。4265)。長音も小書きの母音も無いので外来語と見なされず、
+    // 辞書のカタカナの語(ピュイ)に『何でもカタカナ化』の減点 3000 が掛かって、ぴゅいさん が ぴゅ+遺産 だった(ユーザ報告)
+    static let multiClauseLoanwordDigraphs: [String] = ["ぴゅ", "みゅ", "ふゅ", "てゅ", "でゅ"]
+    // 名詞の終わりの字か(漢字かカタカナ。数の字は除く)
+    static func isNounTailCharacter(_ surface: String) -> Bool {
+        guard let last = surface.unicodeScalars.last else { return false }
+        if ("ァ"..."ヺ").contains(last) || last == "ー" { return true }
+        guard (0x4E00...0x9FFF).contains(last.value) || last == "々" else { return false }
+        return !"一二三四五六七八九十百千万億兆〇".unicodeScalars.contains(last)
+    }
+    // 1 字の接尾を付ける名詞か。2 字以上で、数+1 字(7時/七時/五月)でない語(こきゅう が 小+級、しちじかん が 7時+感 になった。4265)
+    static func isNounTailForSuffix(_ surface: String) -> Bool {
+        guard surface.count >= 2,
+            !surface.dropLast().allSatisfy({ $0.isNumber || multiClauseCounterNumeralCharacters.contains($0) }) else { return false }
+        return isNounTailCharacter(surface)
+    }
+    // 名詞の直後の加点を掛けるときの、後ろの字(助詞の頭。文の終わりも可)
+    static let multiClauseNounSuffixFollowerCharacters: Set<Character> = ["の", "が", "を", "は", "に", "で", "と", "も", "へ", "や", "だ"]
     // 変種の並びだけを下げる隣接ペア(prev\t表層 → 加算)。DP の最良経路は別の規則で守られている
     // (三分の一 は直前が 分 のとき免除)が、変種順は各ノードの素のコスト差で決まるため DP 側の減点が
     // 届かない。島の一はいいね で 一 が 市 より前に並ぶのを直す(ユーザ指定 3 番目以降。2880)
@@ -785,7 +874,9 @@ extension KanaKanjiConverter {
         // 4 語に同じ点を付けて語どうしの順(戦闘が始まる/先頭を走る)は変えず、数量詞の 2 つは跨ぎ減点の払い戻しの分だけ戻す。
         // seed 順の表(multiClauseSeedOrderNounBonusesByReading)に入れると 先頭 の LM の救済(multiClauseSeedFirstLMOverrideReadings)が
         // 外れて 戦闘 が先に出る(ぎんこうのせんとう が 銀行の戦闘)ので、こちらの表で付ける
-        "せんとう": [("先頭", 2500), ("戦闘", 2500), ("銭湯", 2500), ("尖塔", 2500), ("1000頭", -3500), ("千頭", -3500)],
+        // 棟 を かな の数からも組むようにしたので、1000棟/千棟 も同じ(はせんとう が は千棟 になった。4267)
+        "せんとう": [("先頭", 2500), ("戦闘", 2500), ("銭湯", 2500), ("尖塔", 2500), ("1000頭", -3500), ("千頭", -3500),
+                     ("1000棟", -3500), ("千棟", -3500)],
         // しょうか の文の中の順を単文節の seed(消化、消火、昇華、唱歌、商家、硝化、松果、商科)と同じに(しょうかにふたんが が 昇華に負担が
         // だった。昇華→に 1514/消火→に 1417 が 消化→に 1855 より安い。ユーザ指定 3962)
         "しょうか": [("消化", 1800), ("消火", 1400), ("昇華", 1000), ("唱歌", 700), ("商家", 500), ("硝化", 300), ("松果", 200), ("商科", 100)],
@@ -1111,7 +1202,7 @@ extension KanaKanjiConverter {
     // prevPrev 表層でまとめた形(3038)。遷移ごとに表を全走査+split していたのを O(1) の引きに
     static let multiClauseAcrossNoCollocationBonusesByPrevPrev: [String: [(prefix: String, bonus: Int)]] = {
         var byPrevPrev: [String: [(prefix: String, bonus: Int)]] = [:]
-        for (prevPrev, bonuses) in ConversionRuleTables.acrossParticleBonuses.rows {
+        for (prevPrev, bonuses) in ConversionRuleTables.acrossParticleBonuses.rows where !prevPrev.hasPrefix("*") && !prevPrev.hasPrefix("数:") {
             byPrevPrev[prevPrev] = bonuses.map { ($0.surface, $0.weight) }
         }
         // 目的語+同音動詞の連語表の 名詞の表記→動詞の頭 も同じ引きに合流する(名詞側の取り違えを防ぐ。3777)
@@ -1125,10 +1216,60 @@ extension KanaKanjiConverter {
         return byPrevPrev
     }()
 
+    // 表の前の語が * で始まる行は、表記の後ろ一致で引く(*焼 → 有田焼/九谷焼 の 碗、*塗 → 輪島塗/津軽塗 の 椀。4262)。
+    // 焼き物と漆器の名前は 200 近くあり、名前ごとの行では足りない。2 字の語(夕焼/朝焼)は巻き込まないよう、後ろ一致は
+    // 3 字以上の語だけ(京焼/萩焼 などの 2 字の名前は表に 1 行ずつ書く)。遷移のたびに呼ばれるので、最後の 1 字で先に振り分ける
+    static let multiClauseAcrossParticleSuffixBonuses: [(last: Unicode.Scalar, suffix: String, entries: [(prefix: String, bonus: Int)])] = {
+        var rules: [(last: Unicode.Scalar, suffix: String, entries: [(prefix: String, bonus: Int)])] = []
+        for (key, bonuses) in ConversionRuleTables.acrossParticleBonuses.rows where key.hasPrefix("*") {
+            let suffix = String(key.dropFirst())
+            guard let last = suffix.unicodeScalars.last else { continue }
+            rules.append((last, suffix, bonuses.map { ($0.surface, $0.weight) }))
+        }
+        return rules.sorted { $0.suffix < $1.suffix }
+    }()
+
+    // 表の前の語が 数: で始まる行は、数+助数詞の 1 語(数:頭 → 三頭/3頭/十二頭/何頭/数頭)で引く(4265)。
+    // さんとうのうま が 三等の馬、さんせきのふね が 3席の船 だった。助数詞は数えるものが決まっている。
+    // 数と分かれた 頭 だけの語には当てない(当てると 三+頭 の 2 語の形が勝って 3頭の馬 が並ばず、いちだいいちだいのくるま が 一第一台の車 になった)
+    static let multiClauseAcrossParticleCounterBonuses: [(last: Unicode.Scalar, counter: String, entries: [(prefix: String, bonus: Int)])] = {
+        var rules: [(last: Unicode.Scalar, counter: String, entries: [(prefix: String, bonus: Int)])] = []
+        for (key, bonuses) in ConversionRuleTables.acrossParticleBonuses.rows where key.hasPrefix("数:") {
+            let counter = String(key.dropFirst(2))
+            guard let last = counter.unicodeScalars.last else { continue }
+            rules.append((last, counter, bonuses.map { ($0.surface, $0.weight) }))
+        }
+        return rules.sorted { $0.counter < $1.counter }
+    }()
+    static let multiClauseCounterNumeralCharacters: Set<Character> = Set("0123456789一二三四五六七八九十百千万何数幾〇")
+
+    static func acrossParticleSuffixEntries(prevPrev: String) -> [(prefix: String, bonus: Int)]? {
+        guard let last = prevPrev.unicodeScalars.last else { return nil }
+        for rule in multiClauseAcrossParticleSuffixBonuses
+        where rule.last == last && prevPrev.count >= rule.suffix.count + 2 && prevPrev.hasSuffix(rule.suffix) {
+            return rule.entries
+        }
+        for rule in multiClauseAcrossParticleCounterBonuses
+        where rule.last == last && prevPrev.count > rule.counter.count && prevPrev.hasSuffix(rule.counter)
+            && prevPrev.dropLast(rule.counter.count).allSatisfy({ multiClauseCounterNumeralCharacters.contains($0) }) {
+            return rule.entries
+        }
+        return nil
+    }
+
     static func acrossParticleCollocationBonus(prevPrev: String, surface: String) -> Int? {
-        guard let entries = multiClauseAcrossNoCollocationBonusesByPrevPrev[prevPrev] else {
+        // 表記そのものの行が当たれば、そちらを使う(春慶塗+箸 の 2500 は *塗+箸 の 5000 より優先)
+        if let exactEntries = multiClauseAcrossNoCollocationBonusesByPrevPrev[prevPrev],
+            let bonus = acrossParticleCollocationBonus(entries: exactEntries, surface: surface) {
+            return bonus
+        }
+        guard let suffixEntries = acrossParticleSuffixEntries(prevPrev: prevPrev) else {
             return nil
         }
+        return acrossParticleCollocationBonus(entries: suffixEntries, surface: surface)
+    }
+
+    private static func acrossParticleCollocationBonus(entries: [(prefix: String, bonus: Int)], surface: String) -> Int? {
         var best: Int? = nil
         var bestLength = 0
         let stripped: Substring? = (surface.hasPrefix("お") || surface.hasPrefix("ご")) && surface.count >= 2
@@ -1313,6 +1454,9 @@ extension KanaKanjiConverter {
         "すいすい": 1500,
         // まぐろ/じゃこ は かな を先に(文の中も。seed と同じ順。ユーザ指定 4018)
         "まぐろ": 1500, "じゃこ": 1500,
+        // うなぎ も かな、鰻、カタカナ の順(うなぎていしょく が ウナギ定食、うなぎを が 鰻を だった。4268、ユーザ指定)。
+        // 鰻→を 733、ウナギ→の 638 の記録があり、かな は記録が無い(うなぎ+を は 3407)ので、まぐろ より大きい値が要る
+        "うなぎ": 4000,
         // 青み/茶色み/苦み、泡持ち(seed 先頭。文の中では 青味/苦味/泡持 が先だった。3800、一括検査 3767)
         "あおみ": 3000, "ちゃいろみ": 3000, "にがみ": 3000, "あわもち": 1200, "しょくりょう": 2000, "ぜんさい": 2000,
         // 四月(seed で供給。3612)。し+月 の 2 ノードより先に(しがつようか→四月八日)。ひざしがつよい(日差しが強い)は崩さない幅
@@ -2088,7 +2232,7 @@ extension KanaKanjiConverter {
     // LM unigram(係る 6467 < 掛かる 6803。法律文の 〜に係る)の順になっていた。seed {掛かる, 罹る, 係る, かかる} の順に
     // さとう(3744): 単文節の seed 順(佐藤→砂糖→サトウ→左党)を変種にも使う。サトウ は文中のカタカナ化の減点で差分が上限を越え、
     // さとうなんか が 佐藤なんか→砂糖なんか→左党なんか→左藤なんか と 左藤 が繰り上がっていた(ユーザ報告)。seed に無い かな/左藤 は seed の後ろ
-    static let multiClauseSeedOrderVariantKanaLeadReadings: Set<String> = ["かかる", "さとう", "いない", "いまだ", "さすが", "たいして", "いそう", "とか", "えー", "うーむ", "あとあと", "たとえて", "であっても", "すみません", "おしい", "みずみずしさ", "みずみずしい", "おすすめ", "かけないで", "こつ", "なくし", "にんにく", "やめとけ", "にんじん", "やめる", "こなす", "こなした", "こなして", "こなし", "できて", "できた", "できる", "いる"]  // いる(3994、ユーザ指定: いるのは の 2 番め以降も seed の 居る→要る→煎る→炒る の順に。かな先頭にしたら 射る が 要る より前に出た)、こなす(3661)、やめとけ/にんじん(3638。にんじん は 任じん を 人参 の後ろに)、やめる(3639)
+    static let multiClauseSeedOrderVariantKanaLeadReadings: Set<String> = ["かかる", "さとう", "いない", "いまだ", "さすが", "たいして", "いそう", "とか", "えー", "うーむ", "あとあと", "たとえて", "であっても", "すみません", "おしい", "みずみずしさ", "みずみずしい", "おすすめ", "かけないで", "こつ", "なくし", "にんにく", "やめとけ", "にんじん", "やめる", "こなす", "こなした", "こなして", "こなし", "できて", "できた", "できる", "いる", "うなぎ"]  // いる(3994、ユーザ指定: いるのは の 2 番め以降も seed の 居る→要る→煎る→炒る の順に。かな先頭にしたら 射る が 要る より前に出た)、こなす(3661)、やめとけ/にんじん(3638。にんじん は 任じん を 人参 の後ろに)、やめる(3639)
     // できて/できた/できる(3710): かな(1500 にクランプ)と 出来て(派生の定額)の差 5700 が変種の上限 4000 を越え、もうできてるから に
     // 漢字の形が 1 つも無かった(ユーザ指定: もうできてるから を先頭、もう出来てるから を 2 番めに)。seed {できて, 出来て} の順で出す
     // seed 順を変種の差分にそのまま使う(min でなく置換)読みの opt-in(2804)。派生同士は OOV 定額で同点になり、
@@ -2101,7 +2245,8 @@ extension KanaKanjiConverter {
     // いっしゅう(3748): seed 順(1周/一周/1週/一週/一蹴)で、いっしゅうまわった の 2 番めに 一蹴 を出さない(ユーザ指定)
     // しめ(2026-11-30): seed 順(締め→〆→〆め→絞め→染め…)で、しめのらーめん の 2 番めに 〆のラーメン を出す。活用で作る 染め/沁め/浸め は
     // 差分 15 で seed 順の 100 刻みより前に入り、〆のラーメン が変種の枠から漏れていた
-    static let multiClauseSeedOrderVariantStrictReadings: Set<String> = ["いっしゅう", "いちょうのき", "いない", "たとえて", "おしい", "みずみずしさ", "みずみずしい", "へり", "おすすめ", "かけないで", "こつ", "とった", "しめ"]
+    static let multiClauseSeedOrderVariantStrictReadings: Set<String> = ["いっしゅう", "いちょうのき", "いない", "たとえて", "おしい", "みずみずしさ", "みずみずしい", "へり", "おすすめ", "かけないで", "こつ", "とった", "しめ", "うなぎ"]
+    // うなぎ(4268): seed 順(うなぎ、鰻、ウナギ)で、うなぎのかばやき/うなぎはたかい の 2 番めを 鰻 にする(ウナギ→の 638 の記録で ウナギ が前だった。ユーザ指定)
     // seed 先頭語のコスト救済(2677)を「LM 収録済みでも」適用する読みの opt-in。
     // せいかい: Sudachi は 正解6465<政界7140 なのに Wikipedia LM は 政界6236<正解6479 で
     // 政界では が先頭だった。無条件適用は7件退行(位置から遣り直す/占いしか/東京中 等)
@@ -4880,6 +5025,18 @@ extension KanaKanjiConverter {
         return readingsBySurface
     }()
     static let multiClauseCompoundOnlyReadingAfterNonNounPenalty = 3000
+    // 超(ちょう)+述語/形容動詞の語幹(4263、ユーザ報告)。文頭の ちょう は 長 5023、町 5077、超 5227 とほぼ同じ値で、
+    // ちょうかんたん が 長簡単/町簡単、ちょうたのしい が 長楽しい/町楽しい だった(超簡単 は 204 差の 3 番め)。後ろが述語
+    // (楽しい/疲れた)か形容動詞の語幹(簡単/便利)なら 超 に加点する。名詞が続く形(長時間/町役場/超特急)は辞書の語のまま。
+    // 形容動詞の語幹は、その語→な の言語モデルの値で見る(multiClauseNaAdjectiveBigramThreshold。地味 255、簡単 568、元気 1129。
+    // 名詞も 〜なので で な が続くが値は高い: 子供 3050、問題 3121、人間 3327)
+    // 動詞(超疲れた)は、ちょう から始まってもっと長い語(調整/調査)が無いときだけ。あると、その語のサ変の活用を割る
+    // (ちょうせいしなければ が 超+制しなければ。小説の検査 4263)。形容詞と形容動詞は長い語があっても加点する(ちょうかんたん の 長官)
+    static let multiClauseChouPrefixBeforePredicateBonus = 1500
+    // 名詞+で+冴えない(4263、ユーザ報告)。りょうりでさえない が 料理で冴えない で、助詞の でさえ+ない(料理でさえない)が
+    // 候補に無かった(で→冴えない 11955、で→さえ→ない 13262 の 1307 差)。で の前が名詞のときは 冴え で始まる語を下げる。
+    // 形容動詞の語幹の後ろ(地味で冴えない)と、述語の後ろ(読んで冴えない)は下げない
+    static let multiClauseSaeAfterNounDePenalty = 2500
     // 指示語(その/この/あの/どの)の直後の 間(ま)の減点(3739)。その間 は そのあいだ/そのかん と読み、そのま とは読まない
     // (ユーザ判定: その間 は vin の ソノマ と競合しない)。その+間(ま) が ソノマ(7995)より安く、そのまのかくかうんてぃと が
     // その間の各カウンティと、なぱでもそのまでも が その間でも だった(learningBOX 確認表 3697 の [直す])
@@ -5251,7 +5408,7 @@ extension KanaKanjiConverter {
     // ローンワード的な読みの指標(長音・小書き母音)。これらを含む読みはカタカナ表記が
     // 妥当なので、カタカナ素通りを減点しない(例: らんてぃーゆ→ランティーユ は許容)。
     static let multiClauseLoanwordMarkers: Set<Character> = [
-        "ー", "ぁ", "ぃ", "ぅ", "ぇ", "ぉ", "ゎ"
+        "ー", "ぁ", "ぃ", "ぅ", "ぇ", "ぉ", "ゎ", "ゔ"
     ]
 
     // ラティスのノード(1 つの文節候補)。同じ span でも表層ごとに別ノードを立て、bigram の
@@ -5526,6 +5683,8 @@ extension KanaKanjiConverter {
             for s in ["しよう", "にしよう"] { add(s) }
             // 二(ふた)+助詞 の減点(3740)
             add("二")
+            // 超(ちょう)+述語/形容動詞の語幹 の加点(4263)
+            add("超")
             for s in KanaKanjiConverter.multiClauseSugiSuffixSurfaces.sorted() { add(s) }
             for s in KanaKanjiConverter.multiClauseTeOruAuxiliaryReadings.sorted() { add(s) }
             for s in KanaKanjiConverter.multiClauseKanaPassiveHeadReadings.sorted() { add(s) }
@@ -5679,6 +5838,7 @@ extension KanaKanjiConverter {
         static let でも = MultiClauseSymbols.id("でも")
         static let と = MultiClauseSymbols.id("と")
         static let で = MultiClauseSymbols.id("で")
+        static let 超 = MultiClauseSymbols.id("超")
         static let な = MultiClauseSymbols.id("な")
         static let ない = MultiClauseSymbols.id("ない")
         static let ないで = MultiClauseSymbols.id("ないで")

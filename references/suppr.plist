@@ -153,6 +153,7 @@
 	<dict><key>phrase</key><string>二タ</string><key>shortcut</key><string>ふた</string><key>pos</key><string>名詞</string></dict>	<!-- 二タ(二+カタカナの タ): Sudachi core_lex.csv 114814 行の地名(二タ又/二タ子/二タ見 等の ふた の書き方)。単独で ふた と打って選ぶ語ではなく、ふた の先頭に出ていた(ユーザ報告 3739) -->
 
 	<!-- ■ 収穫ノイズ: レア人名・レア姓(1ノードで安く、合成や連文節を汚す) -->
+	<dict><key>phrase</key><string>春日樋</string><key>shortcut</key><string>はるひとい</string></dict>	<!-- 春日樋(はるひとい): レア姓。はるひといそうだ が 春日樋そうだ だった(4265、ユーザ報告の読みで見つけた) -->
 	<dict><key>phrase</key><string>近並</string><key>shortcut</key><string>こんなみ</string></dict>	<!-- 近並(こんなみ): レア姓。こんなみためです が 近並ためです だった(4192、ユーザ報告) -->
 	<dict><key>phrase</key><string>動音</string><key>shortcut</key><string>どっと</string></dict>	<!-- 動音(どっと): Sudachi の姓(読みが ドット)。どっと の 5 番めに出ていた(4117、ユーザ指摘) -->
 	<dict><key>phrase</key><string>ケン目</string><key>shortcut</key><string>けんめ</string></dict>	<!-- ケン目/ケンめ: seed の けん のカタカナ(人名 ケン)+め の合成。けんめ の先頭 2 つを占め、10+けんめ の 件目 を押し下げていた(4117、ユーザ指摘) -->
@@ -233,6 +234,8 @@
 	<dict><key>phrase</key><string>見谷</string><key>shortcut</key><string>みたに</string></dict>
 
 	<!-- ■ 収穫ノイズ: レア語・レア読み(実在するが日常入力では雑音) -->
+	<dict><key>phrase</key><string>カンじる</string><key>shortcut</key><string>かんじる</string></dict>	<!-- カンじる(かんじる): 辞書に 感じる と同じ語コストで入っている崩れた表記。かんじられる/おおきくかんじられ の 2 番めに カンじられる が出ていた(4265) -->
+	<dict><key>phrase</key><string>芽だつ</string><key>shortcut</key><string>めだつ</string></dict>	<!-- 芽だつ(めだつ): 芽立つ(草木の芽が出はじめる)の送りがなを崩した形。めだつ/めだって/めだたない の 3 番めに出ていた(4263、ユーザ指定)。芽立つ は辞書の語なので 4265 で戻した(ユーザ指定。名詞の 芽立ち も めだち から出る) -->
 	<dict><key>phrase</key><string>同じる</string><key>shortcut</key><string>どうじる</string></dict>	<!-- 同じる/同ずる(どうじる/どうずる。賛成する の意のまれな動詞)。連用形が 同じ になり、どうじにきた が 同じに来た だった(同時に のはず。小説の検査、ユーザ指摘 4213)。連用形の 同じ(どうじ)も止める -->
 	<dict><key>phrase</key><string>同ずる</string><key>shortcut</key><string>どうずる</string></dict>
 	<dict><key>phrase</key><string>同じ</string><key>shortcut</key><string>どうじ</string></dict>
@@ -305,6 +308,8 @@
 	<dict><key>phrase</key><string>ススメる</string><key>shortcut</key><string>すすめる</string></dict>	<!-- カタカナ強調の収穫。派生(ススメて/ススメていて)が常に3位に並ぶ雑音(ユーザ指定 2741) -->
 	<dict><key>phrase</key><string>ダワ</string><key>shortcut</key><string>だわ</string></dict>	<!-- ダワ: Sudachi のカタカナ収穫(wc 2224 と極端に安い)。終助詞 だわ を食い、おすすめだわ が おすすめダワ になっていた(ユーザ報告 3262) -->
 	<dict><key>phrase</key><string>デタ</string><key>shortcut</key><string>でた</string></dict>	<!-- デタ: Sudachi のカタカナ収穫(wc 2507 と極端に安く、でた の唯一の辞書エントリ)。でたよ/でたの が デタよ/デタの で先頭になり 出た/でた を押し下げていた(ユーザ指定 3606) -->
+	<dict><key>phrase</key><string>デター</string><key>shortcut</key><string>でたー</string></dict>	<!-- デター: Sudachi のカタカナ収穫(語コスト 2075、LM に無い)。デタ の抑制が長音の続く形にも効いて隠れていたが、スター/カッター を出すためにその広げ方をやめた(4267)ので、名指しで抑制する(でたー は 出たー) -->
+	<dict><key>phrase</key><string>ザットー</string><key>shortcut</key><string>ざっとー</string></dict>	<!-- ザットー: 同上(語コスト 4012、LM に無い。ざっとー は ざっと を伸ばした形) -->
 	<dict><key>phrase</key><string>ズンと</string><key>shortcut</key><string>ずっと</string></dict>	<!-- ズンと(ずっと の読み): ずんと の語を ずっと にも引いた収穫。ずっとしたのほう が ズンとしたの方 で変種に出ていた(ユーザ報告 3619) -->
 	<dict><key>phrase</key><string>カウカ</string><key>shortcut</key><string>かうか</string></dict>	<!-- カウカ(かうか、カタカナ固有名の収穫 wc4576=異常低): 買う+か の合成に1ノードで勝ち しんぴんかうか→新品カウカ を作る -->
 	<dict><key>phrase</key><string>アルノ</string><key>shortcut</key><string>あるの</string></dict>	<!-- アルノ(あるの、伊アルノ川等のカタカナ固有名の収穫 wc4576=異常低): ある+の の合成に1ノードで勝ち あるのになあ→アルノになあ を作る -->
@@ -824,6 +829,9 @@
 	<!-- 対応表へ移した(3343) <dict><key>phrase</key><string>麴塵</string><key>shortcut</key><string>あおいろ</string></dict> -->
 
 	<!-- ■ 現代的に流行っていない言い方(古語・文語・旧仮名・非標準表記) -->
+	<dict><key>phrase</key><string>可羨しい</string><key>shortcut</key><string>うらやましい</string></dict>	<!-- 可羨しい/羨やましい/羨しい(うらやましい): 当て字と、本則にも許容にも無い送り仮名。うらやましい/うらやましかった の 2 番めに 可羨しい、うらやましくてしかたない の 2 番めに 羨しくて仕方ない が出ていた(4263) -->
+	<dict><key>phrase</key><string>羨やましい</string><key>shortcut</key><string>うらやましい</string></dict>
+	<dict><key>phrase</key><string>羨しい</string><key>shortcut</key><string>うらやましい</string></dict>
 	<dict><key>phrase</key><string>漏泄</string><key>shortcut</key><string>ろうえい</string></dict>	<!-- 漏泄 は ろうえい では出さない(ろうせつ の読みには残す。漏洩 の古い書き方で、今は 漏洩 と書く。ユーザ指定 3840) -->
 	<dict><key>phrase</key><string>誰</string><key>shortcut</key><string>たれ</string><key>pos</key><string>名詞</string></dict>	<!-- 誰(たれ): 古語かその流れをくむ文脈だけの読みで、普通は だれ としか読まない。やきとりのたれがない が 焼き鳥の誰がない だった(ユーザ指定 3710)。だれ は残す -->
 	<dict><key>phrase</key><string>足れ</string><key>shortcut</key><string>たれ</string></dict>	<!-- 足れ(足る の古い活用形。今は 足りる)。やきとりのたれがない の 3 番めに 焼き鳥の足れがない が出ていた(誰 と同じ理由。3710) -->
@@ -1015,8 +1023,7 @@
 	<dict><key>phrase</key><string>サンガ</string><key>shortcut</key><string>さんが</string></dict>
 	<dict><key>phrase</key><string>冠者</string><key>shortcut</key><string>かじゃ</string></dict>	<!-- 冠者(かじゃ、狂言用語wc5886)が と+冠者 分割で とかじゃ〜 を乗っ取る。カジャ(wc2148)も冠者suppr後は同穴で浮上。冠者 は完全一致時のみ再供給(かんじゃ 読みは無傷) -->
 	<dict><key>phrase</key><string>カジャ</string><key>shortcut</key><string>かじゃ</string></dict>
-	<dict><key>phrase</key><string>御</string><key>shortcut</key><string>おん</string></dict>	<!-- 御(接頭辞)/音(単独名詞でない読み)。を→御(5399)等のbigramで えあこんをおん の変種枠を占有し ON/On/on を圏外に押し出す。完全一致時のみ末尾再供給(おんしゃ→御社 等の複合読みは無傷) -->
-	<dict><key>phrase</key><string>音</string><key>shortcut</key><string>おん</string></dict>
+	<dict><key>phrase</key><string>御</string><key>shortcut</key><string>おん</string></dict>	<!-- 御(接頭辞)。を→御(5399)等のbigramで えあこんをおん の変種枠を占有し ON/On/on を圏外に押し出す。完全一致時のみ末尾再供給(おんしゃ→御社 等の複合読みは無傷)。音(おん)は 4265 で抑制をやめた(けいこくおん に 警告音 が出なかった。ユーザ報告。名詞の後ろ以外では Rules/compound_only_readings.tsv で下げる) -->
 	<dict><key>phrase</key><string>坐す</string><key>shortcut</key><string>います</string></dict>	<!-- 坐す/在す(います): 古語の敬語動詞(御座います の語源)で読みは正当だが、現代入力では 居ます/います の前に出る雑音。exactReadingOnlySeed で完全一致時のみ末尾供給に移す -->
 	<dict><key>phrase</key><string>在す</string><key>shortcut</key><string>います</string></dict>
 	<dict><key>phrase</key><string>入ル</string><key>shortcut</key><string>いる</string></dict>	<!-- イル/入ル(いる): カタカナ表記(イル=SudachiDict のカタカナ源 wc5000/入ル=京都の地名 表記「東入ル」等 wc9679)。読みは正当だが いるので→イルので/入ルので と活用派生で 先頭化する雑音。exactReadingOnlySeed で いる 完全一致時のみ末尾供給し、合成・連文節から排除 -->

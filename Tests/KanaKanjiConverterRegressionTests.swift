@@ -3217,8 +3217,9 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         try loadDeviceAddedVocabulary()
 
         // seed の 一頭 も X.14 の組(1頭/一頭)として設定の順(初期の アラビア数字が先。2026-11-27)。棟/等 は組の後ろ
-        XCTAssertEqual(Array(converter.candidates(for: "いっとう", limit: 6, systemCandidateMode: .surface).prefix(4)),
-                       ["1頭", "一頭", "一棟", "一等"])
+        // 棟 も かな の数から組むようにした(4267)ので、棟 も 1棟/一棟 の組で並ぶ
+        XCTAssertEqual(Array(converter.candidates(for: "いっとう", limit: 6, systemCandidateMode: .surface).prefix(5)),
+                       ["1頭", "一頭", "1棟", "一棟", "一等"])
         let boosted = KanaKanjiConverter.digitContextCounterBoostedCandidates([], reading: "とう", precedingCharacter: "3")
         // 灯 を追加(ユーザ指定 3810)、島 を 棟 の次に(ユーザ指定 3816)。等 は最後のまま
         XCTAssertEqual(Array(boosted.prefix(5)), ["頭", "棟", "島", "灯", "等"], "\(boosted)")
@@ -14440,11 +14441,12 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
 
     // えあこんをおん: を→御(5399)が を→オン(5530)より僅差で安く エアコンを御 が先頭化
     // (Wikipediaバイアス)。seed おん=オン先頭+連文節 opt-in ボーナスで是正。ON/On/on は
-    // LM 実在なのに辞書未登録だった供給欠落を seed で補う。御(接頭辞)/音(単独名詞でない読み)は
+    // LM 実在なのに辞書未登録だった供給欠落を seed で補う。御(接頭辞)は
     // suppr+完全一致時のみ末尾再供給の二段構え(変種枠3から ON/On/on を押し出さないため)。
+    // 音(おん)は 4265 で抑制をやめた(警告音 が出なかった)。名詞の後ろ以外では複合語の中だけの読みの減点で下がる
     func testRegressionRealLMAirconOn() throws {
         try prepareRealLMDictionary()
-        try injectSuppression(["おん": ["御", "音"]])
+        try injectSuppression(["おん": ["御"]])
         converter.clearSharedDataCaches()
         converter.invalidateCandidateCache()
         let multi = converter.multiClauseCandidates(for: "えあこんをおん", systemCandidateMode: .surface)
@@ -14454,7 +14456,7 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         let single = converter.candidates(for: "おん", limit: 12, systemCandidateMode: .surface)
         XCTAssertEqual(single.first, "オン", "single=\(single)")
         XCTAssertTrue(["ON", "On", "on"].allSatisfy(single.contains), "single=\(single)")
-        // 完全一致時のみ 音/御 を末尾再供給。複合読み(御社)は無傷
+        // 完全一致時のみ 御 を末尾再供給(音 は辞書から出る)。複合読み(御社)は無傷
         XCTAssertTrue(single.contains("音") && single.contains("御"), "single=\(single)")
         // (おんしゃ の既存並び 音写/恩赦/御社 はこの suppr の影響を受けない)
         let onsha = converter.candidates(for: "おんしゃ", limit: 4, systemCandidateMode: .surface)
@@ -14783,8 +14785,10 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         // 補助語彙(SecondVocab)も実機同等に配備する(テストバンドルには載らないため、
         // 生成物 tmp/ÉcrituSecondVocab.json を共有コンテナへ。ジャングリア の
         // 補助語彙カタカナ免除などの検証に必要)
+        // AUDIT_NO_SUPPLEMENTAL=1 は補助語彙を置かない(同梱の補助語彙を読めていない実機と同じ並びを見る。4267)
+        let installsSupplemental = ProcessInfo.processInfo.environment["AUDIT_NO_SUPPLEMENTAL"] == nil
         let secondVocabSource = URL(fileURLWithPath: "\(ecrituRepositoryRoot)/tmp/ÉcrituSecondVocab.json")
-        if fileManager.fileExists(atPath: secondVocabSource.path) {
+        if installsSupplemental, fileManager.fileExists(atPath: secondVocabSource.path) {
             let secondVocabDestination = container.appendingPathComponent("ÉcrituSecondVocab.json")
             if !fileManager.fileExists(atPath: secondVocabDestination.path) {
                 try fileManager.copyItem(at: secondVocabSource, to: secondVocabDestination)
@@ -14792,7 +14796,7 @@ final class KanaKanjiConverterRegressionTests: XCTestCase {
         }
         // 畳んだ補助語彙(ビルドが tmp に書き出す。3030)。あれば実機同様にこちらが優先される
         let secondVocabCompactSource = URL(fileURLWithPath: "\(ecrituRepositoryRoot)/tmp/ÉcrituSecondVocab.eccs")
-        if fileManager.fileExists(atPath: secondVocabCompactSource.path) {
+        if installsSupplemental, fileManager.fileExists(atPath: secondVocabCompactSource.path) {
             let destination = container.appendingPathComponent("ÉcrituSecondVocab.eccs")
             if !fileManager.fileExists(atPath: destination.path) {
                 try fileManager.copyItem(at: secondVocabCompactSource, to: destination)
@@ -39807,7 +39811,8 @@ extension KanaKanjiConverterRegressionTests {
         converter.setScriptVariantSuppressionCategories(ScriptVariantSuppressionCategory.defaultEnabled)
         let suppressedTail = converter.overflowCandidates(for: "かん", systemCandidateMode: .surface)
         XCTAssertFalse(suppressedTail.contains("卷"), "\(suppressedTail)")
-        for surface in ["間", "巻"] {
+        // 間(かん)は 4266 で辞書の主な表へ足した(references/suffixes.plist)ので、続きには出ない
+        for surface in ["簡", "巻"] {
             XCTAssertTrue(suppressedTail.contains(surface), "\(surface): \(suppressedTail)")
         }
         // 文の変換には続きの字が入らない(語幹の合成・連文節の部品にしない)
@@ -39843,7 +39848,8 @@ extension KanaKanjiConverterRegressionTests {
         } else {
             XCTFail("こう の続きに 興/光/構 が無い: \(kou)")
         }
-        XCTAssertEqual(tail("かん").first, "間")
+        // 間(かん)は 4266 で辞書の主な表へ足したので、続きの先頭は 簡
+        XCTAssertEqual(tail("かん").first, "簡")
         for surface in ["岡", "尻", "虹", "桁", "岬"] {
             XCTAssertFalse(tail("こう").contains(surface), surface)
         }
@@ -42626,6 +42632,327 @@ extension KanaKanjiConverterRegressionTests {
         // 語だけを打ったときは今までどおり選べる
         XCTAssertTrue(displayed4259("てん").prefix(8).contains("店"), "\(displayed4259("てん").prefix(10))")
         XCTAssertTrue(displayed4259("わん").contains("腕"), "\(displayed4259("わん"))")
+    }
+
+    // 複合語の中だけの読み に 19 字を足し、同音語の減点の表から 4 組を移した(4264、ユーザ了承。『規則の一般化』)。述語の連体形の後ろも減点の位置にした
+    func testCompoundOnlyReadings4264() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        // 文頭・助詞の後ろに 1 語では出さない
+        for (reading, absent) in [
+            ("さいがない", "祭がない"), ("でんがない", "殿がない"), ("つうがない", "痛がない"), ("そうがない", "草がない"), ("そのそうが", "その草が"),
+            ("ちくがない", "竹がない"), ("まいがない", "米がない"), ("とんがない", "豚がない"), ("そんがない", "孫がない"), ("けつがない", "血がない"),
+            ("がくがない", "顎がない"), ("そくがない", "側がない"), ("そくがない", "息がない"), ("こんがない", "痕がない"), ("そのこんが", "その痕が"),
+            ("ぐうがない", "隅がない"), ("かんがない", "館がない"), ("かんがない", "観がない"),
+            // 述語の連体形の後ろ
+            ("いったてんに", "行った店に"), ("ちかいてんが", "近い店が"), ("たべたとうが", "食べた頭が"), ("ななかいのすいそう", "七海の水槽")
+        ] {
+            let shown = displayed4259(reading)
+            XCTAssertFalse(shown.prefix(4).contains(absent), "\(reading): \(shown)")
+        }
+        // 熟語と、名詞の後ろの使い方は変えない
+        for (reading, expected) in [
+            ("としょかん", "図書館"), ("えいがかん", "映画館"), ("ぶんかさい", "文化祭"), ("がくえんさい", "学園祭"), ("おんがくさい", "音楽祭"), ("りょうてい", "料亭"),
+            ("いせじんぐう", "伊勢神宮"), ("ずつう", "頭痛"), ("きんにくつう", "筋肉痛"), ("ざっそう", "雑草"), ("ばくちく", "爆竹"), ("げんまい", "玄米"),
+            ("ようとん", "養豚"), ("しそん", "子孫"), ("どくぜつ", "毒舌"), ("じんせいかん", "人生観"), ("にほんかい", "日本海"), ("びわこ", "琵琶湖"),
+            ("まごころ", "真心"), ("ふたご", "双子"), ("たんくにかん", "タンクに缶"), ("したごころが", "下心が"), ("いかのご", "以下の語"), ("このままで", "このままで"),
+            ("そのさいに", "その際に"), ("うちのこが", "うちの子が"), ("こがうまれた", "子が生まれた"), ("そんがない", "損がない"),
+            // 移さなかった 戸(ど)、歯/刃/羽/葉(ば)、海(かい)、湖(こ)
+            ("さらににど", "さらに二度"), ("ばかみたい", "馬鹿みたい"), ("あまど", "雨戸"), ("むしば", "虫歯"),
+            ("ごうかくしちゃったこなのよ", "合格しちゃった子なのよ"),
+            ("はねだのたーみなるびるななかいのすいそうにひびがはいってみずがもり", "羽田のターミナルビル七階の水槽にひびが入って水が漏り")
+        ] {
+            let shown = displayed4259(reading)
+            XCTAssertEqual(shown.first, expected, "\(reading): \(shown.prefix(6))")
+        }
+        // 数の後ろの 頭(とう)が出るようになった。沖縄の 村(そん)は下げない
+        XCTAssertTrue(displayed4259("さんとうのうま").prefix(4).contains("三頭の馬"), "\(displayed4259("さんとうのうま").prefix(6))")
+        XCTAssertTrue(displayed4259("そんがない").prefix(3).contains("村がない"), "\(displayed4259("そんがない").prefix(6))")
+    }
+
+    // お碗 を お椀 の次に出す(おわん の候補に お碗 が無かった。4262、ユーザ指定)。椀 を 1 語で使う形も 湾 にしない
+    func testBowlSurfaces4262() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("おわん", ["お椀", "お碗"]), ("おわんを", ["お椀を", "お碗を"]), ("おわんをあらう", ["お椀を洗う", "お碗を洗う"]), ("おわんにもる", ["お椀に盛る", "お碗に盛る"]),
+            ("おわんによそう", ["お椀によそう", "お碗によそう"]), ("おわんのふた", ["お椀の蓋", "お碗の蓋"]), ("みそしるのおわん", ["味噌汁のお椀", "味噌汁のお碗"]),
+            ("わんをあらう", ["椀を洗う"]), ("わんによそう", ["椀によそう"]), ("わんのふた", ["椀の蓋"]), ("きのわん", ["木の椀"]), ("うるしのわん", ["漆の椀"]),
+            // 磁器や陶器は 石偏の 碗、木や漆は 木偏の 椀(ユーザ指定)。焼き物と漆器の名前は 〜焼/〜塗 の後ろ一致で引く
+            ("じきのわん", ["磁器の碗"]), ("とうきのわん", ["陶器の碗"]), ("ありたやきのわん", ["有田焼の碗"]), ("くたにやきのわん", ["九谷焼の碗"]), ("はぎやきのわん", ["萩焼の碗"]),
+            ("はくじのわん", ["白磁の碗"]), ("せいじのわん", ["青磁の碗"]), ("やきもののわん", ["焼き物の碗"]), ("ありたやきのおわん", ["有田焼のお碗", "有田焼のお椀"]),
+            ("わじまぬりのわん", ["輪島塗の椀"]), ("あいづぬりのわん", ["会津塗の椀"]), ("じょうぼうじぬりのわん", ["浄法寺塗の椀"]), ("やくもぬりのわん", ["八雲塗の椀"]),
+            ("しっきのわん", ["漆器の椀"]), ("もくせいのわん", ["木製の椀"]), ("わじまぬりのはし", ["輪島塗の箸"]), ("つがるぬりのぼん", ["津軽塗の盆"]),
+            // 変えないもの
+            ("とうきょうわん", ["東京湾"]), ("わんがない", ["湾がない"]), ("わんをうめたてる", ["湾を埋め立てる"]), ("なべのふた", ["鍋の蓋"]),
+            ("ゆうやけのわん", ["夕焼けの湾"]), ("じきのずれ", ["時期のずれ"]), ("せいじのはなし", ["政治の話"]),
+            // écritu 自身の語彙の呼び名(ユーザ指定)
+            ("ほじょごい", ["補助語彙"]), ("ほじょごいに", ["補助語彙に"]), ("ほじょごいをつかう", ["補助語彙を使う"]),
+            ("さらによそうがいの", ["さらに予想外の"]), ("おちゃわんをあらう", ["お茶碗を洗う"]), ("けっかをよそうする", ["結果を予想する"]),
+            // ご飯を予想 だった
+            ("ごはんをよそう", ["ご飯をよそう"]), ("みそしるをよそう", ["味噌汁をよそう"]), ("ごはんをよそって", ["ご飯をよそって"]), ("ちゃわんにごはんをよそう", ["茶碗にご飯をよそう"])
+        ] {
+            let shown = displayed4259(reading)
+            XCTAssertEqual(Array(shown.prefix(expected.count)), expected, "\(reading): \(shown.prefix(6))")
+        }
+    }
+
+    // 4263(ユーザ報告): 名詞+でさえない、うらやましい の かな、高音側/低音側、めだつ の並び、超+形容詞/形容動詞
+    func testReadingsReportedFor4263() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("りょうりでさえない", ["料理でさえない", "料理で冴えない"]), ("それはりょうりでさえない", ["それは料理でさえない"]), ("こどもでさえない", ["子供でさえない"]),
+            ("にんげんでさえない", ["人間でさえない"]), ("りょうりでさえなかった", ["料理でさえなかった"]),
+            // 形容動詞・述語の後ろと、で の無い形は 冴えない のまま
+            ("じみでさえない", ["地味で冴えない"]), ("しずかでさえない", ["静かで冴えない"]), ("げんきでさえない", ["元気で冴えない"]), ("よんでさえない", ["読んで冴えない"]),
+            ("あたまがさえない", ["頭が冴えない"]), ("さえない", ["冴えない"]), ("こどもでさえわかる", ["子供でさえわかる"]),
+            ("うらやましい", ["うらやましい", "羨ましい"]), ("うらやましかった", ["うらやましかった", "羨ましかった"]), ("うらやましくて", ["うらやましくて", "羨ましくて"]),
+            ("かれがうらやましい", ["彼がうらやましい", "彼が羨ましい"]), ("うらやましいね", ["うらやましいね", "羨ましいね"]), ("うらやましいな", ["うらやましいな", "羨ましいな"]), ("かれがうらやましいな", ["彼がうらやましいな", "彼が羨ましいな"]),
+            // 禁止の な(動詞)と、形容詞+な は変えない
+            ("とばすなよ", ["飛ばすなよ"]), ("はしるな", ["走るな"]), ("たかいな", ["高いな"]), ("さむいな", ["寒いな"]), ("たのしいな", ["楽しいな"]), ("ほんとうにうらやましい", ["本当にうらやましい", "本当に羨ましい"]),
+            ("こうおんがわ", ["高音側", "高温側"]), ("ていおんがわ", ["低音側", "低温側"]), ("こうおんがわのげん", ["高音側の弦"]), ("こうおんがわに", ["高音側に", "高温側に"]),
+            ("こうおんたしつ", ["高温多湿"]), ("ていおんやけど", ["低温火傷"]),
+            ("めだつ", ["目立つ", "めだつ", "目だつ"]), ("めだって", ["目立って", "目だって"]), ("めだたない", ["目立たない", "目だたない"]),
+            ("めだった", ["目立った", "めだった", "目だった"]), ("ひときわめだった", ["ひときわ目立った"]), ("それがめだった", ["それが目立った"]), ("めだち", ["目立ち"]),
+            ("ちょうかんたん", ["超簡単"]), ("ちょうかんたんな", ["超簡単な"]), ("ちょうたのしい", ["超楽しい"]), ("ちょうおいしい", ["超おいしい"]), ("ちょうべんり", ["超便利"]),
+            ("ちょうむずかしい", ["超難しい"]), ("ちょうかわいい", ["超かわいい"]), ("ちょうゆうめい", ["超有名"]), ("ちょうすごい", ["超すごい"]), ("ちょうだいじ", ["超大事"]),
+            ("ちょうげんき", ["超元気"]), ("ちょうつかれた", ["超疲れた"]), ("ちょううれしい", ["超嬉しい"]), ("ちょうきれい", ["超綺麗", "超きれい"]),
+            // 超 にしないもの
+            ("ちょうがとんでいる", ["蝶が飛んでいる"]), ("ちょうないかい", ["町内会"]), ("ちょうじかんはたらく", ["長時間働く"]), ("ちょうとっきゅう", ["超特急"]),
+            ("ちょうしがいい", ["調子がいい"]), ("ちょうどいい", ["ちょうどいい"]), ("かちょうげんき", ["課長元気"]), ("ちょうになる", ["長になる"]),
+            // ちょう から続く語のサ変の活用を 超+動詞 に割らない(小説の検査で 部内で超制しなければ になった)
+            ("かいしゃのぶないでちょうせいしなければいけないのよ", ["会社の部内で調整しなければいけないのよ"]), ("ちょうせいする", ["調整する"]), ("ちょうさした", ["調査した"]),
+            ("ちょうせいしない", ["調整しない"]), ("ちょうない", ["町内"]), ("ちょうかした", ["超過した"]), ("ちょういい", ["超いい"]), ("ちょうさむい", ["超寒い"]),
+            // 腸+が+痛い/弱い(町が痛い だった)
+            ("ちょうがいたい", ["腸が痛い"]), ("ちょうがよわい", ["腸が弱い"]), ("ちょうのちょうし", ["腸の調子"])
+        ] {
+            let shown = displayed4259(reading)
+            XCTAssertEqual(Array(shown.prefix(expected.count)), expected, "\(reading): \(shown.prefix(6))")
+        }
+        // 抑制した表記(suppr.plist)は活用形にも出ない(芽立つ は辞書の語なので 4265 で戻した。送りがなを崩した 芽だつ は出さないまま)
+        for (reading, absent) in [("めだつ", "芽だ"), ("めだって", "芽だ"), ("めだたない", "芽だ"), ("めだっている", "芽だ"), ("うらやましい", "可羨"), ("うらやましかった", "可羨"),
+                                  ("うらやましくてしかたない", "羨しく"), ("かれがうらやましい", "羨しい")] {
+            let shown = displayed4259(reading)
+            XCTAssertFalse(shown.contains { $0.contains(absent) }, "\(reading): \(shown)")
+        }
+    }
+
+    // 4265(ユーザ報告、『規則の一般化』): 数+助数詞+の+数えるもの、名詞の後ろに付く 1 字(館/艦/庁/邸/祭/米/音)、
+    // 超心配/超わかる、貼る人、平凡だなと、ピュイ産、こうおん の順、芽立つ を戻す
+    func testReadingsReportedFor4265() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            // 数+助数詞+の+数えるもの(across_particle_bonuses.tsv の 数: の行)
+            ("さんとうのうま", ["三頭の馬", "3頭の馬"]), ("さんとうのうし", ["三頭の牛", "3頭の牛"]), ("なんとうのうま", ["何頭の馬"]),
+            ("にとうのいぬ", ["二頭の犬", "2頭の犬"]), ("いっとうのうま", ["一頭の馬"]),
+            ("さんせきのふね", ["3隻の船", "三隻の船"]), ("さんびきのねこ", ["3匹の猫"]), ("さんわのとり", ["三羽の鳥"]),
+            ("にけんのいえ", ["2軒の家"]), ("さんだいのくるま", ["3台の車", "三台の車"]),
+            // 数えるものが続かないときと、数と助数詞が 2 語に分かれる形はそのまま
+            ("うまがさんとう", ["馬が三頭"]), ("ごとう", ["後藤"]), ("さんとう", ["三等"]), ("いちだいいちだいのくるまのおとが", ["一台一台の車の音が"]),
+            ("じっとうごかずに", ["じっと動かずに"]), ("はせんとう", ["は先頭"]),
+            // 付く字の読み(productive_affix_readings.tsv): 格子に入れて、語の直後では 2 語の記録を使う
+            ("ぶっさんかん", ["物産館"]), ("こうりゅうかん", ["交流館"]), ("てつどうかん", ["鉄道館"]), ("てんじかん", ["展示館"]), ("にんぎょうかん", ["人形館"]),
+            ("みらいかん", ["未来館", "未来感"]), ("ふるさとかん", ["ふるさと館"]), ("ふれあいかん", ["ふれあい館"]), ("ぶんかかん", ["文化館"]),
+            ("ごえいかん", ["護衛艦"]), ("こどもかていちょう", ["こども家庭庁"]),
+            ("こどもかん", ["こども館", "子ども館"]),
+            // 辞書に 1 語である語は、付く字で割った形より先(歴史→館 の記録があっても 歴史観)
+            ("れきしかん", ["歴史観"]), ("せかいかん", ["世界観"]), ("じんせいかん", ["人生観"]), ("かちかん", ["価値観"]), ("あんしんかん", ["安心感"]),
+            ("けいさつかん", ["警察官"]), ("すいどうかん", ["水道管"]), ("たいいくかん", ["体育館"]), ("としょかん", ["図書館"]),
+            ("とくべつかん", ["特別感"]), ("てづくりかん", ["手作り感"]), ("らいぶかん", ["ライブ感"]), ("きせつかん", ["季節感"]),
+            // 名詞の直後の加点(noun_suffix_bonuses.tsv)
+            ("わいんさい", ["ワイン祭"]), ("こまばさい", ["駒場祭"]), ("がっしょうさい", ["合唱祭"]), ("さくらさい", ["さくら祭"]),
+            ("にいがたまい", ["新潟米"]), ("こしひかりまい", ["コシヒカリ米"]), ("かりふぉるにあまい", ["カリフォルニア米"]),
+            ("やまだてい", ["山田邸", "山田亭"]), ("たなかてい", ["田中邸", "田中亭"]), ("すずきてい", ["鈴木邸"]), ("きゅういわさきてい", ["旧岩崎邸"]),
+            ("ひまわりてい", ["ひまわり亭"]),
+            // 名詞でない語の後ろ、1 字の語の後ろ、数で始まる語の後ろ、後ろに語が続く形はそのまま
+            ("こきゅう", ["呼吸"]), ("みだれにみだれたこきゅうで", ["乱れに乱れた呼吸で"]), ("しちじかんはねむれる", ["7時間は眠れる"]),
+            ("じろんどがわさいかりゅうにいちします", ["ジロンド川最下流に位置します"]), ("さんぜんめーとるきゅう", ["3000メートル級"]),
+            ("みたさい", ["見た際"]), ("そのさい", ["その際"]), ("このさい", ["この際"]), ("こんなさいに", ["こんな際に"]), ("かえるさいに", ["変える際に"]),
+            ("というさいに", ["という際に"]), ("こういうさいは", ["こういう際は"]),
+            ("さんまい", ["三昧"]), ("なんまい", ["何枚"]), ("まいにち", ["毎日"]), ("ふっこうさい", ["復興債"]), ("こくさい", ["国際"]),
+            ("ぶんかさい", ["文化祭"]), ("げんまい", ["玄米"]), ("りょうてい", ["料亭"]), ("かんてい", ["鑑定", "官邸"]),
+            // 音(おん): 名詞の後ろで使う。オン/ON の並びは変えない
+            ("けいこくおん", ["警告音"]), ("きどうおん", ["起動音"]), ("つうちおん", ["通知音", "通知オン"]), ("ちゃくしんおん", ["着信音"]),
+            ("でんげんおん", ["電源ON", "電源オン"]), ("らいとをおんにする", ["ライトをオンにする", "ライトをOnにする"]),
+            ("えあこんをおん", ["エアコンをオン", "エアコンをOn"]), ("おん", ["オン", "On", "恩", "温"]), ("おんをうる", ["恩を売る"]),
+            // 超+形容動詞の語幹(心配 は 心配→な 2261)、超+かな の動詞
+            ("ちょうしんぱい", ["超心配"]), ("ちょうわかる", ["超わかる"]), ("ちょうせいしなければ", ["調整しなければ"]), ("ちょうせいする", ["調整する"]),
+            ("ちょうかんたん", ["超簡単"]), ("ちょうつかれた", ["超疲れた"]), ("ちょうないかい", ["町内会"]), ("ちょうじかんはたらく", ["長時間働く"]),
+            // 述語の連体形+人(ひと)
+            ("はるひといそうだ", ["貼る人いそうだ"]), ("はるひと", ["貼る人"]), ("はるひとがいる", ["貼る人がいる"]), ("ぽすたーをはるひと", ["ポスターを貼る人"]),
+            ("はしるひと", ["走る人"]), ("たべるひと", ["食べる人"]), ("みるひと", ["見る人"]), ("はるばしょ", ["春場所"]), ("はるひ", ["ハルヒ", "春日"]),
+            ("いすにつめたいひと", ["椅子に詰めたい人"]), ("かねだっていうひと", ["金田っていう人"]),
+            // 終助詞 な/ね/よ+引用の と
+            ("へいぼんだなと", ["平凡だなと"]), ("へいぼんだなとおもう", ["平凡だなと思う"]), ("へいぼんだな", ["平凡だな"]), ("かんたんだなと", ["簡単だなと"]),
+            ("そうだねといった", ["そうだねと言った"]), ("いいよといわれた", ["いいよと言われた"]), ("きれいだなとおもった", ["綺麗だなと思った"]),
+            // 手で補った地名(ピュイ)+さん は 産。ほかの語の +さん は変えない(地名の表には 北側/昭和/地蔵 のようなふつうの語もある)
+            ("ぴゅいさん", ["ピュイ産", "ピュイさん"]), ("あるざすさん", ["アルザス産"]), ("ふらんすさん", ["フランス産"]),
+            ("ちばさん", ["千葉さん", "千葉産"]), ("いしかわさん", ["石川さん"]), ("きたがわさん", ["北川さん"]), ("かじやさん", ["鍛冶屋さん"]),
+            ("しょうわさんねんのなつ", ["昭和3年の夏"]), ("ねろめさんが", ["根路銘さんが"]), ("たなかさん", ["田中さん"]), ("まいくさん", ["マイクさん"]), ("ぴゅあな", ["ピュアな"]),
+            // こうおん の単独の順、芽立つ を戻す、観じる・カンじる
+            ("こうおん", ["高音", "高温", "恒温"]), ("こうおんたしつ", ["高温多湿"]), ("こうおんでやく", ["高温で焼く"]), ("つよびでやく", ["強火で焼く"]), ("こうおんがわ", ["高音側", "高温側"]),
+            ("めだつ", ["目立つ", "めだつ", "目だつ", "芽立つ"]), ("めだち", ["目立ち", "芽立ち"]), ("めだちたい", ["目立ちたい"]),
+            ("おおきくかんじられ", ["大きく感じられ"]), ("かんじられる", ["感じられる"])
+        ] {
+            let shown = displayed4259(reading)
+            XCTAssertEqual(Array(shown.prefix(expected.count)), expected, "\(reading): \(shown.prefix(6))")
+        }
+        // 出さないもの
+        for (reading, absent) in [
+            ("けいこくおん", "警告恩"), ("けいこくおん", "渓谷オン"), ("おおきくかんじられ", "観じられ"), ("なんとなくかんじてはいた", "観じて"),
+            ("おおきくかんじられ", "カンじられ"), ("かんじられる", "カンじられる"), ("めだつ", "芽だつ"), ("かんがない", "館がない"), ("かんにいく", "館に行く"),
+            ("おんがない", "音がない"), ("らいとをおんにする", "音にする"), ("ていがない", "邸がない")
+        ] {
+            let shown = displayed4259(reading)
+            XCTAssertFalse(shown.prefix(4).contains { $0.contains(absent) }, "\(reading): \(shown.prefix(6))")
+        }
+    }
+
+    // 4266(ユーザ指定): 4265 で見つけて残した崩れ。間(かん)を辞書に足す、様子を表す かな の語+感、かな の長い名前+米、
+    // 数+助数詞を挟む連語(牛を二頭飼う)、カタカナの地名+産、級(記録のある組だけ)
+    func testReadingsReportedFor4266() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            ("ごがつさい", ["五月祭"]), ("あきたこまちまい", ["あきたこまち米"]), ("わくわくかん", ["わくわく感"]), ("もちもちかん", ["もちもち感"]),
+            ("すっきりかん", ["すっきり感"]), ("しみんかん", ["市民館"]), ("たいけんかん", ["体験館"]),
+            // 間(かん): 語の直後で、その語→間 の記録がある組
+            ("だんじょかん", ["男女間", "男女感"]), ("せだいかん", ["世代間"]), ("ゆーざーかん", ["ユーザー間"]), ("とうきょうおおさかかん", ["東京大阪間"]),
+            ("そのかん", ["その間"]), ("このかん", ["この間"]), ("そのかんに", ["その間に"]), ("にこくかん", ["2国間", "二国間"]), ("たこくかん", ["多国間"]),
+            // 指示語+間(かん)は、後ろが文の終わりか助詞のときだけ
+            ("このかんじをよむ", ["この漢字を読む"]), ("そのかんばんと", ["その看板と"]), ("そのかんこうちから", ["その観光地から"]), ("そのかんがえ", ["その考え"]),
+            // 1 字の語の直後と、の の直後では 間(かん)の記録を使わない
+            ("たんくにかん", ["タンクに缶"]), ("びーるのかん", ["ビールの缶"]), ("そのまま", ["そのまま"]), ("このあいだ", ["この間"]),
+            ("さんねんかん", ["3年間"]), ("いちじかん", ["1時間"]), ("じかんがない", ["時間がない"]), ("こんなかんじ", ["こんな感じ"]), ("というかんじ", ["という感じ"]),
+            // 助詞と動詞の間の 数+助数詞 を読み飛ばして連語を当てる
+            ("うしをにとうかう", ["牛を二頭飼う"]), ("うしをかう", ["牛を飼う"]), ("うまをさんとうかっている", ["馬を三頭飼っている"]),
+            ("うしをかいたいする", ["牛を解体する"]), ("うしをかいたい", ["牛を飼いたい"]),
+            ("いぬをにひきかっている", ["犬を2匹飼っている"]), ("ほんをさんさつかった", ["本を3冊買った"]), ("くるまをにだいかった", ["車を2台買った"]),
+            // 級 は記録のある組だけ(加点はしない)。カタカナの地名+さん は 産
+            ("ぷろきゅう", ["プロ級"]), ("こきゅう", ["呼吸"]), ("さんぜんめーとるきゅう", ["3000メートル級"]),
+            ("ぼるどーさん", ["ボルドー産", "ボルドーさん"]), ("ぶるごーにゅさん", ["ブルゴーニュ産"]), ("ながのさん", ["長野さん", "長野産"]),
+            ("にいがたさん", ["新潟産", "新潟さん"]), ("まいくさん", ["マイクさん"]), ("であるまい", ["であるまい"])
+        ] {
+            let shown = displayed4259(reading)
+            XCTAssertEqual(Array(shown.prefix(expected.count)), expected, "\(reading): \(shown.prefix(6))")
+        }
+        for (reading, absent) in [("かんがない", "間がない"), ("かんにいく", "間に行く"), ("びーるのかん", "ビールの間")] {
+            let shown = displayed4259(reading)
+            XCTAssertFalse(shown.prefix(4).contains { $0.contains(absent) }, "\(reading): \(shown.prefix(6))")
+        }
+    }
+
+    /// 4267: 産地の地名+産、かな の数+棟、カタカナ語+級、名詞の組+間(ユーザ報告)。名詞+定食 を 1 行にまとめた分、
+    /// 長音で続くカタカナ語(スター/カッター)と 姓+敬称(後藤さん)は、調べている途中で見つけた崩れ
+    func testReadingsReportedFor4267() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            // 産地として言う地名+さん は 産 を先に。名字と同じ読みの地名、ふつうの語は さん のまま
+            ("にいがたさん", ["新潟産", "新潟さん"]), ("あおもりさん", ["青森産", "青森さん"]), ("とうきょうさん", ["東京産", "東京さん"]),
+            ("おきなわさん", ["沖縄産", "沖縄さん"]), ("にいがたさんのこめ", ["新潟産の米"]), ("にいがたさんこしひかり", ["新潟産コシヒカリ"]),
+            ("ちばさん", ["千葉さん", "千葉産"]), ("ながのさん", ["長野さん", "長野産"]), ("きたがわさん", ["北川さん"]), ("じぞうさん", ["地蔵さん"]),
+            ("しょうわさんねん", ["昭和3年"]),
+            // かな の数+棟。じっと/先頭 は崩さない
+            ("にとうのたてもの", ["2棟の建物", "二棟の建物"]), ("さんとうのびる", ["3棟のビル", "三棟のビル"]),
+            ("じっとうごかずに", ["じっと動かずに"]), ("はせんとう", ["は先頭"]), ("がせんとうで", ["が先頭で"]),
+            // カタカナ語+級。数+単位+級 は 1 語の形のまま、記録のある 球 はそのまま
+            ("とっぷきゅう", ["トップ級"]), ("えーすきゅう", ["エース級"]), ("ぼすきゅう", ["ボス級"]), ("すたーきゅう", ["スター級"]),
+            ("ろくじゅっきろきゅう", ["60キロ級"]), ("さんぜんめーとるきゅう", ["3000メートル級"]), ("がらすきゅう", ["ガラス球"]),
+            ("こきゅう", ["呼吸"]), ("ぷろきゅう", ["プロ級"]),
+            // 名詞の組(間柄)+間。後ろに語が続く形は今までどおり
+            ("ぶもんかん", ["部門間", "部門感"]), ("おやこかん", ["親子間", "親子感"]), ("がっこうかん", ["学校間"]), ("あぷりかん", ["アプリ間"]),
+            ("ぶもんかんのれんけい", ["部門間の連携"]), ("おやこかんで", ["親子間で"]), ("おやこかんけい", ["親子関係"]), ("ぶもんかんり", ["部門管理"]),
+            ("がっこうかんけいしゃ", ["学校関係者"]), ("にこくかんきょうぎ", ["2国間協議", "二国間協議"]), ("たこくかんきょうぎ", ["多国間協議"]),
+            // 名詞+定食(料理名ごとの 30 行を 1 行に)。抵触/定職 は今までどおり
+            ("かれーていしょく", ["カレー定食"]), ("うなぎていしょく", ["うなぎ定食", "鰻定食", "ウナギ定食"]), ("さんまていしょく", ["さんま定食"]),
+            ("からあげていしょく", ["唐揚げ定食"]), ("てんぷらていしょく", ["天ぷら定食"]), ("しょうがやきていしょく", ["生姜焼き定食"]),
+            ("ひがわりていしょく", ["日替わり定食"]), ("とんかつていしょく", ["とんかつ定食"]), ("はんばーぐていしょく", ["ハンバーグ定食"]),
+            ("さばていしょく", ["サバ定食"]), ("やきにくていしょく", ["焼肉定食"]), ("ほうにていしょくする", ["法に抵触する"]), ("ていしょくにつく", ["定職に就く"]),
+            // 長音で続くカタカナ語は、抑制した スタ/カッタ に巻き込まない
+            ("すたー", ["スター"]), ("すたーです", ["スターです"]), ("すたーを", ["スターを"]), ("えいがすたー", ["映画スター"]),
+            ("かったー", ["カッター"]), ("かったーないふ", ["カッターナイフ"]),
+            // 姓+敬称 の読みでは、お/ご の丁寧の合成を作らない
+            ("ごとうさん", ["後藤さん", "五島産"]), ("ごとうさんは", ["後藤さんは"]), ("ごとうさま", ["後藤様"]),
+            ("おきゃくさん", ["お客さん"]), ("ごきんじょさん", ["ご近所さん"]), ("おうさま", ["王様"]), ("おくさん", ["奥さん"]),
+            // お子さん/お子様(辞書の語コストが高く、お+古参 の合成に負けていた)と 野菜炒め は語として足した
+            ("おこさん", ["お子さん"]), ("おこさんは", ["お子さんは"]), ("おこさま", ["お子様"]),
+            ("やさいいためていしょく", ["野菜炒め定食"]), ("やさいいためて", ["野菜炒めて"]), ("やさいをいためる", ["野菜を炒める"])
+        ] {
+            let shown = displayed4259(reading)
+            XCTAssertEqual(Array(shown.prefix(expected.count)), expected, "\(reading): \(shown.prefix(6))")
+        }
+        XCTAssertFalse(displayed4259("ごとうさん").prefix(6).contains("ご東讃"))
+        // まれな姓(五字)の読み+さん では丁寧の合成を残す(ご持参)
+        XCTAssertTrue(converter.candidates(for: "ごじさん", limit: 8, systemCandidateMode: .surface).contains("ご持参"))
+        // でたー は 出たー(デター は Sudachi の収穫。デタ の抑制を長音の続く形へ広げるのをやめたので、名指しで抑制した)
+        XCTAssertEqual(leadingCandidates3879("でたー").first, "出たー")
+        XCTAssertFalse(leadingCandidates3879("でたー").contains("デター"))
+    }
+
+    /// 4268(ユーザ指定): 二国間 と組になる 2国間、うなぎ の順(かな、鰻、カタカナ)、注入肉/結着肉。数+助数詞+間(2か国間)は調べて見つけた崩れ
+    func testReadingsReportedFor4268() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        for (reading, expected) in [
+            // 二国間/2国間 は数の表記の設定(X.14)の順。初期設定は算用数字が先
+            ("にこくかん", ["2国間", "二国間"]), ("にこくかんきょうぎ", ["2国間協議", "二国間協議"]), ("にこくかんの", ["2国間の", "二国間の"]),
+            // 数+助数詞 の後ろの かん は 間。年間/時間 は 1 語の形のまま
+            ("にかこくかん", ["2か国間"]), ("さんかこくかんで", ["3か国間で"]), ("ひゃくめーとるかん", ["100メートル間"]),
+            ("さんねんかん", ["3年間"]), ("いちじかん", ["1時間"]), ("しちじかんはねむれる", ["7時間は眠れる"]), ("ごかん", ["互換"]),
+            // うなぎ は かな、鰻、カタカナ の順
+            ("うなぎ", ["うなぎ", "鰻", "ウナギ"]), ("うなぎていしょく", ["うなぎ定食", "鰻定食", "ウナギ定食"]), ("うなぎを", ["うなぎを", "鰻を", "ウナギを"]),
+            ("うなぎのかばやき", ["うなぎの蒲焼", "鰻の蒲焼"]), ("うなぎがたべたい", ["うなぎが食べたい", "鰻が食べたい"]), ("うなぎはたかい", ["うなぎは高い", "鰻は高い"]),
+            ("やつめうなぎ", ["ヤツメウナギ"]), ("うなぎのぼり", ["鰻上り"]),
+            // 食肉加工の語
+            ("ちゅうにゅうにくも", ["注入肉も"]), ("けっちゃくにくも", ["結着肉も"]), ("ちゅうにゅうにく", ["注入肉"]), ("けっちゃくにく", ["結着肉"]),
+            ("ちゅうにゅうにくわえて", ["注入に加えて"]), ("けっちゃくにくわえて", ["決着に加えて"]), ("ちゅうにゅうする", ["注入する"])
+        ] {
+            let shown = displayed4259(reading)
+            XCTAssertEqual(Array(shown.prefix(expected.count)), expected, "\(reading): \(shown.prefix(6))")
+        }
+    }
+
+    /// 同梱の資源は、名前に合成形の É(U+00C9)があっても見つかる(4267)。Bundle の検索は、名前が合成形で保存されたファイルを見つけない
+    /// (分解形 E+U+0301 で保存されていれば見つける。macOS と iOS 26.5 のシミュレーターで確認)。ビルドが束に入れる
+    /// ÉcrituSecondVocab.eccs は合成形なので、Mac とシミュレーターでは束から読めなかった(実機の 4266 では読めていた)。
+    /// ほかのテストは補助語彙を共有コンテナーに置くので、これを見逃す
+    func testBundledResourceWithPrecomposedAccentIsFound4267() throws {
+        let fileManager = FileManager.default
+        let root = fileManager.temporaryDirectory.appendingPathComponent("accent-bundle-\(UUID().uuidString)", isDirectory: true)
+        let bundleURL = root.appendingPathComponent("Resources.bundle", isDirectory: true)
+        let emptyContainer = root.appendingPathComponent("container", isDirectory: true)
+        try fileManager.createDirectory(at: bundleURL, withIntermediateDirectories: true)
+        try fileManager.createDirectory(at: emptyContainer, withIntermediateDirectories: true)
+        defer { try? fileManager.removeItem(at: root) }
+        let filename = KanaKanjiStorageKeys.supplementalSystemDictionaryCompactFilename
+        XCTAssertEqual(filename.unicodeScalars.first?.value, 0xC9, "名前の頭は合成形の É")
+        // Foundation でファイルを作ると名前が分解形で保存され、検索で見つかってしまう。ビルドの束と同じ合成形で作る
+        let file = try XCTUnwrap((bundleURL.path + "/" + filename).withCString { fopen($0, "w") })
+        fputs("x", file)
+        fclose(file)
+        XCTAssertEqual(try fileManager.contentsOfDirectory(atPath: bundleURL.path).first?.unicodeScalars.first?.value, 0xC9, "保存された名前も合成形")
+        let previousContainer = KanaKanjiStore.sharedContainerURLOverride
+        KanaKanjiStore.sharedContainerURLOverride = emptyContainer
+        KanaKanjiStore.resourceBundleOverride = try XCTUnwrap(Bundle(url: bundleURL))
+        defer {
+            KanaKanjiStore.sharedContainerURLOverride = previousContainer
+            KanaKanjiStore.resourceBundleOverride = nil
+        }
+        let store = KanaKanjiStore(appGroupID: defaultsSuiteName)
+        XCTAssertEqual(store.sharedOrBundledDictionaryURL(filename: filename)?.lastPathComponent, filename)
+        // Bundle の検索だけでは見つからないこと(見つかるようになったら、この回り道は要らない)を記録しておく
+        print("ACCENT4267 Bundle の検索=\(KanaKanjiStore.resourceBundleOverride?.url(forResource: filename, withExtension: nil) != nil)")
+        // 実際のキーボードの束(テストの親アプリの PlugIns)でも見る
+        // AUDIT_APPEX_PATH にビルドしたキーボードの束(KeyboardExtension.appex)を渡すと、その束でも同じ検索を試す
+        if let path = ProcessInfo.processInfo.environment["AUDIT_APPEX_PATH"], let appex = Bundle(path: path) {
+            let byPath = appex.resourceURL.map { fileManager.fileExists(atPath: $0.appendingPathComponent(filename).path) } ?? false
+            let nsFilename = filename as NSString
+            print("ACCENT4267 appex 検索=\(appex.url(forResource: filename, withExtension: nil) != nil)"
+                + " 検索(名前+拡張子)=\(appex.url(forResource: nsFilename.deletingPathExtension, withExtension: nsFilename.pathExtension) != nil) 置き場=\(byPath)")
+        }
     }
 
     // 使う人が選んだ表記(学習・登録)は、並びを決めるどの表よりも先に置く(4259、ユーザ指定。優先順位は RULES.md)

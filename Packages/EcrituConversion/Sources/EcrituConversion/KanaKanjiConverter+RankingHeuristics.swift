@@ -126,6 +126,9 @@ extension KanaKanjiConverter {
             return
         }
         func isHiraganaChar(_ c: Character) -> Bool { ("ぁ"..."ゖ").contains(c) }
+        // 読み全体が辞書の 1 語の表記(おこさん の お子さん)は合成ではないので、後ろへ回さない(4267)。おこ が地名(小神/尾古)の読みなので、
+        // お子+さん が『語幹が地名でない漢字+ひらがなの合成』の扱いになり、お子さん が候補の終わりへ回って お古参 が先頭だった
+        let wholeReadingWords = store.wordCosts(for: reading)
         var junk: [String] = []
         for candidate in Array(scores.keys) where !learned.contains(candidate) {
             if candidate.hasSuffix("サン"), containsKanji(String(candidate.dropLast(2))) {
@@ -145,7 +148,7 @@ extension KanaKanjiConverter {
             } else {
                 continue
             }
-            if !places.contains(stem), containsKanji(stem), stem.contains(where: isHiraganaChar) {
+            if !places.contains(stem), containsKanji(stem), stem.contains(where: isHiraganaChar), wholeReadingWords[candidate] == nil {
                 junk.append(candidate)
             }
         }
@@ -156,8 +159,8 @@ extension KanaKanjiConverter {
                 }
             }
         }
-        // 先頭の語幹が地名でなく(丘山さん)、地名+さん(岡山さん)があればそれを先頭へ
-        if let top = scores.max(by: { $0.value < $1.value }), !learned.contains(top.key),
+        // 先頭の語幹が地名でなく(丘山さん)、地名+さん(岡山さん)があればそれを先頭へ。先頭が辞書の 1 語(お子さん)ならそのまま(4267)
+        if let top = scores.max(by: { $0.value < $1.value }), !learned.contains(top.key), wholeReadingWords[top.key] == nil,
             top.key.hasSuffix("さん"), containsKanji(String(top.key.dropLast(2))), !places.contains(String(top.key.dropLast(2))),
             let placeSan = scores.filter({ $0.key.hasSuffix("さん") && places.contains(String($0.key.dropLast(2))) && containsKanji($0.key) })
                 .max(by: { $0.value < $1.value }) {
@@ -620,12 +623,22 @@ extension KanaKanjiConverter {
         let stemIsCountry = scores.keys.contains { candidate in
             candidate.hasSuffix("さん") && Self.isFlagEmojiSurface(String(candidate.dropLast(2)))
         }
+        // 手で補った地名(references/place_names_add.json。ピュイ)+さん も同じ(ピュイ産。4265、ユーザ報告)。姓・名でもある語(根路銘)は除く
+        let stemReading = String(reading.dropLast(2))
+        let stemPlaceNames = store.placeNameKinds(for: stemReading)
+        let stemPersonNames = stemPlaceNames.isEmpty ? [:] : store.personNameKinds(for: stemReading)
         for candidate in scores.keys
         where candidate.count >= 3 && candidate.hasSuffix("産") {
             let beforeSan = candidate[candidate.index(candidate.endIndex, offsetBy: -2)]
+            let stem = String(candidate.dropLast())
             if Self.regionalSuffixCharactersBeforeSan.contains(beforeSan) {
                 scores[candidate, default: 0] += Self.regionalProduceBoost
-            } else if stemIsCountry, Self.isKatakanaString(String(candidate.dropLast())) {
+            } else if stemIsCountry, Self.isKatakanaString(stem) {
+                scores[candidate, default: 0] += Self.countryProduceBoost
+            } else if stemPlaceNames[stem] == Self.registeredPlaceNameKind, stemPersonNames[stem] != "姓", stemPersonNames[stem] != "名" {
+                scores[candidate, default: 0] += Self.countryProduceBoost
+            } else if Self.isProduceOriginPlace(reading: stemReading, surface: stem) {
+                // 産地として言う地名(新潟産/青森産。4267)
                 scores[candidate, default: 0] += Self.countryProduceBoost
             }
         }

@@ -590,6 +590,7 @@
 	<dict><key>phrase</key><string>追加語彙</string><key>shortcut</key><string>ついかごい</string></dict>
 	<dict><key>phrase</key><string>学習語彙</string><key>shortcut</key><string>がくしゅうごい</string></dict>
 	<dict><key>phrase</key><string>抑制語彙</string><key>shortcut</key><string>よくせいごい</string></dict>
+	<dict><key>phrase</key><string>補助語彙</string><key>shortcut</key><string>ほじょごい</string></dict>	<!-- 4262、ユーザ指定 -->
 	<dict><key>phrase</key><string>ショートカット語彙</string><key>shortcut</key><string>しょーとかっとごい</string></dict>
 	<dict><key>phrase</key><string>合い盛り</string><key>shortcut</key><string>あいもり</string><key>pos</key><string>名詞</string></dict>	<!-- 合い盛り(そばの盛り合わせ 等): 辞書は 東盛/相守/相森/藍森 の人名だけだった(ユーザ報告 3570) -->
 	<dict><key>phrase</key><string>若採り</string><key>shortcut</key><string>わかどり</string><key>pos</key><string>サ変名詞</string></dict>	<!-- 若採り(野菜を若いうちに採る。若採りする): 辞書に無かった(ユーザ指定 3573) -->
@@ -1457,6 +1458,7 @@
 	<dict><key>phrase</key><string>大ざっぱ</string><key>shortcut</key><string>おおざっぱ</string><key>pos</key><string>形容動詞</string></dict>
 	<dict><key>phrase</key><string>村役場</string><key>shortcut</key><string>そんやくば</string><key>pos</key><string>名詞</string></dict>	<!-- 沖縄などでは 村 を そん と読む(読谷村)。辞書には むらやくば だけ(4260、ユーザ指定) -->
 	<dict><key>phrase</key><string>お椀</string><key>shortcut</key><string>おわん</string><key>pos</key><string>名詞</string></dict>	<!-- 辞書の おわん は 尾湾 だけだった(おわんをあらう が 尾湾を洗う。4261) -->
+	<dict><key>phrase</key><string>お碗</string><key>shortcut</key><string>おわん</string><key>pos</key><string>名詞</string></dict>	<!-- お椀 の次に出す(4262、ユーザ指定) -->
 	<dict><key>phrase</key><string>お鈴</string><key>shortcut</key><string>おりん</string><key>pos</key><string>名詞</string></dict>	<!-- 仏具。お燐/お林 が先頭だった(4260) -->
 	<dict><key>phrase</key><string>たこ焼</string><key>shortcut</key><string>たこやき</string><key>pos</key><string>名詞</string></dict>	<!-- 文の中でも たこ焼 を先頭に(言語モデルに無い。4260、ユーザ指定) -->
 	<dict><key>phrase</key><string>太腿</string><key>shortcut</key><string>ふともも</string><key>pos</key><string>名詞</string></dict>
@@ -1474,6 +1476,19 @@
 	<dict><key>phrase</key><string>急制動</string><key>shortcut</key><string>きゅうせいどう</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>内定書</string><key>shortcut</key><string>ないていしょ</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>子供服</string><key>shortcut</key><string>こどもふく</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>こども館</string><key>shortcut</key><string>こどもかん</string><key>pos</key><string>名詞</string></dict>	<!-- こどもかん が 子供感 だった(子供→館 の記録が無い。児童館 と同じ種類の施設の呼び名。ユーザ報告 4265) -->
+	<dict><key>phrase</key><string>子ども館</string><key>shortcut</key><string>こどもかん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>市民館</string><key>shortcut</key><string>しみんかん</string><key>pos</key><string>名詞</string></dict>	<!-- しみんかん が し民間、たいけんかん が 体験感、ごがつさい が 五月際 だった(2 語の記録が無い組。4266、ユーザ指定) -->
+	<dict><key>phrase</key><string>体験館</string><key>shortcut</key><string>たいけんかん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>五月祭</string><key>shortcut</key><string>ごがつさい</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>二国間</string><key>shortcut</key><string>にこくかん</string><key>pos</key><string>名詞</string></dict>	<!-- にこくかん が ニコ区間 だった(4266) -->
+	<dict><key>phrase</key><string>2国間</string><key>shortcut</key><string>にこくかん</string><key>pos</key><string>名詞</string></dict>	<!-- 二国間 と組にして、数の表記の設定(X.14)の順に並べる(4268、ユーザ指摘: にこくかんきょうぎ に 2国間 の候補が無かった) -->
+	<dict><key>phrase</key><string>多国間</string><key>shortcut</key><string>たこくかん</string><key>pos</key><string>名詞</string></dict>
+	<dict><key>phrase</key><string>お子さん</string><key>shortcut</key><string>おこさん</string><key>pos</key><string>名詞</string></dict>	<!-- おこさん が お古参、おこさんは が お古参は だった(お子さん は辞書の語コストが 11611 と高く、お+古参 の合成に負けていた。4267 で見つけた) -->
+	<dict><key>phrase</key><string>お子様</string><key>shortcut</key><string>おこさま</string><key>pos</key><string>名詞</string></dict>	<!-- おこさま が 烏滸さま で、お子様 が 7 番めだった(同上) -->
+	<dict><key>phrase</key><string>野菜炒め</string><key>shortcut</key><string>やさいいため</string><key>pos</key><string>名詞</string></dict>	<!-- 辞書に 1 語で無く、やさいいためていしょく が 野菜炒めて移植 だった(4267 で見つけた) -->
+	<dict><key>phrase</key><string>注入肉</string><key>shortcut</key><string>ちゅうにゅうにく</string><key>pos</key><string>名詞</string></dict>	<!-- 食肉加工の語。辞書に無く、ちゅうにゅうにくも が 注入に雲 だった(4268、ユーザ指定) -->
+	<dict><key>phrase</key><string>結着肉</string><key>shortcut</key><string>けっちゃくにく</string><key>pos</key><string>名詞</string></dict>	<!-- 同上。けっちゃくにくも が 決着に雲 だった -->
 	<dict><key>phrase</key><string>六速</string><key>shortcut</key><string>ろくそく</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>イカ焼き</string><key>shortcut</key><string>いかやき</string><key>pos</key><string>名詞</string></dict>
 	<dict><key>phrase</key><string>診療船</string><key>shortcut</key><string>しんりょうせん</string><key>pos</key><string>名詞</string></dict>

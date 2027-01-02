@@ -456,7 +456,7 @@ extension KanaKanjiConverter {
         func traceStage(_ name: String) {
             #if DEBUG
             if Self.multiClauseTraceEnabled {
-                print("MULTITRACE stage[\(reading)] \(name) first=\(candidates.first ?? "-")")
+                print("MULTITRACE stage[\(reading)] \(name) first=\(candidates.first ?? "-") 次=\(candidates.dropFirst().prefix(2).joined(separator: "、"))")
             }
             #endif
         }
@@ -1665,7 +1665,26 @@ extension KanaKanjiConverter {
                     let skippedAdverb = adjacentHit ? nil : Self.multiClauseObjectVerbSkippableAdverbs.first(where: {
                         afterParticle.count > $0.count && afterParticle.hasPrefix($0)
                     })
-                    let verbStart = end + 1 + (skippedAdverb?.count ?? 0)
+                    // 助詞と動詞の間の 数+助数詞(牛を 二頭 飼う、本を 三冊 読む)も読み飛ばす(うしをにとうかう が 牛を二頭買う だった。4266)
+                    var skippedCount = skippedAdverb?.count ?? 0
+                    if !adjacentHit, skippedAdverb == nil {
+                        for length in 2...6 where afterParticle.count > length {
+                            let tail = afterParticle.dropFirst(length)
+                            let numeralReading = String(afterParticle.prefix(length))
+                            guard objectEntries.contains(where: { entry in entry.prefixes.contains(where: { tail.hasPrefix($0) }) }),
+                                !numeralCompoundCandidatesForLattice(for: numeralReading).isEmpty
+                                    || !numericCounterCompoundCandidates(
+                                        for: numeralReading,
+                                        ajoutVocabulary: manualAjoutVocabulary,
+                                        initialAjoutVocabulary: initialAjoutVocabulary,
+                                        systemCandidateMode: systemCandidateMode,
+                                        limit: Self.multiClauseInflectionTopK
+                                    ).isEmpty else { continue }
+                            skippedCount = length
+                            break
+                        }
+                    }
+                    let verbStart = end + 1 + skippedCount
                     if collocationPreferredVerbSurfacePrefixesByStart[verbStart] == nil {
                         let rest = Self.spanString(chars, verbStart..<n)
                         var objectHit: (heads: [String], matchedPrefix: String, nouns: [String])?
@@ -3058,7 +3077,8 @@ extension KanaKanjiConverter {
                     && nodesStartingAt[particle.end].contains { isSupplementalLoanwordNode[$0] }
                 for headIndex in nodesEndingAt[particle.start] {
                     let head = nodes[headIndex].surface
-                    let bindsCollocation = isBridge && collocationHeads.contains(head)
+                    let bindsCollocation = isBridge
+                        && (collocationHeads.contains(head) || Self.acrossParticleSuffixEntries(prevPrev: head) != nil)
                         && particle.end < n && nodesStartingAt[particle.end].contains { tailIndex in
                             Self.acrossParticleCollocationBonus(prevPrev: head, surface: nodes[tailIndex].surface) != nil
                         }
@@ -3867,6 +3887,17 @@ extension KanaKanjiConverter {
             return value
         }
         var derivedHomophoneDemotionMemo: [Int64: Int] = [:]
+        // かな の名詞か(3 字以上で、その語→を か その語→が の記録がある。ひまわり/こども/ふるさと。という/こんな/とても は当たらない。4265)
+        // 5 字以上で言語モデルにある語も名詞とみなす(あきたこまち は記録が無い。4266。4 字までは ちょっと/たくさん/について がある)
+        var kanaNounMemo: [String: Bool] = [:]
+        func isKanaNoun(_ surface: String) -> Bool {
+            if let known = kanaNounMemo[surface] { return known }
+            let result = surface.count >= 3
+                && (store.wordLMBigramCost(prev: surface, cur: "を") != nil || store.wordLMBigramCost(prev: surface, cur: "が") != nil
+                    || (surface.count >= 5 && unigramCosts[surface] != nil))
+            kanaNounMemo[surface] = result
+            return result
+        }
         // 活用派生の語の同音語の降格(読みの頭に当たる行を全部足す)。読みと表記だけで決まる
         func derivedHomophoneDemotion(readingID: Int32, surfaceID: Int32, reading: String, surface: String) -> Int {
             let memoKey = (Int64(readingID) << 32) | Int64(surfaceID)
@@ -3917,7 +3948,9 @@ extension KanaKanjiConverter {
             isSupplementalKatakanaExempt: Bool = false,
             prevStartsSentence: Bool = false,
             isKanaOrthodoxDemoted: Bool? = nil,
-            nodeEndsInput: Bool = false
+            nodeEndsInput: Bool = false,
+            followingKnown: Bool = false,
+            followingCharacter: Character? = nil
         ) -> Int {
             var base: Int
             var penaltyForNounHoshii = 0
@@ -3959,6 +3992,13 @@ extension KanaKanjiConverter {
                 guard let wordCost,
                     !isKanaIdentity,
                     !isSeedListedValue() else {
+                    return false
+                }
+                // 付く字の読みの表の字(館=かん、艦=かん)は、語の直後なら付くときの読みの記録なので借用ではない(物産→館、護衛→艦。
+                // 4265)。文頭と 2 字以下の かな(助詞)の直後は除く(の→館 は やかた の記録)。1 字の語の直後も除く
+                // (国→間 2671 は 二国間/多国間 の記録で、たんくにかん が 丹+国+間 になった。4266)
+                if !prevIsBOS, prev.count >= (prevIsKanaIdentity ? 3 : 2),
+                    Self.multiClauseProductiveAffixReadingsBySurface[surface]?.contains(reading) == true {
                     return false
                 }
                 if wordCost >= KanaKanjiConverter.CandidateScore.harvestTierWordCostFloor {
@@ -5037,9 +5077,12 @@ extension KanaKanjiConverter {
             // 連語の動詞側表層選好(見に行きたい の 行きたい、虫が鳴く の 鳴いてる 等)。
             // 直前がひらがなノード(助詞/かな名詞)の時だけ安価化する — 無条件だと同じ開始
             // 位置の別分割(ミニ+行きたい)まで恩恵を受け、連語側が149差で負けていた(2535)。
+            // 数+助数詞の 1 語(二頭/3冊)の直後も同じ(牛を 二頭 飼う。4266)
             if isCollocationPreferredVerb,
                 !prevIsBOS,
-                prev.allSatisfy({ ("ぁ"..."ゖ").contains($0) || $0 == "ー" }) {
+                prev.allSatisfy({ ("ぁ"..."ゖ").contains($0) || $0 == "ー" })
+                    || (prevIsInflectionDerived
+                        && (prev.first.map { $0.isNumber || Self.multiClauseCounterNumeralCharacters.contains($0) } ?? false)) {
                 base = min(base, Self.multiClauseKanaAdverbCost)
             }
             // 述語の直後の引用の って はかな単位で安く(定数コメント参照。3086)
@@ -5126,7 +5169,8 @@ extension KanaKanjiConverter {
                 penalty += Self.multiClauseSingleKanjiNounBeforeVerbPenalty
             }
             // 辞書形動詞(終止形。描く/走る 等)+ して/する/した は非文法(正しくは て形)。誤合成を減点。
-            if prevIsDictionaryFormPredicate,
+            // 〜たい(飼いたい/行きたい)+ して/する/した も同じ(うしをかいたいする の 牛を解体する が 牛を飼いたいする になった。4266)
+            if prevIsDictionaryFormPredicate || (prevIsInflectionDerived && prev.hasSuffix("たい")),
                 readingID == SID.して || readingID == SID.する || readingID == SID.した || readingID == SID.します {
                 penalty += Self.multiClauseDictionaryFormPlusSuruPenalty
             }
@@ -5534,6 +5578,10 @@ extension KanaKanjiConverter {
             if prevID == SID.その || prevID == SID.この || prevID == SID.あの || prevID == SID.どの {
                 if reading == "ま", surface == "間" {
                     penalty += Self.multiClauseDemonstrativeMaPenalty
+                } else if reading == "かん", surface == "間", prevID != SID.どの,
+                    followingKnown, followingCharacter.map(Self.multiClauseNounSuffixFollowerCharacters.contains) ?? true {
+                    // 指示語+間(かん)(その間/この間。定数コメント参照。4266)
+                    penalty -= Self.multiClauseDemonstrativeKanBonus
                 } else if isKanaIdentity, Self.multiClauseDemonstrativeFollowingParticles.contains(reading) {
                     penalty += Self.multiClauseDemonstrativeMaPenalty
                 }
@@ -5547,10 +5595,66 @@ extension KanaKanjiConverter {
                 let first = reading.first, first == "し" || first == "さ" || first == "す" || first == "せ" {
                 penalty += Self.multiClauseVolitionalBeforeSuruPenalty
             }
-            // 複合語の中でだけ使う読みの語(喧嘩=げんか、林=りん)は、前が文頭か かな のときは減点(定数コメント参照。3736、4261)
-            if !isKanaIdentity, prevIsBOS || prevIsKanaIdentity,
-                Self.multiClauseCompoundOnlyReadingsBySurface[surface]?.contains(reading) == true {
+            // 複合語の中でだけ使う読みの語(喧嘩=げんか、林=りん)は、前が文頭か かな のときは減点(定数コメント参照。3736、4261)。
+            // 述語の連体形の直後(合格しちゃった+湖、行った+店)も 1 語の名詞の位置なので同じ(4264)。連用形の名詞(持ち帰り+店)は対象外
+            // かな の名詞(ひまわり+亭、こども+館)の直後は、名詞の直後なので減点しない(4265)
+            if !isKanaIdentity,
+                prevIsBOS || prevIsKanaIdentity || prevIsDictionaryFormPredicate
+                    || (prevIsInflectionDerived && (prev.last.map { "ただるい".contains($0) } ?? false)),
+                Self.multiClauseCompoundOnlyReadingsBySurface[surface]?.contains(reading) == true,
+                prevIsBOS || !prevIsKanaIdentity || !isKanaNoun(prev) {
                 penalty += Self.multiClauseCompoundOnlyReadingAfterNonNounPenalty
+            }
+            // 名詞の直後に付く 1 字(ワイン祭/新潟米/山田邸)の加点(定数コメント参照。4265)
+            // 後ろが文の終わりか助詞のときだけ(じろんどがわさいかりゅう の 最下流 が 川+祭+下流 になった。後ろの字は DP と変種の評価だけが渡す)
+            // 数+カタカナの単位 の 1 語(60キロ/3000メートル)は合成の節点だが、カタカナ語の行(60キロ級)だけは当てる(4267)
+            let prevIsNumeralUnitCompound = prevIsInflectionDerived
+                && (prev.first.map { $0.isNumber || Self.multiClauseCounterNumeralCharacters.contains($0) } ?? false)
+                && Self.multiClauseKatakanaUnitSurfaces.contains(where: { prev.hasSuffix($0) })
+            // 数+助数詞 の 1 語(2か国/3社)の直後は、数: の行だけを当てる(2か国間。4268)
+            let prevIsNumeralCompound = prevIsInflectionDerived && Self.isNumericCompoundSurface(prev)
+            if !isKanaIdentity, !prevIsBOS, !prevIsInflectionDerived || prevIsNumeralCompound, !prevIsDictionaryFormPredicate,
+                let suffixBonuses = Self.multiClauseNounSuffixBonusesBySurface[surface],
+                followingKnown, followingCharacter.map(Self.multiClauseNounSuffixFollowerCharacters.contains) ?? true {
+                let prevIsNoun = prevIsKanaIdentity ? isKanaNoun(prev) : Self.isNounTailForSuffix(prev)
+                for entry in suffixBonuses where entry.reading == reading {
+                    if prevIsNumeralCompound {
+                        switch entry.condition {
+                        case .katakanaWord:
+                            if prevIsNumeralUnitCompound { penalty -= entry.bonus }
+                        case .numeralCompound:
+                            penalty -= entry.bonus
+                        default:
+                            break
+                        }
+                        continue
+                    }
+                    switch entry.condition {
+                    case .anyNoun:
+                        if prevIsNoun { penalty -= entry.bonus }
+                    case .surname:
+                        if prevIsNoun, !prevIsKanaIdentity, let prevReading, store.personNameKinds(for: prevReading)[prev] == "姓" {
+                            penalty -= entry.bonus
+                        }
+                    case .kanaNoun:
+                        if prevIsNoun, prevIsKanaIdentity { penalty -= entry.bonus }
+                    case .kanaWord:
+                        // 名詞でない かな の語(わくわく/すっきり。4266)
+                        if !prevIsNoun, prevIsKanaIdentity, prev.count >= 3 { penalty -= entry.bonus }
+                    case .katakanaWord:
+                        // カタカナだけの語(トップ級/エース級。4267)。単位(メートル/キロ)は除く: 数+単位+級 は 1 語の形(3000メートル級)が
+                        // あり、加点すると さんぜんめーとるきゅう が 3千+メートル+級 になる
+                        if prevIsNoun, !prevIsKanaIdentity, Self.isKatakanaString(prev),
+                            !Self.multiClauseKatakanaUnitSurfaces.contains(prev) {
+                            penalty -= entry.bonus
+                        }
+                    case .numeralCompound:
+                        break
+                    case .nounClass(let members):
+                        // 名詞の組(部門間/親子間、唐揚げ定食。4267)
+                        if members.contains(prev) { penalty -= entry.bonus }
+                    }
+                }
             }
             // だろう/でしょう を途中で漢字・カタカナの語へ区切らない(だ+労使/だろ+牛/でしょ+宇)。いるだろうし が 居るだ労使 だった
             // (ユーザ報告 3710)。かなのまま続く形(読んだ+ろう の口語)は対象外。ID の比較で絞ってから読みを見る
@@ -6200,7 +6304,9 @@ extension KanaKanjiConverter {
                             isSupplementalKatakanaExempt: nodeIsSupplementalKatakanaExempt,
                             prevStartsSentence: prevNode.start == 0,
                             isKanaOrthodoxDemoted: kanaOrthodoxDemotedByNode[idx],
-                            nodeEndsInput: node.end == n
+                            nodeEndsInput: node.end == n,
+                            followingKnown: true,
+                            followingCharacter: node.end < n ? chars[node.end] : nil
                         ) - preferredInflectionBonus + nodeTanContractionPenalty
 
                         // 丁寧接頭辞の合成ノード(ご不明/お返事)から出る組は、語幹(不明/返事)から出る組でも引いて安い方を採る
@@ -6637,7 +6743,10 @@ extension KanaKanjiConverter {
                         // 辞書形+禁止の な(+よ)(定数コメント参照。4118)
                         if node.surfaceID == SID.な, node.isKanaIdentity, node.end - node.start == 1,
                             node.end == n || chars[node.end] == "よ" || chars[node.end] == "ー" || chars[node.end] == "あ",
-                            prevNode.isDictionaryFormPredicate, !prevNode.isKanaIdentity, containsKanji(prevNode.surface) {
+                            prevNode.isDictionaryFormPredicate, !prevNode.isKanaIdentity, containsKanji(prevNode.surface),
+                            // 禁止の な は動詞にだけ付く。い で終わる辞書形は形容詞(羨ましいな/凄いな に加点が付き、かな の
+                            // うらやましいな/すごいな が 2 番めだった。4263)
+                            !prevNode.surface.hasSuffix("い") {
                             cost -= Self.multiClauseProhibitiveNaAfterDictionaryFormBonus
                         }
                         // 文の終わりの 終助詞 さ が 差 になる(定数コメント参照。4112)。位置と長さの判定を先に
@@ -7783,15 +7892,25 @@ extension KanaKanjiConverter {
                         if Self.multiClauseHonorificSuffixReadingsID.contains(node.readingID),
                             containsKanji(node.surface),
                             !Self.isNumericContextForHonorific(prevSurface: prevNode.surface, prevReading: prevNode.reading) {
+                            // 手で補った地名(references/place_names_add.json。ピュイ)+さん も人名ではない(ぴゅいさん が ピュイさん だった。
+                            // 4265、ユーザ報告)。地名の表の語すべてに広げると、表にふつうの語(北側/地蔵/昭和/鍛冶屋)も入っていて
+                            // きたがわさん が 北側産、しょうわさんねん が 昭和産年 になった(全網で 11 件の退行)
+                            // 姓・名でもある語(根路銘)は さん のまま。カタカナの地名(ボルドー/ブルゴーニュ)も同じ扱いにする(4266)
+                            let prevPlaceKind = placeNameKindByNodeKey[prevNode.key]
+                            // 産地として言う地名(新潟/青森。Rules/produce_origin_places.tsv)は、姓・名でもある語でも 産 を先にする(4267)
+                            let prevIsPlaceNotPerson = ((prevPlaceKind == Self.registeredPlaceNameKind
+                                || (prevPlaceKind != nil && prevNode.surface.count >= 2 && Self.isKatakanaString(prevNode.surface)))
+                                && personNameKindByNodeKey[prevNode.key] != "姓" && personNameKindByNodeKey[prevNode.key] != "名")
+                                || Self.isProduceOriginPlace(reading: prevNode.reading, surface: prevNode.surface)
                             if node.surfaceID == SID.産,
-                                Self.isRegionalProduceContext(
+                                prevIsPlaceNotPerson || Self.isRegionalProduceContext(
                                     prevSurface: prevNode.surface,
                                     prevPersonNameKind: personNameKindByNodeKey[prevNode.key]
                                 ) {
                                 cost -= Self.multiClauseRegionalProduceBonus
                                 // 国名(国旗が立つ区間)+さん は人名ではない。スペイン→さん 3551 が 産(backoff)に 3000 の加点でも
                                 // 勝っていた(フランス産 は bigram 実績で勝つ。ユーザ報告 3537)
-                                if countryNameSpanKeys.contains(prevNode.spanKey) {
+                                if countryNameSpanKeys.contains(prevNode.spanKey) || prevIsPlaceNotPerson {
                                     cost -= Self.multiClauseCountryProduceExtraBonus
                                 }
                             } else if node.surfaceID == SID.様,
@@ -8046,6 +8165,80 @@ extension KanaKanjiConverter {
                     if prevNode.surfaceID == SID.を, node.isInflectionDerived, backPointer[prevIdx] >= 0,
                         supplementalLoanwordFlags[backPointer[prevIdx]], node.surface.hasPrefix("擁") {
                         cost -= Self.multiClauseLoanwordObjectYouBonus
+                    }
+                    // 付く字(館/艦/庁/邸)で割った形は、同じ区間に辞書の 1 語(歴史観)があるときは先頭にしない(定数コメント参照。4265)。
+                    // 1 語の側は言語モデルにある語だけ(ごえいかん の ご栄冠 は 御+栄冠 の合成で、護衛+艦 を下げない)
+                    if !node.isKanaIdentity, Self.multiClauseProductiveAffixReadingsBySurface[node.surface]?.contains(node.reading) == true,
+                        nodesStartingAt[prevNode.start].contains(where: { index in
+                            let word = nodes[index]
+                            return word.end == node.end && word.isDictWord && !word.isInflectionDerived && !word.isKanaIdentity
+                                && unigramCosts[word.surface] != nil
+                        }) {
+                        cost += Self.multiClauseAffixSplitOverWholeWordPenalty
+                    }
+                    // 終助詞 な/ね/よ+引用の と(定数コメント参照。4265)
+                    if node.surfaceID == SID.と, node.isKanaIdentity, prevNode.isKanaIdentity,
+                        Self.multiClauseFinalParticleAfterConditionalToReadingsID.contains(prevNode.readingID),
+                        backPointer[prevIdx] >= 0 {
+                        let head = nodes[backPointer[prevIdx]]
+                        if (head.isKanaIdentity && (head.surfaceID == SID.だ || head.surface == "です"))
+                            || Self.isPredicateLikePrevForConditional(head) {
+                            cost = min(cost, prevCost + Self.multiClauseQuotativeToAfterFinalParticleCost)
+                        }
+                    }
+                    // 超(ちょう)+形容詞/形容動詞の語幹/動詞(定数コメント参照。4263)
+                    if prevNode.surfaceID == SID.超, prevNode.reading == "ちょう" {
+                        // い形容詞は、活用形の語尾を い に戻して辞書の活用の区分で見る。かな の形(おいしい)は読みで見る
+                        func isIAdjectiveForm() -> Bool {
+                            func isAdjective(_ reading: String, _ surface: String) -> Bool {
+                                let classMap = store.systemInflectionMetadata(for: reading).classMap
+                                return node.isKanaIdentity
+                                    ? classMap.values.contains(InflectionClass.adjectiveI)
+                                    : classMap[surface] == InflectionClass.adjectiveI
+                            }
+                            if node.reading.hasSuffix("い"), isAdjective(node.reading, node.surface) { return true }
+                            for tail in ["かった", "くて", "くない", "ければ", "そう", "すぎる", "すぎ", "く"]
+                            where node.reading.hasSuffix(tail) && node.surface.hasSuffix(tail) {
+                                if isAdjective(String(node.reading.dropLast(tail.count)) + "い", String(node.surface.dropLast(tail.count)) + "い") {
+                                    return true
+                                }
+                            }
+                            return false
+                        }
+                        // 形容動詞の語幹は その語→な の実績で見る。な はラティスの隣の組の先読みに載らないので、store の点の問い合わせで引く
+                        let isNaAdjectiveStem = !node.isKanaIdentity && node.isDictWord && !node.isInflectionDerived
+                            && (store.wordLMBigramCost(prev: node.surface, cur: "な") ?? Int.max) <= Self.multiClauseChouNaAdjectiveBigramThreshold
+                        // かな の動詞(わかる/できる)は、同じ区間に漢字の述語(分かる)があるかで見る(ちょうわかる が 長わかる だった。4265)
+                        let isKanaVerb = node.isKanaIdentity && nodesStartingAt[node.start].contains { index in
+                            let sibling = nodes[index]
+                            return sibling.end == node.end && !sibling.isKanaIdentity
+                                && (sibling.isInflectionDerived || sibling.isDictionaryFormPredicate)
+                        }
+                        // 動詞は、ちょう から始まってもっと長い語(調整/調査)が、その後ろへ続くときは除く(ちょうせいしなければ が
+                        // 超+制しなければ になった)。続くかどうかは、長い語が動詞の終わりまで届くか、長い語→その後ろの語 の記録があるかで見る
+                        // (調整→し はある。ちょうわかる の 調和→かる/刈る は無い。4265)
+                        let isVerbForm = (node.isInflectionDerived || node.isDictionaryFormPredicate || isKanaVerb)
+                            && !nodesStartingAt[prevNode.start].contains { index in
+                                let word = nodes[index]
+                                guard word.end > node.start, word.isDictWord, !word.isInflectionDerived, !word.isKanaIdentity,
+                                    unigramCosts[word.surface] != nil else { return false }
+                                if word.end >= node.end { return true }
+                                return nodesStartingAt[word.end].contains {
+                                    bigramCostByIDPair[MultiClauseSymbols.pairKey(word.surfaceID, nodes[$0].surfaceID)] != nil
+                                }
+                            }
+                        if isNaAdjectiveStem || isVerbForm || isIAdjectiveForm() {
+                            cost -= Self.multiClauseChouPrefixBeforePredicateBonus
+                        }
+                    }
+                    // 名詞+で+冴えない は 助詞の でさえ+ない(定数コメント参照。4263)
+                    if prevNode.surfaceID == SID.で, prevNode.isKanaIdentity, node.surface.hasPrefix("冴え"), node.reading.hasPrefix("さえ"),
+                        backPointer[prevIdx] >= 0 {
+                        let head = nodes[backPointer[prevIdx]]
+                        if !head.isKanaIdentity, !head.isInflectionDerived, !head.isDictionaryFormPredicate,
+                            (store.wordLMBigramCost(prev: head.surface, cur: "な") ?? Int.max) > Self.multiClauseNaAdjectiveBigramThreshold {
+                            cost += Self.multiClauseSaeAfterNounDePenalty
+                        }
                     }
                     // 文頭の と+名詞・数(定数コメント参照。3806)
                     if prevNode.start == 0, prevNode.surfaceID == SID.と, prevNode.isKanaIdentity, !node.isKanaIdentity,
@@ -9501,7 +9694,9 @@ extension KanaKanjiConverter {
                     // 補助語彙(vin 等)のカタカナは DP と同じく何でもカタカナ化の減点から外す(3738。正解はClairetteです の次の
                     // 正解はクレレットです が 3000 の減点で変種に残らなかった)
                     isSupplementalKatakanaExempt: supplementalKatakanaExemptNodeKeys.contains(node.key),
-                    prevStartsSentence: pos > 0 && nodes[pathIndices[pos - 1]].start == 0
+                    prevStartsSentence: pos > 0 && nodes[pathIndices[pos - 1]].start == 0,
+                    followingKnown: true,
+                    followingCharacter: node.end < n ? chars[node.end] : nil
                 )
                 // DP で足していたノード単位のボーナス(seed 順/単文節先頭/の を挟む連語)を変種の差分にも反映する(2738)。
                 // 無いと 郡が溶けて(seed 順ボーナス 800 を持つ 氷 との差)や 公衆の果皮(連語 2500)が負の delta になり
@@ -9706,7 +9901,16 @@ extension KanaKanjiConverter {
                 if Self.multiClauseHonorificSuffixReadings.contains(alt.reading),
                     containsKanji(alt.surface),
                     !(alt.surface == "産"
-                        && prevSurface.last.map(KanaKanjiConverter.regionalSuffixCharactersBeforeSan.contains) == true),
+                        && (prevSurface.last.map(KanaKanjiConverter.regionalSuffixCharactersBeforeSan.contains) == true
+                            // 手で補った地名(ピュイ)の直後も 産 を残す(4265)
+                            || (pos > 0
+                                && (placeNameKindByNodeKey[nodes[pathIndices[pos - 1]].key] == Self.registeredPlaceNameKind
+                                    || (placeNameKindByNodeKey[nodes[pathIndices[pos - 1]].key] != nil && prevSurface.count >= 2
+                                        && Self.isKatakanaString(prevSurface)))
+                                && personNameKindByNodeKey[nodes[pathIndices[pos - 1]].key] != "姓"
+                                && personNameKindByNodeKey[nodes[pathIndices[pos - 1]].key] != "名")
+                            // 産地として言う地名(新潟/青森)の直後も 産 を残す(4267)
+                            || (pos > 0 && Self.isProduceOriginPlace(reading: nodes[pathIndices[pos - 1]].reading, surface: prevSurface)))),
                     !Self.isNumericContextForHonorific(
                         prevSurface: prevSurface,
                         prevReading: pos > 0 ? nodes[pathIndices[pos - 1]].reading : ""

@@ -346,7 +346,13 @@ extension KanaKanjiConverter {
             if candidateCount > tailCount, candidate.hasSuffix(tail),
                 let suppressedSet = suppressedByReading[String(reading[..<splitIndex])] {
                 let headEnd = candidate.index(candidate.endIndex, offsetBy: -tailCount)
-                if suppressedSet.contains(String(candidate[..<headEnd])) {
+                let head = candidate[..<headEnd]
+                // 長音で始まる末尾がカタカナに続く形(すた+ー の スター、かった+ー の カッター)は、抑制した語(スタ/カッタ)+かな ではなく
+                // 別の語なので、抑制を広げない(4267)。スタ を抑制(3605)してから、すたー が すたー だけ、すたーです が 巣たーです、
+                // かったー に カッター が出なかった。かな に続く長音(全くー)は今までどおり
+                let tailContinuesKatakanaWord = tail.first == "ー"
+                    && (head.unicodeScalars.last.map { (0x30A1...0x30FA).contains($0.value) } ?? false)
+                if !tailContinuesKatakanaWord, suppressedSet.contains(String(head)) {
                     return true
                 }
             }
