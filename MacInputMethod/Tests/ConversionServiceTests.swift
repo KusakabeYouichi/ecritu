@@ -630,6 +630,26 @@ final class ConversionServiceTests: XCTestCase {
         }
     }
 
+    // 1 字ずつ打つと、語幹(のみ)の並びが 語幹+助詞 に引き継がれる。飲み が のみ の 6 番めにあり、実機でだけ 飲みは が 6 番めだった。
+    // 読みを一度に渡しても、1 字ずつ打っても、飲み が 2 番め
+    func testNomiKeepsDrinkSecondWhenTypedKanaByKana() {
+        for reading in ["のみ", "のみは", "のみが", "のみも", "のみを", "のみに"] {
+            let typed = ConversionService(appGroupID: suiteName, containerDirectory: containerDirectory)
+            for length in 1..<reading.count {
+                _ = typed.candidates(reading: String(reading.prefix(length)), precedingText: "")
+            }
+            let expected = [reading, "飲み" + reading.dropFirst(2)]
+            let list = typed.candidates(reading: reading, precedingText: "")
+            print("[並び] 1字ずつ \(reading) → \(list)")
+            XCTAssertEqual(Array(list.prefix(2)), expected, "1字ずつ \(reading) \(list)")
+            let once = candidates(reading)
+            XCTAssertEqual(Array(once.prefix(2)), expected, "一度に \(reading) \(once)")
+        }
+        XCTAssertEqual(candidates("のみたい").first, "飲みたい")
+        XCTAssertEqual(candidates("のみはじめる").first, "飲み始める")
+        XCTAssertEqual(candidates("のみをとぐ").first, "鑿を砥ぐ")
+    }
+
     // iPhone 版の 4275 の直し: 〜する の連用形を同じ読みのまれな名詞より先に、しゅんせつ は 春節 を先に
     func testMainFixesFrom4275AreApplied() {
         for (reading, expected) in [
