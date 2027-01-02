@@ -1243,8 +1243,21 @@ public final class KanaKanjiConverter {
             && inflectionDerivedCandidates.contains(reading)
             && !negativeFormBaseHasKanaLeadingSeed(KanaTextNormalizer.normalizedReading(reading))
         let skipsKanaEcho = context.systemCandidates.contains(reading) || isInflectedNegativeEcho
+        // 〜なきゃ/〜なくちゃ は、活用で出た表記に 名詞+さなきゃ の合成の点を重ねない(4269、ユーザ報告)。ころさなきゃ は かな(活用 979+
+        // ころ+さなきゃ 1040)が先頭で 殺さなきゃ(980)が 5 番め、ださなきゃ は 堕さなきゃ(堕す の活用+堕+さなきゃ)が 出さなきゃ の前だった。
+        // 基底の seed がかな先頭の用言(やらなきゃ/しなきゃ)は、この合算でかなが先頭になっているので変えない
+        // でなきゃ/でなくちゃ は 断定の で+なきゃ(そうでなきゃ)の形でもあるので、かな先頭のまま(4018、ユーザ指定)
+        let obligationTail = ["なきゃ", "なくちゃ"].first { reading.hasSuffix($0) }
+        let skipsInflectedObligationEcho = obligationTail.map { tail in
+            reading != "で" + tail
+                && !negativeFormBaseHasKanaLeadingSeed(KanaTextNormalizer.normalizedReading(String(reading.dropLast(tail.count)) + "ない"))
+        } ?? false
+        var postfixToAdd = skipsKanaEcho ? postfixCandidates.filter { $0 != reading } : postfixCandidates
+        if skipsInflectedObligationEcho {
+            postfixToAdd = postfixToAdd.filter { !inflectionDerivedCandidates.contains($0) }
+        }
         addCandidates(
-            skipsKanaEcho ? postfixCandidates.filter { $0 != reading } : postfixCandidates,
+            postfixToAdd,
             baseScore: postfixBaseScore,
             to: &scores
         )
