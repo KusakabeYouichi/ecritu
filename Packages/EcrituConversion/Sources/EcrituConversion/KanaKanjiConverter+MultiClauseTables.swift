@@ -2065,6 +2065,10 @@ extension KanaKanjiConverter {
         "朝", "昼", "夜", "夕方", "今朝", "今夜", "今晩", "毎朝", "毎晩", "毎日", "朝晩", "夜中", "深夜", "早朝", "昼間", "日中",
     ]
     static let multiClauseVerbAfterTimeNounBonus = 2500
+    // べき+と の後ろの 1 字の語への減点(4269、ユーザ報告)。かえすべきとち が 返すべきと地、すむべきとち が 住むべきと地 だった
+    // (べき→と 1270 が強く、と で始まる名詞 土地 が と+地 に割れる。差は文末の点の 200 ほど)。べき+と の後ろは 思う/考える/判断 で、
+    // 1 字の語は来ない
+    static let multiClauseSingleKanaWordAfterBekiToPenalty = 2000
     static let multiClauseListingYaWithoutFollowingNounPenalty = 5000
     static let multiClauseNaAdjectiveCopulaHomophoneFollowers: Set<String> = [
         "よ", "ね", "よね", "よな", "な", "わ", "なあ", "ねえ", "よー", "ねー", "なー", "わー", "よお", "わあ", "よねー", "よねえ",

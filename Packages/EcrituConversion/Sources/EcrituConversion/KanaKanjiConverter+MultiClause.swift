@@ -7814,6 +7814,12 @@ extension KanaKanjiConverter {
                             Self.multiClauseTimeNounSurfacesBeforeVerbID.contains(prevNode.surfaceID) {
                             cost -= Self.multiClauseVerbAfterTimeNounBonus
                         }
+                        // べき+と の後ろの 1 字の語(返すべきと地。定数コメント参照。4269)
+                        if node.end - node.start == 1, !node.isKanaIdentity, prevNode.surfaceID == SID.と, prevNode.isKanaIdentity,
+                            previousOfPrev >= 0, nodes[previousOfPrev].isKanaIdentity,
+                            Self.multiClauseBekiReadingsID.contains(nodes[previousOfPrev].readingID) {
+                            cost += Self.multiClauseSingleKanaWordAfterBekiToPenalty
+                        }
                         // 名詞+並べる や の後ろに助詞は続かない。同じ区間に 名詞+屋 の語が立つならそちら(定数コメント参照。4269)
                         if !shopWordHeadNodeKeys.isEmpty, prevNode.surfaceID == SID.や, prevNode.isKanaIdentity, node.isKanaIdentity,
                             previousOfPrev >= 0, nodes[previousOfPrev].end == prevNode.start,
