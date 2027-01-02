@@ -2077,6 +2077,16 @@ extension KanaKanjiConverter {
     // 1 字の語は来ない
     static let multiClauseSingleKanaWordAfterBekiToPenalty = 2000
     static let multiClauseListingYaWithoutFollowingNounPenalty = 5000
+    // 文の途中の 名詞+や で読みが終わる形のうち、前の語から店の話だと分かるもの(4270、ユーザ指定: 文脈を見て判断する)。
+    // きんじょのはなや が 近所の花や、しょうてんがいのさかなや が 商店街の魚や、あのさかなや が あの魚や だった。
+    // 名詞の前が 場所の名詞+の(近所の/駅前の/商店街の)か あの/この/その/どの のときは、読みの終わりでも 屋 の語の方にする。
+    // 庭の花や、海の魚や、枯れた花や は今までどおり(花や魚そのものの話で、後ろに名詞を続ける途中)
+    static let multiClauseShopContextPlaceNouns: Set<String> = [
+        "近所", "近く", "近場", "近隣", "最寄り", "駅前", "駅", "駅ビル", "駅ナカ", "駅裏", "駅近", "商店街", "隣", "隣り", "となり",
+        "向かい", "向こう", "角", "裏", "地元", "町", "街", "村", "町内", "市場", "通り", "表通り", "裏通り", "大通り", "横丁",
+        "行きつけ", "馴染み", "なじみ", "老舗",
+    ]
+    static let multiClauseShopContextDeterminers: Set<String> = ["あの", "この", "その", "どの"]
     // 語尾を伸ばす ー(4270、ユーザ報告)。まったくー が 待ったクー、ありがとー が ありガトー、おつかれー が 乙カレー、たのしみー が
     // 他のシミー、やっぱりー が やっぱリー、おやすみー が おやすミー、おめでとー が お目でトー だった。文末の ー は述語と一部の助詞の
     // 後ろだけ安く(1200)、副詞・挨拶・名詞の後ろでは 1 字 20000 なので、ー を含むカタカナの切れ端(クー/ガトー/カレー/シミー)に負けていた。
@@ -5608,6 +5618,9 @@ extension KanaKanjiConverter {
             // 文の頭の いつ+つ で始まる動詞(4269)、時の名詞+動詞(4269)
             add("いつ")
             for s in KanaKanjiConverter.multiClauseTimeNounSurfacesBeforeVerb.sorted() { add(s) }
+            // 店の話だと分かる前の語(4270)、の の断片で の の後ろに続く助詞(4270)
+            for s in KanaKanjiConverter.multiClauseShopContextPlaceNouns.sorted() { add(s) }
+            for s in KanaKanjiConverter.multiClauseShopContextDeterminers.sorted() { add(s) }
             // 名詞+並み の接尾(3725)
             for s in ["なみ", "並み", "並"] { add(s) }
             // その分+形容動詞・形容詞(3726)
@@ -5985,6 +5998,8 @@ extension KanaKanjiConverter {
     static let multiClauseQuotativeToSurfacesID = MultiClauseIDSet(multiClauseQuotativeToSurfaces)
     static let multiClauseBekiReadingsID = MultiClauseIDSet(multiClauseBekiReadings)
     static let multiClauseTimeNounSurfacesBeforeVerbID = MultiClauseIDSet(multiClauseTimeNounSurfacesBeforeVerb)
+    static let multiClauseShopContextPlaceNounsID = MultiClauseIDSet(multiClauseShopContextPlaceNouns)
+    static let multiClauseShopContextDeterminersID = MultiClauseIDSet(multiClauseShopContextDeterminers)
     static let multiClauseBindingParticleSwallowedAfterCaseParticlesID = MultiClauseIDSet(multiClauseBindingParticleSwallowedAfterCaseParticles)
     static let multiClauseCaseParticleEndingPhrasesID = MultiClauseIDSet(multiClauseCaseParticleEndingPhrases)
     static let multiClauseCaseParticleSurfacesID = MultiClauseIDSet(multiClauseCaseParticleSurfaces)

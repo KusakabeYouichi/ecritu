@@ -8732,11 +8732,26 @@ extension KanaKanjiConverter {
                     eosCost += Self.multiClauseNaAdjectiveCopulaHomophoneNounPenalty
                 }
                 // 読み全体が 名詞+や のとき(語だけを打ったとき)は、同じ区間に立つ 名詞+屋 の語の方(定数コメント参照。4269)。
-                // 文の途中の 名詞+や で読みが終わる形(枯れた花や、黒い板壁や)は、後ろに名詞を続ける途中のことがあるので下げない
+                // 文の途中の 名詞+や で読みが終わる形(枯れた花や、黒い板壁や、庭の花や)は、後ろに名詞を続ける途中のことがあるので下げない。
+                // 文の途中でも、名詞の前が 場所の名詞+の(近所の/駅前の/商店街の)か あの/この/その/どの なら店の話(定数コメント参照。4270)
                 if !shopWordHeadNodeKeys.isEmpty, nodes[idx].surfaceID == SID.や, nodes[idx].isKanaIdentity,
-                    backPointer[idx] >= 0, nodes[backPointer[idx]].end == nodes[idx].start, nodes[backPointer[idx]].start == 0,
+                    backPointer[idx] >= 0, nodes[backPointer[idx]].end == nodes[idx].start,
                     shopWordHeadNodeKeys.contains(nodes[backPointer[idx]].key) {
-                    eosCost += Self.multiClauseListingYaWithoutFollowingNounPenalty
+                    let headIndex = backPointer[idx]
+                    var isShopContext = nodes[headIndex].start == 0
+                    let beforeHeadIndex = backPointer[headIndex]
+                    if !isShopContext, beforeHeadIndex >= 0, nodes[beforeHeadIndex].isKanaIdentity {
+                        let beforeHead = nodes[beforeHeadIndex]
+                        if Self.multiClauseShopContextDeterminersID.contains(beforeHead.surfaceID) {
+                            isShopContext = true
+                        } else if beforeHead.surfaceID == SID.の, backPointer[beforeHeadIndex] >= 0,
+                            Self.multiClauseShopContextPlaceNounsID.contains(nodes[backPointer[beforeHeadIndex]].surfaceID) {
+                            isShopContext = true
+                        }
+                    }
+                    if isShopContext {
+                        eosCost += Self.multiClauseListingYaWithoutFollowingNounPenalty
+                    }
                 }
                 var total = best[idx] + eosCost
                 #if DEBUG
