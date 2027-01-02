@@ -803,8 +803,11 @@ extension KanaKanjiConverter {
         // 直前に LM のラテン文字の語があるときは、短い読み(ばんと=3 かな)でも連文節でその語との bigram を効かせる
         // (iPad 確定→ばんと が iPadバント だった。4049、ユーザ報告)。ほかの場面の長さの下限は変えない
         let contextWordKnown = contextWord.map { store.wordLMUnigramCosts(for: [$0])[$0] != nil } ?? false
+        // の で始まる 3 かなの断片(のくに=の国、のまえ=の前、のなか=の中)も連文節に通す(4269、ユーザ報告)。単文節に候補がある読みは
+        // 候補ゼロの救済(2642)が働かず、のくに は 退くに、のまえ は 野前 だけだった(のひと/のほん は単文節が空なので の人/の本 が出ていた)
+        let particleLedFragment = n == 3 && chars.first == "の"
         let minReadingCount = minReadingCountOverride
-            ?? (contextWordKnown || !literalKatakanaRuns.isEmpty
+            ?? (contextWordKnown || !literalKatakanaRuns.isEmpty || particleLedFragment
                 ? Self.multiClauseMinReadingCountAfterLatinContextWord : Self.multiClauseMinReadingCount)
         // カタカナの区間の表記(打ったとおり)。区間の始まりの位置 → (終わり, 表記)
         let literalKatakanaSurfaceByStart: [Int: (end: Int, surface: String)] = {
@@ -6223,6 +6226,10 @@ extension KanaKanjiConverter {
                         // 文頭の 付き(定数コメント参照。一括検査 3640b)
                         if node.surfaceID == SID.付き, node.readingID == SID.つき {
                             cost += Self.multiClauseTsukiSuffixWithoutHostPenalty
+                        }
+                        // の で始まる 3 かなの断片の、頭の の(定数コメント参照。4269)
+                        if particleLedFragment, node.end == 1, node.surfaceID == SID.の, node.isKanaIdentity {
+                            cost -= Self.multiClauseParticleLedFragmentLeadingNoBonus
                         }
                         // 受け身・尊敬の される が付かない サ変名詞+される(3483)。文頭の 1 ノード
                         if Self.isNonPassivizableSuruForm(node.surface) {

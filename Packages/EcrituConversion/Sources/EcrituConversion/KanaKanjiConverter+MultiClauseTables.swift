@@ -4531,6 +4531,9 @@ extension KanaKanjiConverter {
     // 名詞直後の 帰って/帰る 系へのボーナス(適用箇所のコメント参照。2880)。派生同士の同点を割る幅
     static let multiClauseKaeruAfterNounBonus = 800
     static let multiClauseBOSParticlePenalty = 2000
+    // の で始まる 3 かなの断片(のまえ/のなか/のうえ)の、頭の助詞 の への加点(4269)。文の頭の の は 文頭→の の記録が弱く(7135)、
+    // 読み全体のまれな語(野前 9500、納衣、野多目)に負けて の前/の上/のため が出なかった。よく使う語(野原/農家/野村/望み)は抜かない幅
+    static let multiClauseParticleLedFragmentLeadingNoBonus = 2500
     // 確定済みの名詞らしい語(漢字・カタカナ・ラテン文字で終わる)の直後に読みの頭で立つ格助詞(staging+に+出して)。LM の bigram は
     // 直前の語が分からないので、名詞→格助詞 の代わりに持ち上げる。1 語の活用語(煮出して 7200)に対し 助詞+活用語 の 2 語が負けていた(4138)。
     // の は staging+のだとわかるように が 野田と分かるように だった(4139、ユーザ報告)
