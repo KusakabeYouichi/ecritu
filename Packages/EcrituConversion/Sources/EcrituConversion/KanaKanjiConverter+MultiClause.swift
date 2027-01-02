@@ -3601,7 +3601,11 @@ extension KanaKanjiConverter {
                 store.personNameKinds(for: node.reading)[node.reading] == "名",
                 !store.wordCosts(for: node.reading).keys.contains(where: { surface in
                     surface.count == 1 && KanaKanjiConverter.regionalSuffixCharactersBeforeSan.contains(surface.first!)
-                }) {
+                }),
+                // 名+敬称 の読みが、そのまま かな で書く辞書の語(たく+さん=たくさん)なら人名として読まない(4270、ユーザ報告)。
+                // あまりたくさんは が 甘利たくさんは だった(姓の 甘利+かなの名 たく+さん+は に 10000 の加点が付いた。
+                // あまりたくさん は 文末の たくさん が僅差で勝っていた)。りん+さん(リン酸 は かな の語ではない)は今までどおり
+                store.wordCosts(for: node.reading + honorific)[node.reading + honorific] == nil {
                 kanaGivenNameBeforeHonorificNodeKeys.insert(node.key)
             }
         }
