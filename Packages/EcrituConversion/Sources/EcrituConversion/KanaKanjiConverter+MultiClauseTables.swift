@@ -4922,6 +4922,11 @@ extension KanaKanjiConverter {
     static func multiClauseNumeralHeadFollowerPenalty(prevSurface: String, nodeSurface: String) -> Int {
         // 頭の数字は 0-9 と 〇一…千(万 は残す。十六万 の残りは 万)
         let isHeadDigit: (Character) -> Bool = { ($0.isASCII && $0.isNumber) || "〇一二三四五六七八九十百千".contains($0) }
+        // 先に頭の 1 字を数値で見分ける(語の組ごとに呼ぶので、字の比較を十数回していた分だけで変換の時間の 5% を占めていた。4274)
+        switch prevSurface.unicodeScalars.first?.value ?? 0 {
+        case 0x30...0x39, 0x3007, 0x4E00, 0x4E8C, 0x4E09, 0x56DB, 0x4E94, 0x516D, 0x4E03, 0x516B, 0x4E5D, 0x5341, 0x767E, 0x5343: break
+        default: return 0
+        }
         guard let first = prevSurface.first, isHeadDigit(first) else { return 0 }
         let tail = String(prevSurface.drop(while: isHeadDigit))
         guard let entries = multiClauseNumeralHeadFollowerPenaltiesByTail[tail] else { return 0 }
