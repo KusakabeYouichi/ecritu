@@ -118,6 +118,13 @@ extension KanaKanjiConverter {
     // monnaies の暗号資産の字のうち文字の分類(Lu)に入るもの(イーサリアム Ξ、ライトコイン Ł、ドージコイン Ð)
     static let symbolOnlySurfaceLetterScalars: Set<Unicode.Scalar> = ["Ξ", "Ł", "Ð"]
 
+    // 序数の 目 の後ろに続く 2 字以上の助詞・助動詞と が(4272、定数コメント参照)
+    static func isParticleAfterOrdinalMe(chars: [Character], at index: Int, n: Int) -> Bool {
+        let rest = String(chars[index..<min(n, index + 3)])
+        return multiClauseOrdinalMeFollowerPrefixes.contains { rest.hasPrefix($0) }
+            && !multiClauseOrdinalMeBlockedFollowerPrefixes.contains { rest.hasPrefix($0) }
+            || rest == "か"
+    }
     // 数+助数詞(2本/1つ/二本 等の数のノード)の直後の序数の 目 か(multiClauseOrdinalCounterBeforeMeBonus の条件。2026-11-30)。
     // 目 の後ろは助詞か文末だけ(にほんめいし の 名刺 を跨がない)。前の語は 数(算用数字・漢数字・何・数・幾)+助数詞 だけでできていること。
     // 助数詞は数詞の合成に使う表(numericCounterSuffixCandidatesByReading と supplementalCounterSurfacesByReading の表層)と
@@ -125,7 +132,8 @@ extension KanaKanjiConverter {
     // 辞書の語(一本/何回)も同じに扱う(数のノードだけに限ると、変種で 一本目のビール/何回目 の差分が開いて枠から落ちた)
     static func isOrdinalCounterBeforeMe(prev: MultiClauseNode, me: MultiClauseNode, chars: [Character], n: Int) -> Bool {
         guard me.surfaceID == SID.目, me.end - me.start == 1, prev.surface.count >= 2,
-            me.end == n || multiClauseAdjectiveBeforeMeFollowers.contains(chars[me.end]) else {
+            me.end == n || multiClauseAdjectiveBeforeMeFollowers.contains(chars[me.end])
+                || isParticleAfterOrdinalMe(chars: chars, at: me.end, n: n) else {
             return false
         }
         let surface = prev.surface

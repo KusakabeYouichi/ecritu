@@ -6937,6 +6937,11 @@ extension KanaKanjiConverter {
                         // 数+助数詞+目(序数。定数コメント参照)
                         if Self.isOrdinalCounterBeforeMe(prev: prevNode, me: node, chars: chars, n: n) {
                             cost -= Self.multiClauseOrdinalCounterBeforeMeBonus
+                            // 1つ目だった/1つ目って(1つ目立った/人つめって に負けていた。4272)。一番目立った があるので つ だけ
+                            if prevNode.surface.hasSuffix("つ"), node.end + 1 < n {
+                                let rest = String(chars[node.end..<min(n, node.end + 3)])
+                                if rest == "だった" || rest.hasPrefix("って") { cost -= Self.multiClauseOrdinalTsuMeExtraBonus }
+                            }
                         }
                         // 形容詞・連体詞+目+に+あう は 遭う(ひどい目に遭う/こんな目に遭う。定数コメント参照。3791)。連語表に素の 目 を
                         // 載せると 2回目に会う/3人目に会った まで 遭う になったので、目 の前が形容詞・連体詞のときだけここで上げる

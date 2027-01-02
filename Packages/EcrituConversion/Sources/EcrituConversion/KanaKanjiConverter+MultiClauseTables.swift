@@ -3208,6 +3208,13 @@ extension KanaKanjiConverter {
     // 文末を足して 全体 11631 の 日本メモ が勝つ。この先の幅は 2本目も に倒れうる)。なんかめ/なにかめ/いっしょめ は前の語の条件で、
     // め+が(にほんめがね の 眼鏡)は後ろの字の条件で外れる
     static let multiClauseOrdinalCounterBeforeMeBonus = 5000
+    // 序数の 目 の後ろに続いてよい語(4272、ユーザ報告)。ひとつめしかよめなかった が 人爪しか読めなかった、ひとつめがよめない が
+    // 人爪が読めない だった(に/を/で/は/も/の だけを見ていた)。眼鏡(めがね)、メダカ/メダル/メダイ、目立つ/目立て/目立ち は除く
+    static let multiClauseOrdinalMeFollowerPrefixes = [
+        "しか", "だけ", "まで", "から", "より", "が", "と", "へ", "だ", "です", "って", "なの", "なら", "くらい", "ぐらい", "ばかり", "さえ", "すら", "かな", "かも"
+    ]
+    static let multiClauseOrdinalTsuMeExtraBonus = 3000
+    static let multiClauseOrdinalMeBlockedFollowerPrefixes = ["がね", "だか", "だる", "だい", "だつ", "だて", "だち", "だま"]
     // 形容詞・連体詞+目+に の後ろの 遭う/遭った への加点(連語表の 〜に遭う と同じ 3000)
     static let multiClauseAdjectiveMeNiAuBonus = 3000
     // 序数(数+助数詞+目)+に の後ろの 会う/会った への加点(3792、ユーザ指定)。にかいめにあう が 2回目に合う、
