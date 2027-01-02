@@ -59,6 +59,17 @@ final class ConversionSettingsTests: XCTestCase {
 
     // MARK: - 保存と読み込み
 
+    /// M.1 変換中の削除キー: 初期値はオフで、変えると保存される
+    func testDeleteKeySettingIsSavedAndStartsOff() {
+        let service = makeService()
+        XCTAssertFalse(service.deleteRevertsToKanaFirst)
+        service.deleteRevertsToKanaFirst = true
+        XCTAssertTrue(service.deleteRevertsToKanaFirst)
+        XCTAssertTrue(makeService().deleteRevertsToKanaFirst)
+        service.deleteRevertsToKanaFirst = false
+        XCTAssertFalse(makeService().deleteRevertsToKanaFirst)
+    }
+
     func testEmptyDefaultsLoadContemporaryPresetValues() {
         let loaded = ConversionSettings(defaults: defaults)
         // 現代的初期設定(iOS の contemporaryPresetValues)を1つずつ具体値で書く

@@ -49,6 +49,16 @@ final class ConversionSettingsModel: ObservableObject {
         }
     }
 
+    /// M.1 変換中の削除キー
+    @Published var deleteRevertsToKanaFirst: Bool {
+        didSet {
+            guard deleteRevertsToKanaFirst != oldValue, !isReloading else {
+                return
+            }
+            conversionService.deleteRevertsToKanaFirst = deleteRevertsToKanaFirst
+        }
+    }
+
     /// 自分で登録した語。打っている間に増えるので、設定画面を開いたときと、手前に戻したときに読み直す
     @Published private(set) var registeredWords: [RegisteredWord] = []
 
@@ -67,12 +77,14 @@ final class ConversionSettingsModel: ObservableObject {
     init(conversionService: ConversionService) {
         self.conversionService = conversionService
         settings = conversionService.settings
+        deleteRevertsToKanaFirst = conversionService.deleteRevertsToKanaFirst
     }
 
     /// 開くたびに ConversionService の今の値を読み直す
     func reload() {
         isReloading = true
         settings = conversionService.settings
+        deleteRevertsToKanaFirst = conversionService.deleteRevertsToKanaFirst
         isReloading = false
         reloadRegisteredWords()
     }

@@ -90,6 +90,14 @@ final class ConversionService: ConversionProviding {
         }
     }
 
+    /// M.1 変換中の削除キー: 最初の削除で全体をかなに戻すか(初期設定はオフ)。入力の動きの設定なので、エンジンには渡さない
+    var deleteRevertsToKanaFirst: Bool {
+        get { defaults?.bool(forKey: Self.deleteRevertsToKanaFirstKey) ?? false }
+        set { defaults?.set(newValue, forKey: Self.deleteRevertsToKanaFirstKey) }
+    }
+
+    static let deleteRevertsToKanaFirstKey = "macDeleteRevertsToKanaFirst"
+
     func preload() {
         converterLock.lock()
         defer { converterLock.unlock() }

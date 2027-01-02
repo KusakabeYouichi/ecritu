@@ -120,6 +120,7 @@ final class EcrituInputController: IMKInputController {
 
         switch KeyEventTranslator.action(for: event) {
         case .session(let key):
+            session.backspaceRevertsToKanaFirst = conversionService.deleteRevertsToKanaFirst
             let result = session.handle(key)
             apply(result, to: client)
             // 入力層が受けなかった Esc(未確定が無いとき)は、記号・絵文字・顔文字の一覧が見えていれば閉じる。アプリへは通さない

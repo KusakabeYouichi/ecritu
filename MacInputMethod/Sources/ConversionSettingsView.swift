@@ -17,6 +17,7 @@ struct ConversionSettingsView: View {
                     .foregroundStyle(.secondary)
             }
             registeredWordsSection
+            deleteKeySection
             candidateSourceModeSection
             historicalKanaSection
             iterationMarkSection
@@ -126,6 +127,19 @@ struct ConversionSettingsView: View {
             SettingsSectionHeader(title: "自分で登録した語")
         } footer: {
             Footnote("候補の最後に出るカタカナ(ほし の ホシ など)を選んで確定すると、ここに登録され、次からは先に出ます。[学習をリセット…]では消えません。[削除]を押すと、登録とその語の学習をすぐに消します。")
+        }
+    }
+
+    // MARK: - M.1(Mac 版だけの項目)
+
+    private var deleteKeySection: some View {
+        Section {
+            Toggle("最初の削除で全体をひらがなに戻す", isOn: $model.deleteRevertsToKanaFirst)
+                .toggleStyle(.switch)
+        } header: {
+            SettingsSectionHeader(title: "M.1 変換中の削除キー")
+        } footer: {
+            Footnote("未確定の文字が変換されているときに削除キー(delete)を押した場合の動きです。オンにすると、1回めは文字を消さずに全体をひらがなに戻し、2回めからひらがなを1文字ずつ消します。続けて文字を打つと、また変換されます。オフにすると、1回めから1文字ずつ消して、残りを変換し直します。初期設定はオフです。Mac 版だけの項目です。")
         }
     }
 
