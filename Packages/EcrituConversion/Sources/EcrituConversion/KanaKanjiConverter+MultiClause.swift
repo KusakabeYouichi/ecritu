@@ -5307,9 +5307,14 @@ extension KanaKanjiConverter {
             // 丁寧の お/ご(1 字のかな)は、た形・て形の活用(来た/着た/起きて)には付かない(お来た/お着た は非文)。
             // お送り/お待ちください のような連用形と、その合成ノード(お送りください)は対象外。
             // きょうおきた が きょう+お+来た で 今日起きた が出なかった(3747、ユーザ報告)
-            if prevID == SID.お || prevID == SID.ご, isInflectionDerived,
-                let last = surface.last, last == "た" || last == "だ" || last == "て" || last == "で" {
-                penalty += Self.multiClauseForbiddenPenaltyCost
+            // 漢字の 御 も同じ(おやって が 御やって だった。4270、ユーザ報告)。お と読む 1 字の漢字の名詞(麻/尾/苧/緒)の直後の
+            // た形・て形も下げる(御 を止めると 麻やって/尾やって が先頭になる。親って が先)
+            if isInflectionDerived, let last = surface.last, last == "た" || last == "だ" || last == "て" || last == "で" {
+                if prevID == SID.お || prevID == SID.ご || prev == "御" {
+                    penalty += Self.multiClauseForbiddenPenaltyCost
+                } else if prevReadingID == SID.お, prev.count == 1 {
+                    penalty += Self.multiClauseVerbFormAfterSingleKanjiOReadingPenalty
+                }
             }
             // 名詞+た の非文連結の遮断(2657): 核子+た/各紙+た/客死+た が 1ノードの 格下
             // (unigram 7272、Wikipedia で希少)を跨いでいた(かくした)。過去の助動詞 た が
@@ -10335,6 +10340,19 @@ extension KanaKanjiConverter {
                     } else if kanaPrecedesKatakana, alt.surface == alt.reading {
                         delta = min(delta, Int.min / 3)
                     }
+                }
+                // よく使う語(親)を、言語モデルに無い収穫帯の人名(小弥/小矢/尾屋)に替えた変種は出さない(定数コメント参照。4270)
+                if let altNameKind = personNameKindByNodeKey[alt.key], altNameKind == "姓" || altNameKind == "名", !alt.isCurated,
+                    (alt.wordCost ?? 0) >= KanaKanjiConverter.CandidateScore.harvestTierWordCostFloor,
+                    unigramCosts[alt.surface] == nil, unigramCosts[chosen.surface] != nil,
+                    !(nextNode.map { Self.multiClausePersonNameHonorificReadings.contains($0.reading) } ?? false) {
+                    continue
+                }
+                // 数の後ろでない 杯(ばい/ぱい)は変種にも出さない(3695 の減点は変種の差に届かない。収穫帯の人名を変種から外したら、
+                // ばいになったそうね の 4 番めに 杯になったそうね が上がった。4270)
+                if alt.surface == "杯", alt.reading == "ばい" || alt.reading == "ぱい",
+                    pos == 0 || !(nodes[pathIndices[pos - 1]].surface.last.map { $0.isNumber || "一二三四五六七八九十百千何数".contains($0) } ?? false) {
+                    continue
                 }
                 }
                 // 他人 を ひと と読ませる変種は 人 の後ろへ(上の DP の減点は変種の差に届かない。4039)
