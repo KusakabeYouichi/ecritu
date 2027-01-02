@@ -501,14 +501,13 @@ final class InputSessionTests: XCTestCase {
         XCTAssertEqual(session.handle(.backspace).markedString, "缶")
     }
 
-    // 設定 M.1 がオン: 最初の削除は字を消さずにかなへ戻し、次からかなのまま 1 字ずつ消す
-    func testBackspaceRevertsToKanaFirstWhenEnabled() {
-        session.backspaceRevertsToKanaFirst = true
+    // 設定 M.1 がオン: 最初の削除で全体をかなに戻して末尾の 1 字を消し、次からかなのまま 1 字ずつ消す
+    func testBackspaceShowsKanaAndDeletesWhenEnabled() {
+        session.backspaceRevertsToKana = true
         session.type("kanji")
         var result = session.handle(.backspace)
-        XCTAssertEqual(result.markedString, "かんじ")
+        XCTAssertEqual(result.markedString, "かん")
         XCTAssertNil(result.pendingConversion)
-        XCTAssertEqual(session.handle(.backspace).markedString, "かん")
         XCTAssertEqual(session.handle(.backspace).markedString, "か")
         result = session.handle(.backspace)
         XCTAssertNil(result.marked)
@@ -519,49 +518,52 @@ final class InputSessionTests: XCTestCase {
         XCTAssertEqual(session.handle(.enter).committed, "漢字")
     }
 
-    // かなへ戻した後: 続けて打つと変換に戻る、Space で候補、Enter でかなのまま確定
-    func testAfterRevertingToKana() {
-        func reverted() -> InputSession {
+    // かなに戻した後: 続けて打つと変換に戻る、Space で候補、Enter でかなのまま確定
+    func testAfterBackspaceShowsKana() {
+        func deleted() -> InputSession {
             let fresh = InputSession(conversion: FakeConversion())
-            fresh.backspaceRevertsToKanaFirst = true
-            fresh.type("kanji")
+            fresh.backspaceRevertsToKana = true
+            fresh.type("kanjiji")
             XCTAssertEqual(fresh.handle(.backspace).markedString, "かんじ")
             return fresh
         }
-        XCTAssertEqual(reverted().handle(.enter).committed, "かんじ")
-        XCTAssertEqual(reverted().handle(.space).candidates?.items.first, "漢字")
-        let typed = reverted()
+        XCTAssertEqual(deleted().handle(.enter).committed, "かんじ")
+        XCTAssertEqual(deleted().handle(.space).candidates?.items.first, "漢字")
+        let typed = deleted()
         typed.press(.backspace)
         typed.type("ji")
         XCTAssertEqual(typed.handle(.enter).committed, "漢字")
     }
 
-    // 候補を選んでいるとき・カタカナやラテン文字の表示にしたときも、まず かな へ戻す
-    func testBackspaceRevertsOtherConversionsToKana() {
-        for key in [KeyInput.space, .toKatakana, .toLatin] {
+    // 候補を選んでいるとき・カタカナやラテン文字の表示にしたときも、かなに戻して 1 字消す
+    func testBackspaceFromOtherConversionsShowsKanaAndDeletes() {
+        for key in [KeyInput.space, .toKatakana, .toLatin, .toHiragana, .escape] {
             let fresh = InputSession(conversion: FakeConversion())
-            fresh.backspaceRevertsToKanaFirst = true
+            fresh.backspaceRevertsToKana = true
             fresh.type("kanji")
             fresh.press(key)
             let result = fresh.handle(.backspace)
-            XCTAssertEqual(result.markedString, "かんじ", "\(key)")
+            XCTAssertEqual(result.markedString, "かん", "\(key)")
             XCTAssertNil(result.candidates, "\(key)")
-            XCTAssertEqual(fresh.handle(.backspace).markedString, "かん", "\(key)")
+            XCTAssertEqual(fresh.handle(.backspace).markedString, "か", "\(key)")
         }
     }
 
-    // 変換しても見た目がかなと同じとき・打ちかけの子音・ラテン文字・Escape の後は、1 回めから 1 字消す
-    func testBackspaceDeletesAtOnceWhenNothingToRevert() {
-        func afterBackspace(_ keys: String, escape: Bool = false) -> String? {
+    // 打ちかけの子音は子音だけ、ラテン文字の語は 1 字消す。1 字だけを選んでいるときは空になる
+    func testBackspaceShowingKanaOnPendingLatinAndSingleKana() {
+        func afterBackspace(_ keys: String, then key: KeyInput? = nil) -> InputResult {
             let fresh = InputSession(conversion: FakeConversion())
-            fresh.backspaceRevertsToKanaFirst = true
+            fresh.backspaceRevertsToKana = true
             fresh.type(keys)
-            if escape { fresh.press(.escape) }
-            return fresh.handle(.backspace).markedString
+            if let key { fresh.press(key) }
+            return fresh.handle(.backspace)
         }
-        XCTAssertEqual(afterBackspace("kak"), "か")
-        XCTAssertEqual(afterBackspace("Chardonnay"), "Chardonna")
-        XCTAssertEqual(afterBackspace("kanji", escape: true), "かん")
+        XCTAssertEqual(afterBackspace("kanjik").markedString, "かんじ")
+        XCTAssertEqual(afterBackspace("Chardonnay").markedString, "Chardonna")
+        let emptied = afterBackspace("ka", then: .space)
+        XCTAssertNil(emptied.marked)
+        XCTAssertNil(emptied.candidates)
+        XCTAssertTrue(emptied.handled)
     }
 
     func testS24BackspaceToEmptyClearsMarked() {

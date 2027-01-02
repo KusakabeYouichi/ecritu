@@ -9,9 +9,9 @@ public final class InputSession {
     /// 変えるのは handle(.switchTo…) だけ
     public private(set) var mode: Mode = .japanese
 
-    /// 削除キーの動き(Mac 版の設定 M.1)。true なら、変換した表示のときの最初の削除は字を消さずに全体を打ったとおりのかなへ戻し、
+    /// 削除キーの動き(Mac 版の設定 M.1)。true なら、全体を打ったとおりのかなへ戻して末尾の 1 字を消し、
     /// 続けて押すと かな のまま 1 字ずつ消す(Apple の日本語入力と同じ)。false なら 1 字消すたびに変換し直す
-    public var backspaceRevertsToKanaFirst = false
+    public var backspaceRevertsToKana = false
 
     /// 入力中の表記の上書き(無し / 打ったとおりのかな(Escape) / ひらがな / カタカナ / 打ったとおりのラテン文字(⌃;))
     private enum DisplayOverride { case none, typed, hiragana, katakana, latin }
@@ -437,8 +437,8 @@ public final class InputSession {
             commitDisplayed()
             return handleEmpty(key, symbolsPassAfterDigit: false)
         case .backspace:
-            if backspaceRevertsToKanaFirst {
-                revertToKanaOrDelete()
+            if backspaceRevertsToKana {
+                deleteLastKanaShowingKana()
                 return true
             }
             if displayOverride != .none {
@@ -520,25 +520,15 @@ public final class InputSession {
         }
     }
 
-    /// backspaceRevertsToKanaFirst のときの入力中の削除。変換した表示なら打ったとおりのかなへ戻すだけ、かなが見えていれば 1 字消して
-    /// かなのままにする(次の字を打つとライヴ変換に戻る)
-    private func revertToKanaOrDelete() {
-        // ラテン文字の連なり(その前は確定済み)は戻すかなが無いので、いつもどおり 1 字消す
-        let isLatinRun = composer.runIsLatin && composer.textBeforeRun.isEmpty
-        if !isLatinRun, displayOverride != .hiragana {
-            let shown = currentMarked(deferrable: true)?.segments.map(\.text).joined() ?? ""
-            // 表示を求めるときに付いた変換の要求は、かなの表示では要らない
-            pendingLiveInCall = nil
-            if shown != composer.text + composer.displayedPending {
-                displayOverride = .typed
-                return
-            }
-        }
+    /// backspaceRevertsToKana のときの削除。末尾の 1 字を消し、残りは変換せずに打ったとおりのかなで見せる
+    /// (次の字を打つとライヴ変換に戻る)。ひらがなの表示(⌃J)はひらがなのまま
+    private func deleteLastKanaShowingKana() {
         composer.deleteBackward()
         if composer.isEmpty {
             state = .empty
             displayOverride = .none
-        } else if isLatinRun {
+        } else if composer.runIsLatin, composer.textBeforeRun.isEmpty {
+            // ラテン文字の連なりは、いつも打ったとおりに見せている
             displayOverride = .none
         } else if displayOverride != .hiragana {
             displayOverride = .typed
@@ -569,7 +559,10 @@ public final class InputSession {
             return true
         case .backspace, .escape:
             state = .composing
-            displayOverride = key == .backspace && backspaceRevertsToKanaFirst ? .typed : .none
+            displayOverride = .none
+            if key == .backspace, backspaceRevertsToKana {
+                deleteLastKanaShowingKana()
+            }
             return true
         case .toHiragana, .toKatakana, .toLatin:
             state = .composing

@@ -62,12 +62,12 @@ final class ConversionSettingsTests: XCTestCase {
     /// M.1 変換中の削除キー: 初期値はオフで、変えると保存される
     func testDeleteKeySettingIsSavedAndStartsOff() {
         let service = makeService()
-        XCTAssertFalse(service.deleteRevertsToKanaFirst)
-        service.deleteRevertsToKanaFirst = true
-        XCTAssertTrue(service.deleteRevertsToKanaFirst)
-        XCTAssertTrue(makeService().deleteRevertsToKanaFirst)
-        service.deleteRevertsToKanaFirst = false
-        XCTAssertFalse(makeService().deleteRevertsToKanaFirst)
+        XCTAssertFalse(service.deleteRevertsToKana)
+        service.deleteRevertsToKana = true
+        XCTAssertTrue(service.deleteRevertsToKana)
+        XCTAssertTrue(makeService().deleteRevertsToKana)
+        service.deleteRevertsToKana = false
+        XCTAssertFalse(makeService().deleteRevertsToKana)
     }
 
     func testEmptyDefaultsLoadContemporaryPresetValues() {

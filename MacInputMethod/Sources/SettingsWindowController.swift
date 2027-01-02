@@ -50,12 +50,12 @@ final class ConversionSettingsModel: ObservableObject {
     }
 
     /// M.1 変換中の削除キー
-    @Published var deleteRevertsToKanaFirst: Bool {
+    @Published var deleteRevertsToKana: Bool {
         didSet {
-            guard deleteRevertsToKanaFirst != oldValue, !isReloading else {
+            guard deleteRevertsToKana != oldValue, !isReloading else {
                 return
             }
-            conversionService.deleteRevertsToKanaFirst = deleteRevertsToKanaFirst
+            conversionService.deleteRevertsToKana = deleteRevertsToKana
         }
     }
 
@@ -77,14 +77,14 @@ final class ConversionSettingsModel: ObservableObject {
     init(conversionService: ConversionService) {
         self.conversionService = conversionService
         settings = conversionService.settings
-        deleteRevertsToKanaFirst = conversionService.deleteRevertsToKanaFirst
+        deleteRevertsToKana = conversionService.deleteRevertsToKana
     }
 
     /// 開くたびに ConversionService の今の値を読み直す
     func reload() {
         isReloading = true
         settings = conversionService.settings
-        deleteRevertsToKanaFirst = conversionService.deleteRevertsToKanaFirst
+        deleteRevertsToKana = conversionService.deleteRevertsToKana
         isReloading = false
         reloadRegisteredWords()
     }

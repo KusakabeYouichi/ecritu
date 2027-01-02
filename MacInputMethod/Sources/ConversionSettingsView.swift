@@ -134,12 +134,12 @@ struct ConversionSettingsView: View {
 
     private var deleteKeySection: some View {
         Section {
-            Toggle("最初の削除で全体をひらがなに戻す", isOn: $model.deleteRevertsToKanaFirst)
+            Toggle("削除したら全体をひらがなに戻す", isOn: $model.deleteRevertsToKana)
                 .toggleStyle(.switch)
         } header: {
             SettingsSectionHeader(title: "M.1 変換中の削除キー")
         } footer: {
-            Footnote("未確定の文字が変換されているときに削除キー(delete)を押した場合の動きです。オンにすると、1回めは文字を消さずに全体をひらがなに戻し、2回めからひらがなを1文字ずつ消します。続けて文字を打つと、また変換されます。オフにすると、1回めから1文字ずつ消して、残りを変換し直します。初期設定はオフです。Mac 版だけの項目です。")
+            Footnote("未確定の文字が変換されているときに削除キー(delete)を押した場合の動きです。オンにすると、全体をひらがなに戻して末尾の1文字を消し、続けて押すとひらがなのまま1文字ずつ消します。続けて文字を打つと、また変換されます。オフにすると、末尾の1文字を消して、残りを変換し直します。初期設定はオフです。Mac 版だけの項目です。")
         }
     }
 
