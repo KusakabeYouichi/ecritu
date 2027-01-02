@@ -2717,8 +2717,13 @@ extension KanaKanjiConverter {
                         initialAjoutVocabulary: initialAjoutVocabulary,
                         systemCandidateMode: systemCandidateMode
                     )
-                    for surface in continuativeFocus.prefix(Self.multiClauseInflectionTopK)
-                    where surface != segmentReading {
+                    // 連用形が言語モデルに無い動詞では作らない(4269、ユーザ報告)。りょうりさえできない が 料りさえできない だった:
+                    // 古い動詞 料る(りょうる)の連用形 料り+さえ が 1 語で立ち、料理+さえ(並びの記録が無い)に 112 だけ勝っていた。
+                    // 呼び/読み/書き は言語モデルにある
+                    let focusSurfaces = continuativeFocus.prefix(Self.multiClauseInflectionTopK).filter { $0 != segmentReading }
+                    let attestedContinuatives = focusSurfaces.isEmpty
+                        ? [:] : store.wordLMUnigramCosts(for: focusSurfaces.map { String($0.dropLast(focus.count)) })
+                    for surface in focusSurfaces where attestedContinuatives[String(surface.dropLast(focus.count))] != nil {
                         add(surface, isDictWord: true, isCurated: false, isInflectionDerived: true)
                         continuativeFocusNodeKeys.insert(spanKeyByStart[start][end] + "-" + surface)
                     }
