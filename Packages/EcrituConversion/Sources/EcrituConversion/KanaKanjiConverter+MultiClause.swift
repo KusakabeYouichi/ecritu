@@ -3701,8 +3701,11 @@ extension KanaKanjiConverter {
         // 下げるのに使う(定数コメント参照。4269)
         var shopWordHeadNodeKeys = Set<String>()
         var shopWordHeadIndicesByNodeIndex: [Int: Set<Int>] = [:]
+        // 屋 の語は LM に記録のある語か登録語だけ(薬屋/魚屋/写真屋/うなぎ屋)。辞書にだけある まれな地名・屋号(風屋/今屋/池屋)は
+        // 対象にしない(かぜやで が 風屋で だった。4270、ユーザ報告)
         for (shopIndex, node) in nodes.enumerated() where node.isDictWord && !node.isInflectionDerived && node.surface.count >= 2
-            && node.surface.last == "屋" && node.reading.last == "や" && node.end - node.start >= 2 {
+            && node.surface.last == "屋" && node.reading.last == "や" && node.end - node.start >= 2
+            && (node.isCurated || unigramCostByID[node.surfaceID] != nil) {
             let headSurface = String(node.surface.dropLast())
             for index in nodesEndingAt[node.end - 1] where nodes[index].start == node.start && nodes[index].surface == headSurface {
                 shopWordHeadNodeKeys.insert(nodes[index].key)

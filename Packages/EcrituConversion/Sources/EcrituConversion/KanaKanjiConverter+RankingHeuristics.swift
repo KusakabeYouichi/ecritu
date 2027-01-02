@@ -115,8 +115,15 @@ extension KanaKanjiConverter {
             return
         }
         let wholeReadingWords = store.wordCosts(for: reading)
-        let shopWords = wholeReadingWords.keys.filter { word in
-            guard word.count >= 2, word.hasSuffix("屋"), scores[word] != nil, !learned.contains(word) else { return false }
+        let shopCandidates = wholeReadingWords.keys.filter { $0.count >= 2 && $0.hasSuffix("屋") && scores[$0] != nil && !learned.contains($0) }
+        guard !shopCandidates.isEmpty else {
+            return
+        }
+        // LM に記録のある語だけ(薬屋/魚屋/写真屋/定食屋)。辞書にだけある まれな地名・屋号(今屋/池屋/内屋/浦屋)を上げると、
+        // いまや が 今屋、いけや が 池屋 になった(4270)
+        let knownShopWords = store.wordLMUnigramCosts(for: shopCandidates)
+        let shopWords = shopCandidates.filter { word in
+            guard knownShopWords[word] != nil else { return false }
             let listing = String(word.dropLast()) + "や"
             // 合成の 名詞+や が候補にある(頭が同じ読みの語)ことと、辞書で や の見出しの方が安くないこと
             guard scores[listing] != nil else { return false }
