@@ -5976,6 +5976,11 @@ extension KanaKanjiConverter {
             if isInflectionDerived, reading.count == 2, reading.last == "そ" {
                 penalty += Self.multiClauseForbiddenPenaltyCost
             }
+            // 文の中の あつい/あつく/あつかった/あつすぎる は 暑 を先に(定数コメント参照。4271)
+            if !prevIsBOS, surface.first == "暑", isInflectionDerived || isDictionaryFormPredicate,
+                Self.multiClauseHotWeatherReadingPrefixes.contains(where: { reading.hasPrefix($0) }) {
+                penalty -= Self.multiClauseHotWeatherInSentenceBonus
+            }
             if !isKanaIdentity {
                 // 活用派生でない語は読みの完全一致だけなので辞書引き(打鍵あたり全ノード×全キーの走査をやめる。3625)。
                 // 派生は読みの接頭一致が要る
