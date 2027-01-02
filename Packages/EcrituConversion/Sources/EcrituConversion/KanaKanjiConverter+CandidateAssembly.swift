@@ -29,7 +29,8 @@ extension KanaKanjiConverter {
                 composingText: composingText
             )
         }
-        guard multiClause.isEmpty, singleIsEmpty, reading.count >= 2 else {
+        guard multiClause.isEmpty, reading.count >= 2,
+            singleIsEmpty || singleHasOnlyLearnedSurfaces(reading: reading, mode: systemCandidateMode) else {
             return multiClause
         }
         return autoreleasepool {
@@ -40,6 +41,29 @@ extension KanaKanjiConverter {
                 composingText: composingText
             )
         }
+    }
+
+    /// 単文節の候補が、学習した語だけか(学習する前は空だった読みか)。うまそ で 馬祖 を確定すると、単文節が空でなくなって上の救済が止まり、
+    /// 次から残りの候補(午祖/宇摩祖/うま祖)が全部消えていた(ユーザ報告 4271)。辞書の語や活用の語がある読みは、学習の前から救済を
+    /// 使っていないので、今までどおり使わない
+    private func singleHasOnlyLearnedSurfaces(reading: String, mode: KanaKanjiCandidateSourceMode) -> Bool {
+        let normalized = KanaTextNormalizer.normalizedReading(reading)
+        guard let learned = store.learnedDictionary()[normalized], !learned.isEmpty else {
+            return false
+        }
+        let learnedSet = Set(learned)
+        let single = candidates(for: reading, limit: 24, systemCandidateMode: mode)
+        guard single.allSatisfy({ learnedSet.contains($0) || $0 == normalized }) else {
+            return false
+        }
+        let ajout = store.ajoutVocabulary()
+        let initialAjout = store.initialAjoutVocabulary()
+        return systemCandidates(for: normalized, mode: mode).isEmpty
+            && (ajout[normalized] ?? []).isEmpty && (initialAjout[normalized] ?? []).isEmpty
+            && inflectionCandidates(
+                for: normalized, ajoutVocabulary: ajout, initialAjoutVocabulary: initialAjout,
+                systemCandidateMode: mode, limit: 1
+            ).isEmpty
     }
 
     /// 連文節の並び(最良+変種)を先頭にそのまま置き、単文節候補を後ろに続ける(重複は単文節側から除去)。
