@@ -630,6 +630,18 @@ final class ConversionServiceTests: XCTestCase {
         }
     }
 
+    // iPhone 版の 4275 の直し: 〜する の連用形を同じ読みのまれな名詞より先に、しゅんせつ は 春節 を先に
+    func testMainFixesFrom4275AreApplied() {
+        for (reading, expected) in [
+            ("せいこうし", "成功し"), ("ていしゅつし", "提出し"), ("べんごし", "弁護士"), ("せんたくし", "選択肢"), ("ていしゅつしょるい", "提出書類"),
+            ("しゅんせつ", "春節"), ("しゅんせつをいわう", "春節を祝う"), ("しゅんせつする", "浚渫する"), ("しゅんせつこうじ", "浚渫工事"),
+        ] {
+            let list = candidates(reading)
+            print("[並び] \(reading) → \(list)")
+            XCTAssertEqual(list.first, expected, "\(reading) \(list)")
+        }
+    }
+
     // 同梱の補助語彙(ÉcrituSecondVocab.eccs)が読めている。macOS の Bundle は É で始まる名前を見つけられず、読めていなかった。
     // 読めていないと、補助語彙の リン が安くならず、ブナ凛 が先頭で ブナ林 は出ない
     func testBundledSupplementalVocabularyIsLoaded() {
