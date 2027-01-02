@@ -4770,8 +4770,15 @@ extension KanaKanjiConverter {
             }
             // 疑問の連体詞 どの の直後の名詞(定数コメント参照。3720)。辞書語で活用派生・辞書形述語でないもの。
             // かなの表層は 3 字以上だけ(どの+も の助詞を上げない。ぶどう は対象)
-            if prevID == SID.どの, isDictWord, !isInflectionDerived, !isDictionaryFormPredicate,
-                !isKanaIdentity || reading.count >= 3 {
+            // 言語モデルの記録が少ないほかの連体詞(どういう/こんな/いろんな)の直後も同じ。こちらは言語モデルにある語か登録語だけ(定数コメント参照。4271)
+            if isDictWord, !isInflectionDerived, !isDictionaryFormPredicate,
+                !isKanaIdentity || reading.count >= 3,
+                prevID == SID.どの
+                    || ((isCurated || unigramCostByID[surfaceID] != nil)
+                        && !Self.multiClauseFormalNounKanaReadingsID.contains(readingID)
+                        && !Self.multiClauseKanaNounsAfterAdnominalReadings.contains(reading)
+                        && (Self.multiClausePrenominalAdjectivalSurfacesID.contains(prevID)
+                            || Self.multiClauseDemonstrativeSurfacesID.contains(prevID))) {
                 penalty -= Self.multiClauseDonoNounBonus
             }
             // 名詞(漢字・カタカナの語)の直後の なみ は接尾の 並み、次に 並(定数コメント参照。3725)
