@@ -433,8 +433,10 @@ extension KanaKanjiConverter {
     ) -> [String] {
         // 1 字の読みの単独の並びを決めた読み(singleKanaOrder、3999)では連文節を返さない。候補欄は連文節の最良を先頭に置くので、
         // き が LM の 樹 で始まった(実機 4003、単文節は 気/紀/木/記/樹 の指定どおりだった。ユーザ報告 4005)
-        if precedingCharacter == nil,
-            KanaKanjiSeedDictionary.singleKanaOrder[KanaTextNormalizer.normalizedReading(reading)] != nil {
+        // 4 字以上の読みは、前に文字があっても返さない(文の途中の していし が し停止、はんのうし が 藩の牛 だった。4275)
+        let standaloneReading = KanaTextNormalizer.normalizedReading(reading)
+        if precedingCharacter == nil || standaloneReading.count >= 4,
+            KanaKanjiSeedDictionary.singleKanaOrder[standaloneReading] != nil {
             return []
         }
         // 未確定にカタカナで打った部分(composingText のカタカナ)は、カタカナのまま 1 語として扱う(定数コメント参照。4056)
