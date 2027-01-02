@@ -43094,6 +43094,20 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 4273(ユーザ指定): 新年恒例 だけを出す、けんとうし は 検討し を先に
+    func testReadingsReportedFor4273() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(displayed4259("しんねんこうれい"), ["新年恒例"])
+        XCTAssertEqual(Array(displayed4259("けんとうし").prefix(4)), ["検討し", "健闘し", "遣唐使", "剣闘士"])
+        for (reading, expected) in [
+            ("しんねんこうれいの", "新年恒例の"), ("しんねんこうれいのぎょうじ", "新年恒例の行事"), ("ねんまつこうれいの", "年末恒例の"),
+            ("けんとうしをはけんする", "遣唐使を派遣する"), ("けんとうしのたたかい", "遣唐使の戦い"), ("けんとうしが", "遣唐使が"), ("けんとうして", "検討して")
+        ] {
+            XCTAssertEqual(displayed4259(reading).first, expected, reading)
+        }
+    }
+
     // 4272(ユーザ報告): 打つ途中の つぎはにほんた だけ 次は2本た だった。前に文字がある所の りょうって は 両って だった(文頭だけで確かめていた)
     func testReadingsReportedFor4272() throws {
         try prepareRealLMDictionary()
