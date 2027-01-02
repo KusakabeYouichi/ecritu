@@ -7862,6 +7862,17 @@ extension KanaKanjiConverter {
                                 cost = min(cost, prevCost + Self.multiClauseTrailingProlongationRepeatCost)
                             }
                         }
+                        // 名詞の直後の 並べる や(定数コメント参照。4270)
+                        if node.isKanaIdentity, node.surfaceID == SID.や,
+                            prevNode.isDictWord, !prevNode.isKanaIdentity, !prevNode.isInflectionDerived, !prevNode.isDictionaryFormPredicate,
+                            prevNode.end - prevNode.start >= 2, unigramCostByID[prevNode.surfaceID] != nil {
+                            cost = min(cost, prevCost + Self.multiClauseListingYaAfterNounCostCeiling)
+                        }
+                        // 地名+や+地名(本州や九州。定数コメント参照。4270)
+                        if prevNode.surfaceID == SID.や, prevNode.isKanaIdentity, !node.isKanaIdentity, previousOfPrev >= 0,
+                            placeNameKindByNodeKey[node.key] != nil, placeNameKindByNodeKey[nodes[previousOfPrev].key] != nil {
+                            cost -= Self.multiClausePlaceNameAfterListingYaBonus
+                        }
                         // の で始まる 3 かなの断片で、頭の の の後ろが 1 かなの語(の+祖+と、の+は+な。定数コメント参照。4270)
                         if particleLedFragment, prevNode.start == 0, prevNode.end == 1, prevNode.surfaceID == particleLedFragmentLeadID,
                             prevNode.isKanaIdentity,
