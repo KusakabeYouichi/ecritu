@@ -2053,6 +2053,11 @@ extension KanaKanjiConverter {
     //    Penalty だけ下げる。文の途中の 名詞+や で読みが終わる形は下げない(そなえられたかれたはなや が 枯れた花屋、
     //    くろいいたかべや が 黒飯高部屋 になった。小説の検査)
     static let multiClauseShopWordOverListingYaMargin = 300
+    // 文の頭(か、は/って の直後)の いつ+つ で始まる動詞への加点(4269、ユーザ報告)。いつつくったのか が 5つ食ったのか、いつつくる が
+    // 5つ来る、いつつく が 5つ句、いつつけた が 5つ桁 だった。数の いつつ(5つ/五つ)は登録語の床(1000〜1500)で、いつ(5897)+動詞(7200)より
+    // 4800〜6900 安い。同じ位置に 数の いつつ が立つときだけ当てる。を/が の後ろ(りんごをいつつかった=5つ買った)は数のまま。
+    // 文の頭の いつつかった は いつ使った が先、5つ買った が次になる
+    static let multiClauseInterrogativeItsuBeforeTsuVerbBonus = 7500
     static let multiClauseListingYaWithoutFollowingNounPenalty = 5000
     static let multiClauseNaAdjectiveCopulaHomophoneFollowers: Set<String> = [
         "よ", "ね", "よね", "よな", "な", "わ", "なあ", "ねえ", "よー", "ねー", "なー", "わー", "よお", "わあ", "よねー", "よねえ",
@@ -5570,6 +5575,8 @@ extension KanaKanjiConverter {
             add("からー")
             add("って")
             add("八日")
+            // 文の頭の いつ+つ で始まる動詞(4269)、時の名詞+動詞(4269)
+            add("いつ")
             // 名詞+並み の接尾(3725)
             for s in ["なみ", "並み", "並"] { add(s) }
             // その分+形容動詞・形容詞(3726)
@@ -5896,6 +5903,7 @@ extension KanaKanjiConverter {
         static let からー = MultiClauseSymbols.id("からー")
         static let って = MultiClauseSymbols.id("って")
         static let 八日 = MultiClauseSymbols.id("八日")
+        static let いつ = MultiClauseSymbols.id("いつ")
         static let よう = MultiClauseSymbols.id("よう")
         static let よ = MultiClauseSymbols.id("よ")
         static let ね = MultiClauseSymbols.id("ね")

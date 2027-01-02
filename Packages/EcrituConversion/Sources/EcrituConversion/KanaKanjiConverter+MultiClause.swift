@@ -3689,6 +3689,11 @@ extension KanaKanjiConverter {
         for node in nodes where node.isDictWord && node.surface.hasSuffix("屋") && node.surface.count >= 2 {
             occupationalYaSpanKeys.insert(node.spanKey)
         }
+        // 数の いつつ(5つ/五つ)が立つ位置。同じ位置の いつ+つ で始まる動詞 に加点するのに使う(定数コメント参照。4269)
+        var interrogativeItsuNumeralStarts = Set<Int>()
+        for node in nodes where node.end - node.start == 3 && node.reading == "いつつ" && (node.surface == "5つ" || node.surface == "五つ") {
+            interrogativeItsuNumeralStarts.insert(node.start)
+        }
         // 名詞+屋 の語(薬屋/魚屋/写真屋)が立つ区間の、頭の名詞(薬/魚/写真)。この名詞+並べる や の後ろに文末や助詞が続く経路を
         // 下げるのに使う(定数コメント参照。4269)
         var shopWordHeadNodeKeys = Set<String>()
@@ -7788,6 +7793,14 @@ extension KanaKanjiConverter {
                                 || (prevNode.isKanaIdentity && Self.multiClauseTrailingProlongationParticleSurfaces.contains(prevNode.surface)) {
                             cost = min(cost, prevCost + Self.multiClauseTrailingProlongationAfterPredicateCost)
                         }
+                        // 文の頭(か、は/って の直後)の いつ+つ で始まる動詞(定数コメント参照。4269)
+                        if !interrogativeItsuNumeralStarts.isEmpty, prevNode.surfaceID == SID.いつ, prevNode.isKanaIdentity,
+                            interrogativeItsuNumeralStarts.contains(prevNode.start),
+                            node.isInflectionDerived || node.isDictionaryFormPredicate, !node.isKanaIdentity, node.reading.first == "つ",
+                            prevNode.start == 0 || (previousOfPrev >= 0 && nodes[previousOfPrev].isKanaIdentity
+                                && (nodes[previousOfPrev].surfaceID == SID.は || nodes[previousOfPrev].surfaceID == SID.って)) {
+                            cost -= Self.multiClauseInterrogativeItsuBeforeTsuVerbBonus
+                        }
                         // 名詞+並べる や の後ろに助詞は続かない。同じ区間に 名詞+屋 の語が立つならそちら(定数コメント参照。4269)
                         if !shopWordHeadNodeKeys.isEmpty, prevNode.surfaceID == SID.や, prevNode.isKanaIdentity, node.isKanaIdentity,
                             previousOfPrev >= 0, nodes[previousOfPrev].end == prevNode.start,
@@ -9024,6 +9037,28 @@ extension KanaKanjiConverter {
                 if altJoined != normalized, altJoined != pathIndices.map({ nodes[$0].surface }).joinedMultiClauseSurfaces() {
                     moSplitAlternativeJoined = altJoined
                 }
+            }
+        }
+        // いつ+つ で始まる動詞 を選んだとき、数の いつつ(5つ/五つ)で読んだ経路も 2 番めに残す(定数コメント参照。4269)。
+        // いつつかった は いつ使った と 5つ買った のどちらもある。変種は 1 文節の差し替えだけなので、区切りの違う経路は作り直して足す
+        var itsuNumeralAlternativeJoined: String? = nil
+        if !interrogativeItsuNumeralStarts.isEmpty, pathIndices.count >= 2 {
+            for position in 0..<(pathIndices.count - 1) {
+                let lead = nodes[pathIndices[position]]
+                let follower = nodes[pathIndices[position + 1]]
+                guard lead.surfaceID == SID.いつ, lead.isKanaIdentity, interrogativeItsuNumeralStarts.contains(lead.start),
+                    follower.reading.first == "つ", follower.isInflectionDerived || follower.isDictionaryFormPredicate else { continue }
+                var bestAlternative: (total: Int, joined: String)? = nil
+                for (index, node) in nodes.enumerated() where node.start == lead.start && node.end == lead.start + 3
+                    && node.reading == "いつつ" && (node.surface == "5つ" || node.surface == "五つ") {
+                    guard let alternative = solveViterbi(allowedStartNodeIndex: nil, requiredNodeIndices: [index]) else { continue }
+                    let altJoined = alternative.pathIndices.map { nodes[$0].surface }.joinedMultiClauseSurfaces()
+                    if altJoined != normalized, alternative.bestTotal < (bestAlternative?.total ?? Int.max) {
+                        bestAlternative = (alternative.bestTotal, altJoined)
+                    }
+                }
+                itsuNumeralAlternativeJoined = bestAlternative?.joined
+                break
             }
         }
         // 助詞を呑んだ派生動詞の代替経路(2771): 名詞直後の活用派生ノードの読みが格助詞で始まる
@@ -10264,6 +10299,9 @@ extension KanaKanjiConverter {
         }
         if let moSplitAlternativeJoined {
             variants.append((Self.multiClauseSeedOrderVariantStep * 3, -2, -1, moSplitAlternativeJoined))
+        }
+        if let itsuNumeralAlternativeJoined, itsuNumeralAlternativeJoined != joined {
+            variants.append((Self.multiClauseSeedOrderVariantStep, -2, -1, itsuNumeralAlternativeJoined))
         }
         // 助詞に割った代替経路(2771)もコスト差で同列に並べる
         if let particleSplitAlternativeJoined, particleSplitAlternativeJoined != joined {
