@@ -284,7 +284,11 @@ final class RomajiComposerTests: XCTestCase {
 
         var deleted = compose("KIMOQ")
         deleted.deleteBackward()
+        XCTAssertTrue(deleted.runIsLatin, "消した残りも、次の字を打つまではラテン文字のまま")
+        XCTAssertEqual(deleted.typedText, "KIMO")
+        deleted.reparseRunAfterDelete()
         XCTAssertFalse(deleted.runIsLatin)
+        XCTAssertEqual(deleted.text, "キモ")
     }
 
     // 頭だけ大文字の連なりは、続けて小文字で打った音もカタカナ。全部を大文字で打った連なりの小文字はひらがな(ユーザ指定 2026-12-08)

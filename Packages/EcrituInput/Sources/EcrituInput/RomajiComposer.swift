@@ -197,9 +197,45 @@ struct RomajiComposer {
         }
     }
 
+    /// ラテン文字として見せている連なりを削除で短くした後か。連なりは 1 字ずつの区切りになっていて、次の字を打つときに組み立て直す
+    private var runNeedsReparse = false
+
+    /// 削除で短くしたラテン文字の連なりを、残りの字を初めから打ったときと同じ形に組み立て直す(Appl + e → Apple、Kim + ono → キモノ)。
+    /// 続きの字を打つとき・かなに変えるときに呼ぶ
+    mutating func reparseRunAfterDelete() {
+        guard runNeedsReparse else { return }
+        runNeedsReparse = false
+        guard let start = runStart, start <= chunks.count else { return }
+        let typed = chunks[start...].map(\.typed).joined() + displayedPending
+        chunks.removeSubrange(start...)
+        text = chunks.map(\.text).joined()
+        clearPending()
+        runStart = nil
+        lastTypedUppercase = false
+        for character in typed {
+            input(character)
+        }
+    }
+
+    /// ラテン文字として見せている連なりの末尾の 1 字を消す。中では le を 1 つの音(ぇ)で持っていることがあり、そのまま消すと
+    /// 見えている字が 2 つ消える(Apple → App)ので、打った字ごとの区切りに直してから消す。残りもラテン文字のまま見せる
+    private mutating func deleteLastLetterOfLatinRun(from start: Int) {
+        let typed = (chunks[start...].map(\.typed).joined() + displayedPending).dropLast()
+        chunks.removeSubrange(start...)
+        chunks += typed.map { (String($0), String($0)) }
+        text = chunks.map(\.text).joined()
+        clearPending()
+        runNeedsReparse = !typed.isEmpty
+        if typed.isEmpty {
+            runStart = nil
+        }
+    }
+
     /// 1 字削除: pending があれば末尾 1 字、無ければ text の末尾 1 文字
     mutating func deleteBackward() {
-        if !pending.isEmpty {
+        if runIsLatin, let runStart {
+            deleteLastLetterOfLatinRun(from: runStart)
+        } else if !pending.isEmpty {
             pending.removeLast()
             pendingShifted.removeLast()
         } else if !text.isEmpty {

@@ -380,6 +380,13 @@ public final class InputSession {
         return last.isPunctuation || last.isSymbol
     }
 
+    /// 入力中にこの字を打つと、確定せずに未確定へ足すか(ラテン文字、長音の -、n の後の '、記号の綴りの続き)
+    private static func continuesComposition(_ character: Character, composer: RomajiComposer) -> Bool {
+        character.isLatinLetter || character == "-"
+            || (character == "'" && composer.pending == "n")
+            || composer.continuesSymbolSpelling(with: character)
+    }
+
     private func handleComposing(_ key: KeyInput) -> Bool {
         switch key {
         case .character(let character):
@@ -388,6 +395,12 @@ public final class InputSession {
             if displayOverride == .latin {
                 commitDisplayed()
                 return handleEmpty(key, symbolsPassAfterDigit: false)
+            }
+            // 削除で短くしたラテン文字の語の続き: 残りの字と合わせて、初めから打ったときと同じに組み立て直す
+            var reparsed = composer
+            reparsed.reparseRunAfterDelete()
+            if Self.continuesComposition(character, composer: reparsed) {
+                composer = reparsed
             }
             // ラテン文字として見せている連なりの後に新しい連なりを始めるときは、先にそこまでを確定する(MacBook の Mac。
             // ラテン文字を未確定の途中に残さない)
@@ -414,9 +427,7 @@ public final class InputSession {
             }
             // 大文字(Shift)で打った字は連なりとして未確定に足す。ローマ字として読めればカタカナ(ここでは+KIMONO → ここではキモノ)、
             // 読めなければ打ったとおりのラテン文字(ここでは+Apple → ここではApple。ユーザ指定 2026-12-07)
-            if character.isLatinLetter || character == "-"
-                || (character == "'" && composer.pending == "n")
-                || composer.continuesSymbolSpelling(with: character) {
+            if Self.continuesComposition(character, composer: composer) {
                 // ⌃K・⌃J で変えた表記のまま続けて打ったら、その表記を未確定に残す(kimono ⌃K ga で キモノが。
                 // カタカナの部分は変換でもカタカナのまま 1 語。ユーザ報告 2026-12-07)。Escape の打ったとおりは元々その表記
                 switch displayOverride {
@@ -501,6 +512,7 @@ public final class InputSession {
             }
             return true
         case .toHiragana, .toKatakana:
+            composer.reparseRunAfterDelete()
             // 末尾の n を確定した後の text が空(pending だけ)なら上書きへ入らない
             composer.flush()
             if !composer.text.isEmpty {

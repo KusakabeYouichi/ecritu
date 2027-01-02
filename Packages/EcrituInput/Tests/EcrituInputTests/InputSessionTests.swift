@@ -702,13 +702,16 @@ final class InputSessionTests: XCTestCase {
         XCTAssertFalse(session.handle(.shiftTap).handled)
     }
 
-    // 削除キーで読めない字を消すと、カタカナに戻る
-    func testS31BackspaceRestoresKatakana() {
+    // 読めない字を削除キーで消しても、見えていたラテン文字のまま残る。続けて打つか ⌃K でカタカナになる(ユーザ指定 2027-01-03)
+    func testS31BackspaceKeepsLatinUntilNextKey() {
         session.type("KIMOQ")
         XCTAssertEqual(session.handle(.escape).markedString, "KIMOQ")
         session.press(.backspace)
         session.press(.backspace)
-        XCTAssertEqual(session.press(.escape).markedString, "キモ")
+        XCTAssertEqual(session.press(.escape).markedString, "KIMO")
+        XCTAssertEqual(session.press(.toKatakana).markedString, "キモ")
+        session.press(.backspace)
+        XCTAssertEqual(session.type("NO").markedString, "キモノ")
     }
 
     // 入力中の大文字(Shift)は確定せず、カタカナの音として未確定に足す(ユーザ指定 2026-12-07)
