@@ -1232,38 +1232,42 @@ extension KanaKanjiConverter {
     // 表の前の語が 数: で始まる行は、数+助数詞の 1 語(数:頭 → 三頭/3頭/十二頭/何頭/数頭)で引く(4265)。
     // さんとうのうま が 三等の馬、さんせきのふね が 3席の船 だった。助数詞は数えるものが決まっている。
     // 数と分かれた 頭 だけの語には当てない(当てると 三+頭 の 2 語の形が勝って 3頭の馬 が並ばず、いちだいいちだいのくるま が 一第一台の車 になった)
-    static let multiClauseAcrossParticleCounterBonuses: [(last: Unicode.Scalar, counter: String, entries: [(prefix: String, bonus: Int)])] = {
-        var rules: [(last: Unicode.Scalar, counter: String, entries: [(prefix: String, bonus: Int)])] = []
+    // 助数詞の後ろに +助詞 を書いた行(数:円+で)は、挟む助詞がその助詞のときだけ当てる(4269)。2+まんえんでかえた が 万円で変えた だった。
+    // 金額+で の後ろの かえ は 買え(1万円で買える)だが、に/を の後ろは 替え/変え(千円に替える)なので、助詞を決めて書く
+    static let multiClauseAcrossParticleCounterBonuses: [(last: Unicode.Scalar, counter: String, particle: String?, entries: [(prefix: String, bonus: Int)])] = {
+        var rules: [(last: Unicode.Scalar, counter: String, particle: String?, entries: [(prefix: String, bonus: Int)])] = []
         for (key, bonuses) in ConversionRuleTables.acrossParticleBonuses.rows where key.hasPrefix("数:") {
-            let counter = String(key.dropFirst(2))
-            guard let last = counter.unicodeScalars.last else { continue }
-            rules.append((last, counter, bonuses.map { ($0.surface, $0.weight) }))
+            let parts = key.dropFirst(2).split(separator: "+", maxSplits: 1).map(String.init)
+            guard let counter = parts.first, let last = counter.unicodeScalars.last else { continue }
+            rules.append((last, counter, parts.count == 2 ? parts[1] : nil, bonuses.map { ($0.surface, $0.weight) }))
         }
-        return rules.sorted { $0.counter < $1.counter }
+        return rules.sorted { ($0.counter, $0.particle ?? "") < ($1.counter, $1.particle ?? "") }
     }()
     static let multiClauseCounterNumeralCharacters: Set<Character> = Set("0123456789一二三四五六七八九十百千万何数幾〇")
 
-    static func acrossParticleSuffixEntries(prevPrev: String) -> [(prefix: String, bonus: Int)]? {
+    static func acrossParticleSuffixEntries(prevPrev: String, particle: String? = nil) -> [(prefix: String, bonus: Int)]? {
         guard let last = prevPrev.unicodeScalars.last else { return nil }
         for rule in multiClauseAcrossParticleSuffixBonuses
         where rule.last == last && prevPrev.count >= rule.suffix.count + 2 && prevPrev.hasSuffix(rule.suffix) {
             return rule.entries
         }
+        var counterEntries: [(prefix: String, bonus: Int)] = []
         for rule in multiClauseAcrossParticleCounterBonuses
-        where rule.last == last && prevPrev.count > rule.counter.count && prevPrev.hasSuffix(rule.counter)
+        where rule.last == last && (rule.particle == nil || rule.particle == particle)
+            && prevPrev.count > rule.counter.count && prevPrev.hasSuffix(rule.counter)
             && prevPrev.dropLast(rule.counter.count).allSatisfy({ multiClauseCounterNumeralCharacters.contains($0) }) {
-            return rule.entries
+            counterEntries.append(contentsOf: rule.entries)
         }
-        return nil
+        return counterEntries.isEmpty ? nil : counterEntries
     }
 
-    static func acrossParticleCollocationBonus(prevPrev: String, surface: String) -> Int? {
+    static func acrossParticleCollocationBonus(prevPrev: String, surface: String, particle: String? = nil) -> Int? {
         // 表記そのものの行が当たれば、そちらを使う(春慶塗+箸 の 2500 は *塗+箸 の 5000 より優先)
         if let exactEntries = multiClauseAcrossNoCollocationBonusesByPrevPrev[prevPrev],
             let bonus = acrossParticleCollocationBonus(entries: exactEntries, surface: surface) {
             return bonus
         }
-        guard let suffixEntries = acrossParticleSuffixEntries(prevPrev: prevPrev) else {
+        guard let suffixEntries = acrossParticleSuffixEntries(prevPrev: prevPrev, particle: particle) else {
             return nil
         }
         return acrossParticleCollocationBonus(entries: suffixEntries, surface: surface)

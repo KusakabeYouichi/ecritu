@@ -3086,9 +3086,9 @@ extension KanaKanjiConverter {
                 for headIndex in nodesEndingAt[particle.start] {
                     let head = nodes[headIndex].surface
                     let bindsCollocation = isBridge
-                        && (collocationHeads.contains(head) || Self.acrossParticleSuffixEntries(prevPrev: head) != nil)
+                        && (collocationHeads.contains(head) || Self.acrossParticleSuffixEntries(prevPrev: head, particle: particle.surface) != nil)
                         && particle.end < n && nodesStartingAt[particle.end].contains { tailIndex in
-                            Self.acrossParticleCollocationBonus(prevPrev: head, surface: nodes[tailIndex].surface) != nil
+                            Self.acrossParticleCollocationBonus(prevPrev: head, surface: nodes[tailIndex].surface, particle: particle.surface) != nil
                         }
                     let bindsSupplemental = hasSupplementalTail
                         && ((isPairParticle && isSupplementalLoanwordNode[headIndex])
@@ -8197,7 +8197,7 @@ extension KanaKanjiConverter {
                     // 頭固定の複製助詞(boundHeadSurface)なら頭は確定、通常の助詞なら backPointer の最良前ノードで見る
                     if Self.multiClauseCollocationBridgeParticlesID.contains(prevNode.surfaceID), prevNode.isKanaIdentity,
                         let prevPrevSurface = prevNode.boundHeadSurface ?? (backPointer[prevIdx] >= 0 ? nodes[backPointer[prevIdx]].surface : nil),
-                        let collocationBonus = Self.acrossParticleCollocationBonus(prevPrev: prevPrevSurface, surface: node.surface),
+                        let collocationBonus = Self.acrossParticleCollocationBonus(prevPrev: prevPrevSurface, surface: node.surface, particle: prevNode.surface),
                         // こ+と(弧と/子と)は こと の読みと重なるので、と 越しの連語にしない(すきなことかいていいよ が 好きな弧と描いていいよ だった。
                         // 弧を描く の加点が 弧+と+描いて にも効き、こと+書いて より安かった。4218)
                         !(prevNode.surfaceID == SID.と && backPointer[prevIdx] >= 0 && nodes[backPointer[prevIdx]].reading == "こ"),
@@ -9818,7 +9818,7 @@ extension KanaKanjiConverter {
                 // 連語ボーナスは変種の差分では上限(定数コメント参照)付き。4500 の連語(米国→送)をそのまま足すと
                 // 同区間の兄弟(遅れれば/後れれば)の delta が変種上限 4000 を超えて 1 件も残らなかった(ユーザ報告 3537)
                 if Self.multiClauseCollocationBridgeParticles.contains(prevSurface), pos >= 2,
-                    let collocationBonus = Self.acrossParticleCollocationBonus(prevPrev: nodes[pathIndices[pos - 2]].surface, surface: node.surface) {
+                    let collocationBonus = Self.acrossParticleCollocationBonus(prevPrev: nodes[pathIndices[pos - 2]].surface, surface: node.surface, particle: prevSurface) {
                     nodeBonus += min(collocationBonus, Self.multiClauseVariantCollocationBonusCap)
                 } else if prevSurface == "の", pos >= 2,
                     crossNoCompoundPairs.contains(MultiClauseSymbols.pairKey(nodes[pathIndices[pos - 2]].surfaceID, node.surfaceID)) {
@@ -9899,7 +9899,8 @@ extension KanaKanjiConverter {
                 }
                 // 先頭側を差し替えると後段の連語(甲州→果皮)が失われる分も差分に入れる(公衆の果皮 が負値で先頭に来ていた)
                 if pos + 2 < pathIndices.count, Self.multiClauseCollocationBridgeParticles.contains(nodes[pathIndices[pos + 1]].surface),
-                    let downstream = Self.acrossParticleCollocationBonus(prevPrev: node.surface, surface: nodes[pathIndices[pos + 2]].surface) {
+                    let downstream = Self.acrossParticleCollocationBonus(
+                        prevPrev: node.surface, surface: nodes[pathIndices[pos + 2]].surface, particle: nodes[pathIndices[pos + 1]].surface) {
                     nodeBonus += min(downstream, Self.multiClauseVariantCollocationBonusCap)
                 }
                 let outgoing: Int
@@ -10195,8 +10196,8 @@ extension KanaKanjiConverter {
                 if Self.multiClauseCollocationBridgeParticles.contains(prevSurface), pos >= 2,
                     alt.isInflectionDerived == chosen.isInflectionDerived,
                     alt.isDictionaryFormPredicate == chosen.isDictionaryFormPredicate,
-                    Self.acrossParticleCollocationBonus(prevPrev: nodes[pathIndices[pos - 2]].surface, surface: chosen.surface) != nil,
-                    Self.acrossParticleCollocationBonus(prevPrev: nodes[pathIndices[pos - 2]].surface, surface: alt.surface) != nil {
+                    Self.acrossParticleCollocationBonus(prevPrev: nodes[pathIndices[pos - 2]].surface, surface: chosen.surface, particle: prevSurface) != nil,
+                    Self.acrossParticleCollocationBonus(prevPrev: nodes[pathIndices[pos - 2]].surface, surface: alt.surface, particle: prevSurface) != nil {
                     delta = min(delta, Self.multiClauseSeedOrderVariantStep)
                 }
                 // 目的語で決まる動詞の表の 助詞なしの組(膝+痛め 3000/傷め 2500)の兄弟は、加点の差だけ後ろに置く。表に無い兄弟
