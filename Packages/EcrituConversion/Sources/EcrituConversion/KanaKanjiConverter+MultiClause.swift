@@ -5364,6 +5364,13 @@ extension KanaKanjiConverter {
                 !isInflectedTaFormOfKnownVerb(prevSurface: prev, prevReading: prevReading) {
                 penalty += Self.multiClauseKanaMoraChainPenalty
             }
+            // 2本/二本 は活用の印を借りているだけの名詞なので、直後の た/て にも同じ減点を付ける。名詞の 日本+た だけが
+            // 減点されて、つぎはにほんだ を打つ途中の つぎはにほんた が 次は2本た になっていた(4272、ユーザ報告)。
+            // 同じ読みによく使う名詞(日本)がある にほん に限る。数詞+助数詞の全部に付けると いちまいた が 位置巻いた、さんぼんた が 山本た になる
+            if surfaceID == SID.た || surface == "て", reading.count == 1, !isCurated, prevIsInflectionDerived,
+                prevReading == "にほん", Self.isNumericCompoundSurface(prev) {
+                penalty += Self.multiClauseKanaMoraChainPenalty
+            }
             // 1字かな素通りの連鎖(さ+ら 等)の遮断(2642): さ/ら のような1字トークンは
             // corpus の字単位 bigram で不当に安く繋がり、白いさらの が 白い+さ+ら+の の
             // バブル経路で最良化していた(皿 が居るのに)。cur 側が機能モーラ(助詞・助動詞・
