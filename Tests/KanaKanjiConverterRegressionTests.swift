@@ -43094,6 +43094,30 @@ extension KanaKanjiConverterRegressionTests {
         }
     }
 
+    // 4275(ユーザ指定): 〜する の連用形を、同じ読みのあまり使わない名詞より先に(せいこうし が 西崗子 だった)。よく使う名詞(包装紙/弁護士)は先のまま。
+    // 前に文字がある所でも同じ(していし が し停止、はんのうし が 藩の牛 だった)
+    func testReadingsReportedFor4275() throws {
+        try prepareRealLMDictionary()
+        try loadDeviceAddedVocabulary(includeSuppression: true)
+        XCTAssertEqual(displayed4259("はんのうし"), ["反応し", "飯能市"])
+        for (reading, expected) in [
+            ("せいこうし", "成功し"), ("たんとうし", "担当し"), ("ていしゅつし", "提出し"), ("していし", "指定し"), ("しゅりし", "修理し"),
+            ("りようし", "利用し"), ("かんりし", "管理し"), ("はっこうし", "発行し"), ("くろうし", "苦労し"),
+            ("ほうそうし", "包装紙"), ("せっけいし", "設計士"), ("つうかんし", "通関士"), ("べんごし", "弁護士"), ("せんたくし", "選択肢"), ("ていしゅつしょるい", "提出書類"),
+            ("しゅんせつ", "春節"), ("しゅんせつの", "春節の"), ("しゅんせつをいわう", "春節を祝う"), ("ちゅうごくのしゅんせつ", "中国の春節"),
+            ("しゅんせつする", "浚渫する"), ("しゅんせつこうじ", "浚渫工事"), ("しゅんせつせん", "浚渫船"),
+            ("かわのしゅんせつ", "川の浚渫"), ("かわをしゅんせつする", "川を浚渫する"), ("しゅんせつをおこなう", "浚渫を行なう"), ("しゅんせつのさぎょう", "浚渫の作業")
+        ] {
+            XCTAssertEqual(displayed4259(reading).first, expected, reading)
+        }
+        for reading in ["していし", "はんのうし"] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface, precedingCharacter: "。"), [], reading)
+        }
+        for (reading, expected) in [("けいさつにしていし", "警察に指定し"), ("せいこうしたい", "成功したい")] {
+            XCTAssertEqual(converter.multiClauseCandidates(for: reading, systemCandidateMode: .surface).first, expected, reading)
+        }
+    }
+
     // 4273(ユーザ指定): 新年恒例 だけを出す、けんとうし は 検討し を先に
     func testReadingsReportedFor4273() throws {
         try prepareRealLMDictionary()
